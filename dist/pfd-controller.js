@@ -4,7 +4,7 @@
 // FG1000 keeps these in the page and its controller; here they are apart from the drawing (glass-pfd.ts), which reads
 // the view this exposes, so another skin can draw the same behavior.
 import { RADIOS } from "./surround.js";
-import { hasGlidepath, isLocalizer, planTarget } from "./radio.js";
+import { centerBearing, hasGlidepath, isLocalizer, planTarget } from "./radio.js";
 import { adjust } from "./bezel.js";
 import { stepRange } from "./map.js";
 import { ProcFlow, PROC_MENU } from "./procedures.js";
@@ -382,8 +382,9 @@ export class PfdController {
                     u.window = null;
                 return this.set({});
         }
-        const src = this.state.cdiSource;
-        const toStation = src === `NAV${u.sel.nav}` ? this.state.bearings[src]?.bearing : null;
+        if (i.control === "HEADING_PRESS" && this.failed().heading)
+            return;
+        const toStation = i.control === "CRS_CENTER" ? centerBearing(this.state, u.sel.nav) : null;
         const patch = adjust(i, this.state, u.sel, toStation);
         if (patch)
             this.change(patch);

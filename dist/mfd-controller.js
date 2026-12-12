@@ -4,6 +4,7 @@
 // (Aircraft/Instruments-3d/FG1000/Nasal/MFDPages, Copyright 2018 Stuart Buchanan), GPL-2.0-or-later. The pages are in
 // src/mfd/; FG1000's drawing of all of it is glass-mfd.ts and src/mfd/fg1000/, which read the view this exposes, so
 // another skin can draw the same behavior.
+import { centerBearing } from "./radio.js";
 import { RADIOS } from "./surround.js";
 import { adjust } from "./bezel.js";
 import { AIRWAY_RANGE, DEFAULT_RANGE, mapUp, shownAirways, stepRange } from "./map.js";
@@ -276,8 +277,9 @@ export class MfdController {
                 this.windows.procedures.open();
                 return this.set({});
         }
-        const src = this.state.cdiSource;
-        const toStation = src === `NAV${u.sel.nav}` ? this.state.bearings[src]?.bearing : null;
+        if (i.control === "HEADING_PRESS" && (this.state.failed.heading || !Number.isFinite(this.state.heading)))
+            return;
+        const toStation = i.control === "CRS_CENTER" ? centerBearing(this.state, u.sel.nav) : null;
         const patch = adjust(i, this.state, u.sel, toStation);
         if (patch)
             this.change(patch);

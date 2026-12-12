@@ -65,7 +65,30 @@ export function cdiLabel(source, radios) {
     const n = source === "NAV1" ? 1 : 2;
     return (isLocalizer(radios[`nav${n}`].active) ? "LOC" : "VOR") + n;
 }
+/** The NAV radio driving the CDI can center CRS on a received VOR, never a stale localizer bearing. */
+export function centerBearing(s, n) {
+    const nav = n === 1 ? "nav1" : "nav2";
+    const src = n === 1 ? "NAV1" : "NAV2";
+    if (s.cdiSource !== src || s.failed[nav] || isLocalizer(s.radios[nav].active))
+        return null;
+    const b = s.bearings[src]?.bearing;
+    return b !== undefined && Number.isFinite(b) ? b : null;
+}
+/** Nav III p.61. Null hides the entire bearing window. A missing bearing leaves NO DATA in it. */
+export function bearingInfo(s, src) {
+    if (src === "OFF")
+        return null;
+    const nav = src === "NAV1" ? "nav1" : src === "NAV2" ? "nav2" : null;
+    const freq = nav ? s.radios[nav].active : undefined;
+    if (freq !== undefined && isLocalizer(freq))
+        return null;
+    const b = nav && s.failed[nav] ? undefined : s.bearings[src];
+    const ident = freq?.toFixed(2) ?? "";
+    if (!b || !Number.isFinite(b.bearing))
+        return { ident, bearing: null };
+    return { ident: b.id || ident, bearing: b.bearing, distance: Number.isFinite(b.distance) ? b.distance : undefined };
+}
 /** The DME window's distance: one decimal, or dashes with no station. */
 export function dmeText(p) {
-    return p?.distance === undefined ? "-.--NM" : `${p.distance.toFixed(1)}NM`;
+    return p?.distance === undefined || !Number.isFinite(p.distance) ? "-.--NM" : `${p.distance.toFixed(1)}NM`;
 }

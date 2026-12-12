@@ -1,6 +1,6 @@
 // NAV radios tuned to VORs in the map points: the station ID next to the frequency and the magnetic bearing and
 // distance to it, for the BRG pointers and the CRS knob push.
-import type { BrgSource, CdiSource, MapPoint, PfdState, Pointer, Radios } from "./glass-pfd.js";
+import type { BrgSource, CdiSource, MapPoint, MfdState, PfdState, Pointer, Radios } from "./glass-pfd.js";
 
 /** The next bearing pointer source: BRG1 cycles NAV1, GPS, ADF, OFF and BRG2 NAV2, GPS, ADF, OFF (Pilot's Guide, which the
  * trainer follows; FG1000 cycles both through OFF, NAV1, NAV2, GPS, ADF). */
@@ -69,7 +69,29 @@ export function cdiLabel(source: CdiSource, radios: Radios): string {
   return (isLocalizer(radios[`nav${n}`].active) ? "LOC" : "VOR") + n;
 }
 
+/** The NAV radio driving the CDI can center CRS on a received VOR, never a stale localizer bearing. */
+export function centerBearing(s: Pick<MfdState, "cdiSource" | "bearings" | "radios" | "failed">, n: 1 | 2) {
+  const nav = n === 1 ? "nav1" : "nav2";
+  const src = n === 1 ? "NAV1" : "NAV2";
+  if (s.cdiSource !== src || s.failed[nav] || isLocalizer(s.radios[nav].active)) return null;
+  const b = s.bearings[src]?.bearing;
+  return b !== undefined && Number.isFinite(b) ? b : null;
+}
+
+/** Nav III p.61. Null hides the entire bearing window. A missing bearing leaves NO DATA in it. */
+export function bearingInfo(s: Pick<PfdState, "radios" | "failed" | "bearings">, src: BrgSource):
+    { ident: string; bearing: number | null; distance?: number } | null {
+  if (src === "OFF") return null;
+  const nav = src === "NAV1" ? "nav1" : src === "NAV2" ? "nav2" : null;
+  const freq = nav ? s.radios[nav].active : undefined;
+  if (freq !== undefined && isLocalizer(freq)) return null;
+  const b = nav && s.failed[nav] ? undefined : s.bearings[src];
+  const ident = freq?.toFixed(2) ?? "";
+  if (!b || !Number.isFinite(b.bearing)) return { ident, bearing: null };
+  return { ident: b.id || ident, bearing: b.bearing, distance: Number.isFinite(b.distance) ? b.distance : undefined };
+}
+
 /** The DME window's distance: one decimal, or dashes with no station. */
 export function dmeText(p?: { distance?: number }): string {
-  return p?.distance === undefined ? "-.--NM" : `${p.distance.toFixed(1)}NM`;
+  return p?.distance === undefined || !Number.isFinite(p.distance) ? "-.--NM" : `${p.distance.toFixed(1)}NM`;
 }

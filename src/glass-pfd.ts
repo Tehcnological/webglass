@@ -17,7 +17,7 @@ import { drawMap, mapGroup, rangeLabel, type MapGeometry } from "./map.js";
 import { MIN_BLANK, minView } from "./apr-info.js";
 import { panMarkup } from "./pan.js";
 import { bestApproach, latLon, nrstFreq } from "./nav.js";
-import { cdiLabel, dmeText } from "./radio.js";
+import { bearingInfo, cdiLabel, dmeText } from "./radio.js";
 import { CYAN, Highlighter, ListView, NS, esc, firstRow, screenBox } from "./ui.js";
 import { vsiPointer, vsiText } from "./vsi.js";
 import { unusualAttitude } from "./unusual-attitude.js";
@@ -212,6 +212,16 @@ export class GlassPfd {
     tasCross.setAttribute("stroke", "#ff0000");
     tasCross.setAttribute("stroke-width", "2");
     this.p.el("NoASI")!.append(tasCross);
+    // FG1000 puts the VDI center line in the tape background. It belongs with the scale when hidden.
+    const center = this.p.el("LindBG")!.querySelector('[id="path5301"]');
+    if (center) this.p.el("VDI-scale")!.append(center);
+    // GIA data failure on the coupled NAV receiver (Nav III Pilot's Guide p.594).
+    const cross = document.createElementNS(NS, "path");
+    cross.id = "PFDInstrumentsCDI-failure";
+    cross.setAttribute("d", "M386 580L533 593M386 593L533 580");
+    cross.setAttribute("stroke", "#ff0000");
+    cross.setAttribute("stroke-width", "2.5");
+    this.p.el("CDI")!.append(cross);
     // The NO GS / NO GP flag replaces the diamond, between the inner dots.
     this.noGlide = this.p.el("VDI")!.appendChild(document.createElementNS(NS, "g"));
     this.noGlide.setAttribute("fill", "#ffff00");
@@ -339,11 +349,12 @@ export class GlassPfd {
     this.minBug.style.display = showMin ? "inline" : "none";
     if (showMin && s.minimums !== null) this.minBug.setAttribute("transform", `translate(0 ${clamp(s.alt - s.minimums, -300, 300) * 0.567})`);
     this.p.text("OAT-text", Math.abs(s.oat) < 10 ? `${s.oat.toFixed(1)} °C` : `${Math.trunc(s.oat)} °C`);
-    this.p.tf("Rose", { rot: -s.heading });
-    this.updateTurnRate(s.turnRate);
-    this.hdgShown = steady(this.hdgShown, s.heading, 0.7);
-    this.p.text("HDG-text", deg3(this.hdgShown));
-    this.p.tf("Heading-bug", { rot: s.headingBug });
+    this.p.tf("Rose", { rot: failed.heading ? 0 : -s.heading });
+    this.updateTurnRate(failed.heading || !Number.isFinite(s.turnRate) ? 0 : s.turnRate);
+    this.hdgShown = failed.heading ? null : steady(this.hdgShown, s.heading, 0.7);
+    this.p.text("HDG-text", this.hdgShown === null ? "" : deg3(this.hdgShown));
+    this.p.show("Heading-bug", !failed.heading && Number.isFinite(s.headingBug));
+    if (!failed.heading && Number.isFinite(s.headingBug)) this.p.tf("Heading-bug", { rot: s.headingBug });
     this.p.text("SelectedHDG-text", deg3(s.headingBug));
     // The start-up's invalid instruments draw as failures; while aligning the attitude area shows the alignment box instead
     // of ATTITUDE FAIL. Unlike FG1000, which leaves the horizon and the rose up behind its flags, an attitude failure
@@ -362,12 +373,12 @@ export class GlassPfd {
       const src = this.ui.dmeSource;
       this.p.text("DME1-SRC-text", src);
       this.p.text("DME1-FREQ-text", s.radios[src === "NAV1" ? "nav1" : "nav2"].active.toFixed(2));
-      this.p.text("DME1-DST-text", dmeText(s.bearings[src]));
+      this.p.text("DME1-DST-text", dmeText(failed[src === "NAV1" ? "nav1" : "nav2"] ? undefined : s.bearings[src]));
     }
     this.setCDISource(s.cdiSource, cdiLabel(s.cdiSource, s.radios));
     this.p.text("SelectedCRS-text", deg3(s.course), s.cdiSource === "GPS" ? MAGENTA : GREEN);
     this.p.text("SelectedCRS-bgtext", s.cdiSource === "GPS" ? "DTK" : "CRS"); // v13 trainer: DTK on GPS (FG1000: always CRS)
-    this.updateCDI(s);
+    this.updateCDI(s, !!failed.heading);
     const glide = this.c.glide();
     this.p.show("VDI", !!glide);
     if (glide) {
@@ -384,9 +395,9 @@ export class GlassPfd {
         this.p.tf("GS-ILS", { ty: -glide.dev * 86.8 });
       }
     }
-    this.updateBRG("BRG1", s.brg1, s);
-    this.updateBRG("BRG2", s.brg2, s);
-    this.p.show("BRG-circle", s.brg1 !== "OFF" || s.brg2 !== "OFF");
+    const one = this.updateBRG("BRG1", s.brg1, s, !!failed.heading);
+    const two = this.updateBRG("BRG2", s.brg2, s, !!failed.heading);
+    this.p.show("BRG-circle", one || two);
     this.p.show("OMI", s.marker !== "");
     this.p.text("MarkerText", s.marker);
     for (const r of ["nav", "com"] as const) if (this.surround.sel[r] !== this.ui.sel[r]) this.surround.toggle(r);
@@ -398,7 +409,7 @@ export class GlassPfd {
     this.surround.setSoftkeys(keys.map((k) => k.label), keys.map((k) => !!k.lit), keys.map((k) => !!k.dim));
     this.updateLeg(s.leg);
     this.updateXpdr();
-    this.updateWind(s);
+    this.updateWind(failed.heading && s.wind ? { ...s, wind: null } : s);
     this.updateInset(s);
     const w = this.c.windowView();
     this.updateNrst(w);
@@ -450,7 +461,7 @@ export class GlassPfd {
       this.p.text("WindData-OPTN2-SPD-text", String(Math.trunc(speed)));
     } else {
       this.p.tf("WindData-OPTN3-HDG", { rot: alpha + 180 });
-      this.p.text("WindData-OPTN3-HDG-text", `${pad(Math.trunc(mod(direction, 360)), 3, "0")}°T`);
+      this.p.text("WindData-OPTN3-HDG-text", `${deg3(direction)}T`);
       this.p.text("WindData-OPTN3-SPD-text", `${Math.trunc(speed)}KT`);
     }
   }
@@ -490,7 +501,7 @@ export class GlassPfd {
     for (let row = 0; row < 3; row++) {
       const n = list[top + row];
       const cells: Record<string, string> = n
-        ? { ID: n.a.id, BRG: `${Math.round(n.brg)}°`, DST: `${n.dist.toFixed(1)}nm`, APP: bestApproach(n.a), CommsType: nrstFreq(n.a)[0], CommsFreq: nrstFreq(n.a)[1], RWY: `${n.a.runways[0]?.length ?? 0}ft` }
+        ? { ID: n.a.id, BRG: deg3(n.brg), DST: `${n.dist.toFixed(1)}nm`, APP: bestApproach(n.a), CommsType: nrstFreq(n.a)[0], CommsFreq: nrstFreq(n.a)[1], RWY: `${n.a.runways[0]?.length ?? 0}ft` }
         : { ID: row === 0 ? "NONE WITHIN 200NM" : "", BRG: "", DST: "", APP: "", CommsType: "", CommsFreq: "", RWY: "" };
       for (const [k, v] of Object.entries(cells)) this.nrst.text(`${k}${row}`, v);
       this.hl.set(this.nrst.el(`ID${row}`), !!n && top + row === cursor);
@@ -797,46 +808,46 @@ export class GlassPfd {
   // v13 trainer: the label names the station type, VOR1 or LOC2 (FG1000: NAV1, NAV2).
   private setCDISource(source: CdiSource, label: string) {
     for (const s of ["GPS", "NAV1", "NAV2"]) {
-      for (const part of ["pointer", "CDI", "FROM", "TO"]) this.p.show(`${s}-${part}`, source === s);
+      this.p.show(`${s}-pointer`, source === s);
     }
     this.p.text("CDI-SRC-text", label, source === "GPS" ? MAGENTA : GREEN);
     this.p.show("CDI-SRC-text", source !== "OFF");
   }
 
-  private updateCDI(s: PfdState) {
-    const src = s.cdiSource;
-    if (src === "OFF") return;
-    if (!s.cdiValid) {
-      for (const part of ["CDI", "FROM", "TO", "pointer"]) this.p.show(`${src}-${part}`, false);
-      this.p.tf("CDI", { rot: 0 });
-      this.p.show("GPS-CTI-diamond", false);
-      this.p.show("CDI-GPS-XTK-text", false);
-      this.p.text("CDI-GPS-ANN-text", "NO DATA");
-      this.p.show("CDI-GPS-ANN-text", true);
-      return;
-    }
-    this.p.tf("CDI", { rot: s.course - s.heading });
-    this.p.show("GPS-CTI-diamond", false); // shortcut: GPS course-to-intercept diamond not ported, needs a desired track input
-    const xtk = src === "GPS" && Math.abs(s.cdiDots) > 2;
+  private updateCDI(s: PfdState, noHeading: boolean) {
+    const src = s.cdiSource, gps = src === "GPS";
+    const badRadio = src === "NAV1" ? s.failed.nav1 : src === "NAV2" ? s.failed.nav2 : false;
+    const course = src !== "OFF" && Number.isFinite(s.course);
+    const valid = course && s.cdiValid && !badRadio && Number.isFinite(s.cdiDots);
+    // Heading failure leaves the course straight up (IFH Fig. 7-73). Signal loss alone leaves the
+    // selected VOR/LOC course in place, with no deviation or TO/FROM (Pilot's Guide pp.57, 62).
+    this.p.tf("CDI", { rot: course && !noHeading ? s.course - s.heading : 0 });
+    this.p.show("CDI-failure", !!badRadio);
+    this.p.show("GPS-CTI-diamond", false);
+    const xtk = gps && valid && Math.abs(s.cdiDots) > 2 && Number.isFinite(s.xtk);
     this.p.show("CDI-GPS-XTK-text", xtk);
     if (xtk) this.p.text("CDI-GPS-XTK-text", `XTK ${Math.abs(s.xtk).toFixed(2)}NM`);
-    this.p.show("CDI-GPS-ANN-text", src === "GPS");
-    if (src === "GPS") this.p.text("CDI-GPS-ANN-text", s.obs ? "OBS" : s.susp ? "SUSP" : s.gpsMode);
-    this.p.tf(`${src}-CDI`, { tx: (80 * clamp(s.cdiDots, -2.4, 2.4)) / 2.4 });
-    this.p.show(`${src}-TO`, !s.from);
-    this.p.show(`${src}-FROM`, s.from);
+    this.p.show("CDI-GPS-ANN-text", gps);
+    if (gps) this.p.text("CDI-GPS-ANN-text", !valid ? "NO DATA" : s.obs ? "OBS" : s.susp ? "SUSP" : s.gpsMode);
+    if (src === "OFF") return;
+    this.p.show(`${src}-pointer`, course && (!gps || valid));
+    this.p.show(`${src}-CDI`, valid);
+    this.p.show(`${src}-TO`, valid && !s.from);
+    this.p.show(`${src}-FROM`, valid && s.from);
+    if (valid) this.p.tf(`${src}-CDI`, { tx: (80 * clamp(s.cdiDots, -2.4, 2.4)) / 2.4 });
   }
 
-  // _setBRG and _updateBRG: a source with nothing to point at shows dashes and no needle.
-  private updateBRG(brg: "BRG1" | "BRG2", source: BrgSource, s: PfdState) {
-    const b = source === "OFF" ? undefined : s.bearings[source];
-    this.p.show(brg, source !== "OFF");
-    this.p.show(`${brg}-pointer`, !!b);
-    if (source === "OFF") return;
+  private updateBRG(brg: "BRG1" | "BRG2", source: BrgSource, s: PfdState, noHeading: boolean) {
+    const b = bearingInfo(s, source);
+    this.p.show(brg, !!b);
+    const pointer = !!b && b.bearing !== null && !noHeading;
+    this.p.show(`${brg}-pointer`, pointer);
+    if (!b) return false;
     this.p.text(`${brg}-SRC-text`, source);
-    this.p.text(`${brg}-WPID-text`, b?.id ?? "----");
-    this.p.text(`${brg}-DST-text`, source === "ADF" ? "" : b?.distance === undefined ? "--nm" : `${b.distance.toFixed(1)}NM`);
-    if (b) this.p.tf(`${brg}-pointer`, { rot: b.bearing - s.heading });
+    this.p.text(`${brg}-WPID-text`, b.ident);
+    this.p.text(`${brg}-DST-text`, source === "ADF" ? "" : b.bearing === null ? "NO DATA" : b.distance === undefined ? "--nm" : `${b.distance.toFixed(1)}NM`);
+    if (b.bearing !== null && !noHeading) this.p.tf(`${brg}-pointer`, { rot: b.bearing - s.heading });
+    return pointer;
   }
 }
 

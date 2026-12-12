@@ -43,7 +43,7 @@ export interface PfdState {
     /** Selected course, degrees. */ course: number;
     /** CDI deflection in dots, -2.4 to 2.4; positive is course to the right. */ cdiDots: number;
     /** FROM flag instead of TO. */ from: boolean;
-    /** False shows NO DATA instead of the course needle. */ cdiValid: boolean;
+    /** False flags the course deviation as unavailable. A selected VOR/LOC course remains visible. */ cdiValid: boolean;
     /** GPS annunciation, e.g. ENR, TERM, LPV. */ gpsMode: string;
     /** GPS cross-track error, nm; shown beyond 2 dots. */ xtk: number;
     /** Glideslope or GPS glidepath deviation, +1 two dots above, -1 two dots below. Null for no signal. */ gs: number | null;

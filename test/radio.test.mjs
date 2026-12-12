@@ -1,6 +1,49 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cdiLabel, dmeText, isLocalizer, nextBrg, tuneNav } from "../dist/radio.js";
+import { PfdController } from "../dist/pfd-controller.js";
+import { MfdController } from "../dist/mfd-controller.js";
+import { deg3 } from "../dist/page.js";
+import { bearingInfo, cdiLabel, dmeText, isLocalizer, nextBrg, tuneNav } from "../dist/radio.js";
+
+test("bearing windows distinguish a failed receiver, a localizer, no station, and a valid VOR", () => {
+  const nav1 = { active: 113.9, standby: 110.1, id: "ABC" };
+  const p = { id: "ABC", bearing: 244, distance: 14.7 };
+  const s = { radios: { nav1 }, bearings: { NAV1: p }, failed: {} };
+  assert.equal(bearingInfo(s, "OFF"), null);
+  assert.deepEqual(bearingInfo(s, "NAV1"), { ident: "ABC", bearing: 244, distance: 14.7 });
+  const blank = { ident: "113.90", bearing: null };
+  assert.deepEqual(bearingInfo({ ...s, failed: { nav1: true } }, "NAV1"), blank);
+  assert.deepEqual(bearingInfo({ ...s, bearings: {} }, "NAV1"), blank);
+  assert.deepEqual(bearingInfo({ ...s, bearings: { NAV1: { ...p, bearing: NaN } } }, "NAV1"), blank);
+  assert.deepEqual(bearingInfo(s, "GPS"), { ident: "", bearing: null });
+  assert.equal(bearingInfo({ ...s, radios: { nav1: { ...nav1, active: 110.1 } } }, "NAV1"), null);
+});
+
+test("non-finite distance or bearing cannot read as usable data", () => {
+  assert.equal(dmeText({ distance: NaN }), "-.--NM");
+  assert.equal(deg3(NaN), "---°");
+  assert.equal(deg3(359.6), "360°");
+});
+
+test("failed heading and NAV data cannot be copied to the heading bug or course by a knob push", () => {
+  for (const unit of [new PfdController({ startup: 0 }), new MfdController()]) {
+    const nav1 = { id: "ABC", active: 113.9, standby: 110.5 };
+    unit.set({ cdiSource: "NAV1", heading: 70, headingBug: 120, course: 55, radios: { ...unit.state.radios, nav1 },
+      bearings: { NAV1: { id: "ABC", bearing: 243 } }, failed: { heading: true, nav1: true } });
+    const push = control => unit.input({ control, value: 1 });
+    push("HEADING_PRESS");
+    push("CRS_CENTER");
+    assert.deepEqual([unit.state.headingBug, unit.state.course], [120, 55]);
+    unit.set({ failed: {} });
+    push("HEADING_PRESS");
+    push("CRS_CENTER");
+    assert.deepEqual([unit.state.headingBug, unit.state.course], [70, 243]);
+    unit.set({ course: 177, radios: { ...unit.state.radios, nav1: { ...nav1, active: 110.5 } } });
+    push("CRS_CENTER");
+    assert.equal(unit.state.course, 177);
+    unit.destroy();
+  }
+});
 
 test("BRG1 cycles NAV1, GPS, ADF, OFF and BRG2 NAV2, GPS, ADF, OFF", () => {
   const cycle = (side) => { let b = "OFF"; const out = []; for (let i = 0; i < 4; i++) out.push((b = nextBrg(side, b))); return out; };

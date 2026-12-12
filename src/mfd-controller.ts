@@ -4,6 +4,7 @@
 // (Aircraft/Instruments-3d/FG1000/Nasal/MFDPages, Copyright 2018 Stuart Buchanan), GPL-2.0-or-later. The pages are in
 // src/mfd/; FG1000's drawing of all of it is glass-mfd.ts and src/mfd/fg1000/, which read the view this exposes, so
 // another skin can draw the same behavior.
+import { centerBearing } from "./radio.js";
 import { RADIOS, type RadioFailure } from "./surround.js";
 import { adjust, type Input, type Knobs } from "./bezel.js";
 import { AIRWAY_RANGE, DEFAULT_RANGE, mapUp, shownAirways, stepRange, type Airspace, type Airway, type DirectFrom, type MapPoint, type Orientation } from "./map.js";
@@ -47,7 +48,7 @@ export interface Engine {
 
 /** The knob values (`Knobs`) are not drawn on the MFD; its knobs change them, so a host can share them with a PFD. */
 export interface MfdState extends Knobs {
-  /** NAV and COM radios that have failed: the NXi MFD crosses them out (FG1000's MFD art has no mark for it). */ failed: Partial<Record<RadioFailure, boolean>>;
+  /** Failed radios (the NXi crosses them out) and heading validity for HDG sync. */ failed: Partial<Record<RadioFailure | "heading", boolean>>;
   /** Ground track, degrees. */ track: number;
   /** Knots. */ groundspeed: number;
   /** Desired track, degrees; null shows dashes. */ dtk: number | null;
@@ -391,8 +392,8 @@ export class MfdController implements Mfd {
         this.windows.procedures.open();
         return this.set({});
     }
-    const src = this.state.cdiSource;
-    const toStation = src === `NAV${u.sel.nav}` ? this.state.bearings[src as "NAV1" | "NAV2"]?.bearing : null;
+    if (i.control === "HEADING_PRESS" && (this.state.failed.heading || !Number.isFinite(this.state.heading))) return;
+    const toStation = i.control === "CRS_CENTER" ? centerBearing(this.state, u.sel.nav) : null;
     const patch = adjust(i, this.state, u.sel, toStation);
     if (patch) this.change(patch);
   }

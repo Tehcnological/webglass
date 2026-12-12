@@ -1,4 +1,4 @@
-import type { BrgSource, CdiSource, MapPoint, PfdState, Pointer, Radios } from "./glass-pfd.js";
+import type { BrgSource, CdiSource, MapPoint, MfdState, PfdState, Pointer, Radios } from "./glass-pfd.js";
 /** The next bearing pointer source: BRG1 cycles NAV1, GPS, ADF, OFF and BRG2 NAV2, GPS, ADF, OFF (Pilot's Guide, which the
  * trainer follows; FG1000 cycles both through OFF, NAV1, NAV2, GPS, ADF). */
 export declare function nextBrg(side: 1 | 2, b: BrgSource): BrgSource;
@@ -28,6 +28,14 @@ export declare function planTarget(s: Partial<Pick<PfdState, "route" | "activeLe
 export declare function isLocalizer(mhz: number): boolean;
 /** The CDI source as the v13 trainer names it: GPS, VOR1, LOC1, VOR2, LOC2 (FG1000 shows NAV1 and NAV2). "" for OFF. */
 export declare function cdiLabel(source: CdiSource, radios: Radios): string;
+/** The NAV radio driving the CDI can center CRS on a received VOR, never a stale localizer bearing. */
+export declare function centerBearing(s: Pick<MfdState, "cdiSource" | "bearings" | "radios" | "failed">, n: 1 | 2): number | null;
+/** Nav III p.61. Null hides the entire bearing window. A missing bearing leaves NO DATA in it. */
+export declare function bearingInfo(s: Pick<PfdState, "radios" | "failed" | "bearings">, src: BrgSource): {
+    ident: string;
+    bearing: number | null;
+    distance?: number;
+} | null;
 /** The DME window's distance: one decimal, or dashes with no station. */
 export declare function dmeText(p?: {
     distance?: number;

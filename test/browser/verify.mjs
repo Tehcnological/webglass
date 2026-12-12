@@ -31,6 +31,39 @@ function mapClip(svg, name) {
 }
 
 const cases = {
+  async "Classic HSI: heading, signal and receiver failures have distinct indications"(mount) {
+    const pfd = new GlassPfd(mount, { startup: 0 });
+    try {
+      const e = id => pfd.svg.querySelector('[id="PFDInstruments' + id + '"]');
+      const shown = id => !!e(id).getBoundingClientRect().height;
+      const rot = id => e(id).getAttribute("transform")?.match(/rotate\(([-.\d]+)/)?.[1] ?? "0";
+      const nav1 = { active: 113.9, standby: 110.1, id: "ABC" };
+      const radios = { ...pfd.state.radios, nav1 };
+      const bearings = { NAV1: { id: "ABC", bearing: 254, distance: 9 } };
+      pfd.set({ heading: 113, headingBug: 230, course: 194, cdiSource: "NAV1", cdiDots: 0.4, radios, brg1: "NAV1", bearings });
+      check(rot("CDI") === "81" && shown("BRG1-pointer") && shown("Heading-bug"), "initial HSI");
+      pfd.set({ failed: { heading: true }, heading: 270 });
+      check(rot("CDI") === "0" && rot("Rose") === "0" && shown("NAV1-pointer"), "HSI follows invalid heading");
+      check(!shown("BRG1-pointer") && !shown("Heading-bug"), "heading-dependent markers still visible");
+      pfd.set({ failed: {}, cdiValid: false, bearings: {} });
+      check(rot("CDI") === "-76" && shown("NAV1-pointer"), "lost the selected course with signal");
+      check(!shown("NAV1-CDI") && !shown("NAV1-TO") && !shown("NAV1-FROM") && !shown("CDI-GPS-ANN-text"), "invalid bar or flag");
+      check(e("BRG1").textContent.includes("NO DATA") && e("BRG1").textContent.includes("113.90"), "missing station status");
+      pfd.set({ cdiValid: true, bearings, failed: { nav1: true } });
+      check(!shown("NAV1-CDI") && !shown("BRG1-pointer") && shown("CDI-failure"), "receiver failure still shows live data");
+      pfd.set({ failed: {}, radios: { ...radios, nav1: { ...nav1, active: 110.1 } } });
+      check(!shown("CDI-failure") && shown("NAV1-CDI") && !shown("BRG1") && !shown("BRG1-pointer"), "localizer supplies a bearing");
+      pfd.set({ radios, cdiSource: "GPS", cdiDots: 2.4, xtk: 2.1, gpsMode: "TERM" });
+      check(shown("CDI-GPS-XTK-text") && shown("BRG1-pointer"), "recovery did not restore pointers");
+      pfd.set({ cdiSource: "OFF" });
+      check(!shown("CDI-GPS-XTK-text") && !shown("CDI-GPS-ANN-text") && !shown("GPS-pointer"), "GPS leaked into OFF");
+      pfd.set({ cdiSource: "NAV1", heading: NaN, course: NaN, cdiDots: NaN });
+      check(shown("NoHDG") && !shown("NAV1-CDI") && !shown("NAV1-pointer"), "non-finite course is a live pointer");
+      check(!pfd.svg.querySelector('[transform*="NaN"]'), "invalid SVG transform");
+    } finally {
+      pfd.destroy();
+    }
+  },
   async "Classic ADC: invalid tapes stay blank through updates and recover independently"(mount) {
     const pfd = new GlassPfd(mount, { startup: 0, vspeeds: { Vy: 100 } });
     try {

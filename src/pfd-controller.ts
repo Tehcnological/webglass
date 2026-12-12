@@ -4,7 +4,7 @@
 // FG1000 keeps these in the page and its controller; here they are apart from the drawing (glass-pfd.ts), which reads
 // the view this exposes, so another skin can draw the same behavior.
 import { RADIOS, type RadioFailure, type Radios } from "./surround.js";
-import { hasGlidepath, isLocalizer, planTarget } from "./radio.js";
+import { centerBearing, hasGlidepath, isLocalizer, planTarget } from "./radio.js";
 import { adjust, type Input } from "./bezel.js";
 import { stepRange, type Airspace, type DirectFrom, type MapPoint } from "./map.js";
 import { ProcFlow, PROC_MENU } from "./procedures.js";
@@ -54,7 +54,7 @@ export interface PfdState {
   /** Selected course, degrees. */ course: number;
   /** CDI deflection in dots, -2.4 to 2.4; positive is course to the right. */ cdiDots: number;
   /** FROM flag instead of TO. */ from: boolean;
-  /** False shows NO DATA instead of the course needle. */ cdiValid: boolean;
+  /** False flags the course deviation as unavailable. A selected VOR/LOC course remains visible. */ cdiValid: boolean;
   /** GPS annunciation, e.g. ENR, TERM, LPV. */ gpsMode: string;
   /** GPS cross-track error, nm; shown beyond 2 dots. */ xtk: number;
   /** Glideslope or GPS glidepath deviation, +1 two dots above, -1 two dots below. Null for no signal. */ gs: number | null;
@@ -488,8 +488,8 @@ export class PfdController {
         if (!u.fpl && ((u.window === "MENU" && u.menuOf === "FPL") || u.window === "TOOL")) u.window = null;
         return this.set({});
     }
-    const src = this.state.cdiSource;
-    const toStation = src === `NAV${u.sel.nav}` ? this.state.bearings[src as "NAV1" | "NAV2"]?.bearing : null;
+    if (i.control === "HEADING_PRESS" && this.failed().heading) return;
+    const toStation = i.control === "CRS_CENTER" ? centerBearing(this.state, u.sel.nav) : null;
     const patch = adjust(i, this.state, u.sel, toStation);
     if (patch) this.change(patch);
   }
