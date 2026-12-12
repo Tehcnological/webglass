@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- TMR/REF resets a stopped countdown and counts up from the actual expiry. ALERTS awaits acknowledgement of new messages even while open. Classic PFD hosts can use `onAlertsClosed` to retire acknowledged scheduler reminders.
+
 - The last IDENT press on either PFD controls the shared 18-second interval, even if the backup is removed. Vue restores automatic GPS track immediately after a CRS turn.
 
 - Vue shares the selected CDI, radio settings, transponder and flight plan across DISPLAY BACKUP. Both displays and KitDemo's autopilot follow the same course, including Direct-To and OBS.

@@ -18,6 +18,8 @@ export type { CdiSource, BrgSource, Pointer, XpdrMode, VSpeed, PfdState, PfdChan
 export interface PfdOptions extends DisplayOptions {
     /** Called when a bezel input changes the state (heading bug, course, baro, selected altitude, radios, CDI source). */
     onChange?: (patch: PfdChange) => void;
+    /** Called on leaving ALERTS with the acknowledged host messages, including repeated copies. */
+    onAlertsClosed?: (messages: string[]) => void;
     /** IAS pointer turns red at this speed. */ vne?: number;
     /** Speed references, switched on and off in TMR/REF. */ vspeeds?: Partial<Record<VSpeed, number>>;
     /** The airspeed tape's color strip, knots (default: the 172S's). */ speedRanges?: SpeedRanges;

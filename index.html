@@ -42,7 +42,7 @@
     if (rev) return rev;
     document.getElementById("mfd").append(revBox);
     // Reversion joins the primary's current ADC and AHRS phase, including during alignment.
-    rev = new GlassPfd(revBox, { startup, bezel: true, vne: 163, vspeeds: { Vx: 62, Vy: 74, Vglide: 68 }, onChange: share, afcsKeys: true, onInput: afcsKey });
+    rev = new GlassPfd(revBox, { startup, bezel: true, vne: 163, vspeeds: { Vx: 62, Vy: 74, Vglide: 68 }, onChange: share, onAlertsClosed, afcsKeys: true, onInput: afcsKey });
     return rev;
   };
   // Keep the failed unit's bezel but remove it and any covered MFD from pointer and keyboard input.
@@ -81,10 +81,18 @@
     }
     if (redraw) update();
   };
-  const pfd = new GlassPfd(document.getElementById("pfd"), { startup, bezel: true, vne: 163, vspeeds: { Vx: 62, Vy: 74, Vglide: 68 }, onChange: share });
+  const pfd = new GlassPfd(document.getElementById("pfd"), { startup, bezel: true, vne: 163, vspeeds: { Vx: 62, Vy: 74, Vglide: 68 }, onChange: share, onAlertsClosed });
   // Scheduler messages from AUX - UTILITY go to the PFD's ALERTS window.
   const scheduled = [];
   const mfd = new GlassMfd(document.getElementById("mfd"), { bezel: true, onChange: share, onScheduler, onInput: afcsKey });
+  function onAlertsClosed(read) {
+    const before = scheduled.length;
+    for (const message of read) {
+      const i = scheduled.indexOf(message);
+      if (i >= 0) scheduled.splice(i, 1);
+    }
+    if (scheduled.length !== before) update();
+  }
   // A message posted again (a periodic one) is taken off first, so the PFD counts it unread.
   function onScheduler(m) {
     const i = scheduled.indexOf(m);

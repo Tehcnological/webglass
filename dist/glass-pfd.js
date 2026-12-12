@@ -154,6 +154,7 @@ export class GlassPfd {
         const g = this.insetGeom;
         this.c = new PfdController({
             draw: () => this.draw(), onChange: (patch) => this.options.onChange?.(patch), onInput: (i) => this.options.onInput?.(i),
+            onAlertsClosed: options.onAlertsClosed,
             startup: options.startup, inset: { w: g.w, h: g.h, px: g.px, bar: INSET_PAN_FONT * 2.7 },
         });
         // Both go over the frame's black fill, before the same node, so the pan layer lands above the map.

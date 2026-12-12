@@ -170,14 +170,17 @@ export declare function pfdUi(): {
         code?: string;
     };
     /** Last softkey press on either transponder menu. */ xpdrKeyAt: number;
+    /** The generic timer; `initial` is the time a countdown resets to; `stopped` reads RESET?. */
     timer: {
         up: boolean;
         running: boolean;
         base: number;
         since: number;
+        initial: number;
+        stopped: boolean;
     };
     timerExpired: boolean;
-    /** The messages the ALERTS window has shown. */ alertsSeen: string[];
+    /** The messages acknowledged: those the ALERTS window opened on, or its key acknowledged. */ alertsSeen: string[];
     /** PFD > DME shows the DME window; DME TUNING picks its NAV radio. */ dme: boolean;
     dmeSource: "NAV1" | "NAV2";
     /** The ADF/DME window's field under the cursor; ADF only with an ADF radio. */ dmeField: "adf" | "dme";
@@ -279,6 +282,7 @@ export interface PfdProfile {
 export interface PfdHost {
     /** Redraw from the view; set() calls it after every change. */ draw?(): void;
     /** A change the pilot made (see `PfdOptions.onChange`). */ onChange?(patch: PfdChange): void;
+    /** Host messages already acknowledged when the pilot closes ALERTS. */ onAlertsClosed?(messages: string[]): void;
     /** Every input, before the controller acts on it. */ onInput?(i: Input): void;
     /** Seconds (default `AHRS_ALIGN_S`) or the host's shared alignment. */ startup?: number | Startup;
     /** The inset map window pan mode moves over: its size and half width in px, and the height its info bar covers. */
@@ -300,6 +304,7 @@ export declare class PfdController {
     /** The engine strip's lean assist and fuel calculator, for reversionary mode. */ readonly engine: EngineCalc;
     private readonly startup;
     private readonly stopStartup;
+    private alertsOpen;
     private lostGp;
     private readonly later;
     private readonly now;
@@ -334,8 +339,7 @@ export declare class PfdController {
     private has;
     /** Opens `w`, or closes it if it is open; nothing where the profile has no such window. */
     openWindow(w: PfdWindow): void;
-    /** The softkeys, from the profile's menu; in an unusual attitude its top level. Notes the alerts the ALERTS window
-     * shows as read, so call it once a redraw. */
+    /** The softkeys, from the profile's menu; in an unusual attitude its top level. */
     softkeys(): Key[];
     xpdrVfr(): void;
     xpdrCode(): void;
@@ -358,6 +362,7 @@ export declare class PfdController {
     private dtoEnt;
     /** The TMR/REF timer, seconds. */
     timerValue(): number;
+    private timerNow;
     private timerField;
     private timerAction;
     private timerLabel;

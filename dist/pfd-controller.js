@@ -11,7 +11,7 @@ import { ProcFlow, PROC_MENU } from "./procedures.js";
 import { stepBaro } from "./apr-info.js";
 import { PanIdle, panInfo, panMove, panStart, panTarget } from "./pan.js";
 import { activeWaypoint, bearingDistance, directPoint, directToPatch, cancelDirectTo, findPoint, followRow, nearest, planName, planRow, routePoint, suspended } from "./nav.js";
-import { TIMER_EXPIRED, seenAlerts } from "./alerts.js";
+import { TIMER_EXPIRED, alertsKey, seenAlerts } from "./alerts.js";
 import { XPDR_ENTRY_MS, XPDR_HOLD_MS, XPDR_IDLE_MS, identWorks, vfr, xpdrKey, xpdrModeText } from "./xpdr.js";
 import { IdSpeller } from "./ui-model.js";
 import { firstOption, fplMenu, stepMenu } from "./page-menu.js";
@@ -90,8 +90,9 @@ export function pfdUi() {
         /** When the code entry last changed; the code VFR goes back to; what a mode key or new code holds on the readout. */
         xpdrAt: 0, vfrSaved: null, xpdrHold: { until: 0 },
         /** Last softkey press on either transponder menu. */ xpdrKeyAt: 0,
-        timer: { up: true, running: false, base: 0, since: 0 }, /** TIMER EXPIRD is posted. */ timerExpired: false,
-        /** The messages the ALERTS window has shown. */ alertsSeen: [],
+        /** The generic timer; `initial` is the time a countdown resets to; `stopped` reads RESET?. */
+        timer: { up: true, running: false, base: 0, since: 0, initial: 0, stopped: false }, /** TIMER EXPIRD is posted. */ timerExpired: false,
+        /** The messages acknowledged: those the ALERTS window opened on, or its key acknowledged. */ alertsSeen: [],
         /** PFD > DME shows the DME window; DME TUNING picks its NAV radio. */ dme: false, dmeSource: "NAV1",
         /** The ADF/DME window's field under the cursor; ADF only with an ADF radio. */ dmeField: "dme",
         /** The window the PAGE MENU belongs to. */ menuOf: "FPL",
@@ -108,6 +109,7 @@ export class PfdController {
     /** The engine strip's lean assist and fuel calculator, for reversionary mode. */ engine = new EngineCalc();
     startup;
     stopStartup;
+    alertsOpen = false;
     lostGp = false;
     later;
     now;
@@ -228,6 +230,11 @@ export class PfdController {
             this.engine.update(s.engine, this.now());
         else if (ENGINE_MENUS.includes(u.menu))
             u.menu = "top"; // the engine menus go with reversionary mode
+        // Ignore unread arrivals and the controller's own timer message when the host removes scheduler reminders.
+        if (u.alertsSeen.length)
+            u.alertsSeen = seenAlerts(this.alertList(), u.alertsSeen, false);
+        const closed = this.alertsOpen && u.window !== "ALERTS" ? seenAlerts(s.alerts, u.alertsSeen, false) : [];
+        this.alertsOpen = u.window === "ALERTS";
         if (!u.inset)
             u.pan = null;
         this.idle.sync(!!u.pan);
@@ -236,6 +243,8 @@ export class PfdController {
             this.host.onChange?.({ susp: s.susp });
         if (identEnded)
             this.host.onChange?.({ xpdr: s.xpdr });
+        if (closed.length)
+            this.host.onAlertsClosed?.(closed);
     }
     input(i) {
         this.host.onInput?.(i);
@@ -422,15 +431,21 @@ export class PfdController {
     openWindow(w) {
         if (!this.has(w))
             return;
-        this.ui.window = this.ui.window === w ? null : w;
-        this.ui.cursor = 0;
-        this.ui.nrstInfo = false;
+        const u = this.ui;
+        // Pilot's Guide p.89, p.605: with the ALERTS window open, the key first acknowledges a message that arrived since,
+        // and the window stays; opening it (p.591) acknowledges what it shows.
+        const ack = w === "ALERTS" && (u.window !== w || alertsKey(this.alertList(), u.alertsSeen).unread);
+        if (ack)
+            u.alertsSeen = seenAlerts(this.alertList(), u.alertsSeen, true);
+        if (ack && u.window === w)
+            return;
+        u.window = u.window === w ? null : w;
+        u.cursor = 0;
+        u.nrstInfo = false;
     }
-    /** The softkeys, from the profile's menu; in an unusual attitude its top level. Notes the alerts the ALERTS window
-     * shows as read, so call it once a redraw. */
+    /** The softkeys, from the profile's menu; in an unusual attitude its top level. */
     softkeys() {
         const u = this.ui;
-        u.alertsSeen = seenAlerts(this.alertList(), u.alertsSeen, u.window === "ALERTS");
         return this.profile.menus[this.ua ? "top" : u.menu]?.(this) ?? [];
     }
     // The trainer: VFR toggles back to the code it replaced.
@@ -577,9 +592,14 @@ export class PfdController {
     }
     /** The TMR/REF timer, seconds. */
     timerValue() {
+        return this.timerNow().time;
+    }
+    // Pilot's Guide p.57: a countdown reaching zero counts up from zero, whether or not tick() has noticed yet.
+    timerNow() {
         const t = this.ui.timer;
         const run = t.running ? (this.now() - t.since) / 1000 : 0;
-        return Math.max(0, t.up ? t.base + run : t.base - run);
+        const left = t.base - run;
+        return t.up || (t.running && left <= 0) ? { up: true, time: t.up ? t.base + run : -left } : { up: false, time: left };
     }
     // The inner FMS knob on a TMR/REF field (TMR_FIELDS order).
     timerField(d) {
@@ -589,13 +609,13 @@ export class PfdController {
         switch (TMR_FIELDS[u.cursor]) {
             case "time":
                 if (!t.running)
-                    t.base = Math.max(0, t.base + d * 60);
+                    t.initial = t.base = Math.max(0, t.base + d * 60);
                 break;
-            case "dir":
-                t.base = this.timerValue();
-                t.since = this.now();
-                t.up = !t.up;
+            case "dir": {
+                const n = this.timerNow();
+                Object.assign(t, { base: n.time, since: this.now(), up: !n.up });
                 break;
+            }
             case "action": break;
             case "minimums":
                 this.change({ minimums: s.minimums === null ? Math.round(s.alt / 100) * 100 : null });
@@ -616,17 +636,20 @@ export class PfdController {
         if (TMR_FIELDS[this.ui.cursor] !== "action")
             return;
         this.ui.timerExpired = false;
-        if (t.running)
-            Object.assign(t, { base: this.timerValue(), running: false });
-        else if (t.base > 0 && t.up)
-            t.base = 0;
+        // Pilot's Guide p.57-58: STOP? reads RESET?, which returns a countdown short of zero to its time, else zeroes it.
+        if (t.running) {
+            const n = this.timerNow();
+            Object.assign(t, { base: n.time, up: n.up, running: false, stopped: true });
+        }
+        else if (t.stopped)
+            Object.assign(t, { base: t.up ? 0 : t.initial, stopped: false });
         // A countdown from zero has nothing to count down: it counts up, with no TIMER EXPIRD.
         else
             Object.assign(t, { running: true, since: this.now(), up: t.up || t.base === 0 });
     }
     timerLabel() {
         const t = this.ui.timer;
-        return t.running ? "STOP?" : t.base > 0 && t.up ? "RESET?" : "START?";
+        return t.running ? "STOP?" : t.stopped ? "RESET?" : "START?";
     }
     /** The host's messages, then the PFD's own. */
     alertList() {
@@ -637,8 +660,8 @@ export class PfdController {
         const u = this.ui;
         const t = u.timer;
         let redraw = false;
-        if (t.running && !t.up && this.timerValue() === 0) {
-            Object.assign(t, { up: true, base: 0, since: this.now() }); // counts down to zero, then up
+        if (t.running && !t.up && this.timerNow().up) {
+            Object.assign(t, { up: true, base: 0, since: t.since + t.base * 1000 }); // counts down to zero, then up from then
             redraw = u.timerExpired = true; // the trainer posts TIMER EXPIRD until the timer is next started, stopped or reset
         }
         const xpdrIdle = (u.menu === "xpdr" || u.menu === "code") && this.now() - u.xpdrKeyAt >= XPDR_IDLE_MS;
@@ -715,7 +738,7 @@ export class PfdController {
             return null;
         switch (w) {
             case "NRST": return { kind: w, list: this.nearest(), cursor: u.cursor, info: u.nrstInfo };
-            case "TMR/REF": return { kind: w, time: this.timerValue(), up: u.timer.up, action: this.timerLabel(), field: TMR_FIELDS[u.cursor] };
+            case "TMR/REF": return { kind: w, ...this.timerNow(), action: this.timerLabel(), field: TMR_FIELDS[u.cursor] };
             case "DME": return { kind: w, source: u.dmeSource, field: u.dmeField };
             case "SETUP": return { kind: w };
             case "DTO": {

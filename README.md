@@ -64,7 +64,7 @@ The container must be in the page and visible when a display is created, since r
 
 Two callbacks let a host follow the controls:
 
-- `onScheduler(message)` (MFD) hands over a scheduler message from AUX - UTILITY when it comes due; add it to the PFD's `alerts` and the ALERTS key reads ADVISORY. The demo does. The host decides when to take it off.
+- `onScheduler(message)` (MFD) hands over a scheduler message from AUX - UTILITY when it comes due; add it to the PFD's `alerts` and the ALERTS key reads ADVISORY. The Classic PFD's optional `onAlertsClosed(messages)` reports acknowledged host messages on closing or replacing ALERTS. The demo removes those scheduler reminders, keeping the sample alert until unchecked.
 - `onChange(patch)` reports state the controls changed, so a host can keep a PFD and MFD in step. Both units also report `route`, `activeLeg`, `directFrom`, `vtf` and `susp` when the flight plan's PAGE MENU, DIRECT TO, PROC or SUSP change them, and `susp` when the aircraft passes the missed approach point or a hold becomes the active leg. The MFD reports `gpsCdi` (0 AUTO, 1 2.0 nm, 2 1.0 nm, 3 0.3 nm) when AUX - SYSTEM SETUP's GPS CDI changes.
 - `onInput({ control, value })` reports every input, including ones the display does not act on.
 
@@ -223,7 +223,7 @@ Every PFD softkey that is not dim works:
 - **PFD:** BRG1 cycles NAV1, GPS, ADF, OFF and BRG2 NAV2, GPS, ADF, OFF over `bearings`; WIND; ALT UNIT meters and hPa; STD BARO; DFLTS.
 - **OBS, CDI.** OBS reads SUSP while sequencing is suspended at the missed approach point or a hold (see SUSP below).
 - **XPDR:** modes, VFR, code entry, IDENT.
-- **TMR/REF:** the FMS outer knob picks a field, the inner changes it, ENT starts and stops the timer.
+- **TMR/REF:** the FMS outer knob picks a field, the inner changes it, ENT starts, stops and resets the timer. Reset restores the original countdown before zero and clears an up timer. A late update retains elapsed time past zero.
 - **NRST:** FMS scrolls, ENT shows the airport, CLR goes back.
 - **ALERTS:** lists `alerts`, one string per message, written "TITLE - description" as the trainer shows them.
 - **SYN VIS** keys switch only their setting; there is no terrain to draw.
@@ -283,7 +283,7 @@ Where Garmin's G1000 trainer (v13.02, Cessna 172S) and FG1000 differ, this packa
 
 - **Softkey layouts** follow the trainer: DME on the PFD's top row and PFD menu; WX LGND, PRECIP and METAR in the inset menu; DCLTR, SHW CHRT and CHKLIST in the last three MFD slots; BACK in the eleventh slot of the ENGINE, LEAN, SYSTEM and MAP menus; LEAN's CYL SLCT and ASSIST and SYSTEM's RST FUEL and GAL REM where the trainer has them; GAL REM's -10, -1, +1, +10, 35 and 53 GAL in slots 4 to 9 after the page keys.
 - **Dim keys:** a key whose function is unavailable is grey and does nothing. OBS is dim with no flight plan. Keys for data this package has no source for (weather, topography, terrain, charts, map legend) are always dim. The inset's DCLTR stays working, although the trainer dims it.
-- **ADVISORY:** the last PFD softkey reads ADVISORY, lit, while a message in `alerts` is unread (one the ALERTS window has not shown, compared by text), and ALERTS once the window has shown it. The trainer flashes it; here it is lit steadily.
+- **ADVISORY:** opening ALERTS acknowledges the messages then present. A later arrival, including another copy of the same text, requires a press to acknowledge it. That press keeps the window open. A further press closes it. GCW follows the scheduler example on Nav III p.575 for opening on the first press.
 - **CDI label** names the station type: GPS, VOR1, LOC1, VOR2 or LOC2, from the NAV radio's active frequency (FG1000: NAV1, NAV2). The course box reads DTK on GPS and CRS on a NAV radio. `cdiLabel` and `isLocalizer` are exported from `glass-cockpit-web/radio`.
 - **TMR/REF** is titled REFERENCES, with the timer and the minimums each on one row and the glide speed as GLIDE. The speed references start off (`vspeedsOn` all false); turn them on there, or set `vspeedsOn`.
 - **Failures:** `failed` flags instruments with FG1000's red X and yellow text. Set them as the trainer fails its units:

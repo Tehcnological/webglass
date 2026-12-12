@@ -43,6 +43,8 @@ export type { CdiSource, BrgSource, Pointer, XpdrMode, VSpeed, PfdState, PfdChan
 export interface PfdOptions extends DisplayOptions {
   /** Called when a bezel input changes the state (heading bug, course, baro, selected altitude, radios, CDI source). */
   onChange?: (patch: PfdChange) => void;
+  /** Called on leaving ALERTS with the acknowledged host messages, including repeated copies. */
+  onAlertsClosed?: (messages: string[]) => void;
   /** IAS pointer turns red at this speed. */ vne?: number;
   /** Speed references, switched on and off in TMR/REF. */ vspeeds?: Partial<Record<VSpeed, number>>;
   /** The airspeed tape's color strip, knots (default: the 172S's). */ speedRanges?: SpeedRanges;
@@ -183,6 +185,7 @@ export class GlassPfd {
     const g = this.insetGeom;
     this.c = new PfdController({
       draw: () => this.draw(), onChange: (patch) => this.options.onChange?.(patch), onInput: (i) => this.options.onInput?.(i),
+      onAlertsClosed: options.onAlertsClosed,
       startup: options.startup, inset: { w: g.w, h: g.h, px: g.px, bar: INSET_PAN_FONT * 2.7 },
     });
     // Both go over the frame's black fill, before the same node, so the pan layer lands above the map.
