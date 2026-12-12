@@ -287,7 +287,14 @@ export class PfdController {
 
   /** The instruments to flag: the host's failures and those still starting up. */
   failed(): Partial<Record<Failure, boolean>> {
-    return { ...this.state.failed, ...this.startup.failed };
+    const s = this.state;
+    const failed = { ...s.failed, ...this.startup.failed };
+    if (!Number.isFinite(s.ias)) failed.airspeed = true;
+    if (!Number.isFinite(s.alt)) failed.altitude = true;
+    if (!Number.isFinite(s.vsi)) failed.vsi = true;
+    if (!Number.isFinite(s.heading)) failed.heading = true;
+    if (!Number.isFinite(s.pitch) || !Number.isFinite(s.roll)) failed.attitude = true;
+    return failed;
   }
 
   /** Nav III Fig. 2-11. Null hides the scale. A null deviation calls for NO GS or NO GP. */
@@ -335,7 +342,7 @@ export class PfdController {
     const report = suspended(s) !== s.susp && !("susp" in patch);
     s.susp = suspended(s);
     // Unusual attitude declutter, undone as the attitude recovers.
-    this.ua = unusualAttitude(s.pitch, s.roll);
+    this.ua = unusualAttitude(s.pitch, s.roll) && !this.failed().attitude;
     const u = this.ui;
     if (s.reversionary) this.engine.update(s.engine, this.now());
     else if (ENGINE_MENUS.includes(u.menu)) u.menu = "top"; // the engine menus go with reversionary mode

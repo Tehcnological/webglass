@@ -108,6 +108,7 @@ export class GlassPfd {
      * horizon's coordinates to the ladder's, and from the screen to the horizon's parent. */
     ladder;
     minBug;
+    vsiLabels;
     noGlide;
     inset;
     insetGeom;
@@ -163,6 +164,26 @@ export class GlassPfd {
             if (label)
                 label.textContent = t;
         }
+        this.vsiLabels = [...this.p.el("LindBG").querySelectorAll("text")];
+        // IFH Fig. 7-74: only stationary, unnumbered ticks remain behind failed tapes. The original ticks
+        // move with the numerals, so put these in the flag itself. The TAS field has its own small cross.
+        for (const [flag, x, dy, dir] of [["NoASI", 239, 28.555, -1], ["NoAlt", 705, 11.475, 1]]) {
+            const path = document.createElementNS(NS, "path");
+            const ticks = Math.floor(170 / dy);
+            let d = "";
+            for (let i = -ticks; i <= ticks; i++) {
+                const major = i % (dir < 0 ? 2 : 5) === 0;
+                d += `M${x} ${284.5 + dy * i}h${dir * (major ? 15 : 8)}`;
+            }
+            path.setAttribute("d", d);
+            path.setAttribute("stroke", "#ccc");
+            this.p.el(flag).prepend(path);
+        }
+        const tasCross = document.createElementNS(NS, "path");
+        tasCross.setAttribute("d", "M154 455L239 479M154 479L239 455");
+        tasCross.setAttribute("stroke", "#ff0000");
+        tasCross.setAttribute("stroke-width", "2");
+        this.p.el("NoASI").append(tasCross);
         // The NO GS / NO GP flag replaces the diamond, between the inner dots.
         this.noGlide = this.p.el("VDI").appendChild(document.createElementNS(NS, "g"));
         this.noGlide.setAttribute("fill", "#ffff00");
@@ -279,23 +300,25 @@ export class GlassPfd {
             this.p.show(id, true);
         for (const id of AFCS)
             this.surround.p.show(`Header${id}`, true);
-        this.updateAI(s.pitch, s.roll, s.slip);
-        this.updateFD(s);
-        this.updateAfcs(s.afcs, s.ias);
-        this.updateIAS(s.ias, s.iasTrend);
-        this.updateVSI(s.vsi);
-        this.p.text("TAS-text", `${Math.round(s.tas)}KT`);
-        this.updateALT(s.alt, s.altTrend, s.selectedAlt);
+        const failed = this.c.failed();
+        if (failed.attitude)
+            this.updateAI(0, 0, 0);
+        else
+            this.updateAI(s.pitch, s.roll, s.slip);
+        this.updateFD(s, !!failed.attitude);
+        this.updateAfcs(s.afcs, failed.airspeed ? null : s.ias);
+        this.updateAirData(s, failed);
         this.p.show("SelectedALT", s.selectedAlt !== null);
-        this.p.show("SelectedALT-bug", s.selectedAlt !== null);
+        this.p.show("SelectedALT-bug", !failed.altitude && s.selectedAlt !== null);
         if (s.selectedAlt !== null)
             this.p.text("SelectedALT-text", String(Math.round(s.selectedAlt)));
         this.p.text("BARO-text", this.ui.hpa ? `${Math.round(s.baro * 33.8639)}HPA` : `${s.baro.toFixed(2)}IN`);
         this.p.show("SelectedALT-meters", this.ui.meters && s.selectedAlt !== null);
         if (this.ui.meters && s.selectedAlt !== null)
             this.p.text("SelectedALT-meters", `${Math.round(s.selectedAlt * 0.3048)}M`);
-        this.minBug.style.display = s.minimums === null ? "none" : "inline";
-        if (s.minimums !== null)
+        const showMin = !failed.altitude && !this.ua && s.minimums !== null;
+        this.minBug.style.display = showMin ? "inline" : "none";
+        if (showMin && s.minimums !== null)
             this.minBug.setAttribute("transform", `translate(0 ${clamp(s.alt - s.minimums, -300, 300) * 0.567})`);
         this.p.text("OAT-text", Math.abs(s.oat) < 10 ? `${s.oat.toFixed(1)} °C` : `${Math.trunc(s.oat)} °C`);
         this.p.tf("Rose", { rot: -s.heading });
@@ -308,7 +331,6 @@ export class GlassPfd {
         // of ATTITUDE FAIL. Unlike FG1000, which leaves the horizon and the rose up behind its flags, an attitude failure
         // blacks out the horizon and pitch ladder (roll scale and aircraft symbol stay) and a heading failure blanks the
         // heading readout and the rose's labels (ticks stay), as IFH Figure 7-73 shows them.
-        const failed = this.c.failed();
         for (const [f, id] of FAILURES)
             this.p.show(id, !!failed[f]);
         const aligning = this.c.aligning;
@@ -679,9 +701,9 @@ export class GlassPfd {
             fromScreen: DOMMatrix.fromMatrix(horizon.parentNode.getCTM().inverse().multiply(this.p.screen.getCTM())),
         };
     }
-    updateFD({ fd, pitch, roll }) {
+    updateFD({ fd, pitch, roll }, failed) {
         // Command bars disappear in an unusual attitude.
-        const on = !!fd && !unusualAttitude(pitch, roll);
+        const on = !!fd && !failed && !unusualAttitude(pitch, roll);
         this.p.show("FlightDirector", on);
         if (fd && on)
             this.p.tf("FlightDirector", { ty: -(fd.pitch - pitch) * 6.849, rot: -(roll - fd.roll), center: [459, 282.8] });
@@ -694,21 +716,42 @@ export class GlassPfd {
             this.surround.p.text(`Header${id}`, f?.text ?? "", AFCS_COLORS[f?.color ?? "white"]);
             this.surround.p.el(`Header${id}`)?.classList.toggle("gcw-flash", !!f?.flash);
         }
-        const ref = a?.airspeedRef ?? null;
-        const max = !!a?.maxspd;
+        const ref = ias === null ? null : a?.airspeedRef ?? null;
+        const max = ias !== null && !!a?.maxspd;
         for (const id of ["SelectedSPD-bg", "SelectedSPD-text"])
             this.p.show(id, ref !== null || max);
         this.p.show("SelectedSPD-symbol", ref !== null && !max);
         this.p.show("SelectedSPD-bug", ref !== null);
         this.p.text("SelectedSPD-text", max ? "MAXSPD" : ref === null ? "" : `${ref}KT`, max ? "#ffff00" : CYAN);
         this.p.el("SelectedSPD-text")?.classList.toggle("gcw-flash", max);
-        if (ref !== null)
+        if (ref !== null && ias !== null)
             this.p.tf("SelectedSPD-bug", { ty: clamp(ias - ref, -30, 30) * 5.711 });
         const alert = a?.alert;
         this.alertBox.style.display = alert?.text ? "inline" : "none";
         const text = this.alertBox.lastElementChild;
         text.textContent = alert?.text ?? "";
         text.setAttribute("fill", AFCS_COLORS[alert?.color ?? "white"]);
+    }
+    /** The red X is translucent. Suppress the live data itself, including all tape-relative markers. */
+    updateAirData(s, failed) {
+        const speed = !failed.airspeed, alt = !failed.altitude;
+        for (const id of ["SpeedTape", "IAS-bg", "Speed110", "SpeedLint1", "Airspeed-Trend-Indicator"])
+            this.p.show(id, speed);
+        if (speed)
+            this.updateIAS(s.ias, Number.isFinite(s.iasTrend) ? s.iasTrend : 0);
+        else
+            for (const v of VSPEEDS)
+                this.p.show(`IAS-${v}`, false);
+        this.p.text("TAS-text", speed && Number.isFinite(s.tas) ? `${Math.round(s.tas)}KT` : "");
+        for (const id of ["LintAlt", "IA-bg", "Alt11100", "AltLint00011", "Altitude-Trend-Indicator"])
+            this.p.show(id, alt);
+        if (alt)
+            this.updateALT(s.alt, Number.isFinite(s.altTrend) ? s.altTrend : 0, s.selectedAlt);
+        this.p.show("VSI", !failed.vsi);
+        for (const label of this.vsiLabels)
+            label.style.display = failed.vsi ? "none" : "inline";
+        if (!failed.vsi)
+            this.updateVSI(s.vsi);
     }
     updateIAS(ias, trend) {
         const on = this.state.vspeedsOn;

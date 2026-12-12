@@ -31,6 +31,37 @@ function mapClip(svg, name) {
 }
 
 const cases = {
+  async "Classic ADC: invalid tapes stay blank through updates and recover independently"(mount) {
+    const pfd = new GlassPfd(mount, { startup: 0, vspeeds: { Vy: 100 } });
+    try {
+      const e = id => pfd.svg.querySelector('[id="PFDInstruments' + id + '"]');
+      const visible = id => e(id).getBoundingClientRect().height > 0;
+      const flags = { airspeed: "NoASI", altitude: "NoAlt", vsi: "NoVS" };
+      const groups = {
+        airspeed: ["SpeedTape", "SpeedLint1", "IAS-bg", "Speed110", "IAS-Vy", "Airspeed-Trend-Indicator", "TAS-text"],
+        altitude: ["LintAlt", "AltLint00011", "IA-bg", "Alt11100", "Altitude-Trend-Indicator", "SelectedALT-bug"],
+        vsi: ["VSI", "VSIText"],
+      };
+      const all = { airspeed: true, altitude: true, vsi: true };
+      pfd.set({ ias: 100, tas: 110, alt: 3100, vsi: 500, iasTrend: 3, altTrend: 50,
+        vspeedsOn: { Vy: true }, selectedAlt: 3220, minimums: 3000 });
+      for (const failed of [{}, all, all, { altitude: true }, { airspeed: true }, { vsi: true }, {}]) {
+        pfd.set({ failed, ias: 111, tas: 120, alt: 3120, vsi: -400 });
+        for (const [name, ids] of Object.entries(groups)) {
+          check(visible(flags[name]) === !!failed[name], "wrong flag for " + name);
+          for (const id of ids) check(visible(id) === !failed[name], id + " disagrees with " + flags[name]);
+        }
+        check(visible("SelectedALT-text") && visible("BARO-text"), "selected altitude or baro disappeared");
+      }
+      check(e("VSIText").textContent === "-400" && e("TAS-text").textContent === "120KT", "stale data on recovery");
+      pfd.set({ ias: NaN, alt: Infinity, vsi: NaN, pitch: NaN, fd: { pitch: 5, roll: 10 } });
+      check(["NoASI", "NoAlt", "NoVS", "NoAttitude"].every(visible), "non-finite data missing flags");
+      check(!visible("FlightDirector") && !visible("Horizon"), "invalid attitude still drives display");
+      check(!pfd.svg.querySelector('[transform*="NaN"],[transform*="Infinity"]'), "non-finite SVG transform");
+    } finally {
+      pfd.destroy();
+    }
+  },
   async "Classic PFD: glide sources, dot calibration, loss and declutter"(mount) {
     const pfd = new GlassPfd(mount, { startup: 0 });
     try {

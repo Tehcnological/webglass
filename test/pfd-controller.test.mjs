@@ -40,6 +40,21 @@ function make(profile) {
 const points = [{ id: "KAAA", type: "APT", lat: 33.4, lon: -112 }, { id: "ABC", type: "VOR", lat: 33.5, lon: -111.85 }];
 const airports = [{ id: "KAAA", name: "Demo Field", lat: 33.4, lon: -112, elev: 1200, runways: [], freqs: [] }];
 
+test("missing numeric sensor data fails only its own instrument and recovers with the aircraft", () => {
+  const pfd = new PfdController({ startup: 0 });
+  for (const [field, flag] of Object.entries({ pitch: "attitude", roll: "attitude", ias: "airspeed", alt: "altitude", vsi: "vsi", heading: "heading" })) {
+    pfd.set({ [field]: NaN });
+    assert.deepEqual(pfd.failed(), { [flag]: true });
+    pfd.set({ [field]: 0 });
+    assert.deepEqual(pfd.failed(), {});
+  }
+  pfd.set({ failed: { attitude: true }, pitch: 70 });
+  assert.equal(pfd.ua, false, "a flagged attitude cannot trigger unusual attitude declutter");
+  pfd.set({ failed: {} });
+  assert.equal(pfd.ua, true);
+  pfd.destroy();
+});
+
 test("softkeys: the top menu, PFD and back, INSET and OFF, WIND's options", () => {
   const { pfd, S, labels } = make();
   assert.deepEqual(labels(), ["", "INSET", "", "PFD", "OBS", "CDI", "DME", "XPDR", "IDENT", "TMR/REF", "NRST", "ALERTS"]);

@@ -62,6 +62,7 @@ export declare class GlassPfd {
      * horizon's coordinates to the ladder's, and from the screen to the horizon's parent. */
     private ladder;
     private minBug;
+    private vsiLabels;
     private noGlide;
     private inset;
     private insetGeom;
@@ -107,6 +108,8 @@ export declare class GlassPfd {
     /** The AFCS status box, FLC's airspeed reference (cyan, with its bug) or MAXSPD (flashing yellow) above the tape, and
      * the AFCS status alert above that. */
     private updateAfcs;
+    /** The red X is translucent. Suppress the live data itself, including all tape-relative markers. */
+    private updateAirData;
     private updateIAS;
     private updateVSI;
     private updateALT;

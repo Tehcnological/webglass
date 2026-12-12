@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- Classic flags now suppress moving air data, speed and altitude bugs, trend vectors and invalid flight director bars underneath. Invalid numeric inputs flag their respective instruments.
+
 - Both PFDs in the demo and Vue cockpit share ADC and AHRS startup. Switching to backup during alignment keeps the same instruments flagged on both screens.
 
 - Classic PFD vertical guidance uses the selected source, correct diamond colors and two-dot full scale. It distinguishes a localizer without a glideslope from a lost GPS glidepath past the FAF.

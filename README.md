@@ -282,9 +282,11 @@ Where Garmin's G1000 trainer (v13.02, Cessna 172S) and FG1000 differ, this packa
   | Trainer failure | `failed` | Also |
   | --- | --- | --- |
   | AHRS (GRS) | `attitude` | The attitude area goes black behind the red X (no sky, ground or pitch ladder); the roll scale and aircraft symbol stay (IFH Figure 7-73; FG1000 leaves the horizon up) |
-  | Air data (GDC) | `airspeed`, `altitude`, `vsi` | The baro box stays |
+  | Air data (GDC) | `airspeed`, `altitude`, `vsi` | Classic blanks the failed data, trend and tape markers. The selected altitude, baro and OAT stay (IFH Figure 7-74). |
   | GPS | none | Add "Loss of GPS navigation. GPS fail." (the trainer's text, `GPS_MESSAGES.gpsFail`) to `alerts` and set `cdiValid: false` on GPS |
   | GIA 1 or 2, or a display (Line Maintenance Manual) | `com1` and `nav1`, or `com2` and `nav2` | FG1000's red X over the radio's field; `displayModes` sets them for a display |
+
+  Non-finite pitch, roll, heading, indicated airspeed, altitude or vertical speed flags the affected instrument until valid data returns. A flagged attitude cannot trigger unusual-attitude declutter or drive command bars.
 
   `heading` flags the heading box (FG1000's flag; the trainer's magnetometer failure was not checked) and blanks the heading readout and the compass rose's labels, leaving its ticks, the selected heading and course boxes (IFH Figure 7-73; FG1000 leaves them up). An AHRS failure sets both `attitude` and `heading`. FG1000's NO GPS POSITION flag is not used on the PFD. At power-up the PFD flags attitude and heading while the AHRS aligns, and air data for its first seconds, on its own (option `startup`, see PFD above); attitude then shows AHRS ALIGN: Keep Wings Level in a box of this package's own over the red X, with no horizon. The GFC 700's preflight test follows the alignment, with PFT above the airspeed tape (`pft` on `Afcs`, see Autopilot above); `faults` on `Afcs.update` flags ROLL, PTCH, AFCS, PTRM, RTRM and YTRM there, the trainer's strings.
 - **DME:** PFD > DME shows the DME window left of the HSI: the NAV radio, its active frequency and the distance from `bearings` (dashes without one). The top-row DME key opens DME TUNING, where the small FMS knob switches NAV1 and NAV2. No HOLD.
