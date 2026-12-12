@@ -26,7 +26,10 @@ export interface MapPoint {
 /** A position only. */
 export interface LatLon { lat: number; lon: number }
 /** A direct leg's origin. A diversion outside a retained flight plan carries its own target. */
-export interface DirectFrom extends LatLon { offRoute?: MapPoint }
+export interface DirectFrom extends LatLon {
+  offRoute?: MapPoint;
+  /** Diversion to resume after a present-position hold outside the plan. */ resume?: MapPoint;
+}
 /** A low (Victor) or high (jet route) altitude airway through `points` ids, in order. */
 export interface Airway { id: string; type: "LO" | "HI"; points: string[] }
 /** Class B, C or D airspace: outlines as rings of [lat, lon]. */
@@ -212,13 +215,15 @@ const shown = (layer: keyof typeof LAYER_RANGE) => s.range <= LAYER_RANGE[layer]
   }
   // Holds: a racetrack of our own drawing, in the leg's color. Under 30 kt (on the ground, or no groundspeed, as on the
   // PFD inset) it is sized for 90 kt.
-  route.forEach((p, i) => {
+  const drawHold = (p: MapPoint | undefined, i: number) => {
     if (!p?.hold) return;
     const { pts, r } = holdTrack(p, p.hold, s.magVar ?? 0, (s.groundspeed ?? 0) < 30 ? 90 : s.groundspeed!);
     const [a, b, c, d] = pts.map((q) => xy(q).join(" "));
     const arc = `A${r * scale} ${r * scale} 0 0 ${p.hold.turn === "R" ? 1 : 0}`; // right turns clockwise on the screen
     out += `<path d="M${a}${arc} ${b}L${c}${arc} ${d}Z" fill="none" stroke="${i === s.activeLeg ? "#ff00ff" : "#ffffff"}" stroke-width="2"/>`;
-  });
+  };
+  route.forEach(drawHold);
+  if (diversion?.hold) drawHold(diversion, -1);
   // Airways: low grey (the roads' shade), high green (Pilot's Guide); their fixes show at any range.
   for (const a of s.airways ?? []) {
     for (let i = 1; i < a.points.length; i++) {
@@ -236,7 +241,7 @@ const shown = (layer: keyof typeof LAYER_RANGE) => s.range <= LAYER_RANGE[layer]
     out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-width="${dash ? 2 : 3}"${dash}/>`;
   }
   const direct = diversion ?? (s.activeLeg === 0 ? route[0] : undefined);
-  if (s.directFrom && direct && !behindMap(c, s.directFrom, direct)) {
+  if (s.directFrom && direct && !direct.hold && !behindMap(c, s.directFrom, direct)) {
     const [[x1, y1], [x2, y2]] = [xy(s.directFrom), xy(direct)];
     out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ff00ff" stroke-width="2"/>`;
   }

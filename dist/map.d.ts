@@ -27,6 +27,7 @@ export interface LatLon {
 /** A direct leg's origin. A diversion outside a retained flight plan carries its own target. */
 export interface DirectFrom extends LatLon {
     offRoute?: MapPoint;
+    /** Diversion to resume after a present-position hold outside the plan. */ resume?: MapPoint;
 }
 /** A low (Victor) or high (jet route) altitude airway through `points` ids, in order. */
 export interface Airway {

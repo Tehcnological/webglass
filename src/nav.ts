@@ -235,7 +235,7 @@ export function procedurePatch(route0: Route, active: number, p: Procedure, pts:
 
 /** A fix entered by hand (WAYPOINT ENTRY, DIRECT TO) is an ordinary waypoint, even when picked from a loaded procedure. */
 export function asWaypoint(p: MapPoint): MapPoint {
-  const { approach: _a, role: _r, departure: _d, arrival: _ar, ...w } = p;
+  const { approach: _a, role: _r, departure: _d, arrival: _ar, hold: _h, ...w } = p;
   return w;
 }
 
@@ -300,7 +300,7 @@ export function directToPatch(s: Plan & LatLon & { activeLeg?: number; directFro
   return { route: [planEntry(s, p)], activeLeg: 0, directFrom, vtf: false, susp: false };
 }
 
-type Active = Plan & LatLon & { activeLeg: number; directFrom?: LatLon | null };
+type Active = Plan & LatLon & { activeLeg: number; directFrom?: DirectFrom | null };
 
 /** The loaded approach's missed approach point, when it is the active waypoint. */
 function activeMap(s: { route: Route; activeLeg: number }): MapPoint | null {
@@ -326,7 +326,7 @@ export function pastMap(s: Active): boolean {
  * OBS key can always be turned off.
  */
 export function suspended(s: Active & { susp?: boolean; obs?: boolean }): boolean {
-  return !s.obs && (isHold(s.route[s.activeLeg]) || (activeMap(s) !== null && (!!s.susp || pastMap(s))));
+  return !s.obs && (isHold(s.directFrom?.offRoute) || isHold(s.route[s.activeLeg]) || (activeMap(s) !== null && (!!s.susp || pastMap(s))));
 }
 
 /** SUSP and ACTIVATE MISSED APPROACH: the first missed approach leg active, from `from` (null: from the MAP, as both use it). Null with no missed approach. */
@@ -339,7 +339,12 @@ export function missedPatch(route: Route, from: LatLon | null) {
  * The SUSP key: at a hold, the leg after it, drawn from the hold entry at the fix (not a direct-to); at the MAP, the
  * missed approach. Null keeps it suspended: a hold last in the plan (our reading: nothing to sequence onto), no missed approach.
  */
-export function resumePatch(s: { route: Route; activeLeg: number }) {
+export function resumePatch(s: { route: Route; activeLeg: number; directFrom?: DirectFrom | null } & Partial<LatLon>) {
+  const from = s.directFrom;
+  if (isHold(from?.offRoute)) {
+    const directFrom = from.resume ? { lat: s.lat ?? from.lat, lon: s.lon ?? from.lon, offRoute: from.resume } : null;
+    return { activeLeg: -1, directFrom, vtf: false, susp: false };
+  }
   if (!isHold(s.route[s.activeLeg])) return missedPatch(s.route, null);
   return s.activeLeg + 1 < s.route.length ? { activeLeg: s.activeLeg + 1, directFrom: null, vtf: false, susp: false } : null;
 }
@@ -527,11 +532,19 @@ export function holdAtWaypoint(s: Plan & { activeLeg: number; vtf: boolean }, at
 }
 
 /** Hold At Present Position: a user waypoint here (to add to `points`), flown direct, with `hold` after it, before the active waypoint. */
-export function holdAtPresentPosition(s: Plan & LatLon & { activeLeg: number }, hold: Hold) {
+export function holdAtPresentPosition(s: Plan & LatLon & { activeLeg: number; directFrom?: DirectFrom | null }, hold: Hold) {
   const route = cancelParallel(s.route);
   // shortcut: named PPOS and a digit, our own; upgrade if the trainer shows its scheme.
   const point: MapPoint = { id: userName("PPOS", [...route, ...s.points]), type: "WPT", lat: s.lat, lon: s.lon };
-  const at = Math.max(0, Math.min(s.activeLeg, route.length));
+  // Nav III p.228 activates the present-position hold immediately. With no active plan leg there is no row to
+  // insert before. Keep the hold outside the plan too. Resuming the previous diversion is a simulator convention.
+  if (s.activeLeg < 0) {
+    const target = s.directFrom?.offRoute;
+    const resume = isHold(target) ? s.directFrom?.resume : target;
+    const directFrom: DirectFrom = { lat: s.lat, lon: s.lon, offRoute: holdLeg(point, hold), ...(resume && { resume }) };
+    return { points: [...s.points, point], route, activeLeg: -1, directFrom, vtf: false, susp: true };
+  }
+  const at = Math.min(s.activeLeg, route.length);
   route.splice(at, 0, point.id, holdLeg(point, hold));
   return { points: [...s.points, point], route, activeLeg: at, directFrom: { lat: s.lat, lon: s.lon }, vtf: false, susp: false }; // a direct-to ends SUSP
 }

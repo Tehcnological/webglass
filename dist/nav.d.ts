@@ -220,7 +220,7 @@ export declare function directToPatch(s: Plan & LatLon & {
 };
 type Active = Plan & LatLon & {
     activeLeg: number;
-    directFrom?: LatLon | null;
+    directFrom?: DirectFrom | null;
 };
 /** Whether the aircraft has passed the active missed approach point: beyond it along the leg into it. */
 export declare function pastMap(s: Active): boolean;
@@ -249,7 +249,8 @@ export declare function missedPatch(route: Route, from: LatLon | null): {
 export declare function resumePatch(s: {
     route: Route;
     activeLeg: number;
-}): {
+    directFrom?: DirectFrom | null;
+} & Partial<LatLon>): {
     activeLeg: number;
     directFrom: LatLon | null;
     vtf: boolean;
@@ -343,14 +344,12 @@ export declare function holdAtWaypoint(s: Plan & {
 /** Hold At Present Position: a user waypoint here (to add to `points`), flown direct, with `hold` after it, before the active waypoint. */
 export declare function holdAtPresentPosition(s: Plan & LatLon & {
     activeLeg: number;
+    directFrom?: DirectFrom | null;
 }, hold: Hold): {
     points: MapPoint[];
     route: Route;
     activeLeg: number;
-    directFrom: {
-        lat: number;
-        lon: number;
-    };
+    directFrom: DirectFrom;
     vtf: boolean;
     susp: boolean;
 };

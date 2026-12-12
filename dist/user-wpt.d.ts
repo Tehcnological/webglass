@@ -49,7 +49,7 @@ export declare function deleteUsers(s: Plan & {
     route: Route;
     activeLeg: number;
     vtf: boolean;
-    directFrom?: null;
+    directFrom?: DirectFrom | null;
     points: MapPoint[];
 };
 export {};

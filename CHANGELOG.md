@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- An off-route present-position hold no longer sends the pilot back to the departure airport on resume. It retains the diversion and leaves the stored route intact.
+
 - CLR and ENT can no longer remove a loaded approach's FAF or MAP individually and bypass SUSP.
 
 - The demo keeps GPS selection through redraws and shares the active leg, backup settings and radio tuning with the appropriate units. A failed or covered display releases keyboard focus.

@@ -165,7 +165,7 @@ export function procedurePatch(route0, active, p, pts) {
 }
 /** A fix entered by hand (WAYPOINT ENTRY, DIRECT TO) is an ordinary waypoint, even when picked from a loaded procedure. */
 export function asWaypoint(p) {
-    const { approach: _a, role: _r, departure: _d, arrival: _ar, ...w } = p;
+    const { approach: _a, role: _r, departure: _d, arrival: _ar, hold: _h, ...w } = p;
     return w;
 }
 /** How waypoint `p` goes into the flight plan: by id when the host's data has it, an approach fix as a plain
@@ -250,7 +250,7 @@ export function pastMap(s) {
  * OBS key can always be turned off.
  */
 export function suspended(s) {
-    return !s.obs && (isHold(s.route[s.activeLeg]) || (activeMap(s) !== null && (!!s.susp || pastMap(s))));
+    return !s.obs && (isHold(s.directFrom?.offRoute) || isHold(s.route[s.activeLeg]) || (activeMap(s) !== null && (!!s.susp || pastMap(s))));
 }
 /** SUSP and ACTIVATE MISSED APPROACH: the first missed approach leg active, from `from` (null: from the MAP, as both use it). Null with no missed approach. */
 export function missedPatch(route, from) {
@@ -262,6 +262,11 @@ export function missedPatch(route, from) {
  * missed approach. Null keeps it suspended: a hold last in the plan (our reading: nothing to sequence onto), no missed approach.
  */
 export function resumePatch(s) {
+    const from = s.directFrom;
+    if (isHold(from?.offRoute)) {
+        const directFrom = from.resume ? { lat: s.lat ?? from.lat, lon: s.lon ?? from.lon, offRoute: from.resume } : null;
+        return { activeLeg: -1, directFrom, vtf: false, susp: false };
+    }
     if (!isHold(s.route[s.activeLeg]))
         return missedPatch(s.route, null);
     return s.activeLeg + 1 < s.route.length ? { activeLeg: s.activeLeg + 1, directFrom: null, vtf: false, susp: false } : null;
@@ -453,7 +458,15 @@ export function holdAtPresentPosition(s, hold) {
     const route = cancelParallel(s.route);
     // shortcut: named PPOS and a digit, our own; upgrade if the trainer shows its scheme.
     const point = { id: userName("PPOS", [...route, ...s.points]), type: "WPT", lat: s.lat, lon: s.lon };
-    const at = Math.max(0, Math.min(s.activeLeg, route.length));
+    // Nav III p.228 activates the present-position hold immediately. With no active plan leg there is no row to
+    // insert before. Keep the hold outside the plan too. Resuming the previous diversion is a simulator convention.
+    if (s.activeLeg < 0) {
+        const target = s.directFrom?.offRoute;
+        const resume = isHold(target) ? s.directFrom?.resume : target;
+        const directFrom = { lat: s.lat, lon: s.lon, offRoute: holdLeg(point, hold), ...(resume && { resume }) };
+        return { points: [...s.points, point], route, activeLeg: -1, directFrom, vtf: false, susp: true };
+    }
+    const at = Math.min(s.activeLeg, route.length);
     route.splice(at, 0, point.id, holdLeg(point, hold));
     return { points: [...s.points, point], route, activeLeg: at, directFrom: { lat: s.lat, lon: s.lon }, vtf: false, susp: false }; // a direct-to ends SUSP
 }

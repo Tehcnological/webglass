@@ -6,6 +6,8 @@ import { clamp, mod } from "./page.js";
 // A diversion retains its target separately from the plan. Keep it in step with edits in WPT.
 function diversion(s, id, change) {
     const from = s.directFrom;
+    if (from?.resume?.id === id)
+        return { directFrom: { ...from, resume: { ...from.resume, ...change } } };
     return from?.offRoute?.id === id ? { directFrom: { ...from, offRoute: { ...from.offRoute, ...change } } } : {};
 }
 export const userWaypoints = (points) => points.filter((p) => p.type === "WPT");
@@ -54,8 +56,13 @@ export function deleteUsers(s, ids) {
         if (typeof r === "string" && gone.has(r))
             plan = { ...plan, ...deleteEntry({ directFrom: s.directFrom, ...plan }, i) };
     }
-    const off = s.directFrom?.offRoute;
-    if (off && isUser(s, off.id) && gone.has(off.id))
-        plan.directFrom = null;
+    if (s.directFrom) {
+        const { offRoute, resume, lat, lon } = s.directFrom;
+        const removed = (p) => p && isUser(s, p.id) && gone.has(p.id);
+        if (removed(offRoute))
+            plan.directFrom = resume && !removed(resume) ? { lat, lon, offRoute: resume } : null;
+        else if (removed(resume))
+            plan.directFrom = { lat, lon, offRoute };
+    }
     return { points: s.points.filter((p) => !(p.type === "WPT" && gone.has(p.id))), ...plan };
 }
