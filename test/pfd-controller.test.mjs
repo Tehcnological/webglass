@@ -40,6 +40,41 @@ function make(profile) {
 const points = [{ id: "KAAA", type: "APT", lat: 33.4, lon: -112 }, { id: "ABC", type: "VOR", lat: 33.5, lon: -111.85 }];
 const airports = [{ id: "KAAA", name: "Demo Field", lat: 33.4, lon: -112, elev: 1200, runways: [], freqs: [] }];
 
+test("a second PFD can restart IDENT, even if it is removed before the 18 s ends", () => {
+  const c = clock();
+  const primary = new PfdController({ startup: 0, now: c.now, later: c.later });
+  const backup = new PfdController({ startup: 0, now: c.now, later: c.later, onChange: (p) => primary.set(p) });
+  primary.ident();
+  c.run(5000);
+  backup.set({ xpdr: { ...primary.state.xpdr } });
+  backup.ident();
+  backup.destroy();
+  c.run(13001);
+  assert.equal(primary.xpdrView().mode, "IDNT");
+  c.run(4999);
+  assert.deepEqual(primary.state.xpdr, { mode: "ALT", code: "1200", ident: false });
+});
+
+test("joining a shared IDENT uses its remaining time, even across code edits and host echoes", () => {
+  const { pfd, c, changes } = make();
+  const backup = new PfdController({ startup: 0, now: c.now, later: c.later });
+  backup.ident();
+  const saved = { ...backup.state.xpdr };
+  backup.destroy();
+  c.run(9000);
+  pfd.set({ xpdr: { ...saved } });
+  c.run(4000);
+  pfd.xpdrSet({ code: "5172" });
+  pfd.set({ xpdr: { ...pfd.state.xpdr } });
+  c.run(4999);
+  assert.equal(pfd.xpdrView().mode, "IDNT");
+  c.run(1);
+  assert.equal(pfd.state.xpdr.ident, false);
+  assert.equal(changes.at(-1).xpdr.code, "5172");
+  pfd.set({ xpdr: saved });
+  assert.equal(pfd.state.xpdr.ident, false, "a late mount never revives an expired IDNT");
+});
+
 test("missing numeric sensor data fails only its own instrument and recovers with the aircraft", () => {
   const pfd = new PfdController({ startup: 0 });
   for (const [field, flag] of Object.entries({ pitch: "attitude", roll: "attitude", ias: "airspeed", alt: "altitude", vsi: "vsi", heading: "heading" })) {

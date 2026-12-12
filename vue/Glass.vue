@@ -67,7 +67,10 @@ onMounted(async () => {
   const onChange = (patch: object) => {
     if ("aligning" in patch) emit("aligned");
     const back = pick(patch, props.state, pfdOnly);
-    if (props.mfd?.cdiSource === "GPS" && !props.state.obs) delete back.course;
+    if ("course" in back && props.mfd?.cdiSource === "GPS" && props.mfd.route && !props.state.obs) {
+      delete back.course;
+      draw(props.state); // restore automatic DTK immediately, even if this input changes no host value
+    }
     if (Object.keys(back).length) emit("change", back);
     const map = pick(patch, props.mfd ?? {}, [
       "route", "activeLeg", "directFrom", "vtf", "susp", "points", "minimums", "selectedAlt",

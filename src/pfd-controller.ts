@@ -86,7 +86,7 @@ export interface PfdState {
   /** Approaches, departures and arrivals the PROC window can load, for the airports in `airports`. */ procedures: Procedure[];
   /** Magnetic variation, degrees east positive: bearings to stations are magnetic. */ magVar: number;
   /** Wind, true direction it blows from and knots; null shows NO DATA. */ wind: { direction: number; speed: number } | null;
-  xpdr: { mode: XpdrMode; /** Four digits. */ code: string; ident: boolean };
+  xpdr: { mode: XpdrMode; /** Four digits. */ code: string; ident: boolean; /** Shared IDENT expiry, ms on the host clock. */ identUntil?: number };
   /** Time of day in seconds for the TIME field; null uses the computer's clock. */ time: number | null;
   /** GPS OBS mode (OBS softkey): course set with the CRS knob instead of the flight plan. */ obs: boolean;
   /** Messages for the ALERTS window. */ alerts: string[];
@@ -163,6 +163,8 @@ export const DEFAULTS: PfdState = {
   reversionary: false,
   engine: { rpm: 0, fuelFlow: 0, oilPressure: 0, oilTemp: 0, egt: 0, vacuum: 0, fuelLeft: 0, fuelRight: 0, volts: 0, engineHours: 0 },
 };
+
+const endIdent = ({ mode, code }: PfdState["xpdr"]) => ({ mode, code, ident: false });
 
 const ENGINE_MENUS: string[] = ["engine", "lean", "system", "galrem"];
 /** SETUP: the PFD SETUP MENU; MENU: the flight plan's PAGE MENU. */
@@ -343,11 +345,15 @@ export class PfdController {
     const report = suspended(s) !== s.susp && !("susp" in patch);
     s.susp = suspended(s);
     // STBY or OFF, the pilot's or the host's, ends an IDNT: IDENT is inoperative in standby (Pilot's Guide pp.125, 128).
-    const identEnded = s.xpdr.ident && !identWorks(s.xpdr.mode);
-    if (identEnded) s.xpdr = { ...s.xpdr, ident: false };
-    if (!s.xpdr.ident) {
+    const until = s.xpdr.identUntil;
+    const identEnded = s.xpdr.ident && (!identWorks(s.xpdr.mode) || (until !== undefined && until <= this.now()));
+    if (identEnded) s.xpdr = endIdent(s.xpdr);
+    // A backup can join an IDNT midway, restart it or disappear before it ends. Cloned host updates keep the deadline.
+    if (!s.xpdr.ident || until !== prev.xpdr.identUntil || !prev.xpdr.ident) {
       this.identStop?.();
-      this.identStop = undefined;
+      this.identStop = s.xpdr.ident && until !== undefined && Number.isFinite(until)
+        ? this.later(Math.max(0, until - this.now()) / 1000, () => this.change({ xpdr: endIdent(this.state.xpdr) }))
+        : undefined;
     }
     // Unusual attitude declutter, undone as the attitude recovers.
     this.ua = unusualAttitude(s.pitch, s.roll) && !this.failed().attitude;
@@ -574,7 +580,7 @@ export class PfdController {
   xpdrSet(patch: { mode?: XpdrMode; code?: string }) {
     this.ui.xpdrHold = { ...patch, until: this.now() + XPDR_HOLD_MS };
     const x = { ...this.state.xpdr, ...patch };
-    this.change({ xpdr: { ...x, ident: x.ident && identWorks(x.mode) } });
+    this.change({ xpdr: identWorks(x.mode) ? x : endIdent(x) });
   }
 
   // setTransponderIdent: IDNT for 18 seconds, from the last press; cancels a code entry and returns to the top menu. The
@@ -583,9 +589,7 @@ export class PfdController {
     if (!identWorks(this.state.xpdr.mode)) return;
     this.ui.xpdrEdit = null;
     this.go("top");
-    this.identStop?.();
-    this.identStop = this.later(18, () => this.change({ xpdr: { ...this.state.xpdr, ident: false } }));
-    this.change({ xpdr: { ...this.state.xpdr, ident: true } });
+    this.change({ xpdr: { ...this.state.xpdr, ident: true, identUntil: this.now() + 18000 } });
   }
 
   defaults() {

@@ -74,6 +74,11 @@
       else continue;
       redraw = true;
     }
+    // Keep even a covered display's IDENT clock in sync so an old timeout cannot clear a newer press.
+    if (patch.xpdr) {
+      if (f.pfdFail.checked) pfd.set({ xpdr: patch.xpdr });
+      if (rev && revBox.style.display === "none") rev.set({ xpdr: patch.xpdr });
+    }
     if (redraw) update();
   };
   const pfd = new GlassPfd(document.getElementById("pfd"), { startup, bezel: true, vne: 163, vspeeds: { Vx: 62, Vy: 74, Vglide: 68 }, onChange: share });

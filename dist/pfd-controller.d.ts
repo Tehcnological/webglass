@@ -89,7 +89,8 @@ export interface PfdState {
     xpdr: {
         mode: XpdrMode; /** Four digits. */
         code: string;
-        ident: boolean;
+        ident: boolean; /** Shared IDENT expiry, ms on the host clock. */
+        identUntil?: number;
     };
     /** Time of day in seconds for the TIME field; null uses the computer's clock. */ time: number | null;
     /** GPS OBS mode (OBS softkey): course set with the CRS knob instead of the flight plan. */ obs: boolean;

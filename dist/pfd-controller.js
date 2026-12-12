@@ -74,6 +74,7 @@ export const DEFAULTS = {
     reversionary: false,
     engine: { rpm: 0, fuelFlow: 0, oilPressure: 0, oilTemp: 0, egt: 0, vacuum: 0, fuelLeft: 0, fuelRight: 0, volts: 0, engineHours: 0 },
 };
+const endIdent = ({ mode, code }) => ({ mode, code, ident: false });
 const ENGINE_MENUS = ["engine", "lean", "system", "galrem"];
 /** Whether a PAGE MENU option can be chosen: it makes a change or opens a window. */
 const on = (o) => !!(o.patch || o.tool);
@@ -209,12 +210,16 @@ export class PfdController {
         const report = suspended(s) !== s.susp && !("susp" in patch);
         s.susp = suspended(s);
         // STBY or OFF, the pilot's or the host's, ends an IDNT: IDENT is inoperative in standby (Pilot's Guide pp.125, 128).
-        const identEnded = s.xpdr.ident && !identWorks(s.xpdr.mode);
+        const until = s.xpdr.identUntil;
+        const identEnded = s.xpdr.ident && (!identWorks(s.xpdr.mode) || (until !== undefined && until <= this.now()));
         if (identEnded)
-            s.xpdr = { ...s.xpdr, ident: false };
-        if (!s.xpdr.ident) {
+            s.xpdr = endIdent(s.xpdr);
+        // A backup can join an IDNT midway, restart it or disappear before it ends. Cloned host updates keep the deadline.
+        if (!s.xpdr.ident || until !== prev.xpdr.identUntil || !prev.xpdr.ident) {
             this.identStop?.();
-            this.identStop = undefined;
+            this.identStop = s.xpdr.ident && until !== undefined && Number.isFinite(until)
+                ? this.later(Math.max(0, until - this.now()) / 1000, () => this.change({ xpdr: endIdent(this.state.xpdr) }))
+                : undefined;
         }
         // Unusual attitude declutter, undone as the attitude recovers.
         this.ua = unusualAttitude(s.pitch, s.roll) && !this.failed().attitude;
@@ -466,7 +471,7 @@ export class PfdController {
     xpdrSet(patch) {
         this.ui.xpdrHold = { ...patch, until: this.now() + XPDR_HOLD_MS };
         const x = { ...this.state.xpdr, ...patch };
-        this.change({ xpdr: { ...x, ident: x.ident && identWorks(x.mode) } });
+        this.change({ xpdr: identWorks(x.mode) ? x : endIdent(x) });
     }
     // setTransponderIdent: IDNT for 18 seconds, from the last press; cancels a code entry and returns to the top menu. The
     // Pilot's Guide (pp.125, 128): inoperative in standby, so it does nothing in STBY or OFF.
@@ -475,9 +480,7 @@ export class PfdController {
             return;
         this.ui.xpdrEdit = null;
         this.go("top");
-        this.identStop?.();
-        this.identStop = this.later(18, () => this.change({ xpdr: { ...this.state.xpdr, ident: false } }));
-        this.change({ xpdr: { ...this.state.xpdr, ident: true } });
+        this.change({ xpdr: { ...this.state.xpdr, ident: true, identUntil: this.now() + 18000 } });
     }
     defaults() {
         Object.assign(this.ui, { inset: false, wind: 0, meters: false, hpa: false, dcltr: 0 });
