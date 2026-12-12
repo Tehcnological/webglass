@@ -209,7 +209,8 @@ export const isArrival = (r: string | MapPoint): r is MapPoint => typeof r !== "
  * PROC's change to the flight plan for a departure or arrival `p` (its `pts`), replacing one loaded before: a SID's
  * fixes after its airport (the airport first when the plan does not have it), a STAR's before the approach, else at the
  * end. The active waypoint stays active; before takeoff, flying the leg from the departure airport, the departure's first
- * fix becomes the active one, as it does when the active fix was one of those replaced.
+ * fix becomes the active one, as it does when the active fix was one of the departure's replaced. Loading never makes an
+ * arrival the target (as approachPatch's LOAD): with no target before, or the active fix replaced, guidance stays inactive.
  */
 export function procedurePatch(route0: Route, active: number, p: Procedure, pts: MapPoint[]) {
   const sid = p.kind === "SID";
@@ -225,12 +226,16 @@ export function procedurePatch(route0: Route, active: number, p: Procedure, pts:
     kept.unshift(p.airport);
     [at, k] = [1, k + 1];
   }
+  if (sid && isHold(kept[at])) at++; // a hold at the departure airport stays with it
   if (!sid && at < 0) at = kept.length;
+  const out = [...kept.slice(0, at), ...pts, ...kept.slice(at)];
+  // Inactive guidance (a diversion off the plan, or none) stays inactive, and a diversion keeps its directFrom.
+  if (active < 0) return { route: out, activeLeg: -1 };
   const replaced = route[activeLeg] !== undefined && mine(route[activeLeg]);
+  if (!sid && (replaced || !route.length)) return { route: out, activeLeg: -1, directFrom: null };
   const after = sid ? k > at || (k === at && removed > 0) : k >= at;
   const leg = replaced ? at : after ? k + pts.length : k;
-  const out = [...kept.slice(0, at), ...pts, ...kept.slice(at)];
-  return { route: out, activeLeg: active < 0 && route.length ? -1 : Math.min(leg, Math.max(0, out.length - 1)), ...(replaced && { directFrom: null }) };
+  return { route: out, activeLeg: Math.min(leg, Math.max(0, out.length - 1)), ...(replaced && { directFrom: null }) };
 }
 
 /** A fix entered by hand (WAYPOINT ENTRY, DIRECT TO) is an ordinary waypoint, even when picked from a loaded procedure. */

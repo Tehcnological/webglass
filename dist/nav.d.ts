@@ -151,7 +151,8 @@ export declare const isArrival: (r: string | MapPoint) => r is MapPoint;
  * PROC's change to the flight plan for a departure or arrival `p` (its `pts`), replacing one loaded before: a SID's
  * fixes after its airport (the airport first when the plan does not have it), a STAR's before the approach, else at the
  * end. The active waypoint stays active; before takeoff, flying the leg from the departure airport, the departure's first
- * fix becomes the active one, as it does when the active fix was one of those replaced.
+ * fix becomes the active one, as it does when the active fix was one of the departure's replaced. Loading never makes an
+ * arrival the target (as approachPatch's LOAD): with no target before, or the active fix replaced, guidance stays inactive.
  */
 export declare function procedurePatch(route0: Route, active: number, p: Procedure, pts: MapPoint[]): {
     directFrom?: null | undefined;
