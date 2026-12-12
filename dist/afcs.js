@@ -31,6 +31,28 @@ const START = {
     pitch: 0, roll: 0, heading: 0, ias: 0, alt: 0, vsi: 0, headingBug: 0, course: 0, selectedAlt: null, cdiSource: "OFF",
     cdiDots: 0, cdiValid: false, gs: null, gpsMode: "ENR", radios: undefined, failed: {},
 };
+// A host can supply just the HSI indications, or include the PFD's plan for the Nav III guide's GPS APR checks.
+// A diversion can still use GPS NAV, but cannot arm an approach for the old plan.
+function planTarget(s) {
+    if (s.directFrom?.offRoute || s.activeLeg === -1)
+        return false;
+    if (!s.route || s.activeLeg === undefined)
+        return true;
+    const leg = s.route[s.activeLeg];
+    if (leg === undefined || (typeof leg !== "string" && leg.role === "MISSED"))
+        return false;
+    return !(s.route.length === 1 && s.directFrom && (typeof leg === "string" || !leg.approach));
+}
+// These are capture gates, not reasons to drop an already captured path. Without fix roles the host must
+// withhold vertical deviation until the FAF is active (Nav III Pilot's Guide p.455).
+function canCaptureGp(s) {
+    if (s.susp || Math.abs(s.cdiDots) >= 2)
+        return false;
+    if (!s.route || s.activeLeg === undefined)
+        return true;
+    const faf = s.route.findIndex(p => typeof p !== "string" && p.role === "FAF");
+    return faf < 0 || s.activeLeg >= faf;
+}
 export class Afcs {
     options;
     ap = false;
@@ -62,6 +84,11 @@ export class Afcs {
             return this.ap ? this.disconnect(false) : void delete this.flash.ap; // also acknowledges
         if (this.testing || this.attitudeLost)
             return;
+        // Acknowledge loss even if the failed mode is still unavailable (Pilot's Guide p.443).
+        if (this.flash.lat?.key === key)
+            delete this.flash.lat;
+        if (this.flash.vert?.key === key)
+            delete this.flash.vert;
         if (key === "AP") {
             if (this.ap)
                 return this.disconnect(false);
@@ -203,6 +230,9 @@ export class Afcs {
             this.activate();
         delete this.flash.lat;
         f();
+        // HDG with a pending intercept keeps APR. Replacing a captured approach releases its vertical mode too.
+        if (this.navKey !== "APR")
+            this.cancelGlide();
     }
     vertical(f) {
         if (!this.fdOn)
@@ -217,12 +247,14 @@ export class Afcs {
     }
     /** Roll Hold, holding the bank (or wings level after a reversion). */
     rol(level = false) {
+        delete this.flash.lat;
         this.lat = "ROL";
         this.ref.roll = level ? 0 : rollHold(this.s.roll);
         if (!this.latArmed)
             this.navKey = null; // an armed mode keeps its key, which cancels it
     }
     pit() {
+        delete this.flash.vert;
         this.vert = "PIT";
         this.ref.pitch = clamp(this.s.pitch, ...PITCH);
     }
@@ -275,6 +307,11 @@ export class Afcs {
         const s = this.s;
         return s.cdiSource === "NAV1" ? s.radios?.nav1.active ?? 0 : s.cdiSource === "NAV2" ? s.radios?.nav2.active ?? 0 : 0;
     }
+    cancelGlide() {
+        this.apprV = null;
+        if (this.vert === "GS" || this.vert === "GP")
+            this.pit();
+    }
     navigate(key) {
         const s = this.s;
         if (this.navKey === key && this.fdOn) {
@@ -283,11 +320,8 @@ export class Afcs {
             if (NAV_MODES.has(this.lat))
                 this.rol(false);
             this.latArmed = this.navKey = null;
-            if (key === "APR") {
-                this.apprV = null;
-                if (this.vert === "GS" || this.vert === "GP")
-                    this.pit();
-            }
+            if (key === "APR")
+                this.cancelGlide();
             return;
         }
         const kind = this.navKind();
@@ -299,7 +333,7 @@ export class Afcs {
             mode = kind === "LOC" ? "BC" : null;
         if (key === "APR") {
             // shortcut: GPS APR flies a GPS approach; arming LOC from GPS with an ILS loaded is left to the host's CDI switch.
-            if (kind === "GPS" && GPS_APPROACH.has(s.gpsMode))
+            if (kind === "GPS" && GPS_APPROACH.has(s.gpsMode) && planTarget(s))
                 [mode, v] = ["GPS", GLIDEPATH.has(s.gpsMode) ? "GP" : null];
             if (kind === "VOR")
                 mode = "VAPP";
@@ -368,24 +402,23 @@ export class Afcs {
         if (this.lat === "HDG" && this.headingLost) {
             // Heading Select needs heading: lost, wings level in Roll Hold, flashing yellow (an armed mode stays armed).
             this.rol(true);
-            this.flash.lat = { until: this.now + FLASH, color: "yellow" };
+            this.flash.lat = { until: this.now + FLASH, color: "yellow", key: "HDG" };
         }
         const navOn = NAV_MODES.has(this.lat);
         if (!navOn && !this.latArmed)
             return;
         const freq = this.freq();
-        // A localizer retuned to a VOR or back is taken as a source switch: the LOC, BC, VOR or VAPP mode (and GS) cannot
-        // be flown on the other kind of station. Assumed: the Pilot's Guide names only another VOR tuned in VOR mode.
-        const kind = s.cdiSource === this.navSrc.source && isLocalizer(freq) !== isLocalizer(this.navSrc.freq);
-        if (s.cdiSource !== this.navSrc.source || kind) {
+        // Assume a retune involving a localizer is a source switch, even if the host never flags the needles
+        // between stations. The guide explicitly covers only a different VOR in VOR mode.
+        const retuned = freq !== this.navSrc.freq && (isLocalizer(freq) || isLocalizer(this.navSrc.freq));
+        const leftPlan = this.navKey === "APR" && s.cdiSource === "GPS" && !planTarget(s);
+        if (s.cdiSource !== this.navSrc.source || retuned || leftPlan) {
             // The navigation source switched: an active mode reverts to Roll Hold, wings level, and armed ones are cancelled.
             // shortcut: the CDI's own GPS to LOC switch on an ILS is taken as a manual one; tell them apart if hosts switch it.
             if (navOn)
                 this.rol(true);
             this.latArmed = this.navKey = null;
-            this.apprV = null;
-            if (this.vert === "GS" || this.vert === "GP")
-                this.pit();
+            this.cancelGlide();
             return;
         }
         if (freq !== this.navSrc.freq) {
@@ -401,8 +434,9 @@ export class Afcs {
         const valid = this.navKind() !== null;
         if (navOn && !valid) {
             // Lost navigation data: wings level in Roll Hold, flashing yellow.
+            const key = this.navKey ?? undefined;
             this.rol(true);
-            this.flash.lat = { until: this.now + FLASH, color: "yellow" };
+            this.flash.lat = { until: this.now + FLASH, color: "yellow", key };
             if (this.vert === "GS" || this.vert === "GP")
                 this.lostVertical();
             this.apprV = null;
@@ -414,8 +448,9 @@ export class Afcs {
         }
     }
     lostVertical() {
+        const key = this.vert === "GS" || this.vert === "GP" ? "APR" : this.vert === "VPTH" ? "VNV" : undefined;
         this.pit();
-        this.flash.vert = { until: this.now + FLASH, color: "yellow" };
+        this.flash.vert = { until: this.now + FLASH, color: "yellow", key };
     }
     /** The altitude capture armed now, if any: ALTV when the VNV target comes before the selected altitude. */
     capture() {
@@ -434,6 +469,13 @@ export class Afcs {
             if (this.vert === "VPTH")
                 this.ack = false;
             return this.lostVertical();
+        }
+        // A host may keep the last needle value through a GPS approach downgrade.
+        if (!GLIDEPATH.has(s.gpsMode)) {
+            if (this.apprV === "GP")
+                this.apprV = null;
+            if (this.vert === "GP")
+                return this.lostVertical();
         }
         const glideValid = !this.glideDataLost && Number.isFinite(s.gs);
         if ((this.vert === "GS" || this.vert === "GP") && !glideValid)
@@ -469,8 +511,10 @@ export class Afcs {
         // Approach vertical modes.
         const lateralOk = (this.apprV === "GS" && this.lat === "LOC") || (this.apprV === "GP" && this.lat === "GPS");
         // Near center, or across it since the last update.
-        const crossed = s.gs !== null && prev.gs != null && Math.sign(s.gs) !== Math.sign(prev.gs);
-        if (this.apprV && lateralOk && glideValid && s.gs !== null && (Math.abs(s.gs) <= 0.1 || crossed)) {
+        const crossed = s.gs !== null && prev.gs != null && Number.isFinite(prev.gs) && Math.sign(s.gs) !== Math.sign(prev.gs)
+            && (this.apprV !== "GP" || canCaptureGp(prev));
+        const permitted = this.apprV !== "GP" || canCaptureGp(s);
+        if (this.apprV && lateralOk && permitted && glideValid && s.gs !== null && (Math.abs(s.gs) <= 0.1 || crossed)) {
             this.vert = this.apprV;
             this.apprV = null;
             this.vnvSel = false;

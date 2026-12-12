@@ -90,6 +90,115 @@ test("GS and GP cannot capture or keep flying on failed vertical speed or airspe
   }
 });
 
+const ils = { cdiSource: "NAV2", gs: 0.5 };
+const lpv = { cdiSource: "GPS", gpsMode: "LPV", gs: 0.5 };
+const fixes = ["IAF", "FAF", "MAP", "MISSED"].map(role => ({ id: role, approach: "RNAV 18", role }));
+
+test("HDG keeps an armed intercept, but leaving a captured approach disarms its vertical mode", () => {
+  for (const [src, lateral, vertical] of [[ils, "LOC", "GS"], [lpv, "GPS", "GP"]]) {
+    const u = setup({ ...src, cdiDots: 1.4 });
+    const d = u.press("ALT", "APR", "HDG").display;
+    assert.equal(d.lateralArmed.text, lateral);
+    assert.equal(d.verticalArmed.text, vertical);
+    assert.equal(u.fly({ cdiDots: 0 }).display.lateralActive.text, lateral);
+    const after = u.press("HDG").display;
+    assert.equal(after.verticalArmed.text, "");
+    assert.equal(after.verticalActive.text, "ALT");
+    assert.equal(u.fly({ gs: 0 }).display.verticalActive.text, "ALT");
+  }
+});
+
+test("selecting a different lateral mode cannot leave a coupled descent behind", () => {
+  for (const src of [ils, lpv]) for (const key of ["HDG", "NAV", "APR", ...(src === ils ? ["BC"] : [])]) {
+    const u = setup(src);
+    u.press("ALT", "APR", "AP");
+    assert.equal(u.fly({ gs: 0.02 }).display.verticalActive.text, src === ils ? "GS" : "GP");
+    const o = u.press(key);
+    assert.deepEqual(o.display.verticalActive, { text: "PIT", flash: false, color: "green" }, key);
+    assert.equal(o.fd.pitch, S.pitch);
+    assert.equal(u.fly({ cdiValid: false, gs: -0.8 }).display.verticalActive.text, "PIT");
+  }
+});
+
+test("capture flashes end with their mode on source switch, VOR retune and selected altitude change", () => {
+  for (const src of [ils, lpv, {}]) {
+    const u = setup({ ...src, cdiDots: 1.4 });
+    u.press("APR");
+    const d = u.fly({ cdiDots: 0, gs: 0 }).display;
+    assert.equal(d.lateralActive.flash, true);
+    const switched = u.fly({ cdiSource: "NAV1", radios: { ...RADIOS, nav1: { active: 114.5 } } }).display;
+    assert.deepEqual(switched.lateralActive, { text: "ROL", color: "green", flash: false });
+    assert.deepEqual(switched.verticalActive, { text: "PIT", color: "green", flash: false });
+  }
+  const u = setup({ alt: 4950, vsi: 500 });
+  assert.equal(u.press("FD").display.verticalActive.text, "ALTS");
+  assert.equal(u.fly({ selectedAlt: 6500 }).display.verticalActive.flash, false);
+});
+
+test("the affected mode key acknowledges a yellow loss even with no signal to reselect", () => {
+  for (const [src, key, failure] of [[{}, "NAV", { cdiValid: false }], [ils, "APR", { cdiValid: false }], [{}, "HDG", { failed: { heading: true } }]]) {
+    const u = setup(src);
+    u.press(key);
+    if (key === "APR") u.fly({ gs: 0 });
+    const lost = u.fly(failure).display;
+    assert.equal(lost.lateralActive.color, "yellow");
+    const d = u.press(key).display;
+    assert.deepEqual(d.lateralActive, { text: "ROL", color: "green", flash: false });
+    if (key === "APR") assert.deepEqual(d.verticalActive, { text: "PIT", color: "green", flash: false });
+  }
+});
+
+test("a new localizer frequency cannot silently inherit LOC and GS from the old one", () => {
+  for (const cdiDots of [0, 2]) {
+    const u = setup({ ...ils, gs: 0, cdiDots });
+    u.press("APR", "AP");
+    const r = { ...RADIOS, nav2: { active: 110.1, standby: 109.3 } };
+    const d = u.fly({ radios: r }).display;
+    assert.equal(d.lateralActive.text, "ROL");
+    assert.equal(d.lateralArmed.text, "");
+    assert.equal(d.verticalActive.text, "PIT");
+    assert.equal(d.verticalArmed.text, "ALTS");
+    assert.equal(u.fly({ cdiDots: 0 }).display.lateralActive.text, "ROL");
+  }
+});
+
+test("downgrading an LPV cannot capture or keep GP on stale glide data", () => {
+  for (const gpsMode of ["LNAV", "ENR"]) {
+    const u = setup(lpv);
+    u.press("ALT", "APR");
+    const d = u.fly({ gpsMode, gs: 0 }).display;
+    assert.equal(d.verticalActive.text, "ALT");
+    assert.equal(d.verticalArmed.text, "");
+    const v = setup({ ...lpv, gs: 0 });
+    assert.equal(v.press("APR").display.verticalActive.text, "GP");
+    const lost = v.fly({ gpsMode }).display.verticalActive;
+    assert.deepEqual(lost, { text: "PIT", color: "yellow", flash: true });
+  }
+});
+
+test("GPS APR requires a plan target when the host supplies flight plan state", () => {
+  for (const patch of [{ directFrom: { lat: 33, lon: -112, offRoute: { id: "OTHER" } } }, { activeLeg: -1 },
+    { route: ["OTHER"], activeLeg: 0, directFrom: { lat: 33, lon: -112 } }, { activeLeg: 3 }]) {
+    const u = setup({ ...lpv, route: fixes, activeLeg: 1, ...patch });
+    assert.equal(u.press("APR").fd, null);
+    assert.equal(u.press("NAV").display.lateralActive.text, "GPS");
+  }
+  const u = setup({ ...lpv, route: fixes, activeLeg: 1, gs: 0 });
+  assert.equal(u.press("APR").display.verticalActive.text, "GP");
+  assert.equal(u.fly({ activeLeg: -1, directFrom: { offRoute: { id: "OTHER" } } }).display.verticalActive.text, "PIT");
+});
+
+test("GP capture waits for the FAF, sequencing and less than two dots of lateral deviation", () => {
+  for (const patch of [{ activeLeg: 0 }, { susp: true }, { cdiDots: 2 }, { cdiDots: -2 }]) {
+    const u = setup({ ...lpv, route: fixes, activeLeg: 1 });
+    u.press("ALT", "APR");
+    const d = u.fly({ ...patch, gs: 0 }).display;
+    assert.equal(d.verticalActive.text, "ALT");
+    assert.equal(d.verticalArmed.text, "GP");
+    assert.equal(u.fly({ activeLeg: 1, cdiDots: 1.99, susp: false }).display.verticalActive.text, "GP");
+  }
+});
+
 test("FD key: Roll and Pitch Hold with ALTS armed; again turns it off", () => {
   const u = setup();
   assert.deepEqual(modes(u.press("FD")), ["", "ROL", "", "PIT", "", "ALTS"]);

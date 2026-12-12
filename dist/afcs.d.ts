@@ -6,7 +6,7 @@ export type AfcsKey = (typeof AFCS_KEYS)[number];
 export type AfcsSwitch = "AP_DISC" | "GA";
 export type Lateral = "ROL" | "HDG" | "GPS" | "VOR" | "LOC" | "VAPP" | "BC" | "GA" | "TO";
 export type Vertical = "PIT" | "ALT" | "ALTS" | "ALTV" | "VS" | "FLC" | "VPTH" | "GS" | "GP" | "GA" | "TO";
-export type AfcsInput = Pick<PfdState, "pitch" | "roll" | "heading" | "ias" | "alt" | "vsi" | "headingBug" | "course" | "selectedAlt" | "cdiSource" | "cdiDots" | "cdiValid" | "gs" | "gpsMode" | "radios" | "failed"> & {
+export type AfcsInput = Pick<PfdState, "pitch" | "roll" | "heading" | "ias" | "alt" | "vsi" | "headingBug" | "course" | "selectedAlt" | "cdiSource" | "cdiDots" | "cdiValid" | "gs" | "gpsMode" | "radios" | "failed"> & Partial<Pick<PfdState, "route" | "activeLeg" | "directFrom" | "susp">> & {
     /**
      * The host's vertical profile (VNV), null without one: feet above the descent path (null until the path is valid,
      * from a minute before top of descent), the active VNV target altitude, and the vertical speed required, fpm.
@@ -114,6 +114,7 @@ export declare class Afcs {
     /** What the selected source gives NAV and APR: GPS, VOR or LOC; null with nothing to fly. */
     private navKind;
     private freq;
+    private cancelGlide;
     private navigate;
     private vnvKey;
     /** CWS: the references follow the aircraft while it is hand flown, and are kept on release. */

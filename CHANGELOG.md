@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- AFCS approach guidance follows the selected lateral mode and station. Mode changes clear stale flashes. GPS APR and glidepath capture check the supplied plan, sequencing, approach type and CDI deviation.
+
 - NAV station selection and bearing pointers use the same great-circle geometry as NRST. The classic map, panning, track vectors and local route calculations follow the short way across 180° longitude.
 
 - Direct-To preserves a loaded plan during a diversion. Hosts can read the new `activeWaypoint(state)` helper or `directFrom.offRoute` when `activeLeg` is -1. Both units preview the identifier being entered, reject unknown fixes and keep a selected flight plan occurrence. Cancelling with missing database entries keeps the plan. The classic map preserves gaps in incomplete routes and resolves airports supplied separately.
