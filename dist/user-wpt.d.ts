@@ -1,10 +1,11 @@
 import { type Airport } from "./nav.js";
-import type { LatLon, MapPoint } from "./map.js";
+import type { DirectFrom, LatLon, MapPoint } from "./map.js";
 type Route = (string | MapPoint)[];
 type Plan = {
     points: MapPoint[];
     airports: Pick<Airport, "id">[];
     route: Route;
+    directFrom?: DirectFrom | null;
 };
 export declare const userWaypoints: (points: MapPoint[]) => MapPoint[];
 /** Up to 25 user waypoints within 200 nm of the aircraft, nearest first, with magnetic bearing and distance. */
@@ -26,11 +27,13 @@ export declare function createUser(s: Plan, id: string, at: LatLon): {
 } | null;
 /** Renames user waypoint `from`; the flight plan's entries for it (its holds and Parallel Track offsets too) follow. */
 export declare function renameUser(s: Plan, from: string, to: string): {
+    directFrom?: DirectFrom;
     points: MapPoint[];
     route: (string | MapPoint)[];
 } | null;
 /** Moves user waypoint `id` to `at`; a hold at it moves with it (the plan is in the patch only then). */
 export declare function moveUser(s: Plan, id: string, at: LatLon): {
+    directFrom?: DirectFrom;
     route?: (string | MapPoint)[] | undefined;
     points: MapPoint[];
 } | null;
@@ -42,7 +45,6 @@ export declare function stepPosition(p: LatLon, field: "lat" | "lon", deg: numbe
 export declare function deleteUsers(s: Plan & {
     activeLeg: number;
     vtf: boolean;
-    directFrom?: LatLon | null;
 }, ids: string[]): {
     route: Route;
     activeLeg: number;

@@ -1,4 +1,4 @@
-import type { LatLon, MapPoint } from "./map.js";
+import type { DirectFrom, LatLon, MapPoint } from "./map.js";
 export interface Runway {
     id: string; /** Feet. */
     length: number; /** Feet. */
@@ -184,8 +184,20 @@ export declare function insertWaypoint(s: Plan & {
 };
 /** A waypoint by identifier: navigation points, then flight plan points (approach fixes), then airports. */
 export declare const findPoint: (s: Plan, id: string) => MapPoint | undefined;
-/** DIRECT TO's ACTIVATE: the leg to `p` from here, in the flight plan if it is there, else as a plan of its own. */
-export declare function directToPatch(s: Plan & LatLon, p: MapPoint): {
+/** The navigation target can be outside the loaded flight plan. */
+export declare function activeWaypoint(s: Plan & {
+    activeLeg: number;
+    directFrom?: DirectFrom | null;
+}): MapPoint | undefined;
+/** Preserve a selection from a flight plan row, including repeated identifiers and procedure coordinates. */
+export declare function directPoint(s: Plan & {
+    directFrom?: DirectFrom | null;
+}, id: string | null, row?: number): MapPoint | undefined;
+/** DIRECT TO's ACTIVATE. A route selection, unlike a typed identifier, identifies an occurrence in the plan. */
+export declare function directToPatch(s: Plan & LatLon & {
+    activeLeg?: number;
+    directFrom?: DirectFrom | null;
+}, p: MapPoint, row?: number): {
     activeLeg: number;
     directFrom: {
         lat: number;
@@ -194,6 +206,16 @@ export declare function directToPatch(s: Plan & LatLon, p: MapPoint): {
     vtf: boolean;
     susp: boolean;
     route?: Route | undefined;
+} | {
+    route: Route;
+    activeLeg: number;
+    directFrom: {
+        offRoute: MapPoint;
+        lat: number;
+        lon: number;
+    };
+    vtf: boolean;
+    susp: boolean;
 };
 type Active = Plan & LatLon & {
     activeLeg: number;
@@ -234,11 +256,11 @@ export declare function resumePatch(s: {
 } | null;
 /**
  * The Direct-to window's Cancel Direct-To NAV (Pilot's Guide): the plan resumes on the leg closest to the aircraft; a
- * direct-to that replaced the plan leaves nothing to fly. Null (dim) with no direct-to, or on vector-to-final.
+ * standalone direct-to leaves nothing to fly. Null (dim) with no direct-to, or on vector-to-final.
  */
 export declare function cancelDirectTo(s: Plan & LatLon & {
     activeLeg: number;
-    directFrom: LatLon | null;
+    directFrom: DirectFrom | null;
     vtf?: boolean;
 }): {
     route: never[];

@@ -9,7 +9,7 @@ import { stepRange } from "./map.js";
 import { ProcFlow, PROC_MENU } from "./procedures.js";
 import { stepBaro } from "./apr-info.js";
 import { PanIdle, panInfo, panMove, panStart, panTarget } from "./pan.js";
-import { bearingDistance, directToPatch, cancelDirectTo, findPoint, nearest, planName, routePoint, suspended } from "./nav.js";
+import { activeWaypoint, bearingDistance, directPoint, directToPatch, cancelDirectTo, findPoint, nearest, planName, routePoint, suspended } from "./nav.js";
 import { TIMER_EXPIRED, seenAlerts } from "./alerts.js";
 import { XPDR_ENTRY_MS, XPDR_HOLD_MS, vfr, xpdrKey, xpdrModeText } from "./xpdr.js";
 import { IdSpeller } from "./ui-model.js";
@@ -94,6 +94,7 @@ export class PfdController {
     /** Pan mode ends after a minute with no joystick input, as on the MFD. */
     idle;
     /** DIRECT TO's identifier, spelled with the FMS knob. */ dtoEntry = new IdSpeller(5);
+    dtoRow;
     /** PROC: the same flow as the MFD's PROCEDURES page; its airport identifier is spelled in `procEntry`. */ proc;
     procEntry = new IdSpeller(4);
     /** The window the flight plan menu's Closest Point of FPL and Parallel Track open. */ tool = new FplTool(new IdSpeller(5));
@@ -289,12 +290,13 @@ export class PfdController {
                 // v13 trainer: DIRECT TO opens its window in the NRST window's place, on the active waypoint; DTO again closes it.
                 // Pilot's Guide: the destination can come from the map pointer.
                 const s = this.state;
-                const act = s.route[s.activeLeg];
+                const act = activeWaypoint(s);
                 const named = [...s.points, ...s.route.filter((r) => typeof r !== "string")];
                 const under = u.pan ? panInfo(u.pan, this.panView(), s, named, s.magVar).label : "MAP POINTER";
-                const id = under !== "MAP POINTER" ? under : typeof act === "string" ? act : act?.id ?? null;
+                const id = under !== "MAP POINTER" ? under : act?.id ?? null;
+                this.dtoRow = under === "MAP POINTER" && s.activeLeg >= 0 ? s.activeLeg : undefined;
                 this.openWindow("DTO");
-                u.dto = { id, act: !!id && !!findPoint(this.state, id) };
+                u.dto = { id, act: !!directPoint(s, id, this.dtoRow) };
                 this.dtoEntry.cancel();
                 return this.set({});
             }
@@ -454,14 +456,18 @@ export class PfdController {
         this.set({});
     }
     dtoPoint() {
-        const id = this.ui.dto.id;
-        return id ? findPoint(this.state, id) : undefined;
+        if (this.dtoEntry.editing)
+            return findPoint(this.state, this.dtoEntry.value.replaceAll("_", ""));
+        return directPoint(this.state, this.ui.dto.id, this.dtoRow);
     }
     // ENT in DIRECT TO: takes the spelled identifier, then moves to ACTIVATE?, then flies direct.
     dtoEnt() {
         const u = this.ui;
         const e = this.dtoEntry;
         if (e.editing) {
+            if (!this.dtoPoint())
+                return;
+            this.dtoRow = undefined;
             const id = e.ent();
             if (id)
                 u.dto = { id, act: !!findPoint(this.state, id) };
@@ -472,7 +478,7 @@ export class PfdController {
             u.dto.act = !!p;
         else if (p) {
             u.window = null;
-            this.change(directToPatch(this.state, p));
+            this.change(directToPatch(this.state, p, this.dtoRow));
         }
     }
     /** The TMR/REF timer, seconds. */

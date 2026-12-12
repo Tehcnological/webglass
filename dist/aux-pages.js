@@ -1,7 +1,7 @@
 // AUX - SYSTEM SETUP and AUX - UTILITY, as the Pilot's Guide describes them. FG1000 has neither page. DOM-free, so the
 // tests can run it; the MFD's pages draw it.
 import { clamp, deg3, mod } from "./page.js";
-import { bearingDistance, routePoint } from "./nav.js";
+import { activeWaypoint, bearingDistance } from "./nav.js";
 export const TIME_FORMATS = ["LOCAL 12hr", "LOCAL 24hr", "UTC"];
 export const SURFACES = ["ANY", "HARD ONLY", "HARD/SOFT", "WATER"];
 /** The MFD data bar fields this package can work out (the Pilot's Guide lists more: ESA, MSA, TAS, VSR, XTK, FOD). */
@@ -44,7 +44,7 @@ export function airportMatches(a, s) {
 export function dataBar(f, s, now, setup) {
     // Only BRG and DIS look up the active waypoint.
     const toActive = () => {
-        const to = routePoint(s.route[s.activeLeg] ?? "", s.points, s.airports);
+        const to = activeWaypoint(s);
         return to && bearingDistance(s.lat, s.lon, to.lat, to.lon);
     };
     const fob = s.engine.fuelLeft + s.engine.fuelRight;

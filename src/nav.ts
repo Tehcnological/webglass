@@ -1,7 +1,7 @@
 // Navigation data the pages show, and the arithmetic they share. The host supplies the data (instrumentready.com uses
 // FAA NASR and CIFP); FlightGear reads its own navigation database instead.
 import { mod } from "./page.js";
-import type { LatLon, MapPoint } from "./map.js";
+import type { DirectFrom, LatLon, MapPoint } from "./map.js";
 
 export interface Runway { /** "07L-25R" */ id: string; /** Feet. */ length: number; /** Feet. */ width: number; /** e.g. "CONC", "ASPH" */ surface: string; /** e.g. "MED", "HIGH" */ lights?: string }
 /** A frequency and what it is for, e.g. { use: "TOWER", freq: "118.700" }. */
@@ -191,7 +191,7 @@ export function approachPatch(route0: Route, pts: MapPoint[], mode: "load" | "ac
   // Loading an approach ends SUSP at the one it replaces.
   if (mode === "load") {
     const load = { route, vtf: false, susp: false };
-    if (active === undefined) return load;
+    if (active === undefined || active < 0) return load; // a diversion is independent of the loaded approach
     // LOAD must not activate the new approach (Nav III Pilot's Guide, §5.8). If the old target disappeared,
     // leave guidance inactive until an explicit activation. The trainer's choice of fallback is unverified.
     if (plain[active] === undefined || isApproach(plain[active])) return { ...load, activeLeg: -1, directFrom: null };
@@ -267,16 +267,37 @@ export function insertWaypoint(s: Plan & { activeLeg: number; vtf: boolean; dire
 export const findPoint = (s: Plan, id: string): MapPoint | undefined =>
   s.points.find((p) => p.id === id) ?? s.route.find((r): r is MapPoint => typeof r === "object" && r.id === id) ?? routePoint(id, [], s.airports);
 
-/** DIRECT TO's ACTIVATE: the leg to `p` from here, in the flight plan if it is there, else as a plan of its own. */
-export function directToPatch(s: Plan & LatLon, p: MapPoint) {
+/** The navigation target can be outside the loaded flight plan. */
+export function activeWaypoint(s: Plan & { activeLeg: number; directFrom?: DirectFrom | null }): MapPoint | undefined {
+  return s.directFrom?.offRoute ?? routePoint(s.route[s.activeLeg] ?? "", s.points, s.airports);
+}
+
+/** Preserve a selection from a flight plan row, including repeated identifiers and procedure coordinates. */
+export function directPoint(s: Plan & { directFrom?: DirectFrom | null }, id: string | null, row?: number) {
+  if (!id) return undefined;
+  if (row === undefined) return s.directFrom?.offRoute?.id === id ? s.directFrom.offRoute : findPoint(s, id);
+  const p = routePoint(s.route[row] ?? "", s.points, s.airports);
+  return p?.id === id ? p : undefined;
+}
+
+/** DIRECT TO's ACTIVATE. A route selection, unlike a typed identifier, identifies an occurrence in the plan. */
+export function directToPatch(s: Plan & LatLon & { activeLeg?: number; directFrom?: DirectFrom | null }, p: MapPoint, row?: number) {
   // A direct-to cancels Parallel Track (Pilot's Guide): the plan goes back to its own waypoints.
   const route = cancelParallel(s.route);
   // An offset point (the active one DIRECT TO offers) goes direct to the waypoint it came from.
   const id = p.parallel !== undefined ? routePoint(p.parallel, s.points, s.airports)?.id : p.id;
-  const i = route.findIndex((r) => routePoint(r, s.points, s.airports)?.id === id);
+  const matches = (r: string | MapPoint) => routePoint(r, s.points, s.airports)?.id === id;
+  const i = row !== undefined && route[row] !== undefined && matches(route[row]) ? row : route.findIndex(matches);
   const directFrom = { lat: s.lat, lon: s.lon };
   // A direct-to ends SUSP, even one to the missed approach point: the aircraft flies back to it.
   if (i >= 0) return { ...(s.route.some(isParallel) && { route }), activeLeg: i, directFrom, vtf: false, susp: false };
+  // An off-plan diversion must leave a loaded plan available to resume (Nav III Pilot's Guide pp.192, 455).
+  // -1 prevents accidental sequencing, and a new activation or cancellation replaces this whole direct leg.
+  // Replacing a standalone Direct-To must not resurrect its one-point route when cancelled.
+  const standalone = route.length === 1 && s.activeLeg === 0 && s.directFrom && !isApproach(route[0]);
+  if (route.length && !standalone) {
+    return { route, activeLeg: -1, directFrom: { ...directFrom, offRoute: asWaypoint(p) }, vtf: false, susp: false };
+  }
   return { route: [planEntry(s, p)], activeLeg: 0, directFrom, vtf: false, susp: false };
 }
 
@@ -326,9 +347,9 @@ export function resumePatch(s: { route: Route; activeLeg: number }) {
 
 /**
  * The Direct-to window's Cancel Direct-To NAV (Pilot's Guide): the plan resumes on the leg closest to the aircraft; a
- * direct-to that replaced the plan leaves nothing to fly. Null (dim) with no direct-to, or on vector-to-final.
+ * standalone direct-to leaves nothing to fly. Null (dim) with no direct-to, or on vector-to-final.
  */
-export function cancelDirectTo(s: Plan & LatLon & { activeLeg: number; directFrom: LatLon | null; vtf?: boolean }) {
+export function cancelDirectTo(s: Plan & LatLon & { activeLeg: number; directFrom: DirectFrom | null; vtf?: boolean }) {
   if (!s.directFrom || s.vtf) return null;
   const pts = s.route.map((r) => routePoint(r, s.points, s.airports));
   // Distance from the aircraft to each leg, flat-earth nm: close enough to pick a leg.
@@ -340,7 +361,7 @@ export function cancelDirectTo(s: Plan & LatLon & { activeLeg: number; directFro
     const d = a && b ? off(a, b) : Infinity;
     if (d < best) [leg, best] = [i, d];
   }
-  if (leg < 0) return { route: [], activeLeg: 0, directFrom: null, vtf: false };
+  if (leg < 0 && !s.directFrom.offRoute) return { route: [], activeLeg: 0, directFrom: null, vtf: false };
   return { activeLeg: leg, directFrom: null, vtf: false };
 }
 

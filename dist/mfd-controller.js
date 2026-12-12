@@ -8,7 +8,7 @@ import { RADIOS } from "./surround.js";
 import { adjust } from "./bezel.js";
 import { AIRWAY_RANGE, DEFAULT_RANGE, mapUp, shownAirways, stepRange } from "./map.js";
 import { PAN_WPT_PAGES, PanIdle, panInfo, panMeasureFrom, panMove, panStart, panTarget, panUnder } from "./pan.js";
-import { suspended } from "./nav.js";
+import { activeWaypoint, suspended } from "./nav.js";
 import { BLANK, IdSpeller } from "./ui-model.js";
 import { setupDefaults } from "./aux-pages.js";
 import { EngineCalc } from "./eis.js";
@@ -258,11 +258,12 @@ export class MfdController {
             }
             case "DTO": {
                 // The waypoint selected on the page or under the pan pointer, else the active one.
-                const act = this.state.route[this.state.activeLeg];
                 const under = u.pan && !this.overlay ? this.panInfo().label : "MAP POINTER";
-                const id = page.selected() ?? (under !== "MAP POINTER" ? under : null) ?? (typeof act === "string" ? act : act?.id ?? null);
+                const picked = page.selected() ?? (under !== "MAP POINTER" ? under : null);
+                const id = picked ?? activeWaypoint(this.state)?.id ?? null;
+                const row = picked ? (page instanceof FlightPlanPage ? page.sel : null) : this.state.activeLeg;
                 this.open(this.windows.directTo);
-                this.windows.directTo.open(id);
+                this.windows.directTo.open(id, row !== null && row >= 0 ? row : undefined);
                 return this.set({});
             }
             case "PROC":

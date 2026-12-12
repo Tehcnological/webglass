@@ -1,6 +1,6 @@
 import { type RadioFailure, type Radios } from "./surround.js";
 import { type Input } from "./bezel.js";
-import { type Airspace, type LatLon, type MapPoint } from "./map.js";
+import { type Airspace, type DirectFrom, type MapPoint } from "./map.js";
 import { type Pan, type PanView } from "./pan.js";
 import { type Airport, type Procedure } from "./nav.js";
 import { type Key } from "./ui-model.js";
@@ -75,7 +75,7 @@ export interface PfdState {
     airspaces: Airspace[];
     /** Flight plan, for the inset map and the FPL window: ids of `points` or `airports`, or points of its own. */
     route: (string | MapPoint)[];
-    /** Set by DIRECT TO and PROC: where the direct leg to the active waypoint starts, for the inset map. */ directFrom: LatLon | null;
+    /** A direct leg's origin, with its own target when diverting off the plan. */ directFrom: DirectFrom | null;
     /** Vector-to-final is active (PROC): `directFrom` is its intercept, not a direct-to, so Cancel Direct-To NAV is dim. */ vtf: boolean;
     /** Index into `route` of the active waypoint, or -1 for a loaded plan without an active leg. */ activeLeg: number;
     /** Waypoint sequencing is suspended (SUSP): set as the aircraft passes the approach's missed approach point, or while a hold is active. */ susp: boolean;
@@ -300,6 +300,7 @@ export declare class PfdController {
     /** Pan mode ends after a minute with no joystick input, as on the MFD. */
     private idle;
     /** DIRECT TO's identifier, spelled with the FMS knob. */ private dtoEntry;
+    private dtoRow?;
     /** PROC: the same flow as the MFD's PROCEDURES page; its airport identifier is spelled in `procEntry`. */ private proc;
     private procEntry;
     /** The window the flight plan menu's Closest Point of FPL and Parallel Track open. */ private tool;

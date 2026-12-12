@@ -24,7 +24,7 @@ import { unusualAttitude } from "./unusual-attitude.js";
 import { PfdController } from "./pfd-controller.js";
 export { unusualAttitude };
 export { GlassMfd } from "./glass-mfd.js";
-export { gpsApproved, sequenceLeg, sequencePatch, vtfLeg } from "./nav.js";
+export { activeWaypoint, gpsApproved, sequenceLeg, sequencePatch, vtfLeg } from "./nav.js";
 export { GpsCdi, GPS_MESSAGES, CDI_SCALE, CDI_PHASE_ANN, approachWidth, cdiDots, terminal } from "./gps-cdi.js";
 export { DisplayBackup, displayModes } from "./display-backup.js";
 export { Afcs, AFCS_KEYS, PFT_S, toyFly } from "./afcs.js";

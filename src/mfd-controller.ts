@@ -6,9 +6,9 @@
 // another skin can draw the same behavior.
 import { RADIOS, type RadioFailure } from "./surround.js";
 import { adjust, type Input, type Knobs } from "./bezel.js";
-import { AIRWAY_RANGE, DEFAULT_RANGE, mapUp, shownAirways, stepRange, type Airspace, type Airway, type LatLon, type MapPoint, type Orientation } from "./map.js";
+import { AIRWAY_RANGE, DEFAULT_RANGE, mapUp, shownAirways, stepRange, type Airspace, type Airway, type DirectFrom, type MapPoint, type Orientation } from "./map.js";
 import { PAN_WPT_PAGES, PanIdle, panInfo, panMeasureFrom, panMove, panStart, panTarget, panUnder, type PanView } from "./pan.js";
-import { suspended, type Airport, type Procedure, type Station } from "./nav.js";
+import { activeWaypoint, suspended, type Airport, type Procedure, type Station } from "./nav.js";
 import { BLANK, IdSpeller, type Key } from "./ui-model.js";
 import { setupDefaults } from "./aux-pages.js";
 import { EngineCalc } from "./eis.js";
@@ -67,7 +67,7 @@ export interface MfdState extends Knobs {
   /** Flight plan in order: ids of `points` or `airports`, or points of its own (approach fixes). FPL, DIRECT TO and PROC change it. */
   route: (string | MapPoint)[];
   /** Index into `route` of the active waypoint, or -1 for a loaded plan without an active leg. */ activeLeg: number;
-  /** Set by DIRECT TO: where the direct leg to the active waypoint starts. */ directFrom: LatLon | null;
+  /** A direct leg's origin, with its own target when diverting off the plan. */ directFrom: DirectFrom | null;
   /** Vector-to-final is active (PROC): the active waypoint is the final approach fix, on the final course. */ vtf: boolean;
   /** Waypoint sequencing is suspended (the PFD's SUSP): set as the aircraft passes the approach's missed approach point, or while a hold is active. */ susp: boolean;
   /** AUX - SYSTEM SETUP's GPS CDI selection, reported through `onChange`: pass it to `GpsCdi` as `selected`. 0 AUTO, 1 2.0 nm, 2 1.0 nm, 3 0.3 nm. */ gpsCdi: number;
@@ -373,11 +373,12 @@ export class MfdController implements Mfd {
       }
       case "DTO": {
         // The waypoint selected on the page or under the pan pointer, else the active one.
-        const act = this.state.route[this.state.activeLeg];
         const under = u.pan && !this.overlay ? this.panInfo().label : "MAP POINTER";
-        const id = page.selected() ?? (under !== "MAP POINTER" ? under : null) ?? (typeof act === "string" ? act : act?.id ?? null);
+        const picked = page.selected() ?? (under !== "MAP POINTER" ? under : null);
+        const id = picked ?? activeWaypoint(this.state)?.id ?? null;
+        const row = picked ? (page instanceof FlightPlanPage ? page.sel : null) : this.state.activeLeg;
         this.open(this.windows.directTo);
-        this.windows.directTo.open(id);
+        this.windows.directTo.open(id, row !== null && row >= 0 ? row : undefined);
         return this.set({});
       }
       case "PROC":

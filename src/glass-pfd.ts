@@ -27,9 +27,9 @@ export { unusualAttitude };
 
 export { GlassMfd, type MfdState, type Engine } from "./glass-mfd.js";
 export type { Checklist } from "./mfd-controller.js";
-export type { MapPoint, Airspace, LatLon } from "./map.js";
+export type { MapPoint, Airspace, LatLon, DirectFrom } from "./map.js";
 export type { Airport, Runway, Freq, Station, Procedure, ProcLeg } from "./nav.js";
-export { gpsApproved, sequenceLeg, sequencePatch, vtfLeg, type Hold } from "./nav.js";
+export { activeWaypoint, gpsApproved, sequenceLeg, sequencePatch, vtfLeg, type Hold } from "./nav.js";
 export { GpsCdi, GPS_MESSAGES, CDI_SCALE, CDI_PHASE_ANN, approachWidth, cdiDots, terminal, type CdiPhase, type GpsCdiInput } from "./gps-cdi.js";
 export type { Radio, Radios, RadioFailure } from "./surround.js";
 export { DisplayBackup, displayModes, type DisplayMode } from "./display-backup.js";

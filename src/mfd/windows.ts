@@ -1,7 +1,7 @@
 // The MFD's windows over its pages, DOM-free: FG1000 Nasal/MFDPages/DirectTo and its WaypointSubmenuGroup (Copyright
 // 2018 Stuart Buchanan), ported to TypeScript under GPL-2.0-or-later; the PAGE MENU and PROC as the v13 trainer has them
 // (FG1000 has neither).
-import { bearingDistance, directToPatch, findPoint, nearest } from "../nav.js";
+import { bearingDistance, directPoint, directToPatch, findPoint, nearest } from "../nav.js";
 import { clamp, mod } from "../page.js";
 import { IdSpeller, ListCursor } from "../ui-model.js";
 import { firstOption, stepMenu, type MenuOption } from "../page-menu.js";
@@ -55,6 +55,10 @@ export class WaypointSubmenu {
     return this.items()[this.list.sel] ?? null;
   }
 
+  planRow() {
+    return SHORTCUTS[this.type] === "FPL" ? this.list.sel : undefined;
+  }
+
   /** Open or not; the list (index into SHORTCUTS), its waypoints, whether the cursor is in them and on which. */
   view() {
     if (!this.open) return { open: false as const };
@@ -68,18 +72,21 @@ export class WaypointSubmenu {
 // typing opens the waypoint submenu.
 export class DirectToPage extends MfdPage {
   private id: string | null = null;
+  private row?: number;
   private onActivate = false;
   private entry = new IdSpeller(5);
   private sub = new WaypointSubmenu(this.m);
 
-  open(id: string | null) {
-    [this.id, this.onActivate, this.crsr] = [id, !!id, true];
+  open(id: string | null, row?: number) {
+    [this.id, this.row, this.crsr] = [id, row, true];
     this.entry.cancel();
     this.sub.close();
+    this.onActivate = !!this.point();
   }
 
   private point() {
-    return this.id ? findPoint(this.s, this.id) : undefined;
+    if (this.entry.editing) return findPoint(this.s, this.entry.value.replaceAll("_", ""));
+    return directPoint(this.s, this.id, this.row);
   }
 
   center() {
@@ -95,7 +102,7 @@ export class DirectToPage extends MfdPage {
     else if (this.entry.editing) {
       if (outer) this.entry.outer(d);
       else this.entry.inner(d);
-    } else if (outer) this.onActivate = d > 0;
+    } else if (outer) this.onActivate = d > 0 && !!this.point();
     else if (!this.onActivate && d < 0) this.sub.show();
     else if (!this.onActivate) this.entry.inner(d);
     return true;
@@ -105,22 +112,25 @@ export class DirectToPage extends MfdPage {
     return !this.sub.open && (this.entry.editing || !this.onActivate);
   }
 
-  private pick(id: string | null) {
-    if (!id) return;
-    [this.id, this.onActivate] = [id, true];
+  private pick(id: string | null, row?: number) {
+    if (!id || !directPoint(this.s, id, row)) return;
+    [this.id, this.row, this.onActivate] = [id, row, true];
     remember(this.m, id);
   }
 
   ent() {
     if (this.sub.open) {
-      this.pick(this.sub.value());
+      this.pick(this.sub.value(), this.sub.planRow());
       return this.sub.close();
     }
-    if (this.entry.editing) return this.pick(this.entry.ent());
+    if (this.entry.editing) {
+      if (this.point()) this.pick(this.entry.ent());
+      return;
+    }
     if (!this.onActivate) return void (this.onActivate = !!this.point());
     const p = this.point();
     if (!p) return;
-    this.m.change(directToPatch(this.s, p));
+    this.m.change(directToPatch(this.s, p, this.row));
     this.m.close();
   }
 

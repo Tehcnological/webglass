@@ -38,7 +38,7 @@ export class FlightPlanDraw extends MapPageDraw {
         for (let i = 0; i < 11; i++)
             this.p.show(`Arrow${i}`, v.legs.length > 1 && top + i === v.activeLeg);
         this.p.text("Name", planName(v.points));
-        const act = v.points[v.activeLeg];
+        const act = s.directFrom?.offRoute ?? v.points[v.activeLeg];
         this.p.text("ActiveWPTID", act?.id ?? "");
         this.p.text("ActiveWPTAlt", act?.alt ? `${act.alt}ft` : "");
         for (const id of ["VSTargetFPM", "VSRequiredFPM", "FlightPathAngle", "VerticalDeviation", "TimeToTOD"])

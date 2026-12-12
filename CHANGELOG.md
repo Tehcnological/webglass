@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- Direct-To preserves a loaded plan during a diversion. Hosts can read the new `activeWaypoint(state)` helper or `directFrom.offRoute` when `activeLeg` is -1. Both units preview the identifier being entered, reject unknown fixes and keep a selected flight plan occurrence. The classic map preserves gaps in incomplete routes and resolves airports supplied separately.
+
 - Bezel presses survive another pointer lifting. Losing focus or cancelling a gesture releases held controls. Enter and Escape auto-repeat cannot confirm the next dialog. Wheel detents and acceleration stay with one direction and knob. Display teardown stops input even during a repeat callback.
 
 - AFCS disconnects and accepts AP DISC after a preflight test failure. Invalid attitude releases CWS. Failed air data no longer cycles PIT and ALTS, captures paths or drives overspeed commands. A lost heading or coupled receiver drops dependent lateral guidance. Retuning an armed VOR or switching station type no longer leaves stale coupling.

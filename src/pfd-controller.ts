@@ -5,11 +5,11 @@
 // the view this exposes, so another skin can draw the same behavior.
 import { RADIOS, type RadioFailure, type Radios } from "./surround.js";
 import { adjust, type Input } from "./bezel.js";
-import { stepRange, type Airspace, type LatLon, type MapPoint } from "./map.js";
+import { stepRange, type Airspace, type DirectFrom, type MapPoint } from "./map.js";
 import { ProcFlow, PROC_MENU } from "./procedures.js";
 import { stepBaro } from "./apr-info.js";
 import { PanIdle, panInfo, panMove, panStart, panTarget, type Pan, type PanView } from "./pan.js";
-import { bearingDistance, directToPatch, cancelDirectTo, findPoint, nearest, planName, routePoint, suspended, type Airport, type Procedure } from "./nav.js";
+import { activeWaypoint, bearingDistance, directPoint, directToPatch, cancelDirectTo, findPoint, nearest, planName, routePoint, suspended, type Airport, type Procedure } from "./nav.js";
 import { TIMER_EXPIRED, seenAlerts } from "./alerts.js";
 import { XPDR_ENTRY_MS, XPDR_HOLD_MS, vfr, xpdrKey, xpdrModeText } from "./xpdr.js";
 import { IdSpeller, type Key } from "./ui-model.js";
@@ -77,7 +77,7 @@ export interface PfdState {
   airspaces: Airspace[];
   /** Flight plan, for the inset map and the FPL window: ids of `points` or `airports`, or points of its own. */
   route: (string | MapPoint)[];
-  /** Set by DIRECT TO and PROC: where the direct leg to the active waypoint starts, for the inset map. */ directFrom: LatLon | null;
+  /** A direct leg's origin, with its own target when diverting off the plan. */ directFrom: DirectFrom | null;
   /** Vector-to-final is active (PROC): `directFrom` is its intercept, not a direct-to, so Cancel Direct-To NAV is dim. */ vtf: boolean;
   /** Index into `route` of the active waypoint, or -1 for a loaded plan without an active leg. */ activeLeg: number;
   /** Waypoint sequencing is suspended (SUSP): set as the aircraft passes the approach's missed approach point, or while a hold is active. */ susp: boolean;
@@ -239,6 +239,7 @@ export class PfdController {
   /** Pan mode ends after a minute with no joystick input, as on the MFD. */
   private idle: PanIdle;
   /** DIRECT TO's identifier, spelled with the FMS knob. */ private dtoEntry = new IdSpeller(5);
+  private dtoRow?: number;
   /** PROC: the same flow as the MFD's PROCEDURES page; its airport identifier is spelled in `procEntry`. */ private proc: ProcFlow;
   private procEntry = new IdSpeller(4);
   /** The window the flight plan menu's Closest Point of FPL and Parallel Track open. */ private tool = new FplTool(new IdSpeller(5));
@@ -411,12 +412,13 @@ export class PfdController {
         // v13 trainer: DIRECT TO opens its window in the NRST window's place, on the active waypoint; DTO again closes it.
         // Pilot's Guide: the destination can come from the map pointer.
         const s = this.state;
-        const act = s.route[s.activeLeg];
+        const act = activeWaypoint(s);
         const named = [...s.points, ...s.route.filter((r): r is MapPoint => typeof r !== "string")];
         const under = u.pan ? panInfo(u.pan, this.panView(), s, named, s.magVar).label : "MAP POINTER";
-        const id = under !== "MAP POINTER" ? under : typeof act === "string" ? act : act?.id ?? null;
+        const id = under !== "MAP POINTER" ? under : act?.id ?? null;
+        this.dtoRow = under === "MAP POINTER" && s.activeLeg >= 0 ? s.activeLeg : undefined;
         this.openWindow("DTO");
-        u.dto = { id, act: !!id && !!findPoint(this.state, id) };
+        u.dto = { id, act: !!directPoint(s, id, this.dtoRow) };
         this.dtoEntry.cancel();
         return this.set({});
       }
@@ -572,8 +574,8 @@ export class PfdController {
   }
 
   private dtoPoint() {
-    const id = this.ui.dto.id;
-    return id ? findPoint(this.state, id) : undefined;
+    if (this.dtoEntry.editing) return findPoint(this.state, this.dtoEntry.value.replaceAll("_", ""));
+    return directPoint(this.state, this.ui.dto.id, this.dtoRow);
   }
 
   // ENT in DIRECT TO: takes the spelled identifier, then moves to ACTIVATE?, then flies direct.
@@ -581,6 +583,8 @@ export class PfdController {
     const u = this.ui;
     const e = this.dtoEntry;
     if (e.editing) {
+      if (!this.dtoPoint()) return;
+      this.dtoRow = undefined;
       const id = e.ent();
       if (id) u.dto = { id, act: !!findPoint(this.state, id) };
       return;
@@ -589,7 +593,7 @@ export class PfdController {
     if (!u.dto.act) u.dto.act = !!p;
     else if (p) {
       u.window = null;
-      this.change(directToPatch(this.state, p));
+      this.change(directToPatch(this.state, p, this.dtoRow));
     }
   }
 

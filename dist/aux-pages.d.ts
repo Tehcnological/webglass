@@ -25,6 +25,7 @@ export declare function ete(sec: number): string;
 /** Whether an airport meets System Setup's Nearest Airports criteria. One without runway data is kept: it cannot be judged. */
 export declare function airportMatches(a: Airport, s: Pick<Setup, "surface" | "minLength">): boolean;
 export type DataBarState = Pick<MfdState, "groundspeed" | "dtk" | "track" | "ete" | "lat" | "lon" | "magVar" | "route" | "activeLeg" | "points" | "airports"> & {
+    directFrom?: MfdState["directFrom"];
     engine: Pick<MfdState["engine"], "fuelLeft" | "fuelRight" | "fuelFlow">;
 };
 /** A data bar field's value; BRG and DIS are to the active waypoint, FOB and END from the fuel gauges. */

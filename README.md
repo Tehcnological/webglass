@@ -73,6 +73,8 @@ A hold in `route` is an entry at the same position as the fix immediately before
 
 `activeLeg: -1` means a loaded plan with no active leg. LOAD preserves an existing enroute target. If the target was part of the procedure being replaced or there was no active waypoint, GCW withholds guidance until activation. This fallback keeps LOAD separate from ACTIVATE (Nav III Pilot's Guide §5.8). The trainer's fallback when replacing an active approach remains unverified.
 
+A Direct-To outside a loaded plan leaves its waypoints intact. GCW reports `activeLeg: -1` with the diversion in `directFrom.offRoute`. Use `activeWaypoint(state)` for the guidance target and keep the whole `directFrom` object when synchronizing displays. Cancel Direct-To NAV resumes the nearest leg (Nav III Pilot's Guide p.192). With no plan, a standalone Direct-To still creates a single waypoint and cancelling clears it. A flight plan row identifies a specific occurrence of a repeated fix. Typed identifiers use the first match. The database duplicate selection window is not modeled.
+
 ### PFD
 
 DIRECT TO and PROC open windows where NRST opens, and work as the MFD's do (see below): DIRECT TO needs `points` and `airports`, PROC `procedures`.

@@ -3,6 +3,11 @@
 // DOM-free so the tests can run it.
 import { cancelParallel, deleteEntry, isHold, isParallel, nearest } from "./nav.js";
 import { clamp, mod } from "./page.js";
+// A diversion retains its target separately from the plan. Keep it in step with edits in WPT.
+function diversion(s, id, change) {
+    const from = s.directFrom;
+    return from?.offRoute?.id === id ? { directFrom: { ...from, offRoute: { ...from.offRoute, ...change } } } : {};
+}
 export const userWaypoints = (points) => points.filter((p) => p.type === "WPT");
 /** Up to 25 user waypoints within 200 nm of the aircraft, nearest first, with magnetic bearing and distance. */
 export const nearestUsers = (s) => nearest(userWaypoints(s.points), s.lat, s.lon, s.magVar);
@@ -19,7 +24,7 @@ export function renameUser(s, from, to) {
     if (!isUser(s, from) || !nameFree(s, to))
         return null;
     const route = s.route.map((r) => r === from ? to : isParallel(r) && r.parallel === from ? { ...r, parallel: to } : isHold(r) && r.id === from ? { ...r, id: to } : r);
-    return { points: s.points.map((p) => (p.id === from ? { ...p, id: to } : p)), route };
+    return { points: s.points.map((p) => (p.id === from ? { ...p, id: to } : p)), route, ...diversion(s, from, { id: to }) };
 }
 /** Moves user waypoint `id` to `at`; a hold at it moves with it (the plan is in the patch only then). */
 export function moveUser(s, id, at) {
@@ -27,7 +32,11 @@ export function moveUser(s, id, at) {
         return null;
     const move = (p) => ({ ...p, lat: at.lat, lon: at.lon });
     const held = s.route.some((r) => isHold(r) && r.id === id);
-    return { points: s.points.map((p) => (p.id === id ? move(p) : p)), ...(held && { route: s.route.map((r) => (isHold(r) && r.id === id ? move(r) : r)) }) };
+    return {
+        points: s.points.map((p) => (p.id === id ? move(p) : p)),
+        ...(held && { route: s.route.map((r) => (isHold(r) && r.id === id ? move(r) : r)) }),
+        ...diversion(s, id, { lat: at.lat, lon: at.lon }),
+    };
 }
 /** The small FMS knob on a latitude or longitude: `deg` degrees (a minute is 1/60), latitude held at the poles. */
 export function stepPosition(p, field, deg) {
@@ -45,5 +54,8 @@ export function deleteUsers(s, ids) {
         if (typeof r === "string" && gone.has(r))
             plan = { ...plan, ...deleteEntry({ directFrom: s.directFrom, ...plan }, i) };
     }
+    const off = s.directFrom?.offRoute;
+    if (off && isUser(s, off.id) && gone.has(off.id))
+        plan.directFrom = null;
     return { points: s.points.filter((p) => !(p.type === "WPT" && gone.has(p.id))), ...plan };
 }

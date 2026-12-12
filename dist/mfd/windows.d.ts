@@ -17,6 +17,7 @@ export declare class WaypointSubmenu {
     fms(outer: boolean, d: number): void;
     /** The waypoint under the cursor (the first in the list until the outer knob moves into it). */
     value(): string | null;
+    planRow(): number | undefined;
     /** Open or not; the list (index into SHORTCUTS), its waypoints, whether the cursor is in them and on which. */
     view(): {
         open: false;
@@ -34,10 +35,11 @@ export declare class WaypointSubmenu {
 }
 export declare class DirectToPage extends MfdPage {
     private id;
+    private row?;
     private onActivate;
     private entry;
     private sub;
-    open(id: string | null): void;
+    open(id: string | null, row?: number): void;
     private point;
     center(): import("../map.js").MapPoint | null;
     toggleCrsr(): void;

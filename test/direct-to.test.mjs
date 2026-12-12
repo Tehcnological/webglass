@@ -21,8 +21,9 @@ test("direct to a waypoint in the plan activates its leg from here", () => {
   assert.deepEqual(directToPatch(s, findPoint(s, "KPHX")), { activeLeg: 0, directFrom: { lat: 33, lon: -112 }, vtf: false, susp: false });
 });
 
-test("direct to a waypoint off the plan makes it the plan", () => {
-  assert.deepEqual(directToPatch(s, VOR), { route: ["PXR"], activeLeg: 0, directFrom: { lat: 33, lon: -112 }, vtf: false, susp: false });
+// Guide pp.192 and 455 distinguish off-plan direct legs and a flight plan available on cancellation.
+test("direct to a waypoint off a loaded plan temporarily diverts from it", () => {
+  assert.deepEqual(directToPatch(s, VOR), { route: ["KPHX", FAF], activeLeg: -1, directFrom: { lat: 33, lon: -112, offRoute: VOR }, vtf: false, susp: false });
   const off = { ...s, route: [] };
   assert.deepEqual(directToPatch(off, FAF).route, [{ id: "FAF", type: "WPT", lat: 33.5, lon: -112 }], "an approach fix goes as a plain waypoint");
 });
@@ -36,7 +37,7 @@ test("cancel direct-to resumes the plan on the closest leg", () => {
   assert.deepEqual(cancelDirectTo(s), { activeLeg: 2, directFrom: null, vtf: false }, "B to C is closest");
 });
 
-test("cancel direct-to off the plan ends navigation", () => {
+test("cancel a standalone direct-to with no prior plan ends navigation", () => {
   const s = { ...plan, route: [wp("X", 34)], activeLeg: 0, directFrom: { lat: 33, lon: -112 }, lat: 33 };
   assert.deepEqual(cancelDirectTo(s), { route: [], activeLeg: 0, directFrom: null, vtf: false });
 });

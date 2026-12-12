@@ -1,7 +1,7 @@
 // The navigation map shared by the MFD map page and the PFD inset: FG1000's map layers (Nasal/canvas/map/*.symbol.nas,
 // NavigationMapStyles.nas, ConfigStore.nas; Copyright 2018 Stuart Buchanan, GPL-2.0-or-later) drawn from the points given.
 import { clipRect, TEXT_GLIDE } from "./page.js";
-import { holdTrack } from "./nav.js";
+import { holdTrack, routePoint } from "./nav.js";
 /** Map orientations in MAP SETUP's order, as the map annunciates them (the trainer); FG1000 has north up and heading up. */
 export const ORIENTATIONS = ["NORTH UP", "TRACK UP", "DTK UP", "HDG UP"];
 /** MAP SETUP's track vector look-ahead times, seconds; 0 is off (Pilot's Guide: 30 s to 20 min, 60 s the default). */
@@ -23,11 +23,20 @@ export function profileView(alt, range) {
     const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => ({ nm: nm * f, label: Number.isInteger(nm * f) ? String(nm * f) : (nm * f).toFixed(1) }));
     return { nm, ticks, step, bottom: Math.max(0, Math.floor(alt / step) * step - step) };
 }
+/** Keep the original indices even when some identifiers are absent. Never bridge a gap or move the active leg. */
+export function mapPlan(s) {
+    const byId = new Map(s.points.map((p) => [p.id, p]));
+    const route = s.route.map((r) => typeof r === "string" ? byId.get(r) ?? routePoint(r, [], s.airports ?? []) : r);
+    const diversion = s.directFrom?.offRoute;
+    return { byId, route, diversion, active: diversion ?? route[s.activeLeg] };
+}
 /** The points drawn as symbols: a layer's by its range and declutter level, airway fixes past their range (still
  * decluttered), and the route's and a previewed procedure's always. A previewed fix already on the map draws once. */
-export function symbolPoints(s, declutter = 0) {
-    const byId = new Map(s.points.map((p) => [p.id, p]));
-    const route = s.route.map((r) => (typeof r === "string" ? byId.get(r) : r)).filter((p) => !!p);
+export function symbolPoints(s, declutter = 0, plan = mapPlan(s)) {
+    const { byId, diversion } = plan;
+    const route = plan.route.filter((p) => !!p);
+    if (diversion)
+        route.push(diversion);
     const preview = s.preview ?? [];
     const pinned = new Set([...route, ...preview].map((p) => p.id));
     const onAirway = new Set((s.airways ?? []).flatMap((a) => a.points));
@@ -111,8 +120,8 @@ export function drawMap(g, s, m, declutter = 0) {
         const n = (p.lat - c.lat) * NM_PER_DEG * scale;
         return [m.cx + e * Math.cos(rad) - n * Math.sin(rad), m.cy - (e * Math.sin(rad) + n * Math.cos(rad))];
     };
-    const byId = new Map(s.points.map((p) => [p.id, p]));
-    const route = s.route.map((r) => (typeof r === "string" ? byId.get(r) : r)).filter((p) => !!p);
+    const plan = mapPlan(s);
+    const { byId, route, diversion } = plan;
     let out = "";
     if (shown("APT")) {
         for (const a of s.airspaces) {
@@ -122,14 +131,17 @@ export function drawMap(g, s, m, declutter = 0) {
     }
     // RTE: the active leg magenta, the rest white.
     for (let i = 1; i < route.length; i++) {
-        const [x1, y1] = xy(i === s.activeLeg && s.directFrom ? s.directFrom : route[i - 1]);
-        const [x2, y2] = xy(route[i]);
+        const from = i === s.activeLeg && s.directFrom ? s.directFrom : route[i - 1], to = route[i];
+        if (!from || !to)
+            continue;
+        const [x1, y1] = xy(from);
+        const [x2, y2] = xy(to);
         out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${i === s.activeLeg ? "#ff00ff" : "#ffffff"}" stroke-width="2"/>`;
     }
     // Holds: a racetrack of our own drawing, in the leg's color. Under 30 kt (on the ground, or no groundspeed, as on the
     // PFD inset) it is sized for 90 kt.
     route.forEach((p, i) => {
-        if (!p.hold)
+        if (!p?.hold)
             return;
         const { pts, r } = holdTrack(p, p.hold, s.magVar ?? 0, (s.groundspeed ?? 0) < 30 ? 90 : s.groundspeed);
         const [a, b, c, d] = pts.map((q) => xy(q).join(" "));
@@ -152,19 +164,20 @@ export function drawMap(g, s, m, declutter = 0) {
         const dash = preview[i].role === "MISSED" ? ` stroke-dasharray="8 6"` : "";
         out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-width="${dash ? 2 : 3}"${dash}/>`;
     }
-    if (s.activeLeg === 0 && s.directFrom && route[0]) {
-        const [[x1, y1], [x2, y2]] = [xy(s.directFrom), xy(route[0])];
+    const direct = diversion ?? (s.activeLeg === 0 ? route[0] : undefined);
+    if (s.directFrom && direct) {
+        const [[x1, y1], [x2, y2]] = [xy(s.directFrom), xy(direct)];
         out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ff00ff" stroke-width="2"/>`;
     }
     if (s.nearestLine) {
         const [[x1, y1], [x2, y2]] = [xy(s), xy(s.nearestLine)];
         out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-width="2" stroke-dasharray="8 6"/>`;
     }
-    for (const p of symbolPoints(s, declutter)) {
+    for (const p of symbolPoints(s, declutter, plan)) {
         const [x, y] = xy(p);
         if (x < m.x - 150 || x > m.x + m.w + 150 || y < m.y - 150 || y > m.y + m.h + 150)
             continue;
-        const active = route[s.activeLeg]?.id === p.id;
+        const active = plan.active?.id === p.id;
         out += `<g transform="translate(${x} ${y}) rotate(${TEXT_GLIDE})">${SYMBOLS[p.type](p.id, active)}</g>`; // labels glide as the map moves
     }
     // Track vector: a light blue line to where the aircraft will be (Pilot's Guide). shortcut: always straight; the real
