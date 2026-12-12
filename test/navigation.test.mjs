@@ -1,7 +1,7 @@
 // The cockpit hosts need the same inputs for the PFD header, GPS bearing, MFD data bar and the coupled course.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { legReadout } from "../dist/navigation.js";
+import { courseReadout, legReadout } from "../dist/navigation.js";
 import { directToPatch, cancelDirectTo, sequencePatch } from "../dist/nav.js";
 
 const fix = (id, lat, lon) => ({ type: "WPT", id, lat, lon });
@@ -10,6 +10,38 @@ const s = {
   airports: [], lat: -0.5, lon: 0, magVar: 10, groundspeed: 120, activeLeg: 1, directFrom: null,
 };
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-7, `${a} vs ${b}`);
+
+test("GPS, OBS and a radio use the same selected course on the HSI and AFCS", () => {
+  const flight = { ...s, course: 253, cdiSource: "GPS" };
+  const auto = courseReadout(flight);
+  near(auto.course, 80);
+  assert.equal(auto.cdiValid, true);
+  assert.equal(auto.leg.to, "B");
+  assert.equal(courseReadout({ ...flight, obs: true }).course, 253);
+  assert.equal(courseReadout({ ...flight, cdiSource: "NAV2" }).course, 253);
+  const off = courseReadout({ ...flight, ...directToPatch(s, fix("X", -1.5, 0)) });
+  near(off.course, 170);
+  assert.equal(off.leg.to, "X");
+  for (const broken of [{ activeLeg: -1 }, { points: [] }, { route: [] }]) {
+    const g = courseReadout({ ...flight, ...broken });
+    assert.equal(g.leg, null);
+    assert.equal(g.cdiValid, false);
+    assert.equal(Number.isNaN(g.course), true);
+    assert.equal(courseReadout({ ...flight, ...broken, obs: true }).cdiValid, false);
+  }
+});
+
+test("manual fixtures without a plan and explicit host data fields keep their values", () => {
+  const manual = courseReadout({ course: 299, cdiSource: "GPS" });
+  assert.equal(manual.course, 299);
+  assert.equal(manual.cdiValid, true);
+  const a = courseReadout({ ...s, course: 299, cdiSource: "GPS", dtk: 0, ete: null });
+  assert.equal(a.course, 0);
+  assert.equal(a.ete, null);
+  assert.equal(a.cdiValid, true);
+  assert.equal(courseReadout({ ...s, course: 299, cdiSource: "GPS", dtk: null }).cdiValid, false);
+  assert.equal(courseReadout({ ...s, course: 10, cdiSource: "OFF" }).cdiValid, false);
+});
 
 test("course along the route is independent of the live bearing from the airplane", () => {
   const { leg, dtk, ete } = legReadout(s);

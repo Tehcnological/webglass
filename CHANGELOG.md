@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- Vue shares the selected CDI, radio settings, transponder and flight plan across DISPLAY BACKUP. Both displays and KitDemo's autopilot follow the same course, including Direct-To and OBS.
+
 - Loading an arrival no longer targets its last fix in an empty plan or clears an off-route diversion. Loading a departure preserves a hold at its airport.
 
 - Pending flight plan edits and Direct-To follow the chosen row through edits on the other display. Ambiguous repeated fixes no longer redirect an open action.

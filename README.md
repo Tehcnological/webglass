@@ -39,7 +39,7 @@ To update, run the same command with the new commit.
 | --- | --- |
 | `glass-cockpit-web` | `GlassPfd`, `GlassMfd` and their types |
 | `glass-cockpit-web/radio` | `tuneNav` selects the nearest VOR on the frequency for each NAV receiver. `bearingDistance` gives initial true bearing and great-circle distance in nm, as used by NRST. |
-| `glass-cockpit-web/navigation` | `legReadout` computes the active leg, magnetic course and estimated time without loading a display. |
+| `glass-cockpit-web/navigation` | `legReadout` computes the active leg, magnetic track and estimated time. `courseReadout` also resolves the course and CDI validity for the HSI and AFCS. |
 | `glass-cockpit-web/afcs` | `Afcs`, `AFCS_KEYS`, `toyFly` and their types (see [Autopilot](#autopilot)), without loading the displays |
 | `glass-cockpit-web/navdata` | Build-time FAA NASR and CIFP transformations: `buildNasr`, `parseCifp`, `near`, `approachName` (see [Navdata](#navdata)). The displays never load it |
 | `glass-cockpit-web/vue/*` | The Vue components (see [Vue](#vue)); `vue` is an optional peer dependency |
@@ -332,6 +332,7 @@ Keep the output small for the client: `near` once at build time, and ship only i
 [`vue/`](vue/) holds the Vue components [instrumentready.com](https://instrumentready.com) uses, driven by one `FlightState` ([`vue/state.ts`](vue/state.ts)). Import them as `glass-cockpit-web/vue/Glass.vue`. They are shipped as source, so the site's own Vue build compiles them.
 
 - `Glass.vue`: the PFD or MFD. It emits `change` and `mfd` for state the bezel changed, `key` for an AFCS key, and `aligned` once when the PFD's AHRS has aligned; the host owns the `Afcs` and passes its `afcs` and `fd` back (see [Autopilot](#autopilot)).
+  Apply both patches as in `KitDemo.vue`. The optional `FlightState` fields `xpdr`, `obs`, `brg1`, `brg2` and `vspeedsOn` share the PFD settings in backup. The `mfd` event includes the CDI source, radios, volume, identifier and selected altitude even when first set at the bezel. With a route, automatic GPS uses the desired track unless OBS is selected. Without a route property the host sets the course manually. Supply `mfd.dtk` or `mfd.ete` to override the computed value, or `null` for a blank.
 - `Cockpit.vue`: both units, the red DISPLAY BACKUP button and a layout for the device. Same props and events as `Glass.vue` (`state`, `mfd`, `vspeeds`, `afcs`, `fd`, `startup`; `change`, `mfd`, `key`, `aligned`), plus:
   - `layout`: `auto` (default), `both`, `single` or `none`. `auto` picks `none` on a phone (primary pointer coarse and the window's short side under 600 px), `single` on another touch screen, `both` otherwise, once on mount; the `layout` event reports which. `both` is the PFD over the MFD. `single` is one at a time with a PFD | MFD switcher, over the whole window with the unit as large as fits (no scrolling; the page under it does not scroll while it is up); the hidden one keeps running, and the PFD draws the GFC 700 keys. The `bar` slot fills the middle of the bar (KitDemo puts its credit and "Not for navigation" line there). `none` shows the `phone` slot, by default "Open this on a tablet or computer."
   - `autopilot` (default `true`): `false` is a G1000 without the GFC 700, with no AFCS keys on either bezel and no annunciations.

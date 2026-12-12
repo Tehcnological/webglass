@@ -15,6 +15,7 @@
 import { onMounted, onUnmounted, ref, watch } from "vue";
 import type { AfcsDisplay, AfcsKey, GlassMfd, GlassPfd, MfdState, PfdOptions, PfdState } from "glass-cockpit-web";
 import type { FlightState } from "./state";
+import { courseReadout } from "glass-cockpit-web/navigation";
 import { tuneNav } from "glass-cockpit-web/radio";
 
 const props = withDefaults(defineProps<{
@@ -39,32 +40,39 @@ function draw(s: FlightState) {
   const m = props.mfd ?? {};
   // `mfd.radios`, when given, tunes NAV1 and NAV2 to VORs in `mfd.points`.
   const nav = m.radios && tuneNav(m.radios, m.points ?? [], m.lat ?? 0, m.lon ?? 0);
+  const groundspeed = m.groundspeed ?? s.ias;
+  const { leg, dtk, ete, course, cdiValid } = courseReadout({ ...m, groundspeed, course: s.course, obs: s.obs });
   pfd?.set({
     pitch: s.pitch, roll: s.roll, slip: s.slip, ias: s.ias, tas: s.ias, alt: s.alt, vsi: s.vsi, baro: s.baro,
-    heading: s.heading, turnRate: s.turnRate * 3, headingBug: s.headingBug, course: s.course, from: s.from, gs: s.gs,
+    heading: s.heading, turnRate: s.turnRate * 3, headingBug: s.headingBug, course, from: s.from, gs: s.gs,
+    leg, cdiValid, groundspeed, track: m.track ?? s.heading, altTrend: s.vsi / 10,
     cdiDots: s.cdi * 2, // the PFD's CDI is two dots each side
-    bearings: { ...nav?.bearings, ...(s.adf !== null && { ADF: { id: "", bearing: s.heading + s.adf } }) },
+    bearings: { ...nav?.bearings, ...(leg && { GPS: { id: leg.to, bearing: leg.brg, distance: leg.dis } }), ...(s.adf !== null && { ADF: { id: "", bearing: s.heading + s.adf } }) },
     ...pickKeys(m, ["lat", "lon", "points", "airspaces", "route", "activeLeg", "directFrom", "vtf", "susp", "airports", "procedures", "magVar", "selectedAlt", "minimums"]),
+    ...pickKeys(m, ["radios", "cdiSource", "navIdent", "navVolume", "comVolume", "failed"]),
+    ...pickKeys(s, pfdOnly),
     ...nav && { radios: nav.radios },
     reversionary: props.reversionary, ...m.engine && { engine: m.engine },
     afcs: props.afcs, fd: props.fd,
   });
-  mfd?.set({ heading: s.heading, headingBug: s.headingBug, course: s.course, baro: s.baro, alt: s.alt, track: s.heading, groundspeed: s.ias, ...m, ...nav });
+  mfd?.set({ heading: s.heading, headingBug: s.headingBug, baro: s.baro, alt: s.alt, track: s.heading, ...m, ...nav, course, groundspeed, dtk, ete });
 }
 
 onMounted(async () => {
   const lib = await import("glass-cockpit-web");
   if (!box.value) return; // removed while the display bundle was loading
-  // Hand back what FlightState and `mfd` hold (`mfd` would otherwise undo the RANGE knob on the next redraw);
-  // the rest (CDI source and the like) stays in the display. `mfd.selectedAlt`, when given, is shared by both units.
-  const pick = (patch: object, from: object) => Object.fromEntries(Object.entries(patch).filter(([k]) => k in from));
+  // Report shared controls even when a host starts with the library defaults.
+  const pick = (patch: object, from: object, shared: string[]) =>
+    Object.fromEntries(Object.entries(patch).filter(([k]) => k in from || shared.includes(k)));
   const onChange = (patch: object) => {
     if ("aligning" in patch) emit("aligned");
-    const back = pick(patch, props.state);
+    const back = pick(patch, props.state, pfdOnly);
+    if (props.mfd?.cdiSource === "GPS" && !props.state.obs) delete back.course;
     if (Object.keys(back).length) emit("change", back);
-    // The flight plan's keys, user waypoints (`points`) and minimums (PROC's approach loading sets the PFD's) always go
-    // back, so a host that never set `vtf` or `susp` still shares them.
-    const map = pick(patch, { route: 0, activeLeg: 0, directFrom: 0, vtf: 0, susp: 0, points: 0, minimums: 0, ...props.mfd });
+    const map = pick(patch, props.mfd ?? {}, [
+      "route", "activeLeg", "directFrom", "vtf", "susp", "points", "minimums", "selectedAlt",
+      "cdiSource", "radios", "navVolume", "comVolume", "navIdent",
+    ]);
     if (Object.keys(map).length) emit("mfd", map);
   };
   const onInput = ({ control }: { control: string }) => (lib.AFCS_KEYS as readonly string[]).includes(control) && emit("key", control as AfcsKey);
@@ -75,6 +83,7 @@ onMounted(async () => {
 });
 onUnmounted(() => (pfd?.destroy(), mfd?.destroy()));
 
+const pfdOnly = ["xpdr", "obs", "brg1", "brg2", "vspeedsOn"];
 const pickKeys = (o: object, keys: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => keys.includes(k)));
 watch(() => [{ ...props.state }, props.mfd, props.reversionary, props.afcs, props.fd], () => draw(props.state), { deep: true });
 </script>

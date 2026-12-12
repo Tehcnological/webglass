@@ -20,3 +20,13 @@ export function legReadout(s) {
     const ete = !to.hold && groundspeed && groundspeed > 0 && Number.isFinite(groundspeed) ? live.dist * 3600 / groundspeed : null;
     return { leg, dtk, ete };
 }
+/** The course and validity to give both the HSI and AFCS. A host can supply DTK and ETE, including explicit blanks.
+ * With no route supplied the host drives the CDI manually. An empty route means GPS has no target. */
+export function courseReadout(s) {
+    const { leg, dtk, ete } = legReadout(s);
+    const desired = s.dtk === undefined ? dtk : s.dtk;
+    const gps = s.cdiSource === "GPS" && s.route !== undefined;
+    const course = gps && !s.obs ? desired ?? NaN : s.course;
+    const cdiValid = s.cdiSource !== "OFF" && Number.isFinite(course) && (!gps || !!leg);
+    return { leg, dtk: desired, ete: s.ete === undefined ? ete : s.ete, course, cdiValid };
+}

@@ -23,7 +23,7 @@
   import { DisplayBackup, displayModes } from "./dist/display-backup.js";
   import { Afcs, AFCS_KEYS, toyFly } from "./dist/afcs.js";
   import { RADIOS } from "./dist/surround.js";
-  import { legReadout } from "./dist/navigation.js";
+  import { courseReadout, legReadout } from "./dist/navigation.js";
   import { suspended } from "./dist/nav.js";
   import { tuneNav } from "./dist/radio.js";
   // The GFC 700: its keys are on the MFD (and on the second PFD in its place), its annunciations on the PFDs. With the
@@ -129,11 +129,9 @@
     const engine = { rpm: s.rpm, fuelFlow: 3 + 8 * mix, oilPressure: 60, oilTemp: 190, egt: (Math.max(...cylinders.map((c) => c.egt)) - 1100) / 500, vacuum: 5, fuelLeft: 20, fuelRight: 18, volts: 28.1, engineHours: 1234.5, cylinders };
     const modes = displayModes(backup, !f.pfdFail.checked, !f.mfdFail.checked);
     const failed = { attitude: f.ahrs.checked, heading: f.ahrs.checked, airspeed: f.adc.checked, altitude: f.adc.checked, vsi: f.adc.checked };
-    const { leg, dtk, ete } = legReadout({ ...plan, groundspeed: s.ias });
+    const { leg, dtk, ete, course, cdiValid } = courseReadout({ ...plan, groundspeed: s.ias, course: s.course, obs: indications.obs });
+    s.course = course;
     const nav = tuneNav(plan.radios, plan.points, plan.lat, plan.lon);
-    const gps = plan.cdiSource === "GPS";
-    if (gps && !indications.obs) s.course = dtk ?? NaN;
-    const cdiValid = !gps || (leg !== null && Number.isFinite(s.course));
     plan.susp = suspended({ ...plan, obs: indications.obs });
     const common = { ...plan, ...nav, heading: s.heading, headingBug: s.headingBug, course: s.course, selectedAlt: s.selectedAlt,
       alt: s.alt, track: s.heading, groundspeed: s.ias, engine };
