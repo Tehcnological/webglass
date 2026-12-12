@@ -15,7 +15,7 @@ export declare class GlassMfd {
     private eis;
     private nav;
     private surround;
-    /** Removes the bezel's window listener. */ private unbezel;
+    /** Releases the bezel's input handlers and gestures. */ private unbezel;
     private raw;
     private map;
     private mapPartial;

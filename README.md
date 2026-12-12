@@ -188,7 +188,9 @@ The bezel's lettering is drawn without fascia.svg's white outline and negative l
 
 The keyboard works the display last clicked (not on the real unit or in FG1000; NXi takes its keypad the same way): a letter or digit types into the identifier under the cursor and moves on, Backspace clears back, Enter is ENT and Escape is CLR. It types where the small FMS knob would spell: DIRECT TO, waypoint entry, the WPT pages, PROC and Closest Point Of FPL, on both units. Bezel inputs report a typed key as `{ control: "CHAR", value: <character code> }`, 8 for Backspace; `keyInput` maps a key event.
 
-A fast spin of the wheel turns HDG and CRS 5° a notch; a slow one turns 1°. Every knob pushes, ALT included (its push does nothing).
+A fast spin of the wheel turns HDG and CRS 5° a notch. A slow one turns 1°. Changing knob, ring or direction resets partial wheel travel and acceleration. Every knob pushes, ALT included (its push does nothing).
+
+Holding Enter or Escape sends one press. Each display tracks the pointer that began a bezel press, so another finger cannot release its hold. Cancelling that gesture or losing window focus stops the repeat or slide. Destroying a display also removes the hotspots and keyboard focus stop, even if a host retains its SVG.
 
 On both units:
 

@@ -42,7 +42,7 @@ export class GlassMfd {
     eis;
     nav;
     surround;
-    /** Removes the bezel's window listener. */ unbezel = () => { };
+    /** Releases the bezel's input handlers and gestures. */ unbezel = () => { };
     raw;
     map;
     mapPartial;

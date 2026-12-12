@@ -168,10 +168,14 @@ function drawKeys(svg, before) {
 }
 /**
  * Adds the hotspots to a display drawn with its bezel and reports each input; `afcs` adds the GFC 700 keys. Returns a
- * function that removes the window listener.
+ * function that removes every listener it added, so a display kept after it reports nothing.
  */
 export function bezelInput(svg, onInput, afcs = false) {
     const spots = afcs ? [...SPOTS, ...AFCS_SPOTS] : SPOTS;
+    const ac = new AbortController();
+    const on = { signal: ac.signal };
+    const touchAction = svg.style.touchAction;
+    const tabIndex = svg.getAttribute("tabindex");
     const layer = svg.appendChild(document.createElementNS(NS, "g"));
     if (afcs)
         drawKeys(svg, layer);
@@ -184,7 +188,7 @@ export function bezelInput(svg, onInput, afcs = false) {
         const type = e.pointerType;
         if (type && type !== "mouse")
             e.preventDefault();
-    });
+    }, on);
     const touchy = typeof matchMedia === "function" && matchMedia("(any-pointer: coarse)").matches;
     const boxes = touchBoxes(spots, touchy ? TOUCH_PAD : 0);
     // For the mouse, a slight glow shows where an arrow is, and its drawn arrow brightens.
@@ -217,11 +221,13 @@ export function bezelInput(svg, onInput, afcs = false) {
     };
     const fire = (s, control) => {
         onInput({ control, value: s.value ?? 1 });
-        if (s.also)
+        if (s.also && !ac.signal.aborted)
             onInput(s.also);
     };
     let travel = 0;
     let last = -Infinity;
+    // The leftover travel and the fast-spin timing are one knob's, turned one way: another knob or a reversal starts afresh.
+    let turning = "";
     layer.addEventListener("wheel", (e) => {
         const s = spot(e);
         const control = e.shiftKey ? s?.shiftWheel : s?.wheel;
@@ -229,22 +235,40 @@ export function bezelInput(svg, onInput, afcs = false) {
             return;
         e.preventDefault();
         // Some browsers turn shift+wheel into horizontal scrolling.
-        travel += (e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 33 : 1);
-        while (Math.abs(travel) >= DETENT) {
+        const delta = (e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 33 : 1);
+        if (!delta)
+            return;
+        const way = control + (delta < 0 ? "+" : "-");
+        if (way !== turning)
+            (turning = way), (travel = 0), (last = -Infinity);
+        travel += delta;
+        while (Math.abs(travel) >= DETENT && !ac.signal.aborted) {
             const dir = travel < 0 ? 1 : -1; // wheel up turns clockwise
             travel += dir * DETENT;
             const step = wheelStep(control, e.timeStamp - last);
             last = e.timeStamp;
             onInput({ control, value: dir * step });
         }
-    }, { passive: false });
+    }, { passive: false, ...on });
     // Arrows turn on press and keep turning while held; other spots act on click, or for touch on lifting the finger
     // over the spot it went down on (a touch held past about half a second gets no click).
     let timer = 0;
     let held = false;
     let down;
     let tapped = false; // a touch acted on pointerup: skip the click that may follow
+    // The pointer pressing the bezel: until it lifts, other pointers' presses, lifts and clicks do nothing here, as a second
+    // finger waits while one holds a knob (knob-touch.ts).
+    let owner;
     const stop = () => clearTimeout(timer);
+    const end = (e) => {
+        if (e.pointerId !== owner)
+            return;
+        stop();
+        owner = undefined;
+        if (e.type === "pointercancel")
+            down = undefined;
+    };
+    const other = (e) => owner !== undefined && e.pointerId !== owner;
     // A display with its bezel is a control surface: a press on it never pans or zooms the page (and so never ends in a
     // pointercancel). Chrome reads touch-action on the svg root only, not on its children.
     svg.style.touchAction = "none";
@@ -257,9 +281,11 @@ export function bezelInput(svg, onInput, afcs = false) {
             layer.setAttribute("data-input", m); // moves come dozens a second
     };
     layer.setAttribute("data-input", typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches ? "touch" : "mouse");
-    svg.addEventListener("pointerdown", mode);
-    svg.addEventListener("pointermove", mode);
+    svg.addEventListener("pointerdown", mode, on);
+    svg.addEventListener("pointermove", mode, on);
     layer.addEventListener("pointerdown", (e) => {
+        if (other(e))
+            return;
         const s = spot(e);
         down = undefined; // a press that is not the primary button's, or began off the bezel, lifts on no key
         tapped = false;
@@ -267,6 +293,7 @@ export function bezelInput(svg, onInput, afcs = false) {
             return;
         held = false; // a long press released off the bezel never got its click: don't swallow this gesture's
         down = s;
+        owner = e.pointerId;
         // A touch is captured by the spot it starts on; released, sliding off fires pointerout and stops an arrow.
         const t = e.target;
         if (t.hasPointerCapture?.(e.pointerId))
@@ -284,15 +311,21 @@ export function bezelInput(svg, onInput, afcs = false) {
         const control = s.click;
         stop();
         fire(s, control);
-        const again = (wait) => (timer = window.setTimeout(() => (fire(s, control), again(REPEAT_EVERY)), wait));
+        const again = (wait) => {
+            // The host may unmount the display from inside the input callback.
+            if (owner === e.pointerId)
+                timer = window.setTimeout(() => (fire(s, control), again(REPEAT_EVERY)), wait);
+        };
         again(REPEAT_DELAY);
-    });
-    layer.addEventListener("pointerout", stop);
-    layer.addEventListener("pointercancel", stop);
-    window.addEventListener("pointerup", stop);
+    }, on);
+    layer.addEventListener("pointerout", (e) => e.pointerId === owner && stop(), on);
+    // Capture the lift even when a host stops it bubbling. Keep the down spot for the layer to decide a tap.
+    window.addEventListener("pointerup", end, { ...on, capture: true });
+    window.addEventListener("pointercancel", end, { ...on, capture: true });
+    window.addEventListener("blur", () => (stop(), (owner = down = undefined)), on);
     layer.addEventListener("pointerup", (e) => {
         const s = spot(e);
-        if (touch.swallowed())
+        if (other(e) || touch.swallowed())
             return;
         if (e.pointerType === "mouse")
             return;
@@ -304,11 +337,11 @@ export function bezelInput(svg, onInput, afcs = false) {
         if (e.button !== 0 || !s || s !== from || s.arrow || held || !s.click)
             return;
         fire(s, s.click);
-    });
+    }, on);
     layer.addEventListener("click", (e) => {
         const s = spot(e);
-        if (touch.swallowed())
-            return;
+        if (owner !== undefined || touch.swallowed())
+            return; // another pointer's press is still down
         if (tapped)
             return void (tapped = false);
         if (!s || s.arrow)
@@ -318,7 +351,7 @@ export function bezelInput(svg, onInput, afcs = false) {
         const control = e.shiftKey ? s.shiftClick : s.click;
         if (control)
             fire(s, control);
-    });
+    }, on);
     // Keys go to the display last clicked (it takes focus).
     svg.setAttribute("tabindex", "0");
     svg.addEventListener("keydown", (e) => {
@@ -327,17 +360,29 @@ export function bezelInput(svg, onInput, afcs = false) {
             return;
         e.preventDefault();
         onInput(i);
-    });
+    }, on);
     return () => {
+        if (ac.signal.aborted)
+            return;
         stop();
+        owner = down = undefined;
         touch.destroy();
-        window.removeEventListener("pointerup", stop);
+        ac.abort();
+        layer.remove();
+        svg.style.touchAction = touchAction;
+        if (tabIndex === null)
+            svg.removeAttribute("tabindex");
+        else
+            svg.setAttribute("tabindex", tabIndex);
     };
 }
 /** A key typed on a focused display: a letter or digit (upper case) or Backspace types into the identifier under the
- * cursor, Enter is ENT and Escape is CLR. Not on the real unit (NXi's keypad works the same way). */
+ * cursor, Enter is ENT and Escape is CLR. Not on the real unit (NXi's keypad works the same way). A held Enter or Escape
+ * acts once: its auto-repeat (`repeat`) would answer the next question too, as a key on the bezel acts once a press. */
 export function keyInput(e) {
     if (e.ctrlKey || e.metaKey || e.altKey)
+        return null;
+    if (e.repeat && (e.key === "Enter" || e.key === "Escape"))
         return null;
     if (/^[a-z0-9]$/i.test(e.key))
         return { control: "CHAR", value: e.key.toUpperCase().charCodeAt(0) };

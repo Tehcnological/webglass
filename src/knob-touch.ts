@@ -97,13 +97,13 @@ export function knobTouch(
   // `fromArrow`: it began on one of the knob's arrows, bezel art by touch, so a tap there pushes nothing.
   let press: { s: Spot; id: number; x: number; y: number; t: number; axis?: "x" | "y"; travel: number; moved: boolean; fromArrow: boolean; last: number } | undefined;
   let pop: { s: Spot; g: SVGGElement; at: number } | undefined;
-  // Each held key's repeat timer; closing the popout clears them all.
-  const repeats = new Set<number>();
+  // Each held key's release; closing the popout, or the window losing focus, releases them all.
+  const held = new Set<() => void>();
   let idle = 0;
   const send = (k: { input: Input; also?: Input }) => (onInput(k.input), k.also && onInput(k.also));
-  const stopRepeats = () => (repeats.forEach((t) => clearTimeout(t)), repeats.clear());
+  const releaseAll = () => held.forEach((f) => f());
   const close = () => {
-    stopRepeats();
+    releaseAll();
     clearTimeout(idle);
     pop?.g.remove();
     pop = undefined;
@@ -153,14 +153,9 @@ export function knobTouch(
     // The pointer that pressed this key, if one holds it: other fingers neither act on it nor end it.
     let downId: number | undefined;
     let repeat = 0;
-    const stopRepeat = () => (clearTimeout(repeat), repeats.delete(repeat));
     const lit = (on: boolean) => r.setAttribute("fill", on ? "rgba(255,255,255,.35)" : "rgba(0,0,0,.45)");
-    const release = (e: Ev) => {
-      if (e.pointerId !== downId) return;
-      stopRepeat();
-      downId = undefined;
-      lit(false);
-    };
+    const reset = () => (clearTimeout(repeat), (downId = undefined), lit(false), held.delete(reset));
+    const release = (e: Ev) => e.pointerId === downId && reset();
     r.addEventListener("pointerdown", (e: Ev) => {
       if (downId !== undefined) return;
       if (e.button !== 0 || !pop || e.timeStamp - pop.at < GUARD_MS) return;
@@ -168,16 +163,17 @@ export function knobTouch(
       const t = e.target as Element;
       if (t.hasPointerCapture?.(e.pointerId)) t.releasePointerCapture(e.pointerId);
       downId = e.pointerId;
+      held.add(reset);
       wake();
       if (!k.hold) return;
-      stopRepeat();
       send(k);
       const fast = FAST[k.input.control];
       const step = fast ? { ...k, input: { ...k.input, value: k.input.value * fast } } : k;
       const again = (wait: number) => {
-        stopRepeat();
-        repeat = window.setTimeout(() => (send(step), wake(), again(REPEAT_EVERY)), wait);
-        repeats.add(repeat);
+        if (downId !== undefined) repeat = window.setTimeout(() => {
+          send(step);
+          if (downId !== undefined) wake(), again(REPEAT_EVERY);
+        }, wait);
       };
       again(REPEAT_DELAY);
     });
@@ -208,7 +204,7 @@ export function knobTouch(
     }
     // Right and up turn clockwise.
     const along = press.axis === "x" ? dx : -dy;
-    while (Math.abs(along - press.travel) >= SLIDE_PX) {
+    while (press && Math.abs(along - press.travel) >= SLIDE_PX) {
       const dir = along > press.travel ? 1 : -1;
       press.travel += dir * SLIDE_PX;
       const n = step(press.s.wheel!, e.timeStamp - press.last);
@@ -218,10 +214,13 @@ export function knobTouch(
   };
   // A press lifted off the bezel, or taken over by the browser, ends here (after the bezel's own pointerup).
   const end = (e: Ev) => press && e.pointerId === press.id && ((press = undefined), hideHint());
+  // A window that loses focus never sends the lift: a held key stops repeating and a slide ends (the popout stays open).
+  const blur = () => (releaseAll(), (press = undefined), hideHint());
   window.addEventListener("pointerdown", outside, true);
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", end);
   window.addEventListener("pointercancel", end);
+  window.addEventListener("blur", blur);
 
   return {
     swallowed: () => dismissal.on,
@@ -249,11 +248,12 @@ export function knobTouch(
     },
     destroy() {
       close();
-      hideHint();
+      blur();
       window.removeEventListener("pointerdown", outside, true);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
       window.removeEventListener("pointercancel", end);
+      window.removeEventListener("blur", blur);
     },
   };
 }

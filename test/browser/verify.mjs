@@ -31,6 +31,40 @@ function mapClip(svg, name) {
 }
 
 const cases = {
+  async "Classic bezel: repeated confirmation, lost lift, blur and teardown"(mount) {
+    const events = [], plans = [];
+    let destroyOnInput = false;
+    const mfd = new GlassMfd(mount, {
+      bezel: true,
+      onChange(p) { if (p.route) plans.push(p.route); },
+      onInput(i) { events.push(i.control); if (destroyOnInput) mfd.destroy(); },
+    });
+    const { svg } = mfd, { click, key, turn, spot } = controls(svg);
+    const pointer = (index, type, id, pointerType = "touch") => spot(index).dispatchEvent(
+      new PointerEvent("pointer" + type, { pointerType, pointerId: id, button: 0, bubbles: true }));
+    try {
+      mfd.set({ route: ["ABC", "DEF"], activeLeg: 1 });
+      click(15); click(17); turn(62); // FPL, MENU, Delete Flight Plan
+      key("Enter"); key("Enter", true);
+      check(events.filter(k => k === "ENT").length === 1 && !plans.length, "auto-repeat confirmed delete");
+      key("Escape");
+      svg.addEventListener("pointerup", e => e.stopPropagation(), { once: true });
+      pointer(19, "down", 3); pointer(19, "up", 3);
+      pointer(17, "down", 4); pointer(17, "up", 4);
+      check(events.slice(-2).join(",") === "ENT,MENU", "lost lift blocked next finger");
+      events.length = 0;
+      pointer(46, "down", 1, "mouse");
+      window.dispatchEvent(new Event("blur"));
+      destroyOnInput = true;
+      pointer(46, "down", 1, "mouse");
+      await new Promise(done => setTimeout(done, 450)); // past the first repeat
+      key("Enter");
+      check(events.join(",") === "HEADING,HEADING", "repeat or keyboard input after teardown");
+      check(!svg.querySelector("[data-spot]") && !svg.hasAttribute("tabindex"), "retained idle controls or focus stop");
+    } finally {
+      mfd.destroy();
+    }
+  },
   "Classic FPL identifier, map, cursor and insertion"(mount) {
     const changes = [];
     const mfd = new GlassMfd(mount, { bezel: true, onChange: p => changes.push(p) });

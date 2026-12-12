@@ -55,7 +55,7 @@ export class GlassMfd {
   private eis: EisStrip;
   private nav: Page;
   private surround: Surround;
-  /** Removes the bezel's window listener. */ private unbezel = () => {};
+  /** Releases the bezel's input handlers and gestures. */ private unbezel = () => {};
   private raw: Page;
   private map: SVGGElement;
   private mapPartial: SVGGElement;

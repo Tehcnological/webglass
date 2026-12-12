@@ -98,7 +98,7 @@ export class GlassPfd {
     /** Where reversionary mode moves OAT and the inset map. */ rev;
     p;
     surround;
-    /** Removes the bezel's window listener. */ unbezel = () => { };
+    /** Releases the bezel's input handlers and gestures. */ unbezel = () => { };
     nrst;
     fpl;
     fplRows;

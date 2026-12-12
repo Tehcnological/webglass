@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- Bezel presses survive another pointer lifting. Losing focus or cancelling a gesture releases held controls. Enter and Escape auto-repeat cannot confirm the next dialog. Wheel detents and acceleration stay with one direction and knob. Display teardown stops input even during a repeat callback.
+
 - AFCS disconnects and accepts AP DISC after a preflight test failure. Invalid attitude releases CWS. Failed air data no longer cycles PIT and ALTS, captures paths or drives overspeed commands. A lost heading or coupled receiver drops dependent lateral guidance. Retuning an armed VOR or switching station type no longer leaves stale coupling.
 
 - Classic waypoint entry clips the map to the artwork above the coordinates. Moving the cursor restores the original text color, including letters with their own inline style.
