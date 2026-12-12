@@ -5,7 +5,7 @@ import { MapPageDraw, PageDraw, type MfdDraw } from "./page.js";
 import { type DirectToPage, type PageMenuPage, type ProceduresPage, type WaypointSubmenu } from "../windows.js";
 import type { MapSetupPage } from "../map.js";
 import type { FplToolPage } from "../fpl.js";
-export declare const DTO_MAP: MapGeometry;
+export declare function waypointMap(screen: SVGGElement, name: string): MapGeometry;
 /** The waypoint submenu of DIRECT TO and WAYPOINT ENTRY (WaypointSubmenuGroup). */
 export declare class SubmenuDraw {
     private p;

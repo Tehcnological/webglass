@@ -167,6 +167,21 @@ type Plan = {
 /** How waypoint `p` goes into the flight plan: by id when the host's data has it, an approach fix as a plain
  * waypoint, and a Parallel Track point as the entry it was offset from (an edit cancels Parallel Track). */
 export declare function planEntry(s: Plan, p: MapPoint): string | MapPoint;
+/** Active flight plan entry (Nav III Pilot's Guide pp.201-202). The new waypoint precedes the highlighted one.
+ * Keep a hold attached to its fix and the cursor over the following row, including the blank row for appending. */
+export declare function insertWaypoint(s: Plan & {
+    activeLeg: number;
+    vtf: boolean;
+    directFrom: LatLon | null;
+}, row: number, p: MapPoint): {
+    patch: {
+        vtf: boolean;
+        directFrom?: null;
+        route: Route;
+        activeLeg: number;
+    };
+    next: number;
+};
 /** A waypoint by identifier: navigation points, then flight plan points (approach fixes), then airports. */
 export declare const findPoint: (s: Plan, id: string) => MapPoint | undefined;
 /** DIRECT TO's ACTIVATE: the leg to `p` from here, in the flight plan if it is there, else as a plan of its own. */

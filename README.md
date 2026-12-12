@@ -155,7 +155,7 @@ The pages draw from what you pass in:
 How the pages work:
 
 - **FMS knob:** picks the page group and page (outer ring, then inner) and, with the cursor on (push), the field. ENT on a frequency tunes it to the standby of NAV or COM.
-- **FPL:** shows the active flight plan. With the cursor on, the inner knob opens WAYPOINT ENTRY to insert a waypoint after the selected one, CLR deletes one after asking (Remove <IDENT>?), ENT on a row opens ACTIVATE LEG (the trainer).
+- **FPL:** shows the active flight plan. With the cursor on, turn the inner knob clockwise for a blank WAYPOINT ENTRY or type the first character. The window previews a matching waypoint, including six-character user waypoints. ENT inserts it before the highlighted waypoint or appends on the blank last row (Nav III Pilot's Guide pp.201-202, a departure from FG1000). The cursor follows the next row. A hold stays with its fix. CLR on the plan asks before deleting, and ENT on a leg opens ACTIVATE LEG.
 - **DIRECT TO:** opens on the selected waypoint with ACTIVATE? highlighted, so ENT goes direct; the inner knob enters another.
 - **WAYPOINT ENTRY and DIRECT TO:** turning the inner knob left before typing opens the FPL, NRST, RECENT and USER lists; the outer knob scrolls a list and ENT takes the waypoint.
 - **User waypoints** are `points` of type `WPT` (the host's, and those Closest Point Of FPL, Hold At Present Position and WPT - USER WPT INFORMATION make). Creating, renaming, moving and deleting them is reported through `onChange` as `points` (and `route` when the plan has them). See WPT - USER WPT INFORMATION below.
@@ -335,6 +335,8 @@ npm install
 npm test        # tsc, then the unit tests in test/
 npm run build   # regenerates src/svg/ from src/fg1000/, then compiles to dist/
 ```
+
+To check rendered SVG geometry and keyboard entry after a build, serve the checkout over HTTP and open [test/browser/](test/browser/). Each scenario runs on a fresh display and reports its result on that page.
 
 `dist/` and the generated `src/svg/` are committed so the package can be installed straight from GitHub. Run `npm run build` and commit the result with every source change; CI fails if they are stale. There is no `prepare` script on purpose.
 

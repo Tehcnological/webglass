@@ -1,0 +1,71 @@
+// Browser-only integration checks. Run against a build by opening test/browser/ over HTTP.
+// Real SVG layout, input listeners, rendered styles and focus are intentionally part of these assertions.
+import { GlassMfd } from "../../dist/glass-pfd.js";
+
+export function check(value, message) {
+  if (!value) throw new Error(message);
+}
+
+export function controls(svg) {
+  const spot = i => svg.querySelector(`[data-spot="${i}"]`);
+  const click = i => spot(i).dispatchEvent(new MouseEvent("click", { bubbles: true, button: 0 }));
+  const key = (key, repeat = false) => svg.dispatchEvent(new KeyboardEvent("keydown", { key, repeat, bubbles: true, cancelable: true }));
+  const turn = i => {
+    for (const type of ["pointerdown", "pointerup"])
+      spot(i).dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: "mouse", isPrimary: true, bubbles: true, button: 0 }));
+  };
+  return { spot, click, key, turn };
+}
+
+function mapClip(svg, name) {
+  // Compare the painted map's clipping rectangle with the artwork, in CSS pixels including every ancestor transform.
+  const bg = svg.querySelector(`[id="${name}Map-bg"]`).getBoundingClientRect();
+  const frame = svg.querySelector(`[id="${name}Group"] g[clip-path]`);
+  const clip = frame.querySelector("clipPath rect");
+  const transform = frame.getScreenCTM();
+  const x = clip.x.baseVal.value, y = clip.y.baseVal.value;
+  const a = new DOMPoint(x, y).matrixTransform(transform);
+  const b = new DOMPoint(x + clip.width.baseVal.value, y + clip.height.baseVal.value).matrixTransform(transform);
+  const error = Math.max(Math.abs(a.x - bg.left), Math.abs(a.y - bg.top), Math.abs(b.x - bg.right), Math.abs(b.y - bg.bottom));
+  check(bg.width > 0 && error < 0.1, name + " map exceeds window by " + error + " CSS px");
+}
+
+const cases = {
+  "Classic FPL identifier, map, cursor and insertion"(mount) {
+    const changes = [];
+    const mfd = new GlassMfd(mount, { bezel: true, onChange: p => changes.push(p) });
+    try {
+      const { svg } = mfd, { click, key, turn } = controls(svg);
+      const points = ["ABC", "WPONE", "KAAA", "FIXEE"].map((id, i) => ({ id, type: "FIX", lat: 33 + i / 20, lon: -112 }));
+      mfd.set({ route: ["ABC", "WPONE", "KAAA"], points, activeLeg: 1, lat: 33.12, lon: -112.02 });
+      click(15); click(20); turn(62); turn(64); // FPL, CRSR, next row, clockwise inner
+      for (const ch of "FIXEE") key(ch);
+      const cells = Array.from({ length: 6 }, (_, i) => svg.querySelector("#WaypointEntryID" + i));
+      check(cells.map(c => c.textContent).join("") === "FIXEE_", "identifier is incomplete");
+      const ink = cells.map(c => getComputedStyle(c).fill);
+      check(ink.slice(0, 5).every(c => c !== "rgb(0, 0, 0)") && ink[5] === "rgb(0, 0, 0)", "cursor left black letters on black");
+      mapClip(svg, "WaypointEntry");
+      key("Enter");
+      check(changes.at(-1).route.join(",") === "ABC,FIXEE,WPONE,KAAA" && changes.at(-1).activeLeg === 2, "wrong insertion or active index");
+      click(14); // Direct-To has its own map position
+      mapClip(svg, "DirectTo");
+    } finally {
+      mfd.destroy();
+    }
+  },
+};
+
+export async function verify(root) {
+  const results = [];
+  for (const [test, fn] of Object.entries(cases)) {
+    const mount = document.createElement("div");
+    root.replaceChildren(mount);
+    try {
+      await fn(mount);
+      results.push({ test });
+    } catch (error) {
+      results.push({ test, error: error.stack ?? String(error) });
+    }
+  }
+  return results;
+}

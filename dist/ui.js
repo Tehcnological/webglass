@@ -11,6 +11,7 @@ export const esc = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 export class Highlighter {
     color;
     boxes = new Map();
+    ink = new WeakMap();
     constructor(color = CYAN) {
         this.color = color;
     }
@@ -28,11 +29,16 @@ export class Highlighter {
             this.boxes.set(t, box);
         }
         const target = (t.querySelector("tspan") ?? t);
-        // Off, it clears only its own black: a page that redrew the row in its color keeps that color.
-        if (on)
+        // Remember inline ink as well as inherited ink. Clearing a text's own cyan would inherit black.
+        // A page that redrew the row in its own color keeps that color.
+        const black = /^(#000000|rgb\(0, 0, 0\))$/.test(target.style.fill);
+        if (on) {
+            if (!black)
+                this.ink.set(target, target.style.fill ?? "");
             target.style.fill = "#000000";
-        else if (/^(#000000|rgb\(0, 0, 0\))$/.test(target.style.fill))
-            target.style.fill = "";
+        }
+        else if (black && this.ink.has(target))
+            target.style.fill = this.ink.get(target);
         box.style.display = on && t.style.display !== "none" ? "inline" : "none";
         if (!on)
             return;

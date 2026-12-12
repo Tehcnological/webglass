@@ -4,6 +4,10 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- Classic waypoint entry clips the map to the artwork above the coordinates. Moving the cursor restores the original text color, including letters with their own inline style.
+
+- MFD flight plan entry previews the entire identifier, accepts up to six characters and inserts before the selected waypoint on ENT. New plans track the first leg. Unknown identifiers and edits to the insertion point on another display cannot insert a stale selection. The classic window separates facility and location text and keeps tenths of a mile.
+
 - PROC keeps an enroute target through approach replacement. Loading without a surviving active waypoint reports `activeLeg: -1` until activation, with no stale vectors or direct-to origin. A confirmation cannot activate a different named approach loaded on the other display.
 
 - A delayed MFD page change can no longer close a newly opened window or undo a return to the map. Softkeys use the visible labels while selecting a page.

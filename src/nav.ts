@@ -249,6 +249,20 @@ export function planEntry(s: Plan, p: MapPoint): string | MapPoint {
   return s.points.includes(p) || p.type === "APT" ? p.id : asWaypoint(p);
 }
 
+/** Active flight plan entry (Nav III Pilot's Guide pp.201-202). The new waypoint precedes the highlighted one.
+ * Keep a hold attached to its fix and the cursor over the following row, including the blank row for appending. */
+export function insertWaypoint(s: Plan & { activeLeg: number; vtf: boolean; directFrom: LatLon | null }, row: number, p: MapPoint) {
+  const route = cancelParallel(s.route);
+  const at = isHold(route[row]) ? row + 1 : row;
+  route.splice(at, 0, planEntry(s, p));
+  let activeLeg = s.activeLeg;
+  if (!s.route.length) activeLeg = 0;
+  else if (s.route.length === 1 && !s.directFrom && activeLeg === 0) activeLeg = 1;
+  else if (at <= activeLeg) activeLeg++;
+  const patch = { route, activeLeg, ...vtfEdit(s.vtf, at, s.activeLeg) };
+  return { patch, next: at + 1 };
+}
+
 /** A waypoint by identifier: navigation points, then flight plan points (approach fixes), then airports. */
 export const findPoint = (s: Plan, id: string): MapPoint | undefined =>
   s.points.find((p) => p.id === id) ?? s.route.find((r): r is MapPoint => typeof r === "object" && r.id === id) ?? routePoint(id, [], s.airports);

@@ -1,13 +1,13 @@
 // The FPL page group's pages, DOM-free: FG1000 Nasal/MFDPages/ActiveFlightPlanNarrow and WaypointEntry (Copyright 2018
 // Stuart Buchanan), ported to TypeScript under GPL-2.0-or-later, and the flight plan's tool window (v13 trainer and
 // Pilot's Guide; FG1000 has none).
-import { bearingDistance, cancelParallel, findPoint, isHold, planEntry, vtfEdit } from "../nav.js";
+import { bearingDistance, findPoint, insertWaypoint } from "../nav.js";
 import { FplTool, activateLegConfirm, removeConfirm } from "../fpl-tools.js";
 import { IdSpeller, ListCursor } from "../ui-model.js";
 import { MfdPage, clampSel, resolve, spellerView } from "./page.js";
 import { WaypointSubmenu, remember } from "./windows.js";
 // ActiveFlightPlanNarrow: the legs with desired track, distance and altitude; the arrow marks the active leg. With the
-// cursor on, the outer knob moves it and the inner knob opens WAYPOINT ENTRY, which adds a waypoint after the selected one.
+// cursor on, the outer knob moves it and the inner knob opens WAYPOINT ENTRY before the selected waypoint (Guide p.201).
 // The trainer asks first: Activate Leg (PAGE MENU, and ENT on a leg here, our shortcut; FG1000's ENT does nothing) opens
 // ACTIVATE LEG, and CLR asks Remove <IDENT>? (Remove Holding Pattern? on a hold).
 export class FlightPlanPage extends MfdPage {
@@ -24,27 +24,28 @@ export class FlightPlanPage extends MfdPage {
     selected() {
         return this.crsr ? this.legs()[this.rows.sel]?.id ?? null : null;
     }
+    typing() {
+        return this.crsr;
+    }
     fms(outer, d) {
         if (outer)
             this.rows.move(d, this.s.route.length + 1);
         else {
-            // handleWaypointEntry: the new waypoint goes after the selected one (on the empty last row, at the end).
-            let at = Math.min(this.rows.sel + 1, this.s.route.length);
-            if (isHold(this.s.route[at]))
-                at++; // after a hold, not between it and its fix
+            const at = Math.min(this.rows.sel, this.s.route.length);
+            const before = this.s.route[at - 1], after = this.s.route[at];
             const entry = this.m.windows.waypointEntry;
             this.m.open(entry);
-            entry.open((p) => this.insert(at, p), d);
+            entry.open((p) => {
+                // The other unit can edit the plan while the pilot spells the identifier.
+                const s = this.s;
+                if (s.route[at - 1] !== before || s.route[at] !== after)
+                    return;
+                const { patch, next } = insertWaypoint(s, at, p);
+                this.rows.sel = next;
+                this.m.change(patch);
+            }, d);
         }
         return true;
-    }
-    insert(at, p) {
-        const s = this.s;
-        const route = cancelParallel(s.route); // editing the plan cancels Parallel Track (Pilot's Guide)
-        route.splice(at, 0, planEntry(s, p));
-        const activeLeg = at <= s.activeLeg && s.route.length ? s.activeLeg + 1 : s.activeLeg;
-        this.m.change({ route, activeLeg, ...vtfEdit(s.vtf, at, s.activeLeg) });
-        this.rows.sel = at;
     }
     /** Asks `c` in the tool window. */
     ask(c) {
@@ -73,21 +74,22 @@ export class FlightPlanPage extends MfdPage {
     }
 }
 // WaypointEntry: the window FPL opens over itself to add a waypoint. The FMS knobs type an identifier (or the submenu
-// picks one), ENT shows the waypoint, ENT again adds it, CLR cancels.
+// picks one). Preview the matching fix as it is entered. ENT accepts it, CLR cancels (Guide p.202).
 export class WaypointEntryPage extends MfdPage {
-    dest = null;
-    entry = new IdSpeller(4);
+    entry = new IdSpeller(6); // user waypoints can have six characters
     sub = new WaypointSubmenu(this.m);
     done = () => { };
-    /** Opens blank, then takes the inner knob turn `d` that opened it. */
+    /** Clockwise opens a blank entry, counterclockwise opens the waypoint lists. */
     open(done, d) {
-        [this.done, this.dest, this.crsr] = [done, null, true];
+        [this.done, this.crsr] = [done, true];
         this.entry.cancel();
         this.sub.close();
-        this.fms(false, d);
+        if (d < 0 || IdSpeller.typed !== null)
+            this.fms(false, d);
     }
     center() {
-        return this.dest;
+        const id = this.sub.open ? this.sub.value() : this.entry.value.replaceAll("_", "");
+        return id ? findPoint(this.s, id) ?? null : null;
     }
     toggleCrsr() { } // handleCRSR: no effect
     fms(outer, d) {
@@ -109,19 +111,12 @@ export class WaypointEntryPage extends MfdPage {
         return !this.sub.open;
     }
     ent() {
-        if (this.sub.open) {
-            const id = this.sub.value();
-            if (id)
-                this.load(id);
-            this.sub.close();
-        }
-        else if (this.entry.editing)
-            this.load(this.entry.ent());
-        else {
-            if (this.dest)
-                this.done(this.dest);
-            this.m.close();
-        }
+        const p = this.center();
+        if (!p)
+            return; // keep an unknown identifier editable
+        this.done(p);
+        remember(this.m, p.id);
+        this.m.close();
     }
     clr() {
         if (this.sub.open)
@@ -131,19 +126,9 @@ export class WaypointEntryPage extends MfdPage {
         else
             this.m.close();
     }
-    // loadDestination: nothing typed clears it; an identifier not found leaves the last one.
-    load(id) {
-        if (!id)
-            return void (this.dest = null);
-        const p = findPoint(this.s, id);
-        if (!p)
-            return;
-        this.dest = p;
-        remember(this.m, p.id);
-    }
     /** The waypoint (null: none yet), its airport, true bearing and distance (nm) from the aircraft, the speller and the submenu. */
     view() {
-        const p = this.dest;
+        const p = this.center();
         const s = this.s;
         return {
             point: p, entry: spellerView(this.entry), crsr: this.crsr, sub: this.sub.view(),

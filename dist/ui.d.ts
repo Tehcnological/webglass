@@ -9,6 +9,7 @@ export declare const esc: (t: string) => string;
 export declare class Highlighter {
     private color;
     private boxes;
+    private ink;
     constructor(color?: string);
     /** `span`, the box's x and width when it runs across a list row (v13 trainer's menus) rather than hugging the text. */
     set(t: SVGGraphicsElement | null, on: boolean, span?: {

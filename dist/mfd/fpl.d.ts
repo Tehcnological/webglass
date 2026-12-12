@@ -8,8 +8,8 @@ export declare class FlightPlanPage extends MfdPage {
     /** The row under the cursor, null with the cursor off. */
     get sel(): number | null;
     selected(): string | null;
+    typing(): boolean;
     fms(outer: boolean, d: number): boolean;
-    private insert;
     /** Asks `c` in the tool window. */
     ask(c: Confirm | null): void;
     ent(): void;
@@ -32,11 +32,10 @@ export declare class FlightPlanPage extends MfdPage {
     };
 }
 export declare class WaypointEntryPage extends MfdPage {
-    private dest;
     private entry;
     private sub;
     private done;
-    /** Opens blank, then takes the inner knob turn `d` that opened it. */
+    /** Clockwise opens a blank entry, counterclockwise opens the waypoint lists. */
     open(done: (p: MapPoint) => void, d: number): void;
     center(): MapPoint | null;
     toggleCrsr(): void;
@@ -44,7 +43,6 @@ export declare class WaypointEntryPage extends MfdPage {
     typing(): boolean;
     ent(): void;
     clr(): void;
-    private load;
     /** The waypoint (null: none yet), its airport, true bearing and distance (nm) from the aircraft, the speller and the submenu. */
     view(): {
         point: MapPoint | null;
