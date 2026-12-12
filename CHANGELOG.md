@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- Pending flight plan edits and Direct-To follow the chosen row through edits on the other display. Ambiguous repeated fixes no longer redirect an open action.
+
 - An off-route present-position hold no longer sends the pilot back to the departure airport on resume. It retains the diversion and leaves the stored route intact.
 
 - CLR and ENT can no longer remove a loaded approach's FAF or MAP individually and bypass SUSP.

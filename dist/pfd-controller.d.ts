@@ -306,7 +306,7 @@ export declare class PfdController {
     /** Pan mode ends after a minute with no joystick input, as on the MFD. */
     private idle;
     /** DIRECT TO's identifier, spelled with the FMS knob. */ private dtoEntry;
-    private dtoRow?;
+    /** The flight plan row DIRECT TO opened on, as the MFD's edits move it. */ private dtoRow?;
     /** PROC: the same flow as the MFD's PROCEDURES page; its airport identifier is spelled in `procEntry`. */ private proc;
     private procEntry;
     /** The window the flight plan menu's Closest Point of FPL and Parallel Track open. */ private tool;
@@ -352,6 +352,8 @@ export declare class PfdController {
     private pageMenu;
     private fms;
     private dtoPoint;
+    /** DIRECT TO's cursor on ACTIVATE?, with a waypoint to activate. */
+    private dtoAct;
     private dtoEnt;
     /** The TMR/REF timer, seconds. */
     timerValue(): number;

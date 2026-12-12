@@ -35,12 +35,15 @@ export declare class WaypointSubmenu {
 }
 export declare class DirectToPage extends MfdPage {
     private id;
+    /** The flight plan row it came from, as the other display's edits move it. */
     private row?;
     private onActivate;
     private entry;
     private sub;
     open(id: string | null, row?: number): void;
     private point;
+    /** On ACTIVATE?, with a waypoint to activate. */
+    private get act();
     center(): import("../map.js").MapPoint | null;
     toggleCrsr(): void;
     fms(outer: boolean, d: number): boolean;

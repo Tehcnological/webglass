@@ -190,6 +190,18 @@ export declare function activeWaypoint(s: Plan & {
     activeLeg: number;
     directFrom?: DirectFrom | null;
 }): MapPoint | undefined;
+/** A flight plan row a window remembers while the other display can edit the plan (see followRow). */
+export interface PlanRow {
+    route: Route;
+    at: number;
+}
+export declare const planRow: (route: Route, at: number) => PlanRow;
+/**
+ * Where `row` is in `route` now, or null once an edit changed or removed it. Each flight plan edit is one contiguous
+ * change (an insertion, deletion or procedure swap), so the entries before and after it are unchanged: a row there
+ * follows them, even past a repeated identifier. Rebases `row` on `route`; a stale row stays stale.
+ */
+export declare function followRow(row: PlanRow, route: Route): number | null;
 /** Preserve a selection from a flight plan row, including repeated identifiers and procedure coordinates. */
 export declare function directPoint(s: Plan & {
     directFrom?: DirectFrom | null;

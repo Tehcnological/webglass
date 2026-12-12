@@ -1,7 +1,7 @@
 // The MFD's windows over its pages, DOM-free: FG1000 Nasal/MFDPages/DirectTo and its WaypointSubmenuGroup (Copyright
 // 2018 Stuart Buchanan), ported to TypeScript under GPL-2.0-or-later; the PAGE MENU and PROC as the v13 trainer has them
 // (FG1000 has neither).
-import { bearingDistance, directPoint, directToPatch, findPoint, nearest } from "../nav.js";
+import { bearingDistance, directPoint, directToPatch, findPoint, followRow, nearest, planRow } from "../nav.js";
 import { clamp, mod } from "../page.js";
 import { IdSpeller, ListCursor } from "../ui-model.js";
 import { firstOption, stepMenu } from "../page-menu.js";
@@ -67,12 +67,13 @@ export class WaypointSubmenu {
 // typing opens the waypoint submenu.
 export class DirectToPage extends MfdPage {
     id = null;
+    /** The flight plan row it came from, as the other display's edits move it. */
     row;
     onActivate = false;
     entry = new IdSpeller(5);
     sub = new WaypointSubmenu(this.m);
     open(id, row) {
-        [this.id, this.row, this.crsr] = [id, row, true];
+        [this.id, this.row, this.crsr] = [id, row === undefined ? undefined : planRow(this.s.route, row), true];
         this.entry.cancel();
         this.sub.close();
         this.onActivate = !!this.point();
@@ -80,7 +81,13 @@ export class DirectToPage extends MfdPage {
     point() {
         if (this.entry.editing)
             return findPoint(this.s, this.entry.value.replaceAll("_", ""));
-        return directPoint(this.s, this.id, this.row);
+        const row = this.row && followRow(this.row, this.s.route);
+        // The row was changed or removed: nothing to fly to, rather than another occurrence of the identifier.
+        return row === null ? undefined : directPoint(this.s, this.id, row);
+    }
+    /** On ACTIVATE?, with a waypoint to activate. */
+    get act() {
+        return this.onActivate && !!this.point();
     }
     center() {
         return this.point() ?? null;
@@ -99,19 +106,19 @@ export class DirectToPage extends MfdPage {
         }
         else if (outer)
             this.onActivate = d > 0 && !!this.point();
-        else if (!this.onActivate && d < 0)
+        else if (!this.act && d < 0)
             this.sub.show();
-        else if (!this.onActivate)
+        else if (!this.act)
             this.entry.inner(d);
         return true;
     }
     typing() {
-        return !this.sub.open && (this.entry.editing || !this.onActivate);
+        return !this.sub.open && (this.entry.editing || !this.act);
     }
     pick(id, row) {
         if (!id || !directPoint(this.s, id, row))
             return;
-        [this.id, this.row, this.onActivate] = [id, row, true];
+        [this.id, this.row, this.onActivate] = [id, row === undefined ? undefined : planRow(this.s.route, row), true];
         remember(this.m, id);
     }
     ent() {
@@ -124,12 +131,10 @@ export class DirectToPage extends MfdPage {
                 this.pick(this.entry.ent());
             return;
         }
-        if (!this.onActivate)
+        if (!this.act)
             return void (this.onActivate = !!this.point());
         const p = this.point();
-        if (!p)
-            return;
-        this.m.change(directToPatch(this.s, p, this.row));
+        this.m.change(directToPatch(this.s, p, this.row?.at)); // point() has just followed the row
         this.m.close();
     }
     clr() {
@@ -147,7 +152,7 @@ export class DirectToPage extends MfdPage {
         const s = this.s;
         const bd = p && bearingDistance(s.lat, s.lon, p.lat, p.lon);
         return {
-            point: p, id: this.id, entry: spellerView(this.entry), crsr: this.crsr, onActivate: this.onActivate, sub: this.sub.view(),
+            point: p, id: this.id, entry: spellerView(this.entry), crsr: this.crsr, onActivate: this.onActivate && !!p, sub: this.sub.view(),
             airport: p?.type === "APT" ? s.airports.find((a) => a.id === p.id) : undefined,
             crs: bd ? mod(bd.brg - s.magVar, 360) : null, dist: bd ? bd.dist : null,
         };

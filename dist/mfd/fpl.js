@@ -1,7 +1,7 @@
 // The FPL page group's pages, DOM-free: FG1000 Nasal/MFDPages/ActiveFlightPlanNarrow and WaypointEntry (Copyright 2018
 // Stuart Buchanan), ported to TypeScript under GPL-2.0-or-later, and the flight plan's tool window (v13 trainer and
 // Pilot's Guide; FG1000 has none).
-import { bearingDistance, findPoint, insertWaypoint } from "../nav.js";
+import { bearingDistance, findPoint, followRow, insertWaypoint, planRow } from "../nav.js";
 import { FplTool, activateLegConfirm, removeConfirm } from "../fpl-tools.js";
 import { IdSpeller, ListCursor } from "../ui-model.js";
 import { MfdPage, clampSel, resolve, spellerView } from "./page.js";
@@ -32,15 +32,18 @@ export class FlightPlanPage extends MfdPage {
             this.rows.move(d, this.s.route.length + 1);
         else {
             const at = Math.min(this.rows.sel, this.s.route.length);
-            const before = this.s.route[at - 1], after = this.s.route[at];
+            const before = at > 0 ? planRow(this.s.route, at - 1) : null;
+            const after = at < this.s.route.length ? planRow(this.s.route, at) : null;
             const entry = this.m.windows.waypointEntry;
             this.m.open(entry);
             entry.open((p) => {
                 // The other unit can edit the plan while the pilot spells the identifier.
                 const s = this.s;
-                if (s.route[at - 1] !== before || s.route[at] !== after)
+                const left = before ? followRow(before, s.route) : -1;
+                const right = after ? followRow(after, s.route) : s.route.length;
+                if (left === null || right !== left + 1)
                     return;
-                const { patch, next } = insertWaypoint(s, at, p);
+                const { patch, next } = insertWaypoint(s, right, p);
                 this.rows.sel = next;
                 this.m.change(patch);
             }, d);

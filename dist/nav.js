@@ -197,6 +197,42 @@ export const findPoint = (s, id) => s.points.find((p) => p.id === id) ?? s.route
 export function activeWaypoint(s) {
     return s.directFrom?.offRoute ?? routePoint(s.route[s.activeLeg] ?? "", s.points, s.airports);
 }
+export const planRow = (route, at) => ({ route: [...route], at });
+// Equal entries: the same identifier, or points with the same fields (a host may send an equal plan as new objects).
+function sameEntry(a, b) {
+    if (a === b)
+        return true;
+    if (!a || !b || typeof a !== "object" || typeof b !== "object")
+        return false;
+    const entries = Object.entries(a);
+    return entries.length === Object.keys(b).length &&
+        entries.every(([k, v]) => Object.hasOwn(b, k) && sameEntry(v, b[k]));
+}
+/**
+ * Where `row` is in `route` now, or null once an edit changed or removed it. Each flight plan edit is one contiguous
+ * change (an insertion, deletion or procedure swap), so the entries before and after it are unchanged: a row there
+ * follows them, even past a repeated identifier. Rebases `row` on `route`; a stale row stays stale.
+ */
+// shortcut: two edits between calls count as one change spanning both, so a row between them goes stale; callers resolve on every redraw and ENT.
+export function followRow(row, route) {
+    const [a, b] = [row.route, route];
+    if (row.at < 0 || row.at >= a.length)
+        return null;
+    const n = Math.min(a.length, b.length);
+    let pre = 0, suf = 0;
+    while (pre < n && sameEntry(a[pre], b[pre]))
+        pre++;
+    if (pre === a.length && pre === b.length)
+        return row.at;
+    while (suf < n && sameEntry(a[a.length - 1 - suf], b[b.length - 1 - suf]))
+        suf++;
+    // Overlapping matches are ambiguous. After A,B,B,C becomes A,B,C either B could have been deleted.
+    if (row.at >= Math.min(pre, n - suf)) {
+        row.at = row.at >= a.length - Math.min(suf, n - pre) ? row.at + b.length - a.length : -1;
+    }
+    row.route = [...route];
+    return row.at >= 0 ? row.at : null;
+}
 /** Preserve a selection from a flight plan row, including repeated identifiers and procedure coordinates. */
 export function directPoint(s, id, row) {
     if (!id)

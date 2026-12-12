@@ -10,7 +10,7 @@ import { stepRange } from "./map.js";
 import { ProcFlow, PROC_MENU } from "./procedures.js";
 import { stepBaro } from "./apr-info.js";
 import { PanIdle, panInfo, panMove, panStart, panTarget } from "./pan.js";
-import { activeWaypoint, bearingDistance, directPoint, directToPatch, cancelDirectTo, findPoint, nearest, planName, routePoint, suspended } from "./nav.js";
+import { activeWaypoint, bearingDistance, directPoint, directToPatch, cancelDirectTo, findPoint, followRow, nearest, planName, planRow, routePoint, suspended } from "./nav.js";
 import { TIMER_EXPIRED, seenAlerts } from "./alerts.js";
 import { XPDR_ENTRY_MS, XPDR_HOLD_MS, XPDR_IDLE_MS, identWorks, vfr, xpdrKey, xpdrModeText } from "./xpdr.js";
 import { IdSpeller } from "./ui-model.js";
@@ -114,7 +114,7 @@ export class PfdController {
     /** Pan mode ends after a minute with no joystick input, as on the MFD. */
     idle;
     /** DIRECT TO's identifier, spelled with the FMS knob. */ dtoEntry = new IdSpeller(5);
-    dtoRow;
+    /** The flight plan row DIRECT TO opened on, as the MFD's edits move it. */ dtoRow;
     /** PROC: the same flow as the MFD's PROCEDURES page; its airport identifier is spelled in `procEntry`. */ proc;
     procEntry = new IdSpeller(4);
     /** The window the flight plan menu's Closest Point of FPL and Parallel Track open. */ tool = new FplTool(new IdSpeller(5));
@@ -276,7 +276,7 @@ export class PfdController {
                 return this.fms(i.control === "FMS_OUTER", i.value > 0 ? 1 : -1);
             case "CHAR": {
                 // A typed key: one clockwise turn of the small knob, which the identifier under the cursor takes as the key.
-                const on = u.window === "DTO" ? this.dtoEntry.editing || !u.dto.act : u.window === "PROC" ? this.proc.typing() : u.window === "TOOL" && this.tool.typing();
+                const on = u.window === "DTO" ? this.dtoEntry.editing || !this.dtoAct() : u.window === "PROC" ? this.proc.typing() : u.window === "TOOL" && this.tool.typing();
                 if (!on)
                     return;
                 IdSpeller.typed = String.fromCharCode(i.value);
@@ -376,9 +376,9 @@ export class PfdController {
                 const named = [...s.points, ...s.route.filter((r) => typeof r !== "string")];
                 const under = u.pan ? panInfo(u.pan, this.panView(), s, named, s.magVar).label : "MAP POINTER";
                 const id = under !== "MAP POINTER" ? under : act?.id ?? null;
-                this.dtoRow = under === "MAP POINTER" && s.activeLeg >= 0 ? s.activeLeg : undefined;
+                this.dtoRow = under === "MAP POINTER" && s.activeLeg >= 0 ? planRow(s.route, s.activeLeg) : undefined;
                 this.openWindow("DTO");
-                u.dto = { id, act: !!directPoint(s, id, this.dtoRow) };
+                u.dto = { id, act: !!directPoint(s, id, this.dtoRow?.at) };
                 this.dtoEntry.cancel();
                 return this.set({});
             }
@@ -529,7 +529,7 @@ export class PfdController {
                 outer ? e.outer(d) : e.inner(d);
             else if (outer)
                 u.dto.act = d > 0 && !!this.dtoPoint();
-            else if (!u.dto.act)
+            else if (!this.dtoAct())
                 e.inner(d);
         }
         if (u.window === "TMR/REF") {
@@ -543,7 +543,13 @@ export class PfdController {
     dtoPoint() {
         if (this.dtoEntry.editing)
             return findPoint(this.state, this.dtoEntry.value.replaceAll("_", ""));
-        return directPoint(this.state, this.ui.dto.id, this.dtoRow);
+        const row = this.dtoRow && followRow(this.dtoRow, this.state.route);
+        // The row was changed or removed: nothing to fly to, rather than another occurrence of the identifier.
+        return row === null ? undefined : directPoint(this.state, this.ui.dto.id, row);
+    }
+    /** DIRECT TO's cursor on ACTIVATE?, with a waypoint to activate. */
+    dtoAct() {
+        return this.ui.dto.act && !!this.dtoPoint();
     }
     // ENT in DIRECT TO: takes the spelled identifier, then moves to ACTIVATE?, then flies direct.
     dtoEnt() {
@@ -559,11 +565,11 @@ export class PfdController {
             return;
         }
         const p = this.dtoPoint();
-        if (!u.dto.act)
+        if (!u.dto.act || !p)
             u.dto.act = !!p;
-        else if (p) {
+        else {
             u.window = null;
-            this.change(directToPatch(this.state, p, this.dtoRow));
+            this.change(directToPatch(this.state, p, this.dtoRow?.at)); // dtoPoint() has just followed the row
         }
     }
     /** The TMR/REF timer, seconds. */
@@ -714,7 +720,7 @@ export class PfdController {
                 const apt = p?.type === "APT" ? s.airports.find((a) => a.id === p.id) : undefined;
                 const bd = p && bearingDistance(s.lat, s.lon, p.lat, p.lon);
                 return {
-                    kind: w, id: this.dtoEntry.editing ? this.dtoEntry.value : p?.id ?? u.dto.id, act: u.dto.act,
+                    kind: w, id: this.dtoEntry.editing ? this.dtoEntry.value : p?.id ?? u.dto.id, act: u.dto.act && !!p,
                     name: p?.name ?? "", city: apt?.city ?? p?.city ?? "", crs: bd ? bd.brg - s.magVar : null, dis: bd ? bd.dist : null,
                 };
             }
