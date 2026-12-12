@@ -39,6 +39,7 @@ To update, run the same command with the new commit.
 | --- | --- |
 | `glass-cockpit-web` | `GlassPfd`, `GlassMfd` and their types |
 | `glass-cockpit-web/radio` | `tuneNav` selects the nearest VOR on the frequency for each NAV receiver. `bearingDistance` gives initial true bearing and great-circle distance in nm, as used by NRST. |
+| `glass-cockpit-web/navigation` | `legReadout` computes the active leg, magnetic course and estimated time without loading a display. |
 | `glass-cockpit-web/afcs` | `Afcs`, `AFCS_KEYS`, `toyFly` and their types (see [Autopilot](#autopilot)), without loading the displays |
 | `glass-cockpit-web/navdata` | Build-time FAA NASR and CIFP transformations: `buildNasr`, `parseCifp`, `near`, `approachName` (see [Navdata](#navdata)). The displays never load it |
 | `glass-cockpit-web/vue/*` | The Vue components (see [Vue](#vue)); `vue` is an optional peer dependency |
@@ -68,6 +69,8 @@ Two callbacks let a host follow the controls:
 - `onInput({ control, value })` reports every input, including ones the display does not act on.
 
 Use `legReadout(state)` from `glass-cockpit-web/navigation` for a geometric starting point. Pass the aircraft's `lat`, `lon`, `groundspeed`, east-positive `magVar`, `route`, `activeLeg`, `directFrom`, `points` and `airports`. Give the returned `leg` to the PFD and `dtk` and `ete` to the MFD. The bearing follows the aircraft. The initial magnetic track stays tied to the preceding fix or direct-to origin. ETE assumes constant groundspeed. Missing fixes clear the strip. This helper does not fly turns, compute deviations or sequence legs.
+
+The standalone demo shares the plan and navigation source across both displays, the backup and the autopilot. GPS uses the active leg's initial course unless OBS is on. The demo keeps its position fixed. Its deviation sliders are simulated inputs independent of that position. The AHRS checkbox fails both attitude and heading.
 
 The host moves the aircraft and sequences the plan. On reaching a waypoint, call `sequencePatch({ route, activeLeg, obs, susp })`. Apply a returned patch to the host and both units. It advances the active leg and clears the preceding leg's `directFrom` and `vtf`. A null result keeps the current leg, including during OBS or SUSP, at a hold, at the missed approach point (even before SUSP appears), or at the end. The lower-level `sequenceLeg(route, activeLeg)` returns only the next index. A host using it handles OBS, SUSP and clearing the old origin itself.
 

@@ -23,6 +23,9 @@
   import { DisplayBackup, displayModes } from "./dist/display-backup.js";
   import { Afcs, AFCS_KEYS, toyFly } from "./dist/afcs.js";
   import { RADIOS } from "./dist/surround.js";
+  import { legReadout } from "./dist/navigation.js";
+  import { suspended } from "./dist/nav.js";
+  import { tuneNav } from "./dist/radio.js";
   // The GFC 700: its keys are on the MFD (and on the second PFD in its place), its annunciations on the PFDs. With the
   // autopilot engaged, the loop below flies the sliders toward the command bars (`toyFly`, a toy model, not flight dynamics). Once
   // the AHRS has aligned it runs its preflight test (PFT above the airspeed tape); a host would sound a tone when it passes.
@@ -39,30 +42,44 @@
     if (rev) return rev;
     document.getElementById("mfd").append(revBox);
     // Reversion joins the primary's current ADC and AHRS phase, including during alignment.
-    rev = new GlassPfd(revBox, { startup, bezel: true, vne: 163, vspeeds: { Vx: 62, Vy: 74, Vglide: 68 }, onChange: share("rev"), afcsKeys: true, onInput: afcsKey });
-    rev.set({ points, airports, procedures, ...plan });
+    rev = new GlassPfd(revBox, { startup, bezel: true, vne: 163, vspeeds: { Vx: 62, Vy: 74, Vglide: 68 }, onChange: share, afcsKeys: true, onInput: afcsKey });
     return rev;
   };
-  // A failed display goes dark inside its bezel (the screen is buildDisplay's clipped group), and its keys stop working.
-  const dark = (unit, off) => {
-    unit.svg.querySelector(":scope > g[clip-path]").style.visibility = off ? "hidden" : "";
-    unit.svg.style.pointerEvents = off ? "none" : "";
+  // Keep the failed unit's bezel but remove it and any covered MFD from pointer and keyboard input.
+  const power = (unit, mode) => {
+    const svg = unit.svg;
+    const off = mode === "off", disabled = off || mode === "covered";
+    if (svg.dataset.mode === mode) return;
+    svg.dataset.mode = mode;
+    if (disabled) svg.blur();
+    svg.tabIndex = disabled ? -1 : 0;
+    svg.style.pointerEvents = disabled ? "none" : "";
+    svg.querySelector(":scope > g[clip-path]").style.visibility = off ? "hidden" : "";
   };
-  // The units share their knobs and flight plan, as a real G1000's do: a change on one is set on the others, and the
-  // sliders follow. RANGE and the map stay each unit's own.
-  const SHARED = ["headingBug", "course", "baro", "selectedAlt", "radios", "navVolume", "comVolume", "navIdent", "route", "activeLeg", "directFrom", "vtf", "points", "minimums"];
-  const share = (from) => (patch) => {
-    if ("aligning" in patch) return update(); // the AHRS has aligned: the autopilot may engage
-    for (const [k, v] of Object.entries(patch)) if (f.elements[k]?.type === "range") (f.elements[k].value = v), (f.elements[k].nextElementSibling.value = v), (ac[k] = v);
-    const p = Object.fromEntries(Object.entries(patch).filter(([k]) => SHARED.includes(k)));
-    if (!Object.keys(p).length) return;
-    Object.assign(plan, p);
-    for (const [name, unit] of Object.entries({ pfd, mfd, rev })) if (name !== from) unit?.set(p);
+  // Both positions and the AFCS use the same source and plan. Leave windows, map ranges and tuning boxes local.
+  const shared = ["baro", "radios", "navVolume", "comVolume", "navIdent", "cdiSource", "route", "activeLeg", "directFrom", "vtf", "susp", "points", "minimums"];
+  const pfdOnly = ["obs", "xpdr", "brg1", "brg2", "vspeedsOn"];
+  const indications = { obs: false };
+  const share = (patch) => {
+    let redraw = "aligning" in patch;
+    for (const [k, v] of Object.entries(patch)) {
+      if (f.elements[k]?.type === "range") {
+        // GPS sets the desired track unless the pilot selects OBS. Retain the manual course for NAV.
+        if (k !== "course" || plan.cdiSource !== "GPS" || indications.obs) {
+          f.elements[k].value = v;
+          ac[k] = v;
+        }
+      } else if (shared.includes(k)) plan[k] = v;
+      else if (pfdOnly.includes(k)) indications[k] = v;
+      else continue;
+      redraw = true;
+    }
+    if (redraw) update();
   };
-  const pfd = new GlassPfd(document.getElementById("pfd"), { startup, bezel: true, vne: 163, vspeeds: { Vx: 62, Vy: 74, Vglide: 68 }, onChange: share("pfd") });
+  const pfd = new GlassPfd(document.getElementById("pfd"), { startup, bezel: true, vne: 163, vspeeds: { Vx: 62, Vy: 74, Vglide: 68 }, onChange: share });
   // Scheduler messages from AUX - UTILITY go to the PFD's ALERTS window.
   const scheduled = [];
-  const mfd = new GlassMfd(document.getElementById("mfd"), { bezel: true, onChange: share("mfd"), onScheduler, onInput: afcsKey });
+  const mfd = new GlassMfd(document.getElementById("mfd"), { bezel: true, onChange: share, onScheduler, onInput: afcsKey });
   // A message posted again (a periodic one) is taken off first, so the PFD counts it unread.
   function onScheduler(m) {
     const i = scheduled.indexOf(m);
@@ -72,7 +89,7 @@
   }
   // Made-up points for the demo, not real navigation data.
   const points = [
-    { id: "KAAA", type: "APT", lat: 33.40, lon: -112.00 }, { id: "ABC", type: "VOR", lat: 33.50, lon: -111.85 },
+    { id: "KAAA", type: "APT", lat: 33.40, lon: -112.00 }, { id: "ABC", type: "VOR", lat: 33.50, lon: -111.85, freq: "112.30" },
     { id: "XY", type: "NDB", lat: 33.30, lon: -112.10 }, { id: "FIXEE", type: "FIX", lat: 33.55, lon: -112.05 },
     { id: "WPONE", type: "WPT", lat: 33.45, lon: -111.95 },
   ];
@@ -111,22 +128,32 @@
     const cylinders = [-25, 0, 15, -10].map((d, i) => ({ egt: 1450 + d - 1600 * (mix - 0.45 - 0.01 * i) ** 2, cht: 360 + d / 2 }));
     const engine = { rpm: s.rpm, fuelFlow: 3 + 8 * mix, oilPressure: 60, oilTemp: 190, egt: (Math.max(...cylinders.map((c) => c.egt)) - 1100) / 500, vacuum: 5, fuelLeft: 20, fuelRight: 18, volts: 28.1, engineHours: 1234.5, cylinders };
     const modes = displayModes(backup, !f.pfdFail.checked, !f.mfdFail.checked);
-    const failed = { attitude: f.ahrs.checked, airspeed: f.adc.checked, altitude: f.adc.checked, vsi: f.adc.checked };
-    // The PFD aligns its AHRS on load: no autopilot until it has.
-    out = afcs.update({ ...s, cdiSource: "NAV1", cdiValid: true, gpsMode: "ENR", radios: plan.radios ?? RADIOS, failed: { ...failed, attitude: failed.attitude || pfd.aligning } }, performance.now());
-    const ps = { ...s, fd: out.fd, afcs: out.display, alerts: [...(f.alert.checked ? ["DEMO - A sample message."] : []), ...scheduled],
-      cdiSource: "NAV1", bearings: { ADF: { id: "", bearing: 200 }, NAV1: { id: "ABC", bearing: 45, distance: 8.2 } }, tas: s.ias + 6, track: s.heading, groundspeed: s.ias, turnRate: s.ias > 0 ? (1091 * Math.tan((s.roll * Math.PI) / 180)) / (s.ias + 6) : 0, lat: 33.42, lon: -112.02, leg: { from: "ABC", to: "WPONE", dis: 4.2, brg: 245 }, engine };
-    dark(pfd, modes.pfd.mode === "off");
-    // A unit not shown is not drawn; the next update() draws it when it comes back.
+    const failed = { attitude: f.ahrs.checked, heading: f.ahrs.checked, airspeed: f.adc.checked, altitude: f.adc.checked, vsi: f.adc.checked };
+    const { leg, dtk, ete } = legReadout({ ...plan, groundspeed: s.ias });
+    const nav = tuneNav(plan.radios, plan.points, plan.lat, plan.lon);
+    const gps = plan.cdiSource === "GPS";
+    if (gps && !indications.obs) s.course = dtk ?? NaN;
+    const cdiValid = !gps || (leg !== null && Number.isFinite(s.course));
+    plan.susp = suspended({ ...plan, obs: indications.obs });
+    const common = { ...plan, ...nav, heading: s.heading, headingBug: s.headingBug, course: s.course, selectedAlt: s.selectedAlt,
+      alt: s.alt, track: s.heading, groundspeed: s.ias, engine };
+    const sensors = { ...failed, ...modes.pfd.failed, ...modes.mfd.failed, attitude: failed.attitude || pfd.aligning, heading: failed.heading || pfd.aligning };
+    out = afcs.update({ ...s, ...common, cdiValid, gpsMode: "ENR", failed: sensors }, performance.now());
+    const ps = { ...s, ...common, ...indications, fd: out.fd, afcs: out.display, alerts: [...(f.alert.checked ? ["DEMO - A sample message."] : []), ...scheduled],
+      leg, cdiValid, gpsMode: "ENR", xtk: s.cdiDots, tas: s.ias + 6, altTrend: s.vsi / 10,
+      bearings: { ...nav.bearings, ADF: { id: "", bearing: 200 }, ...(leg && { GPS: { id: leg.to, bearing: leg.brg, distance: leg.dis } }) },
+      turnRate: s.ias > 0 ? (1091 * Math.tan(s.roll * Math.PI / 180)) / (s.ias + 6) : 0 };
+    power(pfd, modes.pfd.mode);
     if (modes.pfd.mode !== "off") pfd.set({ ...ps, reversionary: modes.pfd.mode === "reversionary", failed: { ...failed, ...modes.pfd.failed } });
     const revOn = modes.mfd.mode === "reversionary";
-    revBox.style.display = revOn ? "" : "none"; // shown before the second PFD is built: it measures its layout
+    revBox.style.display = revOn ? "" : "none"; // visible before the second PFD measures its layout
     if (revOn) revUnit().set({ ...ps, reversionary: true, failed: { ...failed, ...modes.mfd.failed } });
-    dark(mfd, modes.mfd.mode === "off");
-    if (modes.mfd.mode === "normal" && (!flying || performance.now() - mfdAt >= 33) && (mfdAt = performance.now())) mfd.set({
-      heading: s.heading, headingBug: s.headingBug, course: s.course, selectedAlt: s.selectedAlt, alt: s.alt, track: s.heading, groundspeed: s.ias, dtk: 245, ete: 151, lat: 33.42, lon: -112.02, range: s.range,
-      engine,
-    });
+    else rev?.svg.blur();
+    power(mfd, revOn ? "covered" : modes.mfd.mode);
+    if (modes.mfd.mode === "normal" && (!flying || performance.now() - mfdAt >= 33)) {
+      mfdAt = performance.now();
+      mfd.set({ ...common, dtk, ete, range: s.range, failed: { heading: sensors.heading } });
+    }
   };
   f.addEventListener("input", (e) => { if (e.target.type === "range") ac[e.target.name] = Number(e.target.value); update(); });
   const disc = document.getElementById("disc"), cws = document.getElementById("cws"), ga = document.getElementById("ga");
@@ -153,15 +180,14 @@
     if (!moving && now - drawnAt < 100) return;
     drawnAt = now;
     if (moving) {
-      Object.assign(ac, toyFly(ac, out.fd, dt));
+      const course = plan.cdiSource === "GPS" && !indications.obs ? legReadout(plan).dtk ?? ac.course : ac.course;
+      Object.assign(ac, toyFly({ ...ac, course }, out.fd, dt));
       if (now - formAt >= 100) (formAt = now), syncForm();
     }
     update(true);
   };
   requestAnimationFrame(fly);
-  // Set once, so the sliders don't undo flight plan changes.
-  const plan = { route: ["ABC", "WPONE", "KAAA"], activeLeg: 1 };
-  mfd.set({ points, airports, procedures, ...plan });
-  pfd.set({ points, airports, procedures, ...plan });
+  const plan = { points, airports, procedures, lat: 33.42, lon: -112.02, radios: RADIOS, cdiSource: "NAV1",
+    route: ["ABC", "WPONE", "KAAA"], activeLeg: 1, directFrom: null, susp: false };
   update();
 </script>

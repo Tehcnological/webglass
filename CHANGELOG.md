@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- The demo keeps GPS selection through redraws and shares the active leg, backup settings and radio tuning with the appropriate units. A failed or covered display releases keyboard focus.
+
 - Added `legReadout` in `glass-cockpit-web/navigation` for consistent active-leg, bearing, desired track and time displays across route changes.
 
 - The transponder ignores IDENT in standby and off. IDNT lasts 18 seconds from the last press, ends on standby and uses a single timer. XPDR menus return to the top after 45 seconds of softkey inactivity.

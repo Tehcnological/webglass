@@ -31,6 +31,58 @@ function mapClip(svg, name) {
 }
 
 const cases = {
+  async "Classic cockpit: Direct-To, diversion, cancellation, backup and source retention"(mount) {
+    // Load the shipped host, which wires the displays to one another and to the AFCS.
+    const frame = document.createElement("iframe");
+    frame.width = 1280;
+    frame.height = 800;
+    frame.src = "/?skin=classic";
+    const loaded = new Promise(resolve => { frame.onload = resolve; });
+    mount.append(frame);
+    try {
+      await loaded;
+      const doc = frame.contentDocument;
+      const svg = id => doc.querySelector("#" + id + " > svg");
+      const p = svg("pfd"), m = svg("mfd");
+      const P = controls(p), M = controls(m);
+      const value = (unit, id) => unit.querySelector('[id="' + id + '"]').textContent.trim();
+      const src = unit => value(unit, "PFDInstrumentsCDI-SRC-text");
+      const code = unit => [3, 2, 1, 0].map(n => value(unit, "PFDInstrumentsXPDR-DIGIT-" + n + "-text")).join("");
+      const header = () => ["HeaderFrom", "HeaderTo", "LegDistance", "LegBRG"].map(id => value(p, "Surround" + id)).join("/");
+      const dtk = () => value(m, "SurroundHeader2Value");
+      const toggle = name => doc.querySelector('[name="' + name + '"]').click();
+      check(header() === "ABC/WPONE/3.9nm/063°" && dtk() === "239°", "course and bearing should differ on the initial leg");
+      P.click(26); P.click(26);
+      toggle("alert");
+      check(src(p) === "GPS", "host reset the CDI on an unrelated redraw");
+      M.click(14); M.click(19);
+      check(header() === "/WPONE/3.9nm/063°" && dtk() === "063°", "on-plan Direct-To");
+      M.click(14); M.turn(61);
+      for (const c of "FIXEE") M.key(c);
+      M.click(19); M.click(19);
+      check(header() === "/FIXEE/7.9nm/349°" && dtk() === "349°", "diversion did not reach both headers");
+      check(value(p, "PFDInstrumentsSelectedCRS-text") === "349°", "wrong GPS course");
+      P.click(28); P.click(28);
+      for (const digit of [4, 5, 2, 1]) P.click(21 + digit);
+      p.focus();
+      toggle("pfdFail");
+      const backup = svg("rev");
+      check(doc.activeElement !== p && p.tabIndex < 0, "failed PFD kept keyboard input");
+      check(src(backup) === "GPS" && code(backup) === "4521" && value(backup, "SurroundHeaderTo") === "FIXEE", "backup lost the diversion or code");
+      controls(backup).click(26);
+      toggle("pfdFail");
+      check(src(p) === "LOC1" && p.tabIndex === 0 && code(p) === "4521", "restored primary is stale");
+      M.click(14); M.click(17); M.click(19);
+      check(header() === "WPONE/KAAA/1.6nm/140°" && dtk() === "220°", "cancel failed to resume nearest leg");
+      const ias = doc.querySelector('[name="ias"]');
+      ias.value = "0";
+      ias.dispatchEvent(new Event("input", { bubbles: true }));
+      check(value(m, "SurroundHeader4Value") === "--:--", "stopped with a running ETE");
+    } finally {
+      frame.remove();
+    }
+  },
+
   async "Classic XPDR: standby, IDNT and a pilot mode change"(mount) {
     const changes = [];
     const pfd = new GlassPfd(mount, { startup: 0, bezel: true, onChange: p => changes.push(p) });
