@@ -58,14 +58,14 @@ export class Afcs {
     /** An AFCS key on the bezel, or a switch on the yoke or panel. Acts on the state the last `update` was given. */
     press(key) {
         const s = this.s;
-        if (this.testing)
-            return; // the autopilot and flight director cannot engage until the preflight test passes
         if (key === "AP_DISC")
             return this.ap ? this.disconnect(false) : void delete this.flash.ap; // also acknowledges
+        if (this.testing || this.attitudeLost)
+            return;
         if (key === "AP") {
             if (this.ap)
                 return this.disconnect(false);
-            if (s.failed.attitude || this.servoFault)
+            if (this.servoFault)
                 return;
             this.ap = true;
             delete this.flash.ap;
@@ -88,12 +88,13 @@ export class Afcs {
             delete this.flash.lat, delete this.flash.vert;
             return;
         }
-        if (s.failed.attitude)
-            return;
         switch (key) {
             case "NOSE_UP":
             case "NOSE_DN": return this.nose(key === "NOSE_UP" ? 1 : -1);
-            case "HDG": return this.lateral(() => (this.lat === "HDG" ? this.rol() : this.setHdg()));
+            case "HDG":
+                if (this.headingLost)
+                    return;
+                return this.lateral(() => (this.lat === "HDG" ? this.rol() : this.setHdg()));
             case "NAV":
             case "APR":
             case "BC": return this.navigate(key);
@@ -105,7 +106,7 @@ export class Afcs {
     }
     /** The control wheel steering button, held down (true) and released. */
     cws(down) {
-        if (this.testing)
+        if (this.testing || this.attitudeLost || down === this.held)
             return;
         if (down && !this.fdOn && !this.ap)
             this.activate();
@@ -118,25 +119,25 @@ export class Afcs {
         const prev = this.s;
         this.s = s;
         this.now = now;
-        if (this.pftEnd === null && !s.failed.attitude)
+        if (this.pftEnd && this.attitudeLost)
+            this.pftEnd = null;
+        if (this.pftEnd === null && !this.attitudeLost)
             this.pftEnd = now + (this.options.pft ?? PFT_S) * 1000;
         if (this.pftEnd && now >= this.pftEnd && !s.faults?.pft) {
             this.pftEnd = 0;
             this.options.onPreflightPass?.();
         }
-        if (this.ap && this.servoFault)
+        // A failed preflight test, even after it passed (the host's `faults.pft`), takes the flight director, so the
+        // autopilot goes with it as an automatic disconnect: never AP without FD.
+        if (this.ap && (this.servoFault || this.testing || this.attitudeLost))
             this.disconnect(true);
-        if (this.testing && this.fdOn)
-            this.off();
-        if (s.failed.attitude) {
-            // Invalid attitude: the flight director cannot compute its modes; the autopilot disconnects with a red AP.
-            if (this.ap)
-                this.disconnect(true);
+        if (this.testing || this.attitudeLost) {
+            this.held = false;
             if (this.fdOn)
                 this.off();
         }
         // Heading Select turns the way the bug was turned, even past 180°; past 340° it reverses.
-        if (this.lat === "HDG" && prev !== START) {
+        if (this.lat === "HDG" && prev !== START && !this.headingLost) {
             this.hdgErr += wrap(s.headingBug - prev.headingBug) - wrap(s.heading - prev.heading);
             if (Math.abs(this.hdgErr) > 340)
                 this.hdgErr -= 360 * Math.sign(this.hdgErr);
@@ -154,6 +155,22 @@ export class Afcs {
     /** The preflight test is running, or has failed. */
     get testing() {
         return this.pftEnd !== 0 || !!this.s.faults?.pft;
+    }
+    get attitudeLost() {
+        return this.s.failed.attitude || !Number.isFinite(this.s.roll) || !Number.isFinite(this.s.pitch);
+    }
+    get headingLost() {
+        return this.s.failed.heading || !Number.isFinite(this.s.heading);
+    }
+    get speedLost() {
+        return this.s.failed.airspeed || !Number.isFinite(this.s.ias);
+    }
+    // The simulated glide commands use both IAS and vertical speed, independently of barometric altitude.
+    get glideDataLost() {
+        return this.speedLost || this.s.failed.vsi || !Number.isFinite(this.s.vsi);
+    }
+    get airDataLost() {
+        return this.glideDataLost || this.s.failed.altitude || !Number.isFinite(this.s.alt);
     }
     /** A ROLL, PTCH or AFCS failure: no autopilot. */
     get servoFault() {
@@ -217,7 +234,7 @@ export class Afcs {
     }
     setVert(v) {
         const s = this.s;
-        if (s.failed.airspeed || s.failed.altitude)
+        if (this.airDataLost)
             return;
         this.vert = v;
         if (v === "ALT")
@@ -245,10 +262,13 @@ export class Afcs {
     /** What the selected source gives NAV and APR: GPS, VOR or LOC; null with nothing to fly. */
     navKind() {
         const s = this.s;
-        if (!s.cdiValid || s.cdiSource === "OFF")
+        // This simulation computes all intercepts from heading, even for GPS.
+        if (!s.cdiValid || s.cdiSource === "OFF" || this.headingLost || !Number.isFinite(s.cdiDots) || !Number.isFinite(s.course))
             return null;
         if (s.cdiSource === "GPS")
             return "GPS";
+        if (s.failed[s.cdiSource === "NAV1" ? "nav1" : "nav2"])
+            return null;
         return isLocalizer(this.freq()) ? "LOC" : "VOR";
     }
     freq() {
@@ -345,10 +365,19 @@ export class Afcs {
     }
     lateralTransitions() {
         const s = this.s;
+        if (this.lat === "HDG" && this.headingLost) {
+            // Heading Select needs heading: lost, wings level in Roll Hold, flashing yellow (an armed mode stays armed).
+            this.rol(true);
+            this.flash.lat = { until: this.now + FLASH, color: "yellow" };
+        }
         const navOn = NAV_MODES.has(this.lat);
         if (!navOn && !this.latArmed)
             return;
-        if (s.cdiSource !== this.navSrc.source) {
+        const freq = this.freq();
+        // A localizer retuned to a VOR or back is taken as a source switch: the LOC, BC, VOR or VAPP mode (and GS) cannot
+        // be flown on the other kind of station. Assumed: the Pilot's Guide names only another VOR tuned in VOR mode.
+        const kind = s.cdiSource === this.navSrc.source && isLocalizer(freq) !== isLocalizer(this.navSrc.freq);
+        if (s.cdiSource !== this.navSrc.source || kind) {
             // The navigation source switched: an active mode reverts to Roll Hold, wings level, and armed ones are cancelled.
             // shortcut: the CDI's own GPS to LOC switch on an ILS is taken as a manual one; tell them apart if hosts switch it.
             if (navOn)
@@ -359,14 +388,18 @@ export class Afcs {
                 this.pit();
             return;
         }
-        if ((this.lat === "VOR" || this.lat === "VAPP") && this.freq() !== this.navSrc.freq) {
-            // A different VOR tuned: back to Roll Hold, the mode armed again.
-            this.navSrc.freq = this.freq();
-            this.latArmed = this.lat;
-            this.rol(true);
-            return;
+        if (freq !== this.navSrc.freq) {
+            // Kept for an armed mode too, so that it does not revert again once captured.
+            this.navSrc.freq = freq;
+            if (this.lat === "VOR" || this.lat === "VAPP") {
+                // A different VOR tuned: back to Roll Hold, the mode armed again.
+                this.latArmed = this.lat;
+                this.rol(true);
+                return;
+            }
         }
-        if (navOn && !s.cdiValid) {
+        const valid = this.navKind() !== null;
+        if (navOn && !valid) {
             // Lost navigation data: wings level in Roll Hold, flashing yellow.
             this.rol(true);
             this.flash.lat = { until: this.now + FLASH, color: "yellow" };
@@ -375,7 +408,7 @@ export class Afcs {
             this.apprV = null;
             return;
         }
-        if (this.latArmed && s.cdiValid && Math.abs(s.cdiDots) < 1 && this.inside(this.latArmed)) {
+        if (this.latArmed && valid && Math.abs(s.cdiDots) < 1 && this.inside(this.latArmed)) {
             [this.lat, this.latArmed] = [this.latArmed, null];
             this.flash.lat = { until: this.now + FLASH, color: "green" };
         }
@@ -387,7 +420,9 @@ export class Afcs {
     /** The altitude capture armed now, if any: ALTV when the VNV target comes before the selected altitude. */
     capture() {
         const s = this.s;
-        if (!ALT_CAPTURE_ARMS.has(this.vert) || s.selectedAlt === null)
+        // Without air data altitude capture cannot be computed, so it is not armed: otherwise it would capture and revert
+        // again every update.
+        if (!ALT_CAPTURE_ARMS.has(this.vert) || s.selectedAlt === null || this.airDataLost)
             return null;
         return this.vnvSel && s.vnv && s.vnv.target > s.selectedAlt ? "ALTV" : "ALTS";
     }
@@ -395,12 +430,13 @@ export class Afcs {
         const s = this.s;
         const now = this.now;
         const green = () => (this.flash.vert = { until: now + FLASH, color: "green" });
-        if ((s.failed.airspeed || s.failed.altitude) && AIR_DATA_MODES.has(this.vert)) {
+        if (this.airDataLost && AIR_DATA_MODES.has(this.vert)) {
             if (this.vert === "VPTH")
                 this.ack = false;
             return this.lostVertical();
         }
-        if ((this.vert === "GS" || this.vert === "GP") && s.gs === null)
+        const glideValid = !this.glideDataLost && Number.isFinite(s.gs);
+        if ((this.vert === "GS" || this.vert === "GP") && !glideValid)
             return this.lostVertical();
         const selChanged = s.selectedAlt !== prev.selectedAlt && prev !== START;
         // VNV.
@@ -421,7 +457,7 @@ export class Afcs {
                 this.ack = true; // a new selected altitude acknowledges
             const descending = s.selectedAlt === null || s.selectedAlt <= s.alt - 75;
             const level = this.vert === "ALT" || ALT_CAPTURE_ARMS.has(this.vert);
-            if (this.vert !== "VPTH" && level && this.ack && s.vnv.dev !== null && s.vnv.dev >= 0 && descending) {
+            if (this.vert !== "VPTH" && level && this.ack && s.vnv.dev !== null && s.vnv.dev >= 0 && descending && !this.airDataLost) {
                 // shortcut: a non-path descent (VS or FLC from VPTH) recaptures only after VNV is pressed again, not after
                 // the Pilot's Guide's 10 s and 250 ft rule.
                 this.vert = "VPTH";
@@ -434,7 +470,7 @@ export class Afcs {
         const lateralOk = (this.apprV === "GS" && this.lat === "LOC") || (this.apprV === "GP" && this.lat === "GPS");
         // Near center, or across it since the last update.
         const crossed = s.gs !== null && prev.gs != null && Math.sign(s.gs) !== Math.sign(prev.gs);
-        if (this.apprV && lateralOk && s.gs !== null && (Math.abs(s.gs) <= 0.1 || crossed)) {
+        if (this.apprV && lateralOk && glideValid && s.gs !== null && (Math.abs(s.gs) <= 0.1 || crossed)) {
             this.vert = this.apprV;
             this.apprV = null;
             this.vnvSel = false;
@@ -476,7 +512,8 @@ export class Afcs {
             return null;
         if (this.held)
             return { pitch: s.pitch, roll: s.roll }; // synchronized while hand flown
-        const lim = (n) => Math.min(n, standardRate(s.ias || 1));
+        // Without valid IAS retain the mode's bank cap. The simulated standard-rate limit needs airspeed.
+        const lim = (n) => this.speedLost ? n : Math.min(n, standardRate(s.ias || 1));
         let roll = 0;
         const course = (heading, track) => clamp(wrap(heading - s.heading), -track, track);
         switch (this.lat) {
@@ -549,7 +586,7 @@ export class Afcs {
         return this.options.maxSpeed ?? 140;
     }
     overspeed() {
-        return this.fdOn && OVERSPEED_MODES.has(this.vert) && this.s.ias > this.maxSpeed;
+        return this.fdOn && !this.speedLost && OVERSPEED_MODES.has(this.vert) && this.s.ias > this.maxSpeed;
     }
     // The PFD's AFCS status box.
     draw() {

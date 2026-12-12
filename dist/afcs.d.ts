@@ -91,6 +91,11 @@ export declare class Afcs {
     update(s: AfcsInput, now: number): AfcsOutput;
     /** The preflight test is running, or has failed. */
     private get testing();
+    private get attitudeLost();
+    private get headingLost();
+    private get speedLost();
+    private get glideDataLost();
+    private get airDataLost();
     /** A ROLL, PTCH or AFCS failure: no autopilot. */
     private get servoFault();
     /** Flight director on in its default modes, Roll Hold and Pitch Hold. */
