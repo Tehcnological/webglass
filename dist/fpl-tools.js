@@ -2,7 +2,7 @@
 // Hold At Waypoint and Hold At Present Position, shared by the MFD page and the PFD window, from the Pilot's Guide's
 // steps (FG1000 has none). Window titles and field names are drawn here, not the trainer's. DOM-free, so it can be
 // tested on its own.
-import { atkOffset, bearingDistance, cancelParallel, closestPointOfFpl, deleteEntry, findPoint, holdAtPresentPosition, holdAtWaypoint, isApproach, isHold, isParallel, parallelTrack, routePoint, vtfEdit } from "./nav.js";
+import { atkOffset, bearingDistance, cancelParallel, closestPointOfFpl, deleteEntry, findPoint, holdAtPresentPosition, holdAtWaypoint, isApproach, isHold, isParallel, parallelTrack, protectedFix, routePoint, vtfEdit } from "./nav.js";
 import { deg3, mod } from "./page.js";
 export const FPL_TOOLS = ["Closest Point Of FPL", "Parallel Track", "Create ATK Offset Waypoint", "Hold At Waypoint", "Hold At Present Position"];
 /** Whether the flight plan menu offers `name`; ATK and Hold At Waypoint need the waypoint `sel` under the cursor. */
@@ -29,6 +29,8 @@ export function removeConfirm(s, at) {
     const p = r === undefined ? undefined : routePoint(r, s.points, s.airports);
     if (r === undefined)
         return null;
+    if (protectedFix(r))
+        return { title: "", lines: ["Invalid flight plan", "modification."], yes: "OK", patch: () => null };
     const line = isHold(r) ? "Remove Holding Pattern?" : `Remove ${p?.id ?? String(r)}?`;
     // shortcut: the shared dialog's button labels are not known; YES and NO.
     return { title: "", lines: [line], yes: "YES", no: "NO", patch: (now) => (now.route[at] === r ? deleteEntry(now, at) : null) };
@@ -141,7 +143,7 @@ export class FplTool {
     rows(s) {
         const c = this.confirm;
         if (c)
-            return [{ label: c.title, title: true }, ...c.lines.map((label) => ({ label })), { label: c.yes, cur: this.row === 0 }, { label: c.no, cur: this.row === 1 }];
+            return [{ label: c.title, title: true }, ...c.lines.map((label) => ({ label })), { label: c.yes, cur: this.row === 0 }, ...(c.no ? [{ label: c.no, cur: this.row === 1 }] : [])];
         if (isHoldTool(this.name)) {
             const h = this.hold;
             const w = routePoint(s.route[this.sel] ?? "", s.points, s.airports);
@@ -197,7 +199,7 @@ export class FplTool {
     }
     fms(_s, outer, d) {
         if (this.confirm) {
-            this.row = d > 0 ? 1 : 0;
+            this.row = this.confirm.no && d > 0 ? 1 : 0;
             return;
         }
         if (isHoldTool(this.name)) {

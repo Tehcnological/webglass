@@ -371,6 +371,8 @@ export declare function sequencePatch(s: {
     directFrom: null;
     vtf: boolean;
 } | null;
+/** Nav III p.214 names the FAF and MAP. Procedure removal is a separate operation. */
+export declare const protectedFix: (r: Route[number] | undefined) => boolean;
 /** CLR (or Remove Hold) on the plan's entry `at`: deletes it, and a fix's hold with it. Deleting the active leg resumes on the one after. */
 export declare function deleteEntry(s: {
     route: Route;
@@ -382,7 +384,7 @@ export declare function deleteEntry(s: {
     vtf: boolean;
     route: (string | MapPoint)[];
     activeLeg: number;
-};
+} | null;
 /**
  * A hold's racetrack, our own drawing: the fix, the end of the turn there, the end of the outbound leg and the start of
  * the inbound leg, with the turn radius `r` in nm. Standard rate turns (180 degrees a minute) at `gs` knots; legs of

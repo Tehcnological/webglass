@@ -470,8 +470,12 @@ export function sequencePatch(s) {
     const activeLeg = sequenceLeg(s.route, s.activeLeg);
     return activeLeg === s.activeLeg ? null : { activeLeg, directFrom: null, vtf: false };
 }
+/** Nav III p.214 names the FAF and MAP. Procedure removal is a separate operation. */
+export const protectedFix = (r) => r !== undefined && isApproach(r) && (r.role === "FAF" || r.role === "MAP");
 /** CLR (or Remove Hold) on the plan's entry `at`: deletes it, and a fix's hold with it. Deleting the active leg resumes on the one after. */
 export function deleteEntry(s, at) {
+    if (s.route[at] === undefined || protectedFix(s.route[at]))
+        return null;
     const route0 = cancelParallel(s.route); // editing the plan cancels Parallel Track (Pilot's Guide)
     const n = !isHold(route0[at]) && isHold(route0[at + 1]) ? 2 : 1;
     const route = route0.filter((_, i) => i < at || i >= at + n);

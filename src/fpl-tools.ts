@@ -2,7 +2,7 @@
 // Hold At Waypoint and Hold At Present Position, shared by the MFD page and the PFD window, from the Pilot's Guide's
 // steps (FG1000 has none). Window titles and field names are drawn here, not the trainer's. DOM-free, so it can be
 // tested on its own.
-import { atkOffset, bearingDistance, cancelParallel, closestPointOfFpl, deleteEntry, findPoint, holdAtPresentPosition, holdAtWaypoint, isApproach, isHold, isParallel, parallelTrack, routePoint, vtfEdit } from "./nav.js";
+import { atkOffset, bearingDistance, cancelParallel, closestPointOfFpl, deleteEntry, findPoint, holdAtPresentPosition, holdAtWaypoint, isApproach, isHold, isParallel, parallelTrack, protectedFix, routePoint, vtfEdit } from "./nav.js";
 import type { Airport, Hold } from "./nav.js";
 import { deg3, mod } from "./page.js";
 import type { Speller } from "./procedures.js";
@@ -37,7 +37,7 @@ export const holdLabel = (route: Route, sel: number | null) =>
 
 /** A question the flight plan asks before a change (the trainer): its lines, its two choices, and the change the
  * first makes, worked out from the state when ENT carries it out (null: nothing to do by then). */
-export interface Confirm { title: string; lines: string[]; yes: string; no: string; patch: (s: ToolState) => ToolEnt["patch"] | null }
+export interface Confirm { title: string; lines: string[]; yes: string; no?: string; patch: (s: ToolState) => ToolEnt["patch"] | null }
 
 /** The trainer's questions for the PAGE MENU's Delete Flight Plan and Invert Flight Plan (lines split to fit). */
 export const MENU_QUESTIONS: Record<string, string[]> = {
@@ -50,6 +50,7 @@ export function removeConfirm(s: ToolState, at: number): Confirm | null {
   const r = s.route[at];
   const p = r === undefined ? undefined : routePoint(r, s.points, s.airports);
   if (r === undefined) return null;
+  if (protectedFix(r)) return { title: "", lines: ["Invalid flight plan", "modification."], yes: "OK", patch: () => null };
   const line = isHold(r) ? "Remove Holding Pattern?" : `Remove ${p?.id ?? String(r)}?`;
   // shortcut: the shared dialog's button labels are not known; YES and NO.
   return { title: "", lines: [line], yes: "YES", no: "NO", patch: (now) => (now.route[at] === r ? deleteEntry(now, at) : null) };
@@ -166,7 +167,7 @@ export class FplTool {
 
   rows(s: ToolState): ToolRow[] {
     const c = this.confirm;
-    if (c) return [{ label: c.title, title: true }, ...c.lines.map((label) => ({ label })), { label: c.yes, cur: this.row === 0 }, { label: c.no, cur: this.row === 1 }];
+    if (c) return [{ label: c.title, title: true }, ...c.lines.map((label) => ({ label })), { label: c.yes, cur: this.row === 0 }, ...(c.no ? [{ label: c.no, cur: this.row === 1 }] : [])];
     if (isHoldTool(this.name)) {
       const h = this.hold;
       const w = routePoint(s.route[this.sel] ?? "", s.points, s.airports);
@@ -224,7 +225,7 @@ export class FplTool {
 
   fms(_s: ToolState, outer: boolean, d: number) {
     if (this.confirm) {
-      this.row = d > 0 ? 1 : 0;
+      this.row = this.confirm.no && d > 0 ? 1 : 0;
       return;
     }
     if (isHoldTool(this.name)) {

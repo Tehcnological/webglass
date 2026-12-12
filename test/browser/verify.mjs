@@ -31,6 +31,28 @@ function mapClip(svg, name) {
 }
 
 const cases = {
+  async "Classic final approach: CLR and ENT cannot remove the FAF or MAP"(mount) {
+    const changes = [];
+    const unit = new GlassMfd(mount, { bezel: true, onChange: p => changes.push(p) });
+    try {
+      const final = ["FAF", "MAP", "MISSED"].map((role, i) => ({
+        approach: "RNAV (GPS) RWY 36", role, type: "WPT", id: ["TWOFA", "RW36", "THREE"][i], lat: 33.32 + 0.075 * i, lon: -112,
+      }));
+      unit.set({ lat: 33.38, lon: -112, route: [{ type: "VOR", id: "ABC", lat: 33.5, lon: -111.85 }, ...final], activeLeg: 2 });
+      const { click, turn } = controls(unit.svg);
+      click(15); click(20);
+      for (const id of ["TWOFA", "RW36"]) {
+        turn(62); click(16);
+        const dialog = unit.svg.querySelector('[id="Page-FplTool"]');
+        check(dialog.getBoundingClientRect().height && dialog.textContent.includes("Invalid flight plan"), "missing warning for " + id);
+        click(19);
+        check(!changes.some(p => p.route), "deleted " + id);
+      }
+    } finally {
+      unit.destroy();
+    }
+  },
+
   async "Classic cockpit: Direct-To, diversion, cancellation, backup and source retention"(mount) {
     // Load the shipped host, which wires the displays to one another and to the AFCS.
     const frame = document.createElement("iframe");

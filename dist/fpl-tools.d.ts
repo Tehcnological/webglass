@@ -45,7 +45,7 @@ export interface Confirm {
     title: string;
     lines: string[];
     yes: string;
-    no: string;
+    no?: string;
     patch: (s: ToolState) => ToolEnt["patch"] | null;
 }
 /** The trainer's questions for the PAGE MENU's Delete Flight Plan and Invert Flight Plan (lines split to fit). */

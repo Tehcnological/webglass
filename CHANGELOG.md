@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- CLR and ENT can no longer remove a loaded approach's FAF or MAP individually and bypass SUSP.
+
 - The demo keeps GPS selection through redraws and shares the active leg, backup settings and radio tuning with the appropriate units. A failed or covered display releases keyboard focus.
 
 - Added `legReadout` in `glass-cockpit-web/navigation` for consistent active-leg, bearing, desired track and time displays across route changes.

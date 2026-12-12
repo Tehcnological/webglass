@@ -12,6 +12,25 @@ const [A, B, C, D, REF] = [pt("A", 0, 0), pt("B", 0, 1), pt("C", 0, 2), pt("D", 
 const s = { points: [A, B, C, D, REF], airports: [], route: ["A", "B", "C", "D"], activeLeg: 2, lat: 0, lon: 1.5, directFrom: null, vtf: false, magVar: 0 };
 const tool = () => new FplTool(new IdEntry(null, 5));
 
+test("final approach fix and missed approach point cannot be removed individually (Nav III p.214)", () => {
+  const a = { ...s, route: ["A", ...[B, C, D].map((p, i) => ({ ...p, approach: "RNAV 09", role: ["FAF", "MAP", "MISSED"][i] }))] };
+  for (const i of [1, 2]) {
+    const dialog = removeConfirm(a, i);
+    assert.equal(dialog.lines.join(" "), "Invalid flight plan modification.");
+    assert.equal(dialog.patch(a), null);
+    const t = tool();
+    t.ask(dialog);
+    t.fms(a, true, 1);
+    assert.deepEqual(t.rows(a).filter(r => r.cur).map(r => r.label), ["OK"]);
+    assert.deepEqual(t.ent(a), { close: true });
+    assert.equal(deleteEntry(a, i), null, "no deletion even when bypassing the question");
+  }
+  const held = { ...a, ...holdAtWaypoint(a, 2, { course: 90, turn: "R", time: 1 }) };
+  assert.equal(removeConfirm(held, 3).lines[0], "Remove Holding Pattern?");
+  assert.deepEqual(removeConfirm(held, 3).patch(held).route, a.route);
+  assert.equal(removeConfirm({ ...s, route: [pt("MAP", 0, 0), "B"] }, 0).lines[0], "Remove MAP?");
+});
+
 test("parallel track: direction, then distance, then activate", () => {
   const t = tool();
   t.open("Parallel Track", s);
