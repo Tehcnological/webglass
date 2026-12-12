@@ -1,6 +1,6 @@
 // Browser-only integration checks. Run against a build by opening test/browser/ over HTTP.
 // Real SVG layout, input listeners, rendered styles and focus are intentionally part of these assertions.
-import { GlassMfd } from "../../dist/glass-pfd.js";
+import { GlassMfd, GlassPfd } from "../../dist/glass-pfd.js";
 
 export function check(value, message) {
   if (!value) throw new Error(message);
@@ -31,6 +31,38 @@ function mapClip(svg, name) {
 }
 
 const cases = {
+  async "Classic PFD: glide sources, dot calibration, loss and declutter"(mount) {
+    const pfd = new GlassPfd(mount, { startup: 0 });
+    try {
+      const e = id => pfd.svg.querySelector('[id="PFDInstruments' + id + '"]');
+      const dot = id => e("VDI-scale").querySelector('[id="' + id + '"]');
+      const mid = el => {
+        const r = el.getBoundingClientRect();
+        check(r.height > 0, "hidden " + el.id);
+        return (r.top + r.bottom) / 2;
+      };
+      const diamond = e("GS-ILS");
+      const route = ["FAF", "MAP"].map(role => ({ id: role, role, approach: "RNAV 36", type: "FIX", lat: 33, lon: -112 }));
+      pfd.set({ cdiSource: "GPS", gpsMode: "LPV", route, activeLeg: 1, gs: 1 });
+      check(getComputedStyle(diamond).fill === "rgb(255, 0, 255)", "GPS diamond is not magenta");
+      for (const [gs, id] of [[1, "path5251-2"], [0.5, "path5251"], [-0.5, "path5251-2-0"], [-2, "path5251-3"]]) {
+        pfd.set({ gs });
+        // The FG1000 circles and rotated square have independently rounded centers. Measure in artwork units.
+        const error = Math.abs(mid(diamond) - mid(dot(id))) / e("VDI-scale").getScreenCTM().d;
+        check(error < 0.5, "vertical diamond misses dot by " + error);
+      }
+      pfd.set({ gpsMode: "LNAV" });
+      check(!diamond.getBoundingClientRect().width && e("VDI").textContent.includes("NOGP"), "missed glidepath downgrade");
+      pfd.set({ cdiSource: "NAV2", radios: { ...pfd.state.radios, nav2: { active: 109.3, standby: 113.5 } }, gs: 0 });
+      check(getComputedStyle(diamond).fill === "rgb(0, 255, 0)", "ILS diamond stayed magenta");
+      pfd.set({ roll: 70 });
+      check(!e("VDI").getBoundingClientRect().width, "glideslope present during declutter");
+      pfd.set({ roll: 0, gs: null });
+      check(e("VDI").getBoundingClientRect().width && e("VDI").textContent.includes("NOGS"), "no GS on recovery");
+    } finally {
+      pfd.destroy();
+    }
+  },
   async "Classic bezel: repeated confirmation, lost lift, blur and teardown"(mount) {
     const events = [], plans = [];
     let destroyOnInput = false;

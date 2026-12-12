@@ -1,6 +1,6 @@
 // NAV radios tuned to VORs in the map points: the station ID next to the frequency and the magnetic bearing and
 // distance to it, for the BRG pointers and the CRS knob push.
-import type { BrgSource, CdiSource, MapPoint, Pointer, Radios } from "./glass-pfd.js";
+import type { BrgSource, CdiSource, MapPoint, PfdState, Pointer, Radios } from "./glass-pfd.js";
 
 /** The next bearing pointer source: BRG1 cycles NAV1, GPS, ADF, OFF and BRG2 NAV2, GPS, ADF, OFF (Pilot's Guide, which the
  * trainer follows; FG1000 cycles both through OFF, NAV1, NAV2, GPS, ADF). */
@@ -41,6 +41,19 @@ export function tuneNav(radios: Radios, points: MapPoint[], lat: number, lon: nu
     bearings[`NAV${n}`] = { id: s.p.id, bearing: ((brg % 360) + 360) % 360, distance: s.dist };
   }
   return { radios: out, bearings };
+}
+
+const GLIDEPATH = new Set(["LNAV+V", "L/VNAV", "LPV", "LP+V"]);
+export const hasGlidepath = (mode: string) => GLIDEPATH.has(mode);
+
+// A host can supply just the HSI indications, or include the PFD's plan for the Nav III guide's GPS APR checks.
+// A diversion can still use GPS NAV, but cannot arm an approach for the old plan.
+export function planTarget(s: Partial<Pick<PfdState, "route" | "activeLeg" | "directFrom">>) {
+  if (s.directFrom?.offRoute || s.activeLeg === -1) return false;
+  if (!s.route || s.activeLeg === undefined) return true;
+  const leg = s.route[s.activeLeg];
+  if (leg === undefined || (typeof leg !== "string" && leg.role === "MISSED")) return false;
+  return !(s.route.length === 1 && s.directFrom && (typeof leg === "string" || !leg.approach));
 }
 
 /** Localizers are 108.10 to 111.95 MHz with an odd tenths digit; the rest of the NAV band is VORs. */

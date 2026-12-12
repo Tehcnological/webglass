@@ -136,6 +136,7 @@ export class GlassPfd {
    * horizon's coordinates to the ladder's, and from the screen to the horizon's parent. */
   private ladder!: { clip: Element; fromHorizon: DOMMatrix; fromScreen: DOMMatrix };
   private minBug: SVGGraphicsElement;
+  private noGlide: SVGGElement;
   private inset: SVGGElement;
   private insetGeom: MapGeometry;
   /** Pan mode's pointer and info bar, over the inset map. */ private panLayer: SVGGElement;
@@ -190,6 +191,11 @@ export class GlassPfd {
       const label = e?.querySelector("tspan") ?? e;
       if (label) label.textContent = t;
     }
+    // The NO GS / NO GP flag replaces the diamond, between the inner dots.
+    this.noGlide = this.p.el("VDI")!.appendChild(document.createElementNS(NS, "g"));
+    this.noGlide.setAttribute("fill", "#ffff00");
+    this.noGlide.innerHTML = '<rect x="680" y="265" width="22" height="39" fill="#000"/>' +
+      '<text text-anchor="middle" font-family="Liberation Sans,Arial,sans-serif" font-size="14" x="691" y="281">NO<tspan x="691" y="297">GS</tspan></text>';
     // Minimums bug: the selected altitude bug, in cyan.
     const bug = this.p.el("SelectedALT-bug")!;
     this.minBug = bug.cloneNode(true) as SVGGraphicsElement;
@@ -342,11 +348,21 @@ export class GlassPfd {
     this.p.text("SelectedCRS-text", deg3(s.course), s.cdiSource === "GPS" ? MAGENTA : GREEN);
     this.p.text("SelectedCRS-bgtext", s.cdiSource === "GPS" ? "DTK" : "CRS"); // v13 trainer: DTK on GPS (FG1000: always CRS)
     this.updateCDI(s);
-    this.p.show("GS-ILS", s.gs !== null);
-    this.p.show("GS-type", s.gs !== null);
-    if (s.gs !== null) {
-      this.p.tf("GS-ILS", { ty: -s.gs * 100 });
-      this.p.text("GS-type", "G");
+    const glide = this.c.glide();
+    this.p.show("VDI", !!glide);
+    if (glide) {
+      const color = glide.kind === "GP" ? MAGENTA : GREEN;
+      this.p.text("GS-type", "G", color);
+      this.p.show("GS-ILS", glide.dev !== null);
+      this.noGlide.style.display = glide.dev === null ? "inline" : "none";
+      if (glide.dev === null) {
+        const t = this.noGlide.querySelector("tspan")!;
+        if (t.textContent !== glide.kind) t.textContent = glide.kind;
+      } else {
+        this.p.fill("GS-ILS", color);
+        // PFDInstruments.svg outer dots at y=197.52 and 371.12 (86.8 either side of center).
+        this.p.tf("GS-ILS", { ty: -glide.dev * 86.8 });
+      }
     }
     this.updateBRG("BRG1", s.brg1, s);
     this.updateBRG("BRG2", s.brg2, s);

@@ -62,6 +62,7 @@ export declare class GlassPfd {
      * horizon's coordinates to the ladder's, and from the screen to the horizon's parent. */
     private ladder;
     private minBug;
+    private noGlide;
     private inset;
     private insetGeom;
     /** Pan mode's pointer and info bar, over the inset map. */ private panLayer;

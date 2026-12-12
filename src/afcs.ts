@@ -4,7 +4,7 @@
 // bezel), draws `display` on the PFD and flies the aircraft toward `fd` while `ap` is true.
 import type { PfdState } from "./glass-pfd.js";
 import { clamp, mod } from "./page.js";
-import { isLocalizer } from "./radio.js";
+import { hasGlidepath, isLocalizer, planTarget } from "./radio.js";
 
 /** The AFCS keys on the MFD's bezel, as bezel Controls. */
 export const AFCS_KEYS = ["AP", "FD", "HDG", "ALT", "NAV", "VNV", "APR", "BC", "VS", "FLC", "NOSE_UP", "NOSE_DN"] as const;
@@ -78,7 +78,6 @@ const FLASH = 10000; // ms: an automatic transition, or a lost mode in yellow
 const AP_FLASH = 5000; // ms: a manual disconnect
 // Approach annunciations that make GPS APR an approach, and the ones with a glidepath.
 const GPS_APPROACH = new Set(["LNAV", "LNAV+V", "L/VNAV", "LPV", "LP", "LP+V"]);
-const GLIDEPATH = new Set(["LNAV+V", "L/VNAV", "LPV", "LP+V"]);
 const NAV_MODES = new Set<Lateral>(["GPS", "VOR", "LOC", "VAPP", "BC"]);
 const ALT_CAPTURE_ARMS = new Set<Vertical>(["PIT", "VS", "FLC", "GA", "TO", "VPTH"]);
 const AIR_DATA_MODES = new Set<Vertical>(["ALT", "ALTS", "ALTV", "VS", "FLC", "VPTH"]);
@@ -96,16 +95,6 @@ const START: AfcsInput = {
 };
 
 interface Flash { until: number; color: AfcsField["color"]; key?: AfcsKey }
-
-// A host can supply just the HSI indications, or include the PFD's plan for the Nav III guide's GPS APR checks.
-// A diversion can still use GPS NAV, but cannot arm an approach for the old plan.
-function planTarget(s: AfcsInput) {
-  if (s.directFrom?.offRoute || s.activeLeg === -1) return false;
-  if (!s.route || s.activeLeg === undefined) return true;
-  const leg = s.route[s.activeLeg];
-  if (leg === undefined || (typeof leg !== "string" && leg.role === "MISSED")) return false;
-  return !(s.route.length === 1 && s.directFrom && (typeof leg === "string" || !leg.approach));
-}
 
 // These are capture gates, not reasons to drop an already captured path. Without fix roles the host must
 // withhold vertical deviation until the FAF is active (Nav III Pilot's Guide p.455).
@@ -376,7 +365,7 @@ export class Afcs {
     if (key === "BC") mode = kind === "LOC" ? "BC" : null;
     if (key === "APR") {
       // shortcut: GPS APR flies a GPS approach; arming LOC from GPS with an ILS loaded is left to the host's CDI switch.
-      if (kind === "GPS" && GPS_APPROACH.has(s.gpsMode) && planTarget(s)) [mode, v] = ["GPS", GLIDEPATH.has(s.gpsMode) ? "GP" : null];
+      if (kind === "GPS" && GPS_APPROACH.has(s.gpsMode) && planTarget(s)) [mode, v] = ["GPS", hasGlidepath(s.gpsMode) ? "GP" : null];
       if (kind === "VOR") mode = "VAPP";
       if (kind === "LOC") [mode, v] = ["LOC", "GS"];
     }
@@ -499,7 +488,7 @@ export class Afcs {
       return this.lostVertical();
     }
     // A host may keep the last needle value through a GPS approach downgrade.
-    if (!GLIDEPATH.has(s.gpsMode)) {
+    if (!hasGlidepath(s.gpsMode)) {
       if (this.apprV === "GP") this.apprV = null;
       if (this.vert === "GP") return this.lostVertical();
     }

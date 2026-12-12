@@ -4,6 +4,7 @@
 // FG1000 keeps these in the page and its controller; here they are apart from the drawing (glass-pfd.ts), which reads
 // the view this exposes, so another skin can draw the same behavior.
 import { RADIOS, type RadioFailure, type Radios } from "./surround.js";
+import { hasGlidepath, isLocalizer, planTarget } from "./radio.js";
 import { adjust, type Input } from "./bezel.js";
 import { stepRange, type Airspace, type DirectFrom, type MapPoint } from "./map.js";
 import { ProcFlow, PROC_MENU } from "./procedures.js";
@@ -56,7 +57,7 @@ export interface PfdState {
   /** False shows NO DATA instead of the course needle. */ cdiValid: boolean;
   /** GPS annunciation, e.g. ENR, TERM, LPV. */ gpsMode: string;
   /** GPS cross-track error, nm; shown beyond 2 dots. */ xtk: number;
-  /** Glideslope, -1 to 1 full scale; null hides it. */ gs: number | null;
+  /** Glideslope or GPS glidepath deviation, +1 two dots above, -1 two dots below. Null for no signal. */ gs: number | null;
   /** Bearing pointer sources, picked with PFD > BRG1 / BRG2. */ brg1: BrgSource;
   brg2: BrgSource;
   /** What each bearing source points at; a source with nothing here shows dashes. */
@@ -233,6 +234,7 @@ export class PfdController {
   /** In an unusual attitude as of the last set(). */ ua = false;
   /** The engine strip's lean assist and fuel calculator, for reversionary mode. */ readonly engine = new EngineCalc();
   private readonly startup: Startup;
+  private lostGp = false;
   private readonly later: Later;
   private readonly now: () => number;
   private timers: (() => void)[] = [];
@@ -268,6 +270,23 @@ export class PfdController {
     return { ...this.state.failed, ...this.startup.failed };
   }
 
+  /** Nav III Fig. 2-11. Null hides the scale. A null deviation calls for NO GS or NO GP. */
+  glide(): { kind: "GS" | "GP"; dev: number | null } | null {
+    const s = this.state;
+    if (this.ua || !s.cdiValid || s.cdiSource === "OFF") return null;
+    const dev = s.gs !== null && Number.isFinite(s.gs) ? clamp(s.gs, -1, 1) : null;
+    if (s.cdiSource === "GPS") {
+      if (!planTarget(s)) return null;
+      if (this.lostGp) return { kind: "GP", dev: null };
+      return hasGlidepath(s.gpsMode) && dev !== null ? { kind: "GP", dev } : null;
+    }
+    const nav = s.cdiSource === "NAV1" ? "nav1" : "nav2";
+    const angle = Math.abs(mod(s.heading - s.course + 180, 360) - 180);
+    if (s.failed[nav] || s.failed.heading || this.startup.failed.heading || !isLocalizer(s.radios[nav].active)) return null;
+    // The display limit is 107°, distinct from the AFCS localizer capture limit of 105°.
+    return angle <= 107 ? { kind: "GS", dev } : null;
+  }
+
   /** The ADF radio, when the host supplies one and the skin draws its field. */
   private adf() {
     return this.profile.adf ? this.state.radios.adf : undefined;
@@ -282,7 +301,16 @@ export class PfdController {
 
   /** Merge new values into the state and redraw. */
   set(patch: Partial<PfdState>): void {
-    const s = (this.state = { ...this.state, ...patch });
+    const prev = this.state;
+    const s = (this.state = { ...prev, ...patch });
+    // Remember a downgrade only on the same approach past its FAF. An ordinary LNAV never had a GP to lose.
+    if (s.cdiSource !== "GPS" || (s.gpsMode !== "LNAV" && s.gpsMode !== "LP")) this.lostGp = false;
+    else if (this.lostGp || (prev.cdiSource === "GPS" && hasGlidepath(prev.gpsMode))) {
+      const leg = s.route[s.activeLeg], old = prev.route[prev.activeLeg];
+      const faf = s.route.findIndex(p => typeof p !== "string" && p.role === "FAF");
+      this.lostGp = faf >= 0 && s.activeLeg > faf && typeof leg === "object" && typeof old === "object"
+        && !!leg.approach && leg.approach === old.approach && planTarget(s);
+    }
     // SUSP as the aircraft passes the missed approach point, reported after the redraw; a host's own `susp` is not echoed back.
     const report = suspended(s) !== s.susp && !("susp" in patch);
     s.susp = suspended(s);

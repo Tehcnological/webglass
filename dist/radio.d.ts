@@ -1,4 +1,4 @@
-import type { BrgSource, CdiSource, MapPoint, Pointer, Radios } from "./glass-pfd.js";
+import type { BrgSource, CdiSource, MapPoint, PfdState, Pointer, Radios } from "./glass-pfd.js";
 /** The next bearing pointer source: BRG1 cycles NAV1, GPS, ADF, OFF and BRG2 NAV2, GPS, ADF, OFF (Pilot's Guide, which the
  * trainer follows; FG1000 cycles both through OFF, NAV1, NAV2, GPS, ADF). */
 export declare function nextBrg(side: 1 | 2, b: BrgSource): BrgSource;
@@ -22,6 +22,8 @@ export declare function tuneNav(radios: Radios, points: MapPoint[], lat: number,
     };
     bearings: Partial<Record<"NAV1" | "NAV2", Pointer>>;
 };
+export declare const hasGlidepath: (mode: string) => boolean;
+export declare function planTarget(s: Partial<Pick<PfdState, "route" | "activeLeg" | "directFrom">>): boolean;
 /** Localizers are 108.10 to 111.95 MHz with an odd tenths digit; the rest of the NAV band is VORs. */
 export declare function isLocalizer(mhz: number): boolean;
 /** The CDI source as the v13 trainer names it: GPS, VOR1, LOC1, VOR2, LOC2 (FG1000 shows NAV1 and NAV2). "" for OFF. */

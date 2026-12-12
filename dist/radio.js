@@ -39,6 +39,20 @@ export function tuneNav(radios, points, lat, lon) {
     }
     return { radios: out, bearings };
 }
+const GLIDEPATH = new Set(["LNAV+V", "L/VNAV", "LPV", "LP+V"]);
+export const hasGlidepath = (mode) => GLIDEPATH.has(mode);
+// A host can supply just the HSI indications, or include the PFD's plan for the Nav III guide's GPS APR checks.
+// A diversion can still use GPS NAV, but cannot arm an approach for the old plan.
+export function planTarget(s) {
+    if (s.directFrom?.offRoute || s.activeLeg === -1)
+        return false;
+    if (!s.route || s.activeLeg === undefined)
+        return true;
+    const leg = s.route[s.activeLeg];
+    if (leg === undefined || (typeof leg !== "string" && leg.role === "MISSED"))
+        return false;
+    return !(s.route.length === 1 && s.directFrom && (typeof leg === "string" || !leg.approach));
+}
 /** Localizers are 108.10 to 111.95 MHz with an odd tenths digit; the rest of the NAV band is VORs. */
 export function isLocalizer(mhz) {
     const k = Math.round(mhz * 100);

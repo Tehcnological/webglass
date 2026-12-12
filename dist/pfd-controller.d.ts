@@ -46,7 +46,7 @@ export interface PfdState {
     /** False shows NO DATA instead of the course needle. */ cdiValid: boolean;
     /** GPS annunciation, e.g. ENR, TERM, LPV. */ gpsMode: string;
     /** GPS cross-track error, nm; shown beyond 2 dots. */ xtk: number;
-    /** Glideslope, -1 to 1 full scale; null hides it. */ gs: number | null;
+    /** Glideslope or GPS glidepath deviation, +1 two dots above, -1 two dots below. Null for no signal. */ gs: number | null;
     /** Bearing pointer sources, picked with PFD > BRG1 / BRG2. */ brg1: BrgSource;
     brg2: BrgSource;
     /** What each bearing source points at; a source with nothing here shows dashes. */
@@ -294,6 +294,7 @@ export declare class PfdController {
     /** In an unusual attitude as of the last set(). */ ua: boolean;
     /** The engine strip's lean assist and fuel calculator, for reversionary mode. */ readonly engine: EngineCalc;
     private readonly startup;
+    private lostGp;
     private readonly later;
     private readonly now;
     private timers;
@@ -309,6 +310,11 @@ export declare class PfdController {
     get aligning(): boolean;
     /** The instruments to flag: the host's failures and those still starting up. */
     failed(): Partial<Record<Failure, boolean>>;
+    /** Nav III Fig. 2-11. Null hides the scale. A null deviation calls for NO GS or NO GP. */
+    glide(): {
+        kind: "GS" | "GP";
+        dev: number | null;
+    } | null;
     /** The ADF radio, when the host supplies one and the skin draws its field. */
     private adf;
     /** Stops the timers. */

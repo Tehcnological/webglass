@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- Classic PFD vertical guidance uses the selected source, correct diamond colors and two-dot full scale. It distinguishes a localizer without a glideslope from a lost GPS glidepath past the FAF.
+
 - AFCS approach guidance follows the selected lateral mode and station. Mode changes clear stale flashes. GPS APR and glidepath capture check the supplied plan, sequencing, approach type and CDI deviation.
 
 - NAV station selection and bearing pointers use the same great-circle geometry as NRST. The classic map, panning, track vectors and local route calculations follow the short way across 180° longitude.
