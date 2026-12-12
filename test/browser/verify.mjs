@@ -31,6 +31,41 @@ function mapClip(svg, name) {
 }
 
 const cases = {
+  "Classic PFD scrolls the cursor separately from the active arrow and targets the selected occurrence"(mount) {
+    const changes = [];
+    const unit = new GlassPfd(mount, { startup: 0, bezel: true, onChange: p => changes.push(p) });
+    try {
+      const { svg } = unit, { click, turn } = controls(svg);
+      const points = ["KFFZ", "SALT", "PXR", "IWA", "CHD", "KCGZ"].map((id, i) => ({ id, type: "FIX", lat: 33.5 - .07 * i, lon: -112 }));
+      unit.set({ points, route: ["KFFZ", "SALT", "PXR", "IWA", "PXR", "CHD", "KCGZ"], lat: 33.4, lon: -112, activeLeg: 1 });
+      const row = (name, i) => svg.querySelector('[id="PFDInstrumentsFlightPlan' + name + i + '"]');
+      const rows = [0, 1, 2, 3, 4];
+      const selected = () => rows.filter(i => {
+        const cell = row("ID", i);
+        return getComputedStyle(cell.querySelector("tspan") ?? cell).fill === "rgb(0, 0, 0)"
+          && cell.previousElementSibling?.tagName === "rect" && cell.previousElementSibling.getBoundingClientRect().width > 5;
+      }).map(i => row("ID", i).textContent).join();
+      const active = () => rows.filter(i => row("Arrow", i).getBoundingClientRect().width > 0).map(i => row("ID", i).textContent).join();
+      click(15);
+      check(selected() === "SALT" && active() === "SALT", "wrong initial highlight or arrow");
+      turn(62); turn(62);
+      check(selected() === "IWA" && active() === "SALT", "cursor moved the active leg");
+      turn(62);
+      check(selected() === "PXR" && row("ID", 0).textContent !== "KFFZ", "list failed to scroll to the second PXR");
+      click(14);
+      check(row("Group", "").getBoundingClientRect().height === 0, "flight plan title peeks out behind Direct-To");
+      click(19);
+      check(changes.at(-1)?.activeLeg === 4 && active() === "PXR", "Direct-To selected the wrong occurrence");
+      turn(62); click(16);
+      check(row("Group", "").getBoundingClientRect().height === 0, "overlapping flight plan and removal windows");
+      click(16);
+      check(!changes.some(p => p.route?.length < 7) && selected() === "CHD", "cancel lost the row");
+      click(20);
+      check(selected() === "" && active() === "PXR", "cursor off also erased the active arrow");
+    } finally {
+      unit.destroy();
+    }
+  },
   async "Classic radios: tuning and transmit selection are independent, receiver flags recover"(mount) {
     for (const Display of [GlassPfd, GlassMfd]) {
       const unit = new Display(mount, { startup: 0, bezel: true });

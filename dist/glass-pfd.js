@@ -147,7 +147,8 @@ export class GlassPfd {
         this.nrst = new Page(screen, "NearestAirportsPFD");
         this.fpl = new Page(screen, "PFDInstrumentsFlightPlan");
         this.fpl.show("Group", true); // measured for the scroll bar, then hidden until FPL
-        this.fplRows = new ListView(this.fpl, ["Arrow", "ID", "Type", "DTK", "DIS"], 5, "Arrow", true, { trough: "ScrollTrough", thumb: "ScrollThumb" });
+        // The cursor highlights the selected identifier; the arrow, drawn apart, marks the active waypoint.
+        this.fplRows = new ListView(this.fpl, ["ID", "Type", "DTK", "DIS"], 5, "ID", false, { trough: "ScrollTrough", thumb: "ScrollThumb" });
         // The inset map fills its frame (PFD-Map-bg); its range is the frame's half width.
         const frame = screenBox(screen, this.p.el("PFD-Map-bg"));
         const half = Math.min(frame.width, frame.height) / 2;
@@ -415,17 +416,22 @@ export class GlassPfd {
         this.updateInset(s);
         const w = this.c.windowView();
         this.updateNrst(w);
-        this.updateFlightPlan();
+        this.updateFlightPlan(w);
         this.drawWindow(w);
     }
-    // The flight plan window (see fplView). The arrow marks the active waypoint.
-    updateFlightPlan() {
-        const f = this.c.fplView();
+    // The flight plan window (see fplView). The arrow marks the active waypoint; the cursor, the selected row, which the
+    // list scrolls to (to the active waypoint with the cursor off).
+    updateFlightPlan(window) {
+        // All popups occupy this corner. Restore the plan and its cursor when the foreground window closes.
+        const f = window ? null : this.c.fplView();
         this.fpl.show("Group", !!f);
         if (!f)
             return;
-        this.fplRows.sel = f.active;
-        this.fplRows.draw(f.rows, false, this.hl);
+        const cur = { sel: f.sel ?? f.active };
+        this.fplRows.draw(f.rows, f.sel !== null, this.hl, cur);
+        const top = firstRow(cur.sel, f.rows.length, 5);
+        for (let i = 0; i < 5; i++)
+            this.fpl.show(`Arrow${i}`, f.active >= 0 && top + i === f.active);
         this.fpl.text("Name", f.name);
     }
     // updateTransponder and updateTime (see xpdrView).

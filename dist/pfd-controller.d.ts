@@ -158,6 +158,7 @@ export declare function pfdUi(): {
     hpa: boolean;
     xpdrEdit: string | null;
     fpl: boolean;
+    /** The flight plan window's cursor (a profile with `fplCursor`): on as the window opens, the FMS push toggles it. */ fplCrsr: boolean;
     /** The radios the tuning knobs work on (the cyan box). */ sel: {
         nav: 1 | 2;
         com: 1 | 2;
@@ -278,6 +279,8 @@ export interface PfdProfile {
     /** The windows the skin has; the controller opens no other. */
     windows: readonly PfdWindow[];
     /** The skin draws the ADF/DME window's ADF field, so the knobs tune `radios.adf` there. */ adf?: boolean;
+    /** The skin draws the flight plan window's cursor: the large FMS knob selects the row DIRECT TO, CLR and the PAGE
+     * MENU's Activate Leg, Hold At Waypoint and Create ATK Offset Waypoint act on. */ fplCursor?: boolean;
 }
 /** What the controller needs from its host. All optional: without them it runs headless on the real clock. */
 export interface PfdHost {
@@ -318,6 +321,7 @@ export declare class PfdController {
     /** PROC: the same flow as the MFD's PROCEDURES page; its airport identifier is spelled in `procEntry`. */ private proc;
     private procEntry;
     /** The window the flight plan menu's Closest Point of FPL and Parallel Track open. */ private tool;
+    /** The flight plan row under the cursor, as the MFD's edits move it; unset until the cursor first needs it. */ private fplRow?;
     constructor(host?: PfdHost, profile?: PfdProfile);
     /** True while the AHRS aligns at power-up. */
     get aligning(): boolean;
@@ -357,6 +361,14 @@ export declare class PfdController {
     private nearest;
     /** The PAGE MENU options, the flight plan's or the DIRECT TO window's; those without `patch` or `tool` are dim. */
     private pageMenu;
+    private legConfirm;
+    /** Asks `c` in the TOOL window (a profile without it does nothing). */
+    private ask;
+    /** The profile draws the flight plan window's cursor, and the window shows. */
+    private fplCursor;
+    /** The flight plan row under the cursor, or null with it off. It follows the other display's edits; where its own row
+     * changed or went, the cursor stays at the same place in the list. */
+    fplSel(): number | null;
     private fms;
     private dtoPoint;
     /** DIRECT TO's cursor on ACTIVATE?, with a waypoint to activate. */
@@ -386,7 +398,8 @@ export declare class PfdController {
      * active one, and the plan's name. Legs already flown show blanks. Null while hidden. */
     fplView(): {
         rows: Record<string, string>[];
-        active: number;
+        active: number; /** The row under the cursor; null with none. */
+        sel: number | null;
         name: string;
     } | null;
     /** The inset map (setInsetMapVisible): shown, its range and declutter, and pan mode's pointer with what is under it. */

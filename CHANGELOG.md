@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- Classic PFD flight plan selection now drives DIRECT TO, removal, Activate Leg, Hold At Waypoint and ATK offsets. Profiles can enable the cursor with `fplCursor` and read `fplView().sel`.
+
 - Classic active COM colour follows `comMic` independently of tuning. A two-second transfer preserves the prior active frequency. Classic MFD radio failures now display the artwork's red crosses.
 
 - Removing a departure, arrival or approach on the Classic flight plan now requires confirmation. An old confirmation cannot remove a different procedure with the same name.
