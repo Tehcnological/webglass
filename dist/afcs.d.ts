@@ -2,8 +2,8 @@ import type { PfdState } from "./glass-pfd.js";
 /** The AFCS keys on the MFD's bezel, as bezel Controls. */
 export declare const AFCS_KEYS: readonly ["AP", "FD", "HDG", "ALT", "NAV", "VNV", "APR", "BC", "VS", "FLC", "NOSE_UP", "NOSE_DN"];
 export type AfcsKey = (typeof AFCS_KEYS)[number];
-/** The control wheel's AP DISC switch and the panel's GA switch. CWS is held: see `cws`. */
-export type AfcsSwitch = "AP_DISC" | "GA";
+/** MET models the trim arm switch for disconnect and acknowledgement only. For CWS see `cws`. */
+export type AfcsSwitch = "AP_DISC" | "MET" | "GA";
 export type Lateral = "ROL" | "HDG" | "GPS" | "VOR" | "LOC" | "VAPP" | "BC" | "GA" | "TO";
 export type Vertical = "PIT" | "ALT" | "ALTS" | "ALTV" | "VS" | "FLC" | "VPTH" | "GS" | "GP" | "GA" | "TO";
 export type AfcsInput = Pick<PfdState, "pitch" | "roll" | "heading" | "ias" | "alt" | "vsi" | "headingBug" | "course" | "selectedAlt" | "cdiSource" | "cdiDots" | "cdiValid" | "gs" | "gpsMode" | "radios" | "failed"> & Partial<Pick<PfdState, "route" | "activeLeg" | "directFrom" | "susp">> & {
@@ -43,7 +43,15 @@ export interface AfcsDisplay {
     /** The AFCS status alert above the airspeed tape: PFT (white while the preflight test runs, red if it failed), or
      * AFCS, PTCH, ROLL, PTRM, RTRM or YTRM in red; blank otherwise. */ alert: AfcsField;
 }
+/** An active disconnect aural alert. Times use update's simulation clock in ms. A null end means until acknowledged. */
+export interface AfcsTone {
+    readonly kind: "preflight" | "manual" | "automatic";
+    readonly start: number;
+    readonly end: number | null;
+}
 export interface AfcsOutput {
+    /** The same object until the next alert or silence, independent of annunciator flashing. */
+    tone: AfcsTone | null;
     /** Command bars, degrees; null when the flight director is off. */ fd: {
         pitch: number;
         roll: number;
@@ -59,9 +67,11 @@ export interface AfcsOptions {
     pft?: number;
     /** Called once when the preflight test passes, where the real unit sounds the autopilot disconnect tone. */
     onPreflightPass?: () => void;
+    /** The host supplies the failure sound. The Guide identifies the event but gives no waveform. */
+    onPreflightFail?: () => void;
 }
-/** How long the preflight test runs, seconds. Assumed: the Pilot's Guide gives no time, only that it runs at power-up. */
-export declare const PFT_S = 5;
+/** Lower end of the Nav III Line Maintenance Manual's 10-15 s (p.4-45). */
+export declare const PFT_S = 10;
 export declare class Afcs {
     private options;
     private ap;
@@ -82,9 +92,13 @@ export declare class Afcs {
     private now;
     /** When the preflight test ends, ms: null until attitude is valid, 0 once it has passed. */
     private pftEnd;
+    private pftFailed;
+    private tone;
     constructor(options?: AfcsOptions);
-    /** An AFCS key on the bezel, or a switch on the yoke or panel. Acts on the state the last `update` was given. */
-    press(key: AfcsKey | AfcsSwitch): void;
+    /** Servo power restored (Line Maintenance Manual p.2-81). An ordinary sensor recovery is not a power cycle. */
+    cycleServos(): void;
+    /** Uses the last update's aircraft state. Optionally timestamp the key in ms between updates. */
+    press(key: AfcsKey | AfcsSwitch, now?: number): void;
     /** The control wheel steering button, held down (true) and released. */
     cws(down: boolean): void;
     /** Steps the AFCS to `now` (ms) with the aircraft's state and returns what to draw and fly. */

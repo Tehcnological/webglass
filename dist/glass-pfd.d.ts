@@ -12,7 +12,7 @@ export type { Radio, Radios, RadioFailure } from "./surround.js";
 export { DisplayBackup, displayModes, type DisplayMode } from "./display-backup.js";
 export type { DisplayOptions } from "./display.js";
 export type { Control, Input } from "./bezel.js";
-export { Afcs, AFCS_KEYS, PFT_S, toyFly, type AfcsKey, type AfcsSwitch, type AfcsInput, type AfcsOutput, type AfcsDisplay, type AfcsField, type AfcsOptions } from "./afcs.js";
+export { Afcs, AFCS_KEYS, PFT_S, toyFly, type AfcsKey, type AfcsSwitch, type AfcsInput, type AfcsOutput, type AfcsTone, type AfcsDisplay, type AfcsField, type AfcsOptions } from "./afcs.js";
 export { AHRS_ALIGN_S, ADC_START_S, Startup } from "./pfd-controller.js";
 export type { CdiSource, BrgSource, Pointer, XpdrMode, VSpeed, PfdState, PfdChange, Failure } from "./pfd-controller.js";
 export interface PfdOptions extends DisplayOptions {

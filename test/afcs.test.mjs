@@ -485,8 +485,100 @@ test("review: retuning the VOR in VAPP reverts to ROL with VAPP armed", () => {
 // Preflight test and AFCS status alerts (Pilot's Guide, AFCS status alerts).
 const alert = (o) => [o.display.alert.text, o.display.alert.color];
 
-test("PFT: a few seconds by default, starting once attitude is valid; AP, FD and the other keys do nothing meanwhile", () => {
-  assert.ok(PFT_S > 0 && PFT_S <= 10);
+// Nav III Pilot's Guide pp.440, 468, 483 and Line Maintenance Manual pp.2-81, 4-45/46.
+// Simulation timestamps let the aural alert and the visual AP warning have independent lifetimes.
+test("manual disconnect sounds for two seconds and flashes yellow for five, including GA and MET", () => {
+  for (const key of ["AP", "AP_DISC", "GA", "MET"]) {
+    const u = setup();
+    u.press("AP");
+    u.fly({}, 750);
+    const o = u.press(key);
+    assert.equal(o.ap, false);
+    assert.deepEqual(o.tone, { kind: "manual", start: 750, end: 2750 });
+    assert.equal(u.fly({}, 1999).tone, o.tone);
+    assert.equal(u.fly({}, 1).tone, null);
+    assert.equal(u.fly({}, 2999).display.status.color, "yellow");
+    assert.equal(u.fly({}, 1).display.status.text, "");
+  }
+});
+
+test("MET mutes manual AP without clearing yellow, AP DISC silences and clears it", () => {
+  for (const key of ["AP_DISC", "MET"]) {
+    const u = setup();
+    u.press("AP", "GA");
+    u.fly({}, 400);
+    const o = u.press(key);
+    assert.equal(o.tone, null);
+    assert.equal(o.display.status.text, key === "MET" ? "AP" : "");
+    assert.equal(u.fly({}, 4600).display.status.text, "");
+  }
+});
+
+test("red AP and continuous sound require acknowledgement even after the fault disappears", () => {
+  for (const key of ["AP_DISC", "MET"]) {
+    const u = setup();
+    u.press("AP");
+    const warning = u.fly({ faults: { system: true } });
+    assert.deepEqual(warning.tone, { kind: "automatic", start: 100, end: null });
+    u.fly({ faults: {} }, 60000);
+    assert.equal(u.press("AP").ap, false);
+    assert.equal(u.out.tone, warning.tone);
+    assert.equal(u.out.display.status.color, "red");
+    assert.equal(u.press(key).tone, null);
+    assert.equal(u.out.display.status.text, "");
+    assert.equal(u.press("AP").ap, true);
+  }
+});
+
+test("a failed preflight test requires a servo cycle and a full, uninterrupted retest", () => {
+  const events = [];
+  const u = setup({}, { onPreflightPass: () => events.push("pass"), onPreflightFail: () => events.push("fail") });
+  assert.equal(PFT_S, 10);
+  u.fly({ faults: { pft: true } }, 4500);
+  u.fly({}, 9000);
+  u.fly({ faults: {} });
+  assert.deepEqual(events, ["fail"]);
+  assert.deepEqual(alert(u.out), ["PFT", "red"]);
+  assert.equal(u.press("AP").ap, false);
+  u.a.cycleServos();
+  assert.deepEqual(alert(u.fly()), ["PFT", "white"]);
+  assert.equal(u.fly({}, 9999).tone, null);
+  assert.equal(u.press("FD").fd, null);
+  const pass = u.fly({}, 1);
+  assert.deepEqual(events, ["fail", "pass"]);
+  assert.deepEqual(pass.tone, { kind: "preflight", start: 23700, end: 24542 });
+  assert.equal(u.fly({}, 841).tone, pass.tone);
+  assert.equal(u.fly({}, 1).tone, null);
+  assert.equal(u.press("AP").ap, true);
+});
+
+test("a servo cycle disconnects, repeats PFT and cannot mute an unacknowledged automatic warning", () => {
+  const u = setup({}, { pft: 1 });
+  u.fly({}, 1000);
+  u.press("AP");
+  u.a.cws(true);
+  u.a.cycleServos();
+  const o = u.fly({});
+  assert.equal(o.display.status.color, "red");
+  assert.deepEqual(alert(o), ["PFT", "white"]);
+  assert.equal(o.tone.kind, "automatic");
+  assert.equal(u.fly({}, 1000).tone, o.tone);
+  assert.equal(u.press("MET").tone, null);
+  assert.equal(u.press("AP").ap, true);
+});
+
+test("a host may timestamp a key between updates without backdating the disconnect alert", () => {
+  const u = setup();
+  u.press("AP");
+  u.a.press("AP_DISC", 9800);
+  const o = u.fly({}, 10000);
+  assert.equal(o.display.status.color, "yellow");
+  assert.deepEqual(o.tone, { kind: "manual", start: 9800, end: 11800 });
+  assert.equal(u.fly({}, 1800).tone, null);
+});
+
+test("PFT: ten seconds by default, starting once attitude is valid; AP, FD and the other keys do nothing meanwhile", () => {
+  assert.equal(PFT_S, 10);
   let passed = 0;
   const u = setup({ failed: { attitude: true } }, { onPreflightPass: () => passed++ });
   assert.deepEqual(alert(u.out), ["", "white"], "not while the AHRS aligns");
@@ -575,6 +667,8 @@ test("consistency: CWS released during a preflight test failure does not stick",
   u.fly({ faults: { pft: true } });
   u.a.cws(false);
   u.fly({ faults: {} });
+  assert.equal(u.press("AP").ap, false, "acknowledgement required first (Pilot's Guide p.468)");
+  u.press("AP_DISC");
   const o = u.press("AP");
   assert.equal(o.ap, true);
   assert.equal(o.display.status.text, "AP");

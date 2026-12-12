@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- GFC 700 disconnects now expose a timed `tone` and require AP DISC or MET to acknowledge an automatic disconnect. Preflight tests default to 10 seconds, notify failures and require `cycleServos()` after a failed test. `press` accepts an optional event timestamp.
+
 - Classic PFD flight plan selection now drives DIRECT TO, removal, Activate Leg, Hold At Waypoint and ATK offsets. Profiles can enable the cursor with `fplCursor` and read `fplView().sel`.
 
 - Classic active COM colour follows `comMic` independently of tuning. A two-second transfer preserves the prior active frequency. Classic MFD radio failures now display the artwork's red crosses.

@@ -9,8 +9,8 @@ import { hasGlidepath, isLocalizer, planTarget } from "./radio.js";
 /** The AFCS keys on the MFD's bezel, as bezel Controls. */
 export const AFCS_KEYS = ["AP", "FD", "HDG", "ALT", "NAV", "VNV", "APR", "BC", "VS", "FLC", "NOSE_UP", "NOSE_DN"] as const;
 export type AfcsKey = (typeof AFCS_KEYS)[number];
-/** The control wheel's AP DISC switch and the panel's GA switch. CWS is held: see `cws`. */
-export type AfcsSwitch = "AP_DISC" | "GA";
+/** MET models the trim arm switch for disconnect and acknowledgement only. For CWS see `cws`. */
+export type AfcsSwitch = "AP_DISC" | "MET" | "GA";
 
 export type Lateral = "ROL" | "HDG" | "GPS" | "VOR" | "LOC" | "VAPP" | "BC" | "GA" | "TO";
 export type Vertical = "PIT" | "ALT" | "ALTS" | "ALTV" | "VS" | "FLC" | "VPTH" | "GS" | "GP" | "GA" | "TO";
@@ -49,7 +49,15 @@ export interface AfcsDisplay {
   /** The AFCS status alert above the airspeed tape: PFT (white while the preflight test runs, red if it failed), or
    * AFCS, PTCH, ROLL, PTRM, RTRM or YTRM in red; blank otherwise. */ alert: AfcsField;
 }
+/** An active disconnect aural alert. Times use update's simulation clock in ms. A null end means until acknowledged. */
+export interface AfcsTone {
+  readonly kind: "preflight" | "manual" | "automatic";
+  readonly start: number;
+  readonly end: number | null;
+}
 export interface AfcsOutput {
+  /** The same object until the next alert or silence, independent of annunciator flashing. */
+  tone: AfcsTone | null;
   /** Command bars, degrees; null when the flight director is off. */ fd: { pitch: number; roll: number } | null;
   /** The servos are flying: the host moves the aircraft toward `fd`. False while CWS is held. */ ap: boolean;
   display: AfcsDisplay;
@@ -63,10 +71,13 @@ export interface AfcsOptions {
   pft?: number;
   /** Called once when the preflight test passes, where the real unit sounds the autopilot disconnect tone. */
   onPreflightPass?: () => void;
+  /** The host supplies the failure sound. The Guide identifies the event but gives no waveform. */
+  onPreflightFail?: () => void;
 }
 
-/** How long the preflight test runs, seconds. Assumed: the Pilot's Guide gives no time, only that it runs at power-up. */
-export const PFT_S = 5;
+/** Lower end of the Nav III Line Maintenance Manual's 10-15 s (p.4-45). */
+export const PFT_S = 10;
+const PASS_TONE = 842; // ms, one cycle of the v13.02 trainer's disconnect chime
 
 // Pilot's Guide limits and steps.
 const PITCH = [-15, 20] as const;
@@ -124,22 +135,40 @@ export class Afcs {
   private now = 0;
   /** When the preflight test ends, ms: null until attitude is valid, 0 once it has passed. */
   private pftEnd: number | null;
+  private pftFailed = false;
+  private tone: AfcsTone | null = null;
 
   constructor(private options: AfcsOptions = {}) {
     this.pftEnd = (options.pft ?? PFT_S) > 0 ? null : 0;
   }
 
-  /** An AFCS key on the bezel, or a switch on the yoke or panel. Acts on the state the last `update` was given. */
-  press(key: AfcsKey | AfcsSwitch): void {
+  /** Servo power restored (Line Maintenance Manual p.2-81). An ordinary sensor recovery is not a power cycle. */
+  cycleServos(): void {
+    if (this.ap) this.disconnect(true);
+    this.off();
+    this.held = this.pftFailed = false;
+    this.pftEnd = (this.options.pft ?? PFT_S) > 0 ? null : 0;
+    if (this.tone?.kind === "preflight") this.tone = null;
+  }
+
+  /** Uses the last update's aircraft state. Optionally timestamp the key in ms between updates. */
+  press(key: AfcsKey | AfcsSwitch, now = this.now): void {
     const s = this.s;
-    if (key === "AP_DISC") return this.ap ? this.disconnect(false) : void delete this.flash.ap; // also acknowledges
+    this.now = now;
+    if (key === "AP_DISC" || key === "MET") {
+      if (this.ap) return this.disconnect(false);
+      // Pilot's Guide p.468. Both acknowledge red AP. Only AP DISC also extinguishes the yellow AP.
+      if (key === "AP_DISC" || this.flash.ap?.color === "red") delete this.flash.ap;
+      if (this.tone?.kind !== "preflight") this.tone = null;
+      return;
+    }
     if (this.testing || this.attitudeLost) return;
     // Acknowledge loss even if the failed mode is still unavailable (Pilot's Guide p.443).
     if (this.flash.lat?.key === key) delete this.flash.lat;
     if (this.flash.vert?.key === key) delete this.flash.vert;
     if (key === "AP") {
       if (this.ap) return this.disconnect(false);
-      if (this.servoFault) return;
+      if (this.servoFault || this.flash.ap?.color === "red") return;
       this.ap = true;
       delete this.flash.ap;
       if (!this.fdOn) this.activate();
@@ -187,11 +216,22 @@ export class Afcs {
     const prev = this.s;
     this.s = s;
     this.now = now;
-    if (this.pftEnd && this.attitudeLost) this.pftEnd = null;
-    if (this.pftEnd === null && !this.attitudeLost) this.pftEnd = now + (this.options.pft ?? PFT_S) * 1000;
-    if (this.pftEnd && now >= this.pftEnd && !s.faults?.pft) {
-      this.pftEnd = 0;
-      this.options.onPreflightPass?.();
+    if (this.tone && this.tone.end !== null && now >= this.tone.end) this.tone = null;
+    // Pilot's Guide p.483. A failed test latches until the servos cycle. A host that skips the test
+    // entirely (pft: 0) retains direct control of the injected fault.
+    if (s.faults?.pft && !this.pftFailed) {
+      this.pftFailed = true;
+      if (this.tone?.kind === "preflight") this.tone = null;
+      this.options.onPreflightFail?.();
+    } else if (!s.faults?.pft && this.options.pft === 0) this.pftFailed = false;
+    if (!this.pftFailed) {
+      if (this.pftEnd && this.attitudeLost) this.pftEnd = null;
+      if (this.pftEnd === null && !this.attitudeLost) this.pftEnd = now + (this.options.pft ?? PFT_S) * 1000;
+      if (this.pftEnd && now >= this.pftEnd) {
+        this.pftEnd = 0;
+        if (!this.tone) this.tone = { kind: "preflight", start: now, end: now + PASS_TONE };
+        this.options.onPreflightPass?.();
+      }
     }
     // A failed preflight test, even after it passed (the host's `faults.pft`), takes the flight director, so the
     // autopilot goes with it as an automatic disconnect: never AP without FD.
@@ -211,12 +251,12 @@ export class Afcs {
       this.lateralTransitions();
       this.verticalTransitions(prev);
     }
-    return { fd: this.command(), ap: this.ap && !this.held, display: this.draw() };
+    return { fd: this.command(), ap: this.ap && !this.held, display: this.draw(), tone: this.tone };
   }
 
   /** The preflight test is running, or has failed. */
   private get testing() {
-    return this.pftEnd !== 0 || !!this.s.faults?.pft;
+    return this.pftEnd !== 0 || this.pftFailed;
   }
 
   private get attitudeLost() {
@@ -266,7 +306,8 @@ export class Afcs {
 
   private disconnect(automatic: boolean) {
     this.ap = false;
-    // Manual: yellow AP for 5 s. Automatic: red AP until AP DISC is pushed.
+    // The yellow AP lasts 5 s, the manual sound only 2 s. Automatic disconnect continues until acknowledgement.
+    this.tone = { kind: automatic ? "automatic" : "manual", start: this.now, end: automatic ? null : this.now + 2000 };
     this.flash.ap = { until: automatic ? Infinity : this.now + AP_FLASH, color: automatic ? "red" : "yellow" };
   }
 
@@ -634,8 +675,8 @@ export class Afcs {
     const ap = this.flash.ap && this.flash.ap.until > now ? this.flash.ap : undefined;
     const f = this.s.faults;
     const fault = ALERTS.find(([k]) => f?.[k])?.[1];
-    const alert = field(fault ?? (this.pftEnd || f?.pft ? "PFT" : ""), // nothing until it starts
-      fault || f?.pft ? "red" : "white");
+    const alert = field(fault ?? (this.pftEnd || this.pftFailed ? "PFT" : ""), // nothing until it starts
+      fault || this.pftFailed ? "red" : "white");
     const status = this.ap ? field(this.held ? "CWS" : "AP", this.held ? "white" : "green") : ap ? field("AP", ap.color, ap) : blank;
     if (!this.fdOn) {
       return { lateralArmed: blank, lateralActive: blank, status, verticalActive: blank, verticalReference: blank, verticalArmed: blank, airspeedRef: null, maxspd: false, alert };
