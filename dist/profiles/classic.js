@@ -10,7 +10,7 @@ import { nextBrg } from "../radio.js";
 import { BLANK as blank, dimKey, key as k } from "../ui-model.js";
 import { panStart } from "../pan.js";
 import { FPL_TOOLS, MENU_QUESTIONS, activateLegConfirm, holdLabel, toolEnabled } from "../fpl-tools.js";
-import { airportInfoMenu, destination, fplMenu, gpsStatusMenu, nearestFreqMenu, nearestVorMenu, tripMenu } from "../page-menu.js";
+import { airportInfoMenu, destination, fplMenu, gpsStatusMenu, nearestFreqMenu, nearestVorMenu, removeProcConfirm, tripMenu } from "../page-menu.js";
 import { moveUser } from "../user-wpt.js";
 // The last softkey. The Classic surround flashes ADVISORY until acknowledged.
 function alerts(c) {
@@ -229,10 +229,11 @@ export const CLASSIC_MFD = {
             const show = (v) => (p.has(v) ? () => p.setView(v) : undefined);
             return airportInfoMenu(destination(c.state.route, c.state.airports), { airport: (id) => p.showWaypoint(id), approach: () => p.setView("APR"), departure: show("SID"), arrival: show("STAR") });
         },
-        // PAGE MENU (v13 trainer's options): Invert, Delete and Remove Approach work here, and Closest Point of FPL, Parallel
-        // Track, Create ATK Offset Waypoint and Hold At Waypoint (on the waypoint under the cursor) and Hold At Present
-        // Position open their windows; the rest are dim. On a hold, or a fix with one after it, the trainer's Edit Hold takes
-        // Hold At Waypoint's place and opens the hold window on it.
+        // PAGE MENU (v13 trainer's options): Invert, Delete and Remove Departure, Arrival and Approach work here (each asks
+        // first; the Remove questions list the procedure, Pilot's Guide), and Closest Point of FPL, Parallel Track, Create ATK
+        // Offset Waypoint and Hold At Waypoint (on the waypoint under the cursor) and Hold At Present Position open their
+        // windows; the rest are dim. On a hold, or a fix with one after it, the trainer's Edit Hold takes Hold At Waypoint's
+        // place and opens the hold window on it.
         ActiveFlightPlanNarrow(p, c) {
             // Each option's change is worked out again from the state when ENT carries it out (the host may have moved on).
             const now = (label) => fplMenu(c.state.route, c.state.activeLeg).find((o) => o.label === label)?.patch;
@@ -240,6 +241,10 @@ export const CLASSIC_MFD = {
             return fplMenu(c.state.route, c.state.activeLeg).map(({ label, patch }) => label === "Activate Leg" ? {
                 label,
                 act: sel !== null && activateLegConfirm(c.state, sel) ? () => p.ent() : undefined,
+            } : removeProcConfirm(label, c.state) ? {
+                label,
+                // Asked again at ENT: the other display may have removed or replaced the procedure since the menu opened.
+                act: () => p.ask(removeProcConfirm(label, c.state)),
             } : MENU_QUESTIONS[label] ? {
                 label,
                 act: patch && (() => p.ask({ title: "", lines: MENU_QUESTIONS[label], yes: "YES", no: "NO", patch: () => now(label) ?? null })),

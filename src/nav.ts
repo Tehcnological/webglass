@@ -281,7 +281,7 @@ export interface PlanRow { route: Route; at: number }
 export const planRow = (route: Route, at: number): PlanRow => ({ route: [...route], at });
 
 // Equal entries: the same identifier, or points with the same fields (a host may send an equal plan as new objects).
-function sameEntry(a: unknown, b: unknown): boolean {
+export function sameEntry(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
   const entries = Object.entries(a);

@@ -14,7 +14,7 @@ import { activeWaypoint, bearingDistance, directPoint, directToPatch, cancelDire
 import { ALERT_ROWS, TIMER_EXPIRED, alertLines, alertsKey, seenAlerts } from "./alerts.js";
 import { XPDR_ENTRY_MS, XPDR_HOLD_MS, XPDR_IDLE_MS, identWorks, vfr, xpdrKey, xpdrModeText } from "./xpdr.js";
 import { IdSpeller } from "./ui-model.js";
-import { firstOption, fplMenu, stepMenu } from "./page-menu.js";
+import { firstOption, fplMenu, removeProcConfirm, stepMenu } from "./page-menu.js";
 import { FPL_TOOLS, FplTool, holdRow, MENU_QUESTIONS, toolEnabled } from "./fpl-tools.js";
 import { uaIgnores, unusualAttitude } from "./unusual-attitude.js";
 import { EngineCalc } from "./eis.js";
@@ -342,11 +342,12 @@ export class PfdController {
                         u.window = "TOOL";
                         return this.set({});
                     }
-                    // The trainer asks before Delete Flight Plan and Invert Flight Plan (a profile without TOOL does it at once).
-                    const ask = o?.patch && this.has("TOOL") && MENU_QUESTIONS[o.label];
+                    // The trainer asks before Delete Flight Plan and Invert Flight Plan, and the Pilot's Guide before Remove
+                    // Departure, Arrival and Approach (a profile without TOOL does it at once).
+                    const ask = o?.patch && this.has("TOOL") && (removeProcConfirm(o.label, this.state) ?? MENU_QUESTIONS[o.label]);
                     if (ask) {
                         const label = o.label;
-                        this.tool.ask({ title: "", lines: ask, yes: "YES", no: "NO", patch: () => this.pageMenu().find((x) => x.label === label)?.patch ?? null });
+                        this.tool.ask(!Array.isArray(ask) ? ask : { title: "", lines: ask, yes: "YES", no: "NO", patch: () => this.pageMenu().find((x) => x.label === label)?.patch ?? null });
                         u.window = "TOOL";
                         return this.set({});
                     }

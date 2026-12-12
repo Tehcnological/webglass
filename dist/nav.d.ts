@@ -197,6 +197,7 @@ export interface PlanRow {
     at: number;
 }
 export declare const planRow: (route: Route, at: number) => PlanRow;
+export declare function sameEntry(a: unknown, b: unknown): boolean;
 /**
  * Where `row` is in `route` now, or null once an edit changed or removed it. Each flight plan edit is one contiguous
  * change (an insertion, deletion or procedure swap), so the entries before and after it are unchanged: a row there

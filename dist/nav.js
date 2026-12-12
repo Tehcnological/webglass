@@ -207,7 +207,7 @@ export function activeWaypoint(s) {
 }
 export const planRow = (route, at) => ({ route: [...route], at });
 // Equal entries: the same identifier, or points with the same fields (a host may send an equal plan as new objects).
-function sameEntry(a, b) {
+export function sameEntry(a, b) {
     if (a === b)
         return true;
     if (!a || !b || typeof a !== "object" || typeof b !== "object")

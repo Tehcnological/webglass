@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- Removing a departure, arrival or approach on the Classic flight plan now requires confirmation. An old confirmation cannot remove a different procedure with the same name.
+
 - The Classic PFD flashes ADVISORY, indicates posted messages after acknowledgement and scrolls long message lists with the large FMS knob.
 
 - TMR/REF resets a stopped countdown and counts up from the actual expiry. ALERTS awaits acknowledgement of new messages even while open. Classic PFD hosts can use `onAlertsClosed` to retire acknowledged scheduler reminders.
