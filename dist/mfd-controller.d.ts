@@ -195,6 +195,7 @@ export declare class MfdController implements Mfd {
     private hideMenu;
     /** Surround.goToPage: by group and page name. */
     go(group: string, page: string): void;
+    private cancelLoad;
     private loadPage;
     /** The softkeys: a shared menu (ENGINE's, MAP's), or the page's own; always twelve. */
     softkeys(): Key[];

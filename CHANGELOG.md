@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- A delayed MFD page change can no longer close a newly opened window or undo a return to the map. Softkeys use the visible labels while selecting a page.
+
 - Flight plan sequencing stops at the missed approach point. The new `sequencePatch` helper clears the previous direct-to origin and vectors intercept on advancement. Deleting a direct-to target clears its origin. ACTIVATE LEG checks both endpoints again when confirmed.
 
 - NXi per the Pilot's Guide: the PFD measured against its full-resolution figures (attitude center 285, a tangent pitch scale, tape scales, readouts, rose, HSI map, CDI strip, HDG and CRS boxes, wind, DME, BARO MIN, the FEET label, the strip and softkeys; text sized to the figures; boxes fitted with measured text widths); the inset map 242 x 226 from y 481; message-window questions read OK or Cancel; NRST titles take an en dash; Map Opt keys in Table 1-5's order with Up, AWY and NXRD; no Page Navigation box on System Setup (`MfdProfile.setupHidden`); flight plan headers centered over their columns with (NM) and (GAL), Fuel REM as GAL / h+mm.

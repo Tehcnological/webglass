@@ -136,6 +136,8 @@ The airspeed tape's color strip comes from the `speedRanges` option, knots: `{ v
 
 ### MFD
 
+The FMS knob selects a page after a half-second pause, as in FG1000. GCW finishes the pending selection immediately for a new window, FPL, ENT, the cursor or the pan joystick. This keeps a late page load from erasing an entry. A softkey acts on its visible label and cancels the pending selection. MENU again over the Direct-To page menu returns to Direct-To.
+
 The pages draw from what you pass in:
 
 | Field | Used for |

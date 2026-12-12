@@ -271,8 +271,19 @@ export class MfdController implements Mfd {
 
   input(i: Input) {
     this.host.onInput?.(i);
-    const page = this.current;
     const u = this.ui;
+    // FG1000 defers page loads for half a second. Finish navigation before opening a window or taking the cursor,
+    // otherwise the pending load can erase the pilot's next entry. A softkey belongs to the label still on screen.
+    if (this.timers.load) {
+      if (i.control === "SOFTKEY") {
+        this.cancelLoad();
+        [u.group, u.page] = u.shown;
+        this.hideMenu();
+      } else if (["DTO", "MENU", "PROC", "FPL", "FMS_CRSR", "ENT", "JOYSTICK_PRESS"].includes(i.control)) {
+        this.loadPage();
+      }
+    }
+    const page = this.current;
     switch (i.control) {
       case "NAV_TOGGLE":
       case "COM_TOGGLE": {
@@ -336,7 +347,7 @@ export class MfdController implements Mfd {
         // a simulator setting, not ported).
         const menu = this.windows.pageMenu;
         const options = this.pageMenu(page);
-        if (this.overlay === menu) this.close();
+        if (this.overlay === menu) menu.clr(); // back to the window it was opened over (DIRECT TO), as CLR goes
         else if (options) {
           menu.open(options, page.title, this.overlay);
           this.open(menu);
@@ -464,6 +475,8 @@ export class MfdController implements Mfd {
 
   private hideMenu() {
     this.ui.menuVisible = false;
+    this.timers.menu?.();
+    this.timers.menu = undefined;
   }
 
   /** Surround.goToPage: by group and page name. */
@@ -476,8 +489,14 @@ export class MfdController implements Mfd {
     this.loadPage();
   }
 
+  private cancelLoad() {
+    this.timers.load?.();
+    this.timers.load = undefined;
+  }
+
   private loadPage() {
     const u = this.ui;
+    this.cancelLoad();
     this.panBack = null;
     this.close();
     this.groupPage.show(false);
