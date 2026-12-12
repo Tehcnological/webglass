@@ -38,7 +38,7 @@ To update, run the same command with the new commit.
 | Import | What it is |
 | --- | --- |
 | `glass-cockpit-web` | `GlassPfd`, `GlassMfd` and their types |
-| `glass-cockpit-web/radio` | `tuneNav`, which tunes NAV1 and NAV2 to the nearest VOR on the frequency |
+| `glass-cockpit-web/radio` | `tuneNav` selects the nearest VOR on the frequency for each NAV receiver. `bearingDistance` gives initial true bearing and great-circle distance in nm, as used by NRST. |
 | `glass-cockpit-web/afcs` | `Afcs`, `AFCS_KEYS`, `toyFly` and their types (see [Autopilot](#autopilot)), without loading the displays |
 | `glass-cockpit-web/navdata` | Build-time FAA NASR and CIFP transformations: `buildNasr`, `parseCifp`, `near`, `approachName` (see [Navdata](#navdata)). The displays never load it |
 | `glass-cockpit-web/vue/*` | The Vue components (see [Vue](#vue)); `vue` is an optional peer dependency |

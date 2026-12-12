@@ -1,16 +1,13 @@
 // Navigation data the pages show, and the arithmetic they share. The host supplies the data (instrumentready.com uses
 // FAA NASR and CIFP); FlightGear reads its own navigation database instead.
 import { mod } from "./page.js";
+import { bearingDistance } from "./radio.js";
+export { bearingDistance };
 export const procKind = (p) => p.kind ?? "APR";
-/** Initial great-circle bearing (true) and distance in nm. */
-export function bearingDistance(lat1, lon1, lat2, lon2) {
-    const r = Math.PI / 180;
-    const dLon = (lon2 - lon1) * r;
-    const [p1, p2] = [lat1 * r, lat2 * r];
-    const brg = Math.atan2(Math.sin(dLon) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dLon)) / r;
-    const dist = (Math.acos(Math.min(1, Math.sin(p1) * Math.sin(p2) + Math.cos(p1) * Math.cos(p2) * Math.cos(dLon))) / r) * 60;
-    return { brg: mod(brg, 360), dist };
-}
+/** Normalize a longitude or signed east-west separation without losing precision for nearby points. */
+export const wrapLon = (d) => d >= -180 && d <= 180 ? d : d - 360 * Math.floor((d + 180) / 360);
+/** A projected segment through the opposite meridian belongs behind the map, never across its center. */
+export const behindMap = (center, a, b) => Math.abs(wrapLon(a.lon - center.lon) - wrapLon(b.lon - center.lon)) > 180;
 /** Up to `n` of `list` within 200 nm (the NRST pages' limit), nearest first, with magnetic bearing and distance. */
 export function nearest(list, lat, lon, magVar, n = 25) {
     return list
@@ -278,17 +275,18 @@ export function cancelDirectTo(s) {
         return null;
     const pts = s.route.map((r) => routePoint(r, s.points, s.airports));
     // Distance from the aircraft to each leg, flat-earth nm: close enough to pick a leg.
-    const { to } = local(s);
-    const off = (a, b) => onLeg(to(a), to(b)).d;
+    const { nearest } = local(s);
     let [leg, best] = [-1, Infinity];
     for (let i = 1; i < pts.length; i++) {
         const [a, b] = [pts[i - 1], pts[i]];
-        const d = a && b ? off(a, b) : Infinity;
+        const d = a && b ? nearest(a, b).d : Infinity;
         if (d < best)
             [leg, best] = [i, d];
     }
-    if (leg < 0 && !s.directFrom.offRoute)
+    // A gap in the database cannot turn an existing plan into a standalone direct-to.
+    if (s.route.length === 1 && !s.directFrom.offRoute && !isApproach(s.route[0])) {
         return { route: [], activeLeg: 0, directFrom: null, vtf: false };
+    }
     return { activeLeg: leg, directFrom: null, vtf: false };
 }
 /**
@@ -304,9 +302,18 @@ export function vtfEdit(vtf, at, activeLeg) {
 // Flat-earth nm around `o` (x east, y north): close enough over a flight plan leg for the FPL tools below.
 function local(o) {
     const k = 60 * Math.cos((o.lat * Math.PI) / 180);
+    const to = (p) => [wrapLon(p.lon - o.lon) * k, (p.lat - o.lat) * 60];
     return {
-        to: (p) => [(p.lon - o.lon) * k, (p.lat - o.lat) * 60],
-        from: ([x, y]) => ({ lat: o.lat + y / 60, lon: o.lon + x / k }),
+        to,
+        nearest(a, b) {
+            const x = to(a), y = to(b);
+            if (!behindMap(o, a, b))
+                return onLeg(x, y);
+            // Across the far seam the projected line would run through us. Use the nearer end.
+            const xy = Math.hypot(...x) <= Math.hypot(...y) ? x : y;
+            return { xy, d: Math.hypot(...xy) };
+        },
+        from: ([x, y]) => ({ lat: o.lat + y / 60, lon: wrapLon(o.lon + x / k) }),
     };
 }
 /** The point of leg a-b closest to the frame's origin, and its distance (a `local` frame). */
@@ -331,11 +338,11 @@ export function userName(id, taken) {
  */
 export function closestPointOfFpl(s, ref) {
     const pts = s.route.map((r) => routePoint(r, s.points, s.airports));
-    const { to, from } = local(ref);
+    const { nearest, from } = local(ref);
     let best = null;
     for (let i = 1; i < pts.length; i++) {
         const [a, b] = [pts[i - 1], pts[i]];
-        const c = a && b && onLeg(to(a), to(b));
+        const c = a && b && nearest(a, b);
         if (c && (!best || c.d < best.d))
             best = c;
     }

@@ -1,3 +1,5 @@
+import { bearingDistance } from "./radio.js";
+export { bearingDistance };
 import type { DirectFrom, LatLon, MapPoint } from "./map.js";
 export interface Runway {
     id: string; /** Feet. */
@@ -58,11 +60,10 @@ export interface Procedure {
 /** Which PROC list a procedure is on. */
 export type ProcKind = "APR" | "SID" | "STAR";
 export declare const procKind: (p: Procedure) => ProcKind;
-/** Initial great-circle bearing (true) and distance in nm. */
-export declare function bearingDistance(lat1: number, lon1: number, lat2: number, lon2: number): {
-    brg: number;
-    dist: number;
-};
+/** Normalize a longitude or signed east-west separation without losing precision for nearby points. */
+export declare const wrapLon: (d: number) => number;
+/** A projected segment through the opposite meridian belongs behind the map, never across its center. */
+export declare const behindMap: (center: LatLon, a: LatLon, b: LatLon) => boolean;
 /** Up to `n` of `list` within 200 nm (the NRST pages' limit), nearest first, with magnetic bearing and distance. */
 export declare function nearest<T extends {
     lat: number;
@@ -391,4 +392,3 @@ export declare function holdTrack(fix: LatLon, h: Hold, magVar: number, gs: numb
     pts: LatLon[];
     r: number;
 };
-export {};

@@ -2,6 +2,12 @@ import type { BrgSource, CdiSource, MapPoint, Pointer, Radios } from "./glass-pf
 /** The next bearing pointer source: BRG1 cycles NAV1, GPS, ADF, OFF and BRG2 NAV2, GPS, ADF, OFF (Pilot's Guide, which the
  * trainer follows; FG1000 cycles both through OFF, NAV1, NAV2, GPS, ADF). */
 export declare function nextBrg(side: 1 | 2, b: BrgSource): BrgSource;
+/** Initial great-circle bearing (true) and distance in nm. Shared with the NRST pages through nav.ts.
+ * The standalone radio module has no runtime imports, including when the AFCS uses only isLocalizer. */
+export declare function bearingDistance(lat1: number, lon1: number, lat2: number, lon2: number): {
+    brg: number;
+    dist: number;
+};
 export declare function tuneNav(radios: Radios, points: MapPoint[], lat: number, lon: number): {
     radios: {
         nav1: import("./surround.js").Radio & {

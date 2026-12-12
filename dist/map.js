@@ -1,7 +1,7 @@
 // The navigation map shared by the MFD map page and the PFD inset: FG1000's map layers (Nasal/canvas/map/*.symbol.nas,
 // NavigationMapStyles.nas, ConfigStore.nas; Copyright 2018 Stuart Buchanan, GPL-2.0-or-later) drawn from the points given.
 import { clipRect, TEXT_GLIDE } from "./page.js";
-import { holdTrack, routePoint } from "./nav.js";
+import { behindMap, holdTrack, routePoint, wrapLon } from "./nav.js";
 /** Map orientations in MAP SETUP's order, as the map annunciates them (the trainer); FG1000 has north up and heading up. */
 export const ORIENTATIONS = ["NORTH UP", "TRACK UP", "DTK UP", "HDG UP"];
 /** MAP SETUP's track vector look-ahead times, seconds; 0 is off (Pilot's Guide: 30 s to 20 min, 60 s the default). */
@@ -95,7 +95,7 @@ export function mapUp(s) {
 export function trackVectorEnd(s, secs) {
     const nm = (s.groundspeed * secs) / 3600;
     const r = ((s.track + (s.magVar ?? 0)) * Math.PI) / 180; // the track is magnetic
-    return { lat: s.lat + (nm * Math.cos(r)) / NM_PER_DEG, lon: s.lon + (nm * Math.sin(r)) / (NM_PER_DEG * Math.cos((s.lat * Math.PI) / 180)) };
+    return { lat: s.lat + (nm * Math.cos(r)) / NM_PER_DEG, lon: wrapLon(s.lon + (nm * Math.sin(r)) / (NM_PER_DEG * Math.cos((s.lat * Math.PI) / 180))) };
 }
 /** A group in screen coordinates, clipped to the map window, inserted before `before` (in whatever group holds it). */
 export function mapGroup(screen, before, m) {
@@ -115,8 +115,9 @@ export function drawMap(g, s, m, declutter = 0) {
     const cos = Math.cos((s.lat * Math.PI) / 180);
     const rad = (up * Math.PI) / 180;
     const c = s.center ?? s;
-    const xy = (p) => {
-        const e = (p.lon - c.lon) * NM_PER_DEG * cos * scale;
+    const xy = (p, anchor = c.lon) => {
+        const delta = anchor === c.lon ? wrapLon(p.lon - c.lon) : wrapLon(anchor - c.lon) + wrapLon(p.lon - anchor);
+        const e = delta * NM_PER_DEG * cos * scale;
         const n = (p.lat - c.lat) * NM_PER_DEG * scale;
         return [m.cx + e * Math.cos(rad) - n * Math.sin(rad), m.cy - (e * Math.sin(rad) + n * Math.cos(rad))];
     };
@@ -125,14 +126,15 @@ export function drawMap(g, s, m, declutter = 0) {
     let out = "";
     if (shown("APT")) {
         for (const a of s.airspaces) {
-            const d = a.rings.map((r) => "M" + r.map(([lat, lon]) => xy({ lat, lon }).map((v) => v.toFixed(1)).join(" ")).join("L") + "Z").join("");
+            // Keep the whole ring on the same side of the far seam, even when the first vertex is at 180°.
+            const d = a.rings.map((r) => "M" + r.map(([lat, lon]) => xy({ lat, lon }, r[0][1]).map((v) => v.toFixed(1)).join(" ")).join("L") + "Z").join("");
             out += `<path d="${d}" fill="none" stroke-width="1.5" ${AIRSPACE[a.cls]}/>`;
         }
     }
     // RTE: the active leg magenta, the rest white.
     for (let i = 1; i < route.length; i++) {
         const from = i === s.activeLeg && s.directFrom ? s.directFrom : route[i - 1], to = route[i];
-        if (!from || !to)
+        if (!from || !to || behindMap(c, from, to))
             continue;
         const [x1, y1] = xy(from);
         const [x2, y2] = xy(to);
@@ -152,7 +154,7 @@ export function drawMap(g, s, m, declutter = 0) {
     for (const a of s.airways ?? []) {
         for (let i = 1; i < a.points.length; i++) {
             const [p, q] = [byId.get(a.points[i - 1]), byId.get(a.points[i])];
-            if (!p || !q)
+            if (!p || !q || behindMap(c, p, q))
                 continue;
             const [[x1, y1], [x2, y2]] = [xy(p), xy(q)];
             out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${a.type === "LO" ? "#808080" : "#00c000"}" stroke-width="2"/>`;
@@ -160,16 +162,18 @@ export function drawMap(g, s, m, declutter = 0) {
     }
     const preview = s.preview ?? [];
     for (let i = 1; i < preview.length; i++) {
+        if (behindMap(c, preview[i - 1], preview[i]))
+            continue;
         const [[x1, y1], [x2, y2]] = [xy(preview[i - 1]), xy(preview[i])];
         const dash = preview[i].role === "MISSED" ? ` stroke-dasharray="8 6"` : "";
         out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-width="${dash ? 2 : 3}"${dash}/>`;
     }
     const direct = diversion ?? (s.activeLeg === 0 ? route[0] : undefined);
-    if (s.directFrom && direct) {
+    if (s.directFrom && direct && !behindMap(c, s.directFrom, direct)) {
         const [[x1, y1], [x2, y2]] = [xy(s.directFrom), xy(direct)];
         out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ff00ff" stroke-width="2"/>`;
     }
-    if (s.nearestLine) {
+    if (s.nearestLine && !behindMap(c, s, s.nearestLine)) {
         const [[x1, y1], [x2, y2]] = [xy(s), xy(s.nearestLine)];
         out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-width="2" stroke-dasharray="8 6"/>`;
     }

@@ -129,6 +129,17 @@ const map = (s) => {
   return [...g.innerHTML.matchAll(/<line [^>]*stroke="(#ff00ff|#ffffff)" stroke-width="2"\/>/g)].map(m => m[1]);
 };
 
+test("cancelling with no resolvable leg preserves a loaded plan, including one approach fix", () => {
+  const fix = { ...points[1], approach: "RNAV 18", role: "FAF" };
+  for (const plan of [["NOFIX", "WPONE", "MISSING"], [fix]]) {
+    const s = { ...state, route: plan, activeLeg: plan.length === 1 ? 0 : 1, directFrom: { lat: 33, lon: -112 } };
+    const after = { ...s, ...cancelDirectTo(s) };
+    assert.deepEqual(after.route, plan);
+    assert.equal(after.activeLeg, -1);
+    assert.equal(after.directFrom, null);
+  }
+});
+
 test("classic map: a diversion adds a single magenta leg, pinned even under full declutter", () => {
   const s = { ...state, ...directToPatch(state, points[3]), range: 2000 };
   assert.deepEqual(map(s), ["#ffffff", "#ffffff", "#ff00ff"]);

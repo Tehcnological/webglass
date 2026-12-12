@@ -4,7 +4,9 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
-- Direct-To preserves a loaded plan during a diversion. Hosts can read the new `activeWaypoint(state)` helper or `directFrom.offRoute` when `activeLeg` is -1. Both units preview the identifier being entered, reject unknown fixes and keep a selected flight plan occurrence. The classic map preserves gaps in incomplete routes and resolves airports supplied separately.
+- NAV station selection and bearing pointers use the same great-circle geometry as NRST. The classic map, panning, track vectors and local route calculations follow the short way across 180° longitude.
+
+- Direct-To preserves a loaded plan during a diversion. Hosts can read the new `activeWaypoint(state)` helper or `directFrom.offRoute` when `activeLeg` is -1. Both units preview the identifier being entered, reject unknown fixes and keep a selected flight plan occurrence. Cancelling with missing database entries keeps the plan. The classic map preserves gaps in incomplete routes and resolves airports supplied separately.
 
 - Bezel presses survive another pointer lifting. Losing focus or cancelling a gesture releases held controls. Enter and Escape auto-repeat cannot confirm the next dialog. Wheel detents and acceleration stay with one direction and knob. Display teardown stops input even during a repeat callback.
 
