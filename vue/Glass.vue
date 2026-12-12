@@ -20,7 +20,7 @@ import { tuneNav } from "glass-cockpit-web/radio";
 const props = withDefaults(defineProps<{
   state: FlightState; unit?: "pfd" | "mfd"; bezel?: boolean;
   mfd?: Partial<MfdState>; vspeeds?: PfdOptions["vspeeds"]; reversionary?: boolean;
-  afcs?: AfcsDisplay | null; fd?: PfdState["fd"]; afcsKeys?: boolean; startup?: number;
+  afcs?: AfcsDisplay | null; fd?: PfdState["fd"]; afcsKeys?: boolean; startup?: PfdOptions["startup"];
 }>(), {
   unit: "pfd",
   bezel: true,
@@ -54,6 +54,7 @@ function draw(s: FlightState) {
 
 onMounted(async () => {
   const lib = await import("glass-cockpit-web");
+  if (!box.value) return; // removed while the display bundle was loading
   // Hand back what FlightState and `mfd` hold (`mfd` would otherwise undo the RANGE knob on the next redraw);
   // the rest (CDI source and the like) stays in the display. `mfd.selectedAlt`, when given, is shared by both units.
   const pick = (patch: object, from: object) => Object.fromEntries(Object.entries(patch).filter(([k]) => k in from));

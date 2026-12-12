@@ -128,8 +128,11 @@ export declare const ADC_START_S = 5;
 export declare class Startup {
     /** The instruments still invalid, as `PfdState.failed`. */ failed: Partial<Record<Failure, boolean>>;
     private timers;
-    constructor(seconds: number, changed: () => void, after?: Later);
+    private listeners;
+    constructor(seconds: number, changed?: () => void, after?: Later);
     get aligning(): boolean;
+    /** Watch a common ADC and AHRS. A display attached after alignment needs no further events. */
+    subscribe(changed: () => void): () => void;
     stop(): void;
 }
 export declare const DEFAULTS: PfdState;
@@ -275,7 +278,7 @@ export interface PfdHost {
     /** Redraw from the view; set() calls it after every change. */ draw?(): void;
     /** A change the pilot made (see `PfdOptions.onChange`). */ onChange?(patch: PfdChange): void;
     /** Every input, before the controller acts on it. */ onInput?(i: Input): void;
-    /** AHRS alignment at power-up, seconds (default `AHRS_ALIGN_S`). */ startup?: number;
+    /** Seconds (default `AHRS_ALIGN_S`) or the host's shared alignment. */ startup?: number | Startup;
     /** The inset map window pan mode moves over: its size and half width in px, and the height its info bar covers. */
     inset?: {
         w: number;
@@ -294,6 +297,7 @@ export declare class PfdController {
     /** In an unusual attitude as of the last set(). */ ua: boolean;
     /** The engine strip's lean assist and fuel calculator, for reversionary mode. */ readonly engine: EngineCalc;
     private readonly startup;
+    private readonly stopStartup;
     private lostGp;
     private readonly later;
     private readonly now;

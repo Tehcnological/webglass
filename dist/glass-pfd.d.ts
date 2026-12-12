@@ -1,6 +1,6 @@
 import { type DisplayOptions } from "./display.js";
 import { unusualAttitude } from "./unusual-attitude.js";
-import { type PfdChange, type PfdState, type VSpeed } from "./pfd-controller.js";
+import { type Startup, type PfdChange, type PfdState, type VSpeed } from "./pfd-controller.js";
 export { unusualAttitude };
 export { GlassMfd, type MfdState, type Engine } from "./glass-mfd.js";
 export type { Checklist } from "./mfd-controller.js";
@@ -21,8 +21,8 @@ export interface PfdOptions extends DisplayOptions {
     /** IAS box turns red above this. */ vne?: number;
     /** Speed references, switched on and off in TMR/REF. */ vspeeds?: Partial<Record<VSpeed, number>>;
     /** The airspeed tape's color strip, knots (default: the 172S's). */ speedRanges?: SpeedRanges;
-    /** AHRS alignment at power-up, seconds (default `AHRS_ALIGN_S`); 0 starts with everything valid. See `Startup`. */
-    startup?: number;
+    /** AHRS alignment seconds (default `AHRS_ALIGN_S`, 0 to skip) or a host-owned Startup shared by both PFDs. */
+    startup?: number | Startup;
 }
 /** Speed range strip limits, knots: flaps operating vso to vfe (white), normal vs1 to vno (green), caution vno to vne
  * (yellow), vne up (red); under vso is red for low speed awareness. */

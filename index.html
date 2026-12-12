@@ -15,7 +15,7 @@
 <form id="f"></form>
 <div id="yoke">Yoke and panel: <button id="disc">AP DISC</button> <button id="cws">CWS (hold)</button> <button id="ga">GA</button></div>
 <script type="module">
-  import { GlassPfd as ClassicPfd, GlassMfd as ClassicMfd } from "./dist/glass-pfd.js";
+  import { GlassPfd as ClassicPfd, GlassMfd as ClassicMfd, Startup, AHRS_ALIGN_S } from "./dist/glass-pfd.js";
   import { NxiPfd, NxiMfd } from "./dist/nxi/index.js";
   // ?skin=nxi: the G1000 NXi displays in place of the classic ones (same options, inputs and state).
   const nxi = new URLSearchParams(location.search).get("skin") === "nxi";
@@ -32,14 +32,14 @@
   // DISPLAY BACKUP, or a failed display, puts the MFD's place in reversionary mode: a second PFD, laid over the MFD so it
   // keeps its pages for when the button is pushed again.
   let backup = false, rev = null;
+  const startup = new Startup(AHRS_ALIGN_S);
   const revBox = Object.assign(document.createElement("div"), { id: "rev" });
   new DisplayBackup(document.getElementById("backup"), { onChange: (on) => { backup = on; update(); } });
   const revUnit = () => {
     if (rev) return rev;
     document.getElementById("mfd").append(revBox);
-    // The MFD's screen shows the same AHRS as the PFD's, so no alignment of its own (shortcut: pushed during the PFD's
-    // alignment it shows attitude early; a host would pass the time left).
-    rev = new GlassPfd(revBox, { startup: 0, bezel: true, vne: 163, vspeeds: { Vx: 62, Vy: 74, Vglide: 68 }, onChange: share("rev"), afcsKeys: true, onInput: afcsKey });
+    // Reversion joins the primary's current ADC and AHRS phase, including during alignment.
+    rev = new GlassPfd(revBox, { startup, bezel: true, vne: 163, vspeeds: { Vx: 62, Vy: 74, Vglide: 68 }, onChange: share("rev"), afcsKeys: true, onInput: afcsKey });
     rev.set({ points, airports, procedures, ...plan });
     return rev;
   };
@@ -59,7 +59,7 @@
     Object.assign(plan, p);
     for (const [name, unit] of Object.entries({ pfd, mfd, rev })) if (name !== from) unit?.set(p);
   };
-  const pfd = new GlassPfd(document.getElementById("pfd"), { bezel: true, vne: 163, vspeeds: { Vx: 62, Vy: 74, Vglide: 68 }, onChange: share("pfd") });
+  const pfd = new GlassPfd(document.getElementById("pfd"), { startup, bezel: true, vne: 163, vspeeds: { Vx: 62, Vy: 74, Vglide: 68 }, onChange: share("pfd") });
   // Scheduler messages from AUX - UTILITY go to the PFD's ALERTS window.
   const scheduled = [];
   const mfd = new GlassMfd(document.getElementById("mfd"), { bezel: true, onChange: share("mfd"), onScheduler, onInput: afcsKey });

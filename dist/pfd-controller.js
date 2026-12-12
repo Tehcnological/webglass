@@ -33,19 +33,35 @@ export const ADC_START_S = 5;
 export class Startup {
     /** The instruments still invalid, as `PfdState.failed`. */ failed = {};
     timers = [];
+    listeners = new Set();
     constructor(seconds, changed, after = later) {
         if (!(seconds > 0))
             return;
         this.failed = { attitude: true, heading: true, airspeed: true, altitude: true, vsi: true };
-        const at = (sec, failed) => this.timers.push(after(sec, () => ((this.failed = failed), changed())));
+        if (changed)
+            this.listeners.add(changed);
+        const at = (sec, failed) => this.timers.push(after(sec, () => {
+            this.failed = failed;
+            for (const report of this.listeners)
+                report();
+            if (!this.aligning)
+                this.listeners.clear();
+        }));
         at(Math.min(ADC_START_S, seconds), { attitude: true, heading: true }); // equal delays fire in order: air data first
         at(seconds, {});
     }
     get aligning() {
         return !!this.failed.attitude;
     }
+    /** Watch a common ADC and AHRS. A display attached after alignment needs no further events. */
+    subscribe(changed) {
+        if (this.aligning)
+            this.listeners.add(changed);
+        return () => this.listeners.delete(changed);
+    }
     stop() {
         this.timers.forEach((cancel) => cancel());
+        this.listeners.clear();
     }
 }
 export const DEFAULTS = {
@@ -89,6 +105,7 @@ export class PfdController {
     /** In an unusual attitude as of the last set(). */ ua = false;
     /** The engine strip's lean assist and fuel calculator, for reversionary mode. */ engine = new EngineCalc();
     startup;
+    stopStartup;
     lostGp = false;
     later;
     now;
@@ -110,11 +127,19 @@ export class PfdController {
             this.set({});
         }, this.later);
         this.proc = new ProcFlow({ s: () => this.state, change: (patch) => this.change(patch), close: () => (this.ui.window = null) }, this.procEntry);
-        this.startup = new Startup(host.startup ?? AHRS_ALIGN_S, () => {
+        const changed = () => {
             this.set({});
             if (!this.startup.aligning)
                 this.host.onChange?.({ aligning: false });
-        }, this.later);
+        };
+        if (typeof host.startup === "object") {
+            this.startup = host.startup;
+            this.stopStartup = this.startup.subscribe(changed);
+        }
+        else {
+            this.startup = new Startup(host.startup ?? AHRS_ALIGN_S, changed, this.later);
+            this.stopStartup = () => this.startup.stop();
+        }
     }
     /** True while the AHRS aligns at power-up. */
     get aligning() {
@@ -150,7 +175,7 @@ export class PfdController {
     }
     /** Stops the timers. */
     destroy() {
-        this.startup.stop();
+        this.stopStartup();
         this.timers.forEach((cancel) => cancel());
         this.idle.stop();
     }

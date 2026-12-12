@@ -126,18 +126,30 @@ export const ADC_START_S = 5;
 export class Startup {
   /** The instruments still invalid, as `PfdState.failed`. */ failed: Partial<Record<Failure, boolean>> = {};
   private timers: (() => void)[] = [];
-  constructor(seconds: number, changed: () => void, after: Later = later) {
+  private listeners = new Set<() => void>();
+  constructor(seconds: number, changed?: () => void, after: Later = later) {
     if (!(seconds > 0)) return;
     this.failed = { attitude: true, heading: true, airspeed: true, altitude: true, vsi: true };
-    const at = (sec: number, failed: Partial<Record<Failure, boolean>>) => this.timers.push(after(sec, () => ((this.failed = failed), changed())));
+    if (changed) this.listeners.add(changed);
+    const at = (sec: number, failed: Partial<Record<Failure, boolean>>) => this.timers.push(after(sec, () => {
+      this.failed = failed;
+      for (const report of this.listeners) report();
+      if (!this.aligning) this.listeners.clear();
+    }));
     at(Math.min(ADC_START_S, seconds), { attitude: true, heading: true }); // equal delays fire in order: air data first
     at(seconds, {});
   }
   get aligning(): boolean {
     return !!this.failed.attitude;
   }
+  /** Watch a common ADC and AHRS. A display attached after alignment needs no further events. */
+  subscribe(changed: () => void): () => void {
+    if (this.aligning) this.listeners.add(changed);
+    return () => this.listeners.delete(changed);
+  }
   stop(): void {
     this.timers.forEach((cancel) => cancel());
+    this.listeners.clear();
   }
 }
 
@@ -221,7 +233,7 @@ export interface PfdHost {
   /** Redraw from the view; set() calls it after every change. */ draw?(): void;
   /** A change the pilot made (see `PfdOptions.onChange`). */ onChange?(patch: PfdChange): void;
   /** Every input, before the controller acts on it. */ onInput?(i: Input): void;
-  /** AHRS alignment at power-up, seconds (default `AHRS_ALIGN_S`). */ startup?: number;
+  /** Seconds (default `AHRS_ALIGN_S`) or the host's shared alignment. */ startup?: number | Startup;
   /** The inset map window pan mode moves over: its size and half width in px, and the height its info bar covers. */
   inset?: { w: number; h: number; px: number; bar: number };
   later?: Later;
@@ -234,6 +246,7 @@ export class PfdController {
   /** In an unusual attitude as of the last set(). */ ua = false;
   /** The engine strip's lean assist and fuel calculator, for reversionary mode. */ readonly engine = new EngineCalc();
   private readonly startup: Startup;
+  private readonly stopStartup: () => void;
   private lostGp = false;
   private readonly later: Later;
   private readonly now: () => number;
@@ -254,10 +267,17 @@ export class PfdController {
       this.set({});
     }, this.later);
     this.proc = new ProcFlow({ s: () => this.state, change: (patch) => this.change(patch), close: () => (this.ui.window = null) }, this.procEntry);
-    this.startup = new Startup(host.startup ?? AHRS_ALIGN_S, () => {
+    const changed = () => {
       this.set({});
       if (!this.startup.aligning) this.host.onChange?.({ aligning: false });
-    }, this.later);
+    };
+    if (typeof host.startup === "object") {
+      this.startup = host.startup;
+      this.stopStartup = this.startup.subscribe(changed);
+    } else {
+      this.startup = new Startup(host.startup ?? AHRS_ALIGN_S, changed, this.later);
+      this.stopStartup = () => this.startup.stop();
+    }
   }
 
   /** True while the AHRS aligns at power-up. */
@@ -294,7 +314,7 @@ export class PfdController {
 
   /** Stops the timers. */
   destroy(): void {
-    this.startup.stop();
+    this.stopStartup();
     this.timers.forEach((cancel) => cancel());
     this.idle.stop();
   }

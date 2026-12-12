@@ -22,7 +22,7 @@ import { CYAN, Highlighter, ListView, NS, esc, firstRow, screenBox } from "./ui.
 import { vsiPointer, vsiText } from "./vsi.js";
 import { unusualAttitude } from "./unusual-attitude.js";
 import type { AfcsDisplay, AfcsField } from "./afcs.js";
-import { PfdController, type BrgSource, type CdiSource, type Failure, type PfdChange, type PfdState, type VSpeed, type WindowView } from "./pfd-controller.js";
+import { PfdController, type Startup, type BrgSource, type CdiSource, type Failure, type PfdChange, type PfdState, type VSpeed, type WindowView } from "./pfd-controller.js";
 export { unusualAttitude };
 
 export { GlassMfd, type MfdState, type Engine } from "./glass-mfd.js";
@@ -46,8 +46,8 @@ export interface PfdOptions extends DisplayOptions {
   /** IAS box turns red above this. */ vne?: number;
   /** Speed references, switched on and off in TMR/REF. */ vspeeds?: Partial<Record<VSpeed, number>>;
   /** The airspeed tape's color strip, knots (default: the 172S's). */ speedRanges?: SpeedRanges;
-  /** AHRS alignment at power-up, seconds (default `AHRS_ALIGN_S`); 0 starts with everything valid. See `Startup`. */
-  startup?: number;
+  /** AHRS alignment seconds (default `AHRS_ALIGN_S`, 0 to skip) or a host-owned Startup shared by both PFDs. */
+  startup?: number | Startup;
 }
 
 const VSPEEDS: VSpeed[] = ["Vglide", "Vr", "Vx", "Vy"];
