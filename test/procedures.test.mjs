@@ -84,6 +84,70 @@ test("PROC opens on ACTIVATE APPROACH with one loaded, ACTIVATE MISSED APPROACH 
   assert.equal(h.flow.enabled(2), false);
 });
 
+test("LOAD cannot turn a removed active approach leg into guidance for its replacement", () => {
+  for (const start of [[], ["ABC", "KAAA"]]) {
+    const h = host();
+    h.s.route = [...start, ...legs.map((l) => ({ ...l, id: l.fix, type: "WPT", approach: "OLD" }))];
+    h.s.activeLeg = start.length + 2;
+    h.s.procedures[1].legs = legs.slice(2); // shorter, old index would be outside the plan
+    h.flow.loadApproach("KAAA", "RNAV (GPS) RWY 36");
+    h.flow.ent();
+    h.flow.ent();
+    Object.assign(h.s, h.changes[0]);
+    assert.equal(h.s.activeLeg, -1);
+    assert.equal(h.s.directFrom, null);
+    assert.equal(h.s.vtf, false);
+    assert.equal(h.s.susp, false);
+    h.flow.open();
+    assert.equal(h.flow.enabled(2), false, "activate missed is unavailable until activation");
+    h.flow.ent();
+    assert.equal(h.changes[1].activeLeg, start.length);
+  }
+});
+
+test("loading without a plan stays inactive, and an empty procedure cannot erase a plan", () => {
+  const h = host();
+  h.s.route = [];
+  h.flow.loadApproach("KAAA", "RNAV (GPS) RWY 36");
+  h.flow.ent();
+  h.flow.ent();
+  assert.equal(h.changes[0].activeLeg, -1);
+  Object.assign(h.s, h.changes[0]);
+  h.s.procedures[1].legs = [];
+  h.flow.loadApproach("KAAA", "RNAV (GPS) RWY 36");
+  h.flow.ent();
+  h.flow.ent();
+  assert.equal(h.changes.length, 1);
+});
+
+test("a question about one approach never activates a different one", () => {
+  const h = host();
+  h.s.route.push({ id: "FIX", type: "WPT", lat: 33, lon: -112, approach: "ILS RWY 36" });
+  h.flow.open();
+  h.flow.ent();
+  assert.equal(h.flow.view, "ask");
+  h.s.route[2] = { ...h.s.route[2], approach: "ILS RWY 18" };
+  h.flow.ent();
+  assert.deepEqual(h.changes, []);
+});
+
+test("an approval cannot transfer to a different airport's same-named approach or a new database entry", () => {
+  const h = host();
+  h.s.route.push({ id: "ONEIF", type: "WPT", lat: 33, lon: -112, approach: "ILS RWY 36" });
+  h.flow.open();
+  h.flow.ent();
+  h.s.route[2] = { ...h.s.route[2], id: "TWOIF", lat: 35 };
+  h.flow.ent();
+  assert.deepEqual(h.changes, []);
+  h.flow.loadApproach("KAAA", "ILS RWY 36");
+  h.flow.ent();
+  h.flow.ent();
+  assert.equal(h.flow.view, "ask");
+  h.s.procedures.reverse();
+  h.flow.ent();
+  assert.deepEqual(h.changes, []);
+});
+
 test("CLR steps back: NOT APPROVED FOR GPS, then the menu, then closes", () => {
   const h = host();
   h.flow.open();

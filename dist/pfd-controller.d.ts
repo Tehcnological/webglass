@@ -77,7 +77,7 @@ export interface PfdState {
     route: (string | MapPoint)[];
     /** Set by DIRECT TO and PROC: where the direct leg to the active waypoint starts, for the inset map. */ directFrom: LatLon | null;
     /** Vector-to-final is active (PROC): `directFrom` is its intercept, not a direct-to, so Cancel Direct-To NAV is dim. */ vtf: boolean;
-    /** Index into `route` of the active waypoint. */ activeLeg: number;
+    /** Index into `route` of the active waypoint, or -1 for a loaded plan without an active leg. */ activeLeg: number;
     /** Waypoint sequencing is suspended (SUSP): set as the aircraft passes the approach's missed approach point, or while a hold is active. */ susp: boolean;
     /** Airports the NRST window lists, nearest first after sorting here. */ airports: Airport[];
     /** Approaches, departures and arrivals the PROC window can load, for the airports in `airports`. */ procedures: Procedure[];

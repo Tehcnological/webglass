@@ -114,13 +114,23 @@ export function loadedApproach(route) {
     return start < 0 ? null : { start, name: route[start].approach, pts: route.slice(start) };
 }
 /** PROC's change to the flight plan: the approach `pts` after the en route waypoints (replacing one loaded before), loaded, activated or vectors-to-final. */
-export function approachPatch(route0, pts, mode, here) {
+export function approachPatch(route0, pts, mode, here, active) {
     // Loading an approach cancels Parallel Track (Pilot's Guide).
-    const enroute = cancelParallel(route0).filter((r) => !isApproach(r));
+    const plain = cancelParallel(route0);
+    const enroute = plain.filter((r) => !isApproach(r));
     const route = [...enroute, ...pts];
     // Loading an approach ends SUSP at the one it replaces.
-    if (mode === "load")
-        return { route, vtf: false, susp: false };
+    if (mode === "load") {
+        const load = { route, vtf: false, susp: false };
+        if (active === undefined)
+            return load;
+        // LOAD must not activate the new approach (Nav III Pilot's Guide, §5.8). If the old target disappeared,
+        // leave guidance inactive until an explicit activation. The trainer's choice of fallback is unverified.
+        if (plain[active] === undefined || isApproach(plain[active]))
+            return { ...load, activeLeg: -1, directFrom: null };
+        const removed = plain.slice(0, active).filter(isApproach).length;
+        return removed ? { ...load, activeLeg: active - removed } : load;
+    }
     if (mode === "activate")
         return { route, activeLeg: enroute.length, directFrom: here, vtf: false, susp: false };
     return { route, ...vtfPatch(enroute.length, pts, here), susp: false };
@@ -154,7 +164,7 @@ export function procedurePatch(route0, active, p, pts) {
     const after = sid ? k > at || (k === at && removed > 0) : k >= at;
     const leg = replaced ? at : after ? k + pts.length : k;
     const out = [...kept.slice(0, at), ...pts, ...kept.slice(at)];
-    return { route: out, activeLeg: Math.min(leg, Math.max(0, out.length - 1)), ...(replaced && { directFrom: null }) };
+    return { route: out, activeLeg: active < 0 && route.length ? -1 : Math.min(leg, Math.max(0, out.length - 1)), ...(replaced && { directFrom: null }) };
 }
 /** A fix entered by hand (WAYPOINT ENTRY, DIRECT TO) is an ordinary waypoint, even when picked from a loaded procedure. */
 export function asWaypoint(p) {
@@ -339,7 +349,7 @@ export function parallelTrack(s, side, nm) {
     const route = cancelParallel(s.route);
     const end = route.findIndex(isApproach) < 0 ? route.length : route.findIndex(isApproach);
     const start = Math.max(0, s.activeLeg - 1);
-    if (s.directFrom || nm < 1 || nm > 99 || !Number.isInteger(nm) || s.activeLeg >= end || end - start < 2)
+    if (s.directFrom || nm < 1 || nm > 99 || !Number.isInteger(nm) || s.activeLeg < 0 || s.activeLeg >= end || end - start < 2)
         return null;
     const pts = route.map((r) => routePoint(r, s.points, s.airports));
     // A zero-length leg has no direction to offset from: invalid geometry.
@@ -399,7 +409,7 @@ export function holdAtPresentPosition(s, hold) {
     const route = cancelParallel(s.route);
     // shortcut: named PPOS and a digit, our own; upgrade if the trainer shows its scheme.
     const point = { id: userName("PPOS", [...route, ...s.points]), type: "WPT", lat: s.lat, lon: s.lon };
-    const at = Math.min(s.activeLeg, route.length);
+    const at = Math.max(0, Math.min(s.activeLeg, route.length));
     route.splice(at, 0, point.id, holdLeg(point, hold));
     return { points: [...s.points, point], route, activeLeg: at, directFrom: { lat: s.lat, lon: s.lon }, vtf: false, susp: false }; // a direct-to ends SUSP
 }
@@ -407,7 +417,7 @@ export function holdAtPresentPosition(s, hold) {
  * The next index on reaching a waypoint. Never automatically cross a hold or the MAP (Pilot's Guide, missed
  * approach). A host may call this just short of the MAP, before the display has detected passage and set SUSP.
  */
-export const sequenceLeg = (route, activeLeg) => isHold(route[activeLeg]) || activeMap({ route, activeLeg }) ? activeLeg : Math.min(activeLeg + 1, Math.max(0, route.length - 1));
+export const sequenceLeg = (route, activeLeg) => activeLeg < 0 || isHold(route[activeLeg]) || activeMap({ route, activeLeg }) ? activeLeg : Math.min(activeLeg + 1, Math.max(0, route.length - 1));
 /** On reaching a waypoint, apply this change to the host and both displays. A direct-to origin and a vectors
  * intercept belong to one leg only. Null means keep the current leg, including its origin. */
 export function sequencePatch(s) {
@@ -423,7 +433,7 @@ export function deleteEntry(s, at) {
     const route = route0.filter((_, i) => i < at || i >= at + n);
     const activeLeg = Math.min(s.activeLeg - Math.max(0, Math.min(n, s.activeLeg - at)), Math.max(0, route.length - 1));
     const deletedTarget = at <= s.activeLeg && s.activeLeg < at + n;
-    return { route, activeLeg: Math.max(0, activeLeg), ...vtfEdit(s.vtf, at, s.activeLeg), ...(deletedTarget && s.directFrom && { directFrom: null }) };
+    return { route, activeLeg: s.activeLeg < 0 && route.length ? -1 : Math.max(0, activeLeg), ...vtfEdit(s.vtf, at, s.activeLeg), ...(deletedTarget && s.directFrom && { directFrom: null }) };
 }
 /**
  * A hold's racetrack, our own drawing: the fix, the end of the turn there, the end of the outbound leg and the start of

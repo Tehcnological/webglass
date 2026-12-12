@@ -55,7 +55,7 @@ export interface MfdState extends Knobs {
     /** Approaches, departures and arrivals PROC can load, for the airports in `airports`. */ procedures: Procedure[];
     /** Flight plan in order: ids of `points` or `airports`, or points of its own (approach fixes). FPL, DIRECT TO and PROC change it. */
     route: (string | MapPoint)[];
-    /** Index into `route` of the active waypoint; the leg into it is magenta. */ activeLeg: number;
+    /** Index into `route` of the active waypoint, or -1 for a loaded plan without an active leg. */ activeLeg: number;
     /** Set by DIRECT TO: where the direct leg to the active waypoint starts. */ directFrom: LatLon | null;
     /** Vector-to-final is active (PROC): the active waypoint is the final approach fix, on the final course. */ vtf: boolean;
     /** Waypoint sequencing is suspended (the PFD's SUSP): set as the aircraft passes the approach's missed approach point, or while a hold is active. */ susp: boolean;

@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- PROC keeps an enroute target through approach replacement. Loading without a surviving active waypoint reports `activeLeg: -1` until activation, with no stale vectors or direct-to origin. A confirmation cannot activate a different named approach loaded on the other display.
+
 - A delayed MFD page change can no longer close a newly opened window or undo a return to the map. Softkeys use the visible labels while selecting a page.
 
 - Flight plan sequencing stops at the missed approach point. The new `sequencePatch` helper clears the previous direct-to origin and vectors intercept on advancement. Deleting a direct-to target clears its origin. ACTIVATE LEG checks both endpoints again when confirmed.

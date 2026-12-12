@@ -90,7 +90,7 @@ export class ProcFlow {
         if (i === 2) {
             const s = this.h.s();
             const leg = s.route[s.activeLeg];
-            return !!a && s.activeLeg >= a.start && !(typeof leg !== "string" && leg?.role === "MISSED") &&
+            return !!a && leg !== undefined && s.activeLeg >= a.start && !(typeof leg !== "string" && leg.role === "MISSED") &&
                 a.pts.some((p) => typeof p !== "string" && p.role === "MISSED");
         }
         return i >= SELECT_APPROACH || a !== null;
@@ -172,7 +172,10 @@ export class ProcFlow {
         }
         else if ((this.grp === "ACTIVATE" || this.grp === "LOAD") && p && !p.kind) {
             const act = this.grp === "ACTIVATE";
-            this.confirm(p.name, () => this.load(act), !act);
+            this.confirm(p.name, () => {
+                if (this.procs()[this.apr] === p)
+                    this.load(act);
+            }, !act);
         }
         else if (this.grp === "LOAD" || this.grp === "ACTIVATE")
             this.load(this.grp === "ACTIVATE");
@@ -214,7 +217,12 @@ export class ProcFlow {
         if (item === 2)
             this.activate(item);
         else
-            this.confirm(a.name, () => this.activate(item));
+            this.confirm(a.name, () => {
+                // An approval for one approach does not authorize an approach loaded on the other display meanwhile.
+                const now = this.loaded();
+                if (now && now.pts.length === a.pts.length && now.pts.every((p, i) => p === a.pts[i]))
+                    this.activate(item);
+            });
     }
     // Worked out from the state when it is carried out, after NOT APPROVED FOR GPS: the host may have changed the route.
     activate(item) {
@@ -241,13 +249,15 @@ export class ProcFlow {
             return;
         const s = this.h.s();
         const pts = this.points();
+        if (!pts.length)
+            return; // an incomplete database entry cannot supply an active waypoint
         if (p.kind) {
             this.h.change(procedurePatch(s.route, s.activeLeg, p, pts));
             this.h.close();
             return;
         }
         const name = this.transitions()[this.trans];
-        const patch = approachPatch(s.route, pts, !activate ? "load" : name === "VECTORS" ? "vectors" : "activate", { lat: s.lat, lon: s.lon });
+        const patch = approachPatch(s.route, pts, !activate ? "load" : name === "VECTORS" ? "vectors" : "activate", { lat: s.lat, lon: s.lon }, s.activeLeg);
         this.h.change({ ...patch, minimums: this.baro }); // the page opened on the PFD's minimums: OFF here turns them off
         this.h.close();
     }

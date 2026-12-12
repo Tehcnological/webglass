@@ -73,6 +73,7 @@ export class ListView extends ListCursor {
     }
     /** `cur` holds the selection when a model keeps it (the MFD's pages); by default this list's own. */
     draw(rows, crsr, hl, cur = this) {
+        const selected = cur.sel >= 0; // -1 means no active leg. Scroll to the top without pointing at row zero.
         cur.sel = clamp(cur.sel, 0, Math.max(0, rows.length - 1));
         const sel = cur.sel;
         const top = firstRow(sel, rows.length, this.size);
@@ -81,7 +82,7 @@ export class ListView extends ListCursor {
             for (const c of this.cols) {
                 const name = `${c}${i}`;
                 if (c === "Arrow") {
-                    this.p.show(name, !!row && top + i === sel);
+                    this.p.show(name, selected && !!row && top + i === sel);
                     continue;
                 }
                 this.p.show(name, !!row);

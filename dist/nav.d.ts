@@ -120,11 +120,21 @@ export declare function loadedApproach(route: Route): {
     pts: Route;
 } | null;
 /** PROC's change to the flight plan: the approach `pts` after the en route waypoints (replacing one loaded before), loaded, activated or vectors-to-final. */
-export declare function approachPatch(route0: Route, pts: MapPoint[], mode: "load" | "activate" | "vectors", here: LatLon): {
+export declare function approachPatch(route0: Route, pts: MapPoint[], mode: "load" | "activate" | "vectors", here: LatLon, active?: number): {
     route: (string | MapPoint)[];
     vtf: boolean;
     susp: boolean;
-    activeLeg?: undefined;
+} | {
+    activeLeg: number;
+    directFrom: null;
+    route: (string | MapPoint)[];
+    vtf: boolean;
+    susp: boolean;
+} | {
+    activeLeg: number;
+    route: (string | MapPoint)[];
+    vtf: boolean;
+    susp: boolean;
     directFrom?: undefined;
 } | {
     route: (string | MapPoint)[];
@@ -132,12 +142,6 @@ export declare function approachPatch(route0: Route, pts: MapPoint[], mode: "loa
     directFrom: LatLon;
     vtf: boolean;
     susp: boolean;
-} | {
-    susp: boolean;
-    activeLeg: number;
-    directFrom: LatLon | null;
-    vtf: true;
-    route: (string | MapPoint)[];
 };
 /** A route entry PROC loaded as part of a departure (SID) or an arrival (STAR). */
 export declare const isDeparture: (r: string | MapPoint) => r is MapPoint;

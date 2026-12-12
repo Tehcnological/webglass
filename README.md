@@ -71,6 +71,8 @@ The host moves the aircraft and sequences the plan. On reaching a waypoint, call
 
 A hold in `route` is an entry at the same position as the fix immediately before it, with `hold: { course, turn: "L" | "R", time?, distance? }` (inbound magnetic degrees, legs in minutes or nm, `Hold` in [`src/nav.ts`](src/nav.ts)). Sequencing at the fix makes the hold active and both units set `susp`. The pilot can press SUSP, remove the hold or activate another leg. The leg into the hold has zero length, so use `hold.course` for the desired track. The map's racetrack is advisory.
 
+`activeLeg: -1` means a loaded plan with no active leg. LOAD preserves an existing enroute target. If the target was part of the procedure being replaced or there was no active waypoint, GCW withholds guidance until activation. This fallback keeps LOAD separate from ACTIVATE (Nav III Pilot's Guide §5.8). The trainer's fallback when replacing an active approach remains unverified.
+
 ### PFD
 
 DIRECT TO and PROC open windows where NRST opens, and work as the MFD's do (see below): DIRECT TO needs `points` and `airports`, PROC `procedures`.

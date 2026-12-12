@@ -48,6 +48,14 @@ test("loading an approach keeps a host's en route point objects", () => {
   assert.deepEqual(approachPatch(["KAAA", wpt, old], pts, "load", here).route, ["KAAA", wpt, ...pts]);
 });
 
+test("an enroute point inserted among approach fixes stays active when they are replaced", () => {
+  const route = ["KAAA", pt("A", "IF"), "NEW", pt("B", "FAF")];
+  const patch = approachPatch(route, [pt("X", "IF")], "load", here, 2);
+  assert.equal(patch.activeLeg, 1);
+  assert.equal(patch.route[patch.activeLeg], "NEW");
+  assert.ok(!("directFrom" in patch), "preserve direct-to the retained fix");
+});
+
 test("a fix copied into the flight plan by hand is an ordinary waypoint", () => {
   const faf = { ...pt("B", "FAF"), approach: "ILS RWY 36" };
   const w = asWaypoint(faf);
