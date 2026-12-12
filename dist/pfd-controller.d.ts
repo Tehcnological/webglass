@@ -282,6 +282,7 @@ export interface PfdProfile {
 export interface PfdHost {
     /** Redraw from the view; set() calls it after every change. */ draw?(): void;
     /** A change the pilot made (see `PfdOptions.onChange`). */ onChange?(patch: PfdChange): void;
+    /** True if a line fits the alert window. Defaults to a 38-character line. */ alertFits?(line: string): boolean;
     /** Host messages already acknowledged when the pilot closes ALERTS. */ onAlertsClosed?(messages: string[]): void;
     /** Every input, before the controller acts on it. */ onInput?(i: Input): void;
     /** Seconds (default `AHRS_ALIGN_S`) or the host's shared alignment. */ startup?: number | Startup;
@@ -366,6 +367,7 @@ export declare class PfdController {
     private timerField;
     private timerAction;
     private timerLabel;
+    private messageLines;
     /** The host's messages, then the PFD's own. */
     alertList(): string[];
     /** Call once a second: the timer counting down to zero, XPDR code entry and softkeys timing out. True when it redrew. */

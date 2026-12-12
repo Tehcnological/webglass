@@ -1,6 +1,37 @@
 // The PFD's last softkey. Opening ALERTS acknowledges its messages. Later arrivals require a new key press.
 /** The trainer's advisory as the TMR/REF timer counts down to zero; the PFD posts it itself, after the host's `alerts`. */
 export const TIMER_EXPIRED = "TIMER EXPIRD - Timer has expired.";
+/** Lines in the PFD alert window. The large FMS knob can reach continuations of a single long message. */
+export const ALERT_ROWS = 8;
+export function alertLines(messages, fits = (line) => line.length <= 38) {
+    const rows = [];
+    for (const message of messages) {
+        let line = "";
+        for (const word of message.trim().split(/\s+/)) {
+            const next = line ? line + " " + word : word;
+            if (fits(next)) {
+                line = next;
+                continue;
+            }
+            if (line)
+                rows.push(line);
+            line = "";
+            if (fits(word))
+                line = word;
+            else
+                for (const ch of word) {
+                    if (line && !fits(line + ch)) {
+                        rows.push(line);
+                        line = "";
+                    }
+                    line += ch;
+                }
+        }
+        if (line)
+            rows.push(line);
+    }
+    return rows;
+}
 // Match at most one posted message per acknowledgement, including identical periodic reminders.
 function consume(messages) {
     const left = new Map();

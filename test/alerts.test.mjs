@@ -1,7 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { TIMER_EXPIRED, alertsKey, seenAlerts } from "../dist/alerts.js";
+import { TIMER_EXPIRED, alertLines, alertsKey, seenAlerts } from "../dist/alerts.js";
+
+test("an alert can span several lines without losing a word or a long identifier", () => {
+  assert.deepEqual(alertLines(["SCHEDULER 1 - OIL CHANGE", "ABCDEFGHIJK", "OIL"], s => s.length <= 10),
+    ["SCHEDULER", "1 - OIL", "CHANGE", "ABCDEFGHIJ", "K", "OIL"]);
+  assert.deepEqual(alertLines([], () => true), []);
+});
 
 test("unread messages turn the key into ADVISORY", () => {
   assert.deepEqual(alertsKey([], []), { label: "ALERTS", unread: false });

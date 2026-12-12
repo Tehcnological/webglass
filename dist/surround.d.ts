@@ -20,6 +20,7 @@ export declare const RADIOS: Radios;
 export declare class Surround {
     readonly p: Page;
     private raw;
+    private flashing?;
     /** The radios the tuning knobs work on (the cyan box); the selected COM is the one transmitting. */
     readonly sel: {
         nav: 1 | 2;
@@ -44,6 +45,6 @@ export declare class Surround {
     /** `navSource` is the NAV radio driving the CDI; its active frequency shows green. */
     setRadios(r: Radios, navSource: 1 | 2 | null): void;
     /** Twelve labels, left to right; "" leaves a key blank. A lit key (an option that is on) is black on grey; a dim key is grey. */
-    setSoftkeys(labels: string[], lit?: boolean[], dim?: boolean[]): void;
+    setSoftkeys(labels: string[], lit?: boolean[], dim?: boolean[], alerts?: boolean): void;
     setPageTitle(title: string): void;
 }

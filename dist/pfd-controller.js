@@ -11,7 +11,7 @@ import { ProcFlow, PROC_MENU } from "./procedures.js";
 import { stepBaro } from "./apr-info.js";
 import { PanIdle, panInfo, panMove, panStart, panTarget } from "./pan.js";
 import { activeWaypoint, bearingDistance, directPoint, directToPatch, cancelDirectTo, findPoint, followRow, nearest, planName, planRow, routePoint, suspended } from "./nav.js";
-import { TIMER_EXPIRED, alertsKey, seenAlerts } from "./alerts.js";
+import { ALERT_ROWS, TIMER_EXPIRED, alertLines, alertsKey, seenAlerts } from "./alerts.js";
 import { XPDR_ENTRY_MS, XPDR_HOLD_MS, XPDR_IDLE_MS, identWorks, vfr, xpdrKey, xpdrModeText } from "./xpdr.js";
 import { IdSpeller } from "./ui-model.js";
 import { firstOption, fplMenu, stepMenu } from "./page-menu.js";
@@ -526,6 +526,8 @@ export class PfdController {
             u.cursor = stepMenu(this.pageMenu().map(on), u.cursor, d);
         if (u.window === "TOOL")
             this.tool.fms(this.state, outer, d);
+        if (u.window === "ALERTS" && outer)
+            u.cursor = clamp(u.cursor + d, 0, Math.max(0, this.messageLines().length - ALERT_ROWS));
         if (u.window === "NRST" && !u.nrstInfo)
             u.cursor = clamp(u.cursor + d, 0, Math.max(0, this.nearest().length - 1));
         // shortcut: no HOLD mode; add it when a scenario needs DME hold.
@@ -651,6 +653,9 @@ export class PfdController {
         const t = this.ui.timer;
         return t.running ? "STOP?" : t.stopped ? "RESET?" : "START?";
     }
+    messageLines() {
+        return alertLines(this.alertList(), this.host.alertFits);
+    }
     /** The host's messages, then the PFD's own. */
     alertList() {
         return this.ui.timerExpired ? [...this.state.alerts, TIMER_EXPIRED] : this.state.alerts;
@@ -764,7 +769,11 @@ export class PfdController {
             }
             case "MENU": return { kind: w, options: this.pageMenu().map((o) => ({ label: o.label, enabled: on(o) })), cursor: u.cursor };
             case "TOOL": return { kind: w, rows: this.tool.rows(s) };
-            case "ALERTS": return { kind: w, alerts: this.alertList() };
+            case "ALERTS": {
+                const lines = this.messageLines();
+                u.cursor = Math.min(u.cursor, Math.max(0, lines.length - ALERT_ROWS));
+                return { kind: w, alerts: lines.slice(u.cursor, u.cursor + ALERT_ROWS) };
+            }
         }
     }
 }

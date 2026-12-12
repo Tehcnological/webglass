@@ -31,6 +31,58 @@ function mapClip(svg, name) {
 }
 
 const cases = {
+  async "Classic ALERTS: flash until acknowledged, wrap long text and scroll every row"(mount) {
+    const closed = [];
+    const unit = new GlassPfd(mount, { startup: 0, bezel: true, onAlertsClosed: a => closed.push(a) });
+    try {
+      const { svg } = unit;
+      const { click, turn } = controls(svg);
+      const key = svg.querySelector('[id="SoftKey11-bg"]');
+      const alerts = ["SCHEDULER 1 - OIL CHANGE", "A LONG ADVISORY WITH TEXT THAT WILL NOT FIT ON ONE LINE", "W".repeat(61),
+        ...Array.from({ length: 12 }, (_, i) => "REMINDER " + (i + 1))];
+      unit.set({ alerts });
+      const [blink] = key.getAnimations();
+      check(blink, "missing ADVISORY flash");
+      blink.pause();
+      blink.currentTime = 100;
+      const first = getComputedStyle(key).fill;
+      unit.set({ ias: 117 });
+      check(key.getAnimations()[0] === blink, "sensor update restarted advisory");
+      blink.currentTime = 625;
+      check(first !== getComputedStyle(key).fill, "advisory did not alternate");
+      click(32);
+      check(!key.getAnimations().length, "flash continued after acknowledgement");
+      await document.fonts.ready;
+      unit.set({});
+      const title = [...svg.querySelectorAll("text")].find(e => e.textContent === "ALERTS" && e.id !== "SoftKey11");
+      check(title, "missing alert heading");
+      const win = title.parentElement;
+      const rect = win.querySelector("rect").getBoundingClientRect();
+      const visible = () => [...win.querySelectorAll("text")].slice(1).map(t => {
+        const b = t.getBoundingClientRect();
+        check(b.left >= rect.left && b.right <= rect.right && b.bottom <= rect.bottom + 1, "overflow: " + t.textContent);
+        return t.textContent;
+      });
+      const start = visible();
+      check(start[0] === alerts[0] && !start.includes(alerts.at(-1)), "alert list does not page");
+      turn(64);
+      check(visible()[0] === start[0], "inner knob scrolled");
+      turn(62);
+      check(visible()[0] !== start[0], "large knob did not scroll");
+      for (let i = 0; i < 30; i++) turn(62);
+      check(visible().at(-1) === alerts.at(-1), "last alert unreachable");
+      unit.set({ alerts: [alerts[0]] });
+      check(visible()[0] === alerts[0], "list failed to reclamp on withdrawal");
+      click(32);
+      check(closed.length === 1 && closed[0].join() === alerts[0], "wrong close notification");
+      check(getComputedStyle(key).fill === "rgb(255, 255, 255)", "posted message did not keep inverse label");
+      unit.set({ alerts: [] });
+      check(getComputedStyle(key).fill === "rgb(0, 0, 0)", "inverse did not clear");
+    } finally {
+      unit.destroy();
+    }
+  },
+
   async "Classic final approach: CLR and ENT cannot remove the FAF or MAP"(mount) {
     const changes = [];
     const unit = new GlassMfd(mount, { bezel: true, onChange: p => changes.push(p) });

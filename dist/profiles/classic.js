@@ -12,7 +12,7 @@ import { panStart } from "../pan.js";
 import { FPL_TOOLS, MENU_QUESTIONS, activateLegConfirm, holdLabel, toolEnabled } from "../fpl-tools.js";
 import { airportInfoMenu, destination, fplMenu, gpsStatusMenu, nearestFreqMenu, nearestVorMenu, tripMenu } from "../page-menu.js";
 import { moveUser } from "../user-wpt.js";
-// The last softkey. shortcut: the trainer flashes ADVISORY; it is lit steadily here, flash once there is a blink timer.
+// The last softkey. The Classic surround flashes ADVISORY until acknowledged.
 function alerts(c) {
     const u = c.ui;
     const a = alertsKey(c.alertList(), u.alertsSeen);

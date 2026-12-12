@@ -151,6 +151,7 @@ export class GlassPfd {
   /** Pan mode's pointer and info bar, over the inset map. */ private panLayer: SVGGElement;
   private win: SVGGElement;
   private winBox: DOMRect;
+  private alertPen?: CanvasRenderingContext2D;
   private clock: ReturnType<typeof setInterval>;
   /** The AHRS alignment box, over FG1000's attitude red X. */ private alignBox: SVGGElement;
   /** FG1000's ATTITUDE FAIL text, which the alignment box replaces. */ private alignText: SVGElement;
@@ -185,6 +186,7 @@ export class GlassPfd {
     const g = this.insetGeom;
     this.c = new PfdController({
       draw: () => this.draw(), onChange: (patch) => this.options.onChange?.(patch), onInput: (i) => this.options.onInput?.(i),
+      alertFits: line => this.alertWidth(line) <= this.winBox.width - 22,
       onAlertsClosed: options.onAlertsClosed,
       startup: options.startup, inset: { w: g.w, h: g.h, px: g.px, bar: INSET_PAN_FONT * 2.7 },
     });
@@ -417,7 +419,7 @@ export class GlassPfd {
     this.surround.setVolume("Comm", s.comVolume);
     this.updateReversionary(s);
     const keys = this.c.softkeys();
-    this.surround.setSoftkeys(keys.map((k) => k.label), keys.map((k) => !!k.lit), keys.map((k) => !!k.dim));
+    this.surround.setSoftkeys(keys.map((k) => k.label), keys.map((k) => !!k.lit), keys.map((k) => !!k.dim), this.c.alertList().length > 0);
     this.updateLeg(s.leg);
     this.updateXpdr();
     this.updateWind(failed.heading && s.wind ? { ...s, wind: null } : s);
@@ -538,6 +540,33 @@ export class GlassPfd {
 
   private hl = new Highlighter();
 
+  // Measure in screen units without a DOM layout pass, including when the backup is hidden.
+  private alertWidth(line: string) {
+    if (!this.alertPen) {
+      this.alertPen = document.createElement("canvas").getContext("2d")!;
+      this.alertPen.font = '16px "Saira Semi Condensed", sans-serif';
+    }
+    return this.alertPen.measureText(line).width;
+  }
+
+  // Nav III Fig 8-102: a cyan title above the messages, with the advisory identifier reversed.
+  private drawAlerts(lines: string[]) {
+    const { x, y, width: w, height: h } = this.winBox;
+    let out = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#000" stroke="#fff" stroke-width="2"/>` +
+      `<text x="${x + w / 2}" y="${y + 16}" text-anchor="middle" font-size="16" fill="${CYAN}">ALERTS</text>` +
+      `<path d="M${x} ${y + 20}h${w}" stroke="white"/>`;
+    lines.forEach((line, i) => {
+      const ty = y + 37 + i * 20;
+      const at = line.indexOf(" - ");
+      if (at > 0) {
+        const name = line.slice(0, at);
+        out += `<rect x="${x + 8}" y="${ty - 14}" width="${this.alertWidth(name) + 4}" height="18" fill="#fff"/>` +
+          `<text x="${x + 10}" y="${ty}" font-size="16" fill="white"><tspan fill="black">${esc(name)}</tspan>${esc(line.slice(at))}</text>`;
+      } else out += `<text x="${x + 10}" y="${ty}" font-size="16" fill="white">${esc(line)}</text>`;
+    });
+    this.win.innerHTML = out;
+  }
+
   // TMR/REF (generic timer, speed references, minimums) and ALERTS, drawn in the NRST window's place. FG1000 has
   // these as TODO, so the layout follows the real unit.
   private drawWindow(v: WindowView | null) {
@@ -631,7 +660,7 @@ export class GlassPfd {
         rows.push({ label: r.label, cells, title: r.title, color: r.dim ? "#808080" : undefined, cur: !!r.cur && r.value === undefined });
       }
     } else {
-      for (const a of v.alerts) rows.push({ label: a, cells: [] });
+      return this.drawAlerts(v.alerts);
     }
     const line = Math.min(22, (h - 8) / Math.max(rows.length, 1));
     const width = (text: string) => text.length * 10 + 8; // shortcut: estimated text width for the cursor box

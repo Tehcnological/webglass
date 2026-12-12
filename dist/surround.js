@@ -15,6 +15,7 @@ const GROUP_LABELS = ["MapPageGroupLabel", "WPTGroupLabel", "AuxGroupLabel", "FP
 export class Surround {
     p;
     raw;
+    flashing;
     /** The radios the tuning knobs work on (the cyan box); the selected COM is the one transmitting. */
     sel = { nav: 1, com: 1 };
     // showNavVolume / showCommVolume: the last volume shown, and the timers that put the standby frequency back.
@@ -68,6 +69,7 @@ export class Surround {
     }
     /** Stops the volume timers. */
     destroy() {
+        this.flashing?.forEach(a => a.cancel());
         clearTimeout(this.volumeTimers.Nav);
         clearTimeout(this.volumeTimers.Comm);
     }
@@ -92,10 +94,28 @@ export class Surround {
         }
     }
     /** Twelve labels, left to right; "" leaves a key blank. A lit key (an option that is on) is black on grey; a dim key is grey. */
-    setSoftkeys(labels, lit = [], dim = []) {
+    setSoftkeys(labels, lit = [], dim = [], alerts = false) {
         for (let i = 0; i < 12; i++) {
-            this.raw.text(`SoftKey${i}`, labels[i] ?? "", lit[i] ? "#000000" : dim[i] ? "#808080" : WHITE);
-            this.raw.fill(`SoftKey${i}-bg`, lit[i] ? "#808080" : "#000000");
+            const inverse = i === 11 && alerts && !lit[i];
+            this.raw.text(`SoftKey${i}`, labels[i] ?? "", lit[i] || inverse ? "#000000" : dim[i] ? "#808080" : WHITE);
+            this.raw.fill(`SoftKey${i}-bg`, inverse ? WHITE : lit[i] ? "#808080" : "#000000");
+        }
+        // Nav III Appendix A. Flash the advisory itself, independent of sensor redraws. The 1 Hz cadence is assumed.
+        const flash = labels[11] === "ADVISORY";
+        if (flash && !this.flashing) {
+            const text = this.raw.el("SoftKey11")?.querySelector("tspan");
+            const bg = this.raw.el("SoftKey11-bg");
+            if (text && bg?.animate) {
+                const timing = { duration: 1000, iterations: Infinity, easing: "steps(2, end)" };
+                this.flashing = [
+                    bg.animate({ fill: [WHITE, "#000", WHITE] }, timing),
+                    text.animate({ fill: ["#000", WHITE, "#000"] }, timing),
+                ];
+            }
+        }
+        else if (!flash && this.flashing) {
+            this.flashing.forEach(a => a.cancel());
+            this.flashing = undefined;
         }
     }
     setPageTitle(title) {

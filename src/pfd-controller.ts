@@ -11,7 +11,7 @@ import { ProcFlow, PROC_MENU } from "./procedures.js";
 import { stepBaro } from "./apr-info.js";
 import { PanIdle, panInfo, panMove, panStart, panTarget, type Pan, type PanView } from "./pan.js";
 import { activeWaypoint, bearingDistance, directPoint, directToPatch, cancelDirectTo, findPoint, followRow, nearest, planName, planRow, routePoint, suspended, type Airport, type PlanRow, type Procedure } from "./nav.js";
-import { TIMER_EXPIRED, alertsKey, seenAlerts } from "./alerts.js";
+import { ALERT_ROWS, TIMER_EXPIRED, alertLines, alertsKey, seenAlerts } from "./alerts.js";
 import { XPDR_ENTRY_MS, XPDR_HOLD_MS, XPDR_IDLE_MS, identWorks, vfr, xpdrKey, xpdrModeText } from "./xpdr.js";
 import { IdSpeller, type Key } from "./ui-model.js";
 import { firstOption, fplMenu, stepMenu } from "./page-menu.js";
@@ -236,6 +236,7 @@ export interface PfdProfile {
 export interface PfdHost {
   /** Redraw from the view; set() calls it after every change. */ draw?(): void;
   /** A change the pilot made (see `PfdOptions.onChange`). */ onChange?(patch: PfdChange): void;
+  /** True if a line fits the alert window. Defaults to a 38-character line. */ alertFits?(line: string): boolean;
   /** Host messages already acknowledged when the pilot closes ALERTS. */ onAlertsClosed?(messages: string[]): void;
   /** Every input, before the controller acts on it. */ onInput?(i: Input): void;
   /** Seconds (default `AHRS_ALIGN_S`) or the host's shared alignment. */ startup?: number | Startup;
@@ -631,6 +632,7 @@ export class PfdController {
     const u = this.ui;
     if (u.window === "MENU") u.cursor = stepMenu(this.pageMenu().map(on), u.cursor, d);
     if (u.window === "TOOL") this.tool.fms(this.state, outer, d);
+    if (u.window === "ALERTS" && outer) u.cursor = clamp(u.cursor + d, 0, Math.max(0, this.messageLines().length - ALERT_ROWS));
     if (u.window === "NRST" && !u.nrstInfo) u.cursor = clamp(u.cursor + d, 0, Math.max(0, this.nearest().length - 1));
     // shortcut: no HOLD mode; add it when a scenario needs DME hold.
     // With an ADF radio the outer knob moves between ADF and DME; the inner knob steps the ADF standby 1 kHz, 190 to 1799.
@@ -734,6 +736,10 @@ export class PfdController {
   private timerLabel() {
     const t = this.ui.timer;
     return t.running ? "STOP?" : t.stopped ? "RESET?" : "START?";
+  }
+
+  private messageLines() {
+    return alertLines(this.alertList(), this.host.alertFits);
   }
 
   /** The host's messages, then the PFD's own. */
@@ -851,7 +857,11 @@ export class PfdController {
       }
       case "MENU": return { kind: w, options: this.pageMenu().map((o) => ({ label: o.label, enabled: on(o) })), cursor: u.cursor };
       case "TOOL": return { kind: w, rows: this.tool.rows(s) };
-      case "ALERTS": return { kind: w, alerts: this.alertList() };
+      case "ALERTS": {
+        const lines = this.messageLines();
+        u.cursor = Math.min(u.cursor, Math.max(0, lines.length - ALERT_ROWS));
+        return { kind: w, alerts: lines.slice(u.cursor, u.cursor + ALERT_ROWS) };
+      }
     }
   }
 }
