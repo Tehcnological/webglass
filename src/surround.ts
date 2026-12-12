@@ -100,8 +100,8 @@ export class Surround {
     }
   }
 
-  /** `navSource` is the NAV radio driving the CDI; its active frequency shows green. */
-  setRadios(r: Radios, navSource: 1 | 2 | null) {
+  /** Green marks the CDI source and audio panel microphone. The local tuning boxes move independently. */
+  setRadios(r: Radios, navSource: 1 | 2 | null, comMic: 1 | 2 | null = 1) {
     for (const n of [1, 2] as const) {
       const nav = r[`nav${n}`];
       // FG1000 prints three decimals; the SVG and the real unit have room for two.
@@ -109,7 +109,7 @@ export class Surround {
       this.p.text(`Nav${n}StandbyFreq`, nav.standby.toFixed(2));
       this.p.text(`Nav${n}ID`, nav.id);
       const com = r[`com${n}`];
-      this.p.text(`Comm${n}SelectedFreq`, com.active.toFixed(3), n === this.sel.com ? GREEN : WHITE);
+      this.p.text(`Comm${n}SelectedFreq`, com.active.toFixed(3), n === comMic ? GREEN : WHITE);
       this.p.text(`Comm${n}StandbyFreq`, com.standby.toFixed(3));
     }
   }

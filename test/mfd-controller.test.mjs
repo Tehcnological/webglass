@@ -48,6 +48,20 @@ function make() {
   return { mfd, c, changes, S, K, labels, names, draws: () => draws };
 }
 
+test("page tuning ignores a duplicate active frequency and invalid values", () => {
+  const sent = [];
+  const m = new MfdController({ onChange: p => sent.push(p) });
+  m.input({ control: "COM_TOGGLE", value: 1 });
+  const r = m.state.radios;
+  for (const f of [NaN, Infinity, -Infinity, r.com2.active]) m.tune(f);
+  assert.equal(sent.length, 0);
+  assert.equal(m.state.radios.com2.standby, r.com2.standby);
+  m.tune(125.4);
+  assert.deepEqual(m.state.radios.com2, { active: r.com2.active, standby: 125.4 });
+  assert.equal(m.state.radios.com1, r.com1);
+  m.destroy();
+});
+
 test("page groups: the FMS knob shows the page group window, steps it, and loads the page half a second later", () => {
   const { mfd, c, K, names, draws } = make();
   assert.deepEqual(names(), ["MapPageGroup", "NavigationMap"]);

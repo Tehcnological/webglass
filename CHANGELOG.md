@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- Classic active COM colour follows `comMic` independently of tuning. A two-second transfer preserves the prior active frequency. Classic MFD radio failures now display the artwork's red crosses.
+
 - Removing a departure, arrival or approach on the Classic flight plan now requires confirmation. An old confirmation cannot remove a different procedure with the same name.
 
 - The Classic PFD flashes ADVISORY, indicates posted messages after acknowledgement and scrolls long message lists with the large FMS knob.

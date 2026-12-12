@@ -126,6 +126,7 @@
     f.insertAdjacentHTML("beforeend", `<label>${k}<input type="range" name="${k}" min="${min}" max="${max}" step="${k === "selectedAlt" ? 100 : k === "vsi" ? 50 : max - min > 10 ? 1 : 0.1}" value="${v}"><output>${v}</output></label>`);
   }
   f.insertAdjacentHTML("beforeend", `<label>message<input type="checkbox" name="alert"></label><label>fail AHRS<input type="checkbox" name="ahrs"></label><label>fail ADC<input type="checkbox" name="adc"></label><label>fail PFD<input type="checkbox" name="pfdFail"></label><label>fail MFD<input type="checkbox" name="mfdFail"></label>`);
+  f.insertAdjacentHTML("beforeend", '<label>MIC<select name="comMic"><option value="1">COM1</option><option value="2">COM2</option><option value="">None</option></select></label>');
   // The aircraft: the sliders set it, and the autopilot loop moves it (in finer steps than the sliders show).
   const ac = Object.fromEntries([...f.querySelectorAll("input[type=range]")].map((i) => [i.name, Number(i.value)]));
   // `flying`: the autopilot loop's redraw, every frame for the PFD; the MFD (a few ms a draw) 30 times a second, and the
@@ -146,7 +147,7 @@
     s.course = course;
     const nav = tuneNav(plan.radios, plan.points, plan.lat, plan.lon);
     plan.susp = suspended({ ...plan, obs: indications.obs });
-    const common = { ...plan, ...nav, heading: s.heading, headingBug: s.headingBug, course: s.course, selectedAlt: s.selectedAlt,
+    const common = { ...plan, ...nav, comMic: Number(f.comMic.value) || null, heading: s.heading, headingBug: s.headingBug, course: s.course, selectedAlt: s.selectedAlt,
       alt: s.alt, track: s.heading, groundspeed: s.ias, engine };
     const sensors = { ...failed, ...modes.pfd.failed, ...modes.mfd.failed, attitude: failed.attitude || pfd.aligning, heading: failed.heading || pfd.aligning };
     out = afcs.update({ ...s, ...common, cdiValid, gpsMode: "ENR", failed: sensors }, performance.now());

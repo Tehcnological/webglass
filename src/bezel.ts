@@ -435,8 +435,11 @@ export function adjust({ control, value }: Input, k: Knobs, sel: { nav: 1 | 2; c
   switch (control) {
     case "NAV_FREQ_TRANSFER": return { radios: { ...k.radios, [nav]: { ...k.radios[nav], active: k.radios[nav].standby, standby: k.radios[nav].active } } };
     case "COM_FREQ_TRANSFER": return { radios: { ...k.radios, [com]: { ...k.radios[com], active: k.radios[com].standby, standby: k.radios[com].active } } };
-    // FG1000 tunes 121.00 here; the real unit's long press tunes the emergency frequency.
-    case "COM_FREQ_TRANSFER_HOLD": return { radios: { ...k.radios, [com]: { ...k.radios[com], active: 121.5 } } };
+    // Nav III Fig 4-7: the tuning box, independent of COM MIC. v13 saves the old active in standby only once.
+    case "COM_FREQ_TRANSFER_HOLD": {
+      const r = k.radios[com];
+      return { radios: { ...k.radios, [com]: { ...r, active: 121.5, standby: r.active === 121.5 ? r.standby : r.active } } };
+    }
     case "NAV_OUTER": return radio(nav, outer(khz(k.radios[nav].standby), d, NAV) / 1000);
     case "COM_OUTER": return radio(com, outer(khz(k.radios[com].standby), d, COM) / 1000);
     // Inner knobs change only the kHz, wrapping without carrying into the MHz.

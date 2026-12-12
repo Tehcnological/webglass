@@ -36,7 +36,8 @@ export interface Engine {
 }
 /** The knob values (`Knobs`) are not drawn on the MFD; its knobs change them, so a host can share them with a PFD. */
 export interface MfdState extends Knobs {
-    /** Failed radios (the NXi crosses them out) and heading validity for HDG sync. */ failed: Partial<Record<RadioFailure | "heading", boolean>>;
+    /** Audio panel COM MIC selection. Defaults to COM1, null when neither transceiver is selected. */ comMic?: 1 | 2 | null;
+    /** Failed radio fields and heading validity for HDG sync. */ failed: Partial<Record<RadioFailure | "heading", boolean>>;
     /** Ground track, degrees. */ track: number;
     /** Knots. */ groundspeed: number;
     /** Desired track, degrees; null shows dashes. */ dtk: number | null;

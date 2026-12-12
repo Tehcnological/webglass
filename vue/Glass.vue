@@ -49,7 +49,7 @@ function draw(s: FlightState) {
     cdiDots: s.cdi * 2, // the PFD's CDI is two dots each side
     bearings: { ...nav?.bearings, ...(leg && { GPS: { id: leg.to, bearing: leg.brg, distance: leg.dis } }), ...(s.adf !== null && { ADF: { id: "", bearing: s.heading + s.adf } }) },
     ...pickKeys(m, ["lat", "lon", "points", "airspaces", "route", "activeLeg", "directFrom", "vtf", "susp", "airports", "procedures", "magVar", "selectedAlt", "minimums"]),
-    ...pickKeys(m, ["radios", "cdiSource", "navIdent", "navVolume", "comVolume", "failed"]),
+    ...pickKeys(m, ["radios", "comMic", "cdiSource", "navIdent", "navVolume", "comVolume", "failed"]),
     ...pickKeys(s, pfdOnly),
     ...nav && { radios: nav.radios },
     reversionary: props.reversionary, ...m.engine && { engine: m.engine },

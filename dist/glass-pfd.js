@@ -403,7 +403,7 @@ export class GlassPfd {
         for (const r of ["nav", "com"])
             if (this.surround.sel[r] !== this.ui.sel[r])
                 this.surround.toggle(r);
-        this.surround.setRadios(s.radios, s.cdiSource === "NAV1" ? 1 : s.cdiSource === "NAV2" ? 2 : null);
+        this.surround.setRadios(s.radios, s.cdiSource === "NAV1" ? 1 : s.cdiSource === "NAV2" ? 2 : null, s.comMic);
         this.surround.setVolume("Nav", s.navVolume);
         this.surround.setVolume("Comm", s.comVolume);
         this.updateReversionary(s);

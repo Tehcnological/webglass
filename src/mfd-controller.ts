@@ -48,7 +48,8 @@ export interface Engine {
 
 /** The knob values (`Knobs`) are not drawn on the MFD; its knobs change them, so a host can share them with a PFD. */
 export interface MfdState extends Knobs {
-  /** Failed radios (the NXi crosses them out) and heading validity for HDG sync. */ failed: Partial<Record<RadioFailure | "heading", boolean>>;
+  /** Audio panel COM MIC selection. Defaults to COM1, null when neither transceiver is selected. */ comMic?: 1 | 2 | null;
+  /** Failed radio fields and heading validity for HDG sync. */ failed: Partial<Record<RadioFailure | "heading", boolean>>;
   /** Ground track, degrees. */ track: number;
   /** Knots. */ groundspeed: number;
   /** Desired track, degrees; null shows dashes. */ dtk: number | null;
@@ -535,8 +536,10 @@ export class MfdController implements Mfd {
   tune(freq: number) {
     const r = this.state.radios;
     const nav = freq >= 108 && freq < 118;
-    if (!nav && (freq < 118 || freq >= 137)) return;
+    if (!Number.isFinite(freq) || (!nav && (freq < 118 || freq >= 137))) return;
     const which = nav ? (`nav${this.ui.sel.nav}` as const) : (`com${this.ui.sel.com}` as const);
+    // v13 COM bar: selecting an already active frequency does not overwrite the standby.
+    if (!nav && freq === r[which].active) return;
     this.change({ radios: { ...r, [which]: { ...r[which], standby: freq } } });
   }
 

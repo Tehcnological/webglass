@@ -67,6 +67,7 @@ export interface PfdState {
   /** The GFC 700's annunciations (`Afcs.update`'s `display`): the AFCS status box and FLC's airspeed reference. Null blanks them. */
   afcs: AfcsDisplay | null;
   radios: Radios;
+  /** Audio panel COM MIC selection. Defaults to COM1, null when neither transceiver is selected. */ comMic?: 1 | 2 | null;
   /** NAV and COM volume, 0 to 1; a change shows on the radios for 2 seconds. */ navVolume: number;
   comVolume: number;
   /** NAV station identifier audio, switched by pushing the NAV volume knob. */ navIdent: boolean;

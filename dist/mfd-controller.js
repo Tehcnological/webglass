@@ -415,9 +415,12 @@ export class MfdController {
     tune(freq) {
         const r = this.state.radios;
         const nav = freq >= 108 && freq < 118;
-        if (!nav && (freq < 118 || freq >= 137))
+        if (!Number.isFinite(freq) || (!nav && (freq < 118 || freq >= 137)))
             return;
         const which = nav ? `nav${this.ui.sel.nav}` : `com${this.ui.sel.com}`;
+        // v13 COM bar: selecting an already active frequency does not overwrite the standby.
+        if (!nav && freq === r[which].active)
+            return;
         this.change({ radios: { ...r, [which]: { ...r[which], standby: freq } } });
     }
     /** The airways the AIRWAYS key shows at this range. */

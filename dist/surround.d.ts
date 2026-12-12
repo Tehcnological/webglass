@@ -42,8 +42,8 @@ export declare class Surround {
     destroy(): void;
     /** FG1000's red X over each failed COM or NAV field. */
     setFailed(failed: Partial<Record<RadioFailure, boolean>>): void;
-    /** `navSource` is the NAV radio driving the CDI; its active frequency shows green. */
-    setRadios(r: Radios, navSource: 1 | 2 | null): void;
+    /** Green marks the CDI source and audio panel microphone. The local tuning boxes move independently. */
+    setRadios(r: Radios, navSource: 1 | 2 | null, comMic?: 1 | 2 | null): void;
     /** Twelve labels, left to right; "" leaves a key blank. A lit key (an option that is on) is black on grey; a dim key is grey. */
     setSoftkeys(labels: string[], lit?: boolean[], dim?: boolean[], alerts?: boolean): void;
     setPageTitle(title: string): void;

@@ -127,7 +127,8 @@ export class GlassMfd {
             d.show(m === c.groupPage || m === c.window);
         const page = c.current;
         const base = c.base;
-        this.surround.setRadios(s.radios, s.cdiSource === "NAV1" ? 1 : s.cdiSource === "NAV2" ? 2 : null);
+        this.surround.setRadios(s.radios, s.cdiSource === "NAV1" ? 1 : s.cdiSource === "NAV2" ? 2 : null, s.comMic);
+        this.surround.setFailed(s.failed);
         this.surround.setVolume("Nav", s.navVolume);
         this.surround.setVolume("Comm", s.comVolume);
         const keys = c.softkeys();

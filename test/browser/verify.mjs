@@ -31,6 +31,34 @@ function mapClip(svg, name) {
 }
 
 const cases = {
+  async "Classic radios: tuning and transmit selection are independent, receiver flags recover"(mount) {
+    for (const Display of [GlassPfd, GlassMfd]) {
+      const unit = new Display(mount, { startup: 0, bezel: true });
+      try {
+        const { click, turn } = controls(unit.svg);
+        const item = name => unit.svg.querySelector('[id="Surround' + name + '"]');
+        const active = n => getComputedStyle(item("Comm" + n + "SelectedFreq").querySelector("tspan")).fill;
+        const green = "rgb(0, 255, 0)", white = "rgb(255, 255, 255)";
+        click(7); turn(56);
+        check(item("Comm2StandbyFreq").textContent === "132.475", "wrong COM tuned");
+        check(active(1) === green && active(2) === white, "tuning moved the microphone");
+        unit.set({ comMic: 2, failed: { nav2: true, com1: true } });
+        check(active(1) === white && active(2) === green, "COM2 MIC not indicated");
+        for (const name of ["Nav2", "Comm1"]) {
+          const flag = item(name + "Failed").getBoundingClientRect();
+          const f = item(name + "SelectedFreq").getBoundingClientRect();
+          const cy = f.y + f.height / 2;
+          check(flag.width > f.width && flag.top < cy && flag.bottom > cy, "missing or misplaced " + name + " flag");
+        }
+        unit.set({ comMic: null, failed: {} });
+        check(active(1) === white && active(2) === white, "COM remained selected without MIC");
+        for (const name of ["Nav2", "Comm1"]) check(!item(name + "Failed").getBoundingClientRect().width, "flag stayed on");
+      } finally {
+        unit.destroy();
+      }
+    }
+  },
+
   async "Classic ALERTS: flash until acknowledged, wrap long text and scroll every row"(mount) {
     const closed = [];
     const unit = new GlassPfd(mount, { startup: 0, bezel: true, onAlertsClosed: a => closed.push(a) });
