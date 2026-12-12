@@ -31,6 +31,25 @@ function mapClip(svg, name) {
 }
 
 const cases = {
+  async "Classic XPDR: standby, IDNT and a pilot mode change"(mount) {
+    const changes = [];
+    const pfd = new GlassPfd(mount, { startup: 0, bezel: true, onChange: p => changes.push(p) });
+    try {
+      const { click } = controls(pfd.svg);
+      const read = () => pfd.svg.querySelector('[id="PFDInstrumentsXPDR-MODE-text"]').textContent;
+      click(28); click(23); // XPDR, STBY
+      const n = changes.length;
+      click(29); // IDENT
+      check(read() === "STBY" && changes.length === n, "standby sent an IDENT");
+      click(25); click(29); // ALT, IDENT
+      check(read() === "IDNT" && changes.at(-1)?.xpdr?.ident, "ALT did not ident");
+      click(28); click(23);
+      check(read() === "STBY" && changes.at(-1)?.xpdr?.ident === false, "IDNT survived STBY");
+    } finally {
+      pfd.destroy();
+    }
+  },
+
   async "Classic tapes: six-second trends, limits, rolling ink and negative altitude"(mount) {
     const pfd = new GlassPfd(mount, { startup: 0, speedRanges: { vso: 13, vs1: 18, vfe: 60, vno: 112, vne: 163 } });
     try {

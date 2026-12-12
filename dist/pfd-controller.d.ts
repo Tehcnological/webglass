@@ -168,6 +168,7 @@ export declare function pfdUi(): {
         mode?: XpdrMode;
         code?: string;
     };
+    /** Last softkey press on either transponder menu. */ xpdrKeyAt: number;
     timer: {
         up: boolean;
         running: boolean;
@@ -301,7 +302,7 @@ export declare class PfdController {
     private lostGp;
     private readonly later;
     private readonly now;
-    private timers;
+    /** Cancels the IDNT under way: one 18 s timer, restarted by each IDENT. */ private identStop?;
     /** Pan mode ends after a minute with no joystick input, as on the MFD. */
     private idle;
     /** DIRECT TO's identifier, spelled with the FMS knob. */ private dtoEntry;
@@ -345,7 +346,6 @@ export declare class PfdController {
         code?: string;
     }): void;
     ident(): void;
-    private after;
     defaults(): void;
     private nearest;
     /** The PAGE MENU options, the flight plan's or the DIRECT TO window's; those without `patch` or `tool` are dim. */
@@ -360,7 +360,7 @@ export declare class PfdController {
     private timerLabel;
     /** The host's messages, then the PFD's own. */
     alertList(): string[];
-    /** Call once a second: the timer counting down to zero, and XPDR code entry timing out. True when it redrew. */
+    /** Call once a second: the timer counting down to zero, XPDR code entry and softkeys timing out. True when it redrew. */
     tick(): boolean;
     /** The transponder readout (updateTransponder): white in OFF, STBY, TEST; green in GND, ON, ALT. A code being entered
      * shows what is typed so far. The trainer: OFF and TEST read STBY, and a mode or code just chosen holds for 2 s. */

@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- The transponder ignores IDENT in standby and off. IDNT lasts 18 seconds from the last press, ends on standby and uses a single timer. XPDR menus return to the top after 45 seconds of softkey inactivity.
+
 - Classic trends and bugs follow the tape graduations. The IAS pointer warns on a predicted VNE crossing and turns red at VNE. Negative altitudes keep scrolling below -1000 ft. VSI half-steps round symmetrically.
 
 - Classic HSI separates lost heading, lost signal and receiver failure. Invalid data cannot drive a bearing pointer or be copied into the heading bug or course. Switching CDI off removes GPS flags and cross-track text.

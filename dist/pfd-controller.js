@@ -12,7 +12,7 @@ import { stepBaro } from "./apr-info.js";
 import { PanIdle, panInfo, panMove, panStart, panTarget } from "./pan.js";
 import { activeWaypoint, bearingDistance, directPoint, directToPatch, cancelDirectTo, findPoint, nearest, planName, routePoint, suspended } from "./nav.js";
 import { TIMER_EXPIRED, seenAlerts } from "./alerts.js";
-import { XPDR_ENTRY_MS, XPDR_HOLD_MS, vfr, xpdrKey, xpdrModeText } from "./xpdr.js";
+import { XPDR_ENTRY_MS, XPDR_HOLD_MS, XPDR_IDLE_MS, identWorks, vfr, xpdrKey, xpdrModeText } from "./xpdr.js";
 import { IdSpeller } from "./ui-model.js";
 import { firstOption, fplMenu, stepMenu } from "./page-menu.js";
 import { FPL_TOOLS, FplTool, holdRow, MENU_QUESTIONS, toolEnabled } from "./fpl-tools.js";
@@ -88,6 +88,7 @@ export function pfdUi() {
         /** The radios the tuning knobs work on (the cyan box). */ sel: { nav: 1, com: 1 },
         /** When the code entry last changed; the code VFR goes back to; what a mode key or new code holds on the readout. */
         xpdrAt: 0, vfrSaved: null, xpdrHold: { until: 0 },
+        /** Last softkey press on either transponder menu. */ xpdrKeyAt: 0,
         timer: { up: true, running: false, base: 0, since: 0 }, /** TIMER EXPIRD is posted. */ timerExpired: false,
         /** The messages the ALERTS window has shown. */ alertsSeen: [],
         /** PFD > DME shows the DME window; DME TUNING picks its NAV radio. */ dme: false, dmeSource: "NAV1",
@@ -109,7 +110,7 @@ export class PfdController {
     lostGp = false;
     later;
     now;
-    timers = [];
+    /** Cancels the IDNT under way: one 18 s timer, restarted by each IDENT. */ identStop;
     /** Pan mode ends after a minute with no joystick input, as on the MFD. */
     idle;
     /** DIRECT TO's identifier, spelled with the FMS knob. */ dtoEntry = new IdSpeller(5);
@@ -188,7 +189,7 @@ export class PfdController {
     /** Stops the timers. */
     destroy() {
         this.stopStartup();
-        this.timers.forEach((cancel) => cancel());
+        this.identStop?.();
         this.idle.stop();
     }
     /** Merge new values into the state and redraw. */
@@ -207,6 +208,14 @@ export class PfdController {
         // SUSP as the aircraft passes the missed approach point, reported after the redraw; a host's own `susp` is not echoed back.
         const report = suspended(s) !== s.susp && !("susp" in patch);
         s.susp = suspended(s);
+        // STBY or OFF, the pilot's or the host's, ends an IDNT: IDENT is inoperative in standby (Pilot's Guide pp.125, 128).
+        const identEnded = s.xpdr.ident && !identWorks(s.xpdr.mode);
+        if (identEnded)
+            s.xpdr = { ...s.xpdr, ident: false };
+        if (!s.xpdr.ident) {
+            this.identStop?.();
+            this.identStop = undefined;
+        }
         // Unusual attitude declutter, undone as the attitude recovers.
         this.ua = unusualAttitude(s.pitch, s.roll) && !this.failed().attitude;
         const u = this.ui;
@@ -220,6 +229,8 @@ export class PfdController {
         this.host.draw?.();
         if (report)
             this.host.onChange?.({ susp: s.susp });
+        if (identEnded)
+            this.host.onChange?.({ xpdr: s.xpdr });
     }
     input(i) {
         this.host.onInput?.(i);
@@ -236,6 +247,8 @@ export class PfdController {
             }
             case "SOFTKEY":
                 this.softkeys()[i.value - 1]?.act?.();
+                if (u.menu === "xpdr" || u.menu === "code")
+                    u.xpdrKeyAt = this.now();
                 return this.set({});
             case "RANGE":
                 if (u.inset && u.pan)
@@ -452,17 +465,19 @@ export class PfdController {
     /** A mode or code the pilot chose, which the readout holds for 2 s (the trainer). */
     xpdrSet(patch) {
         this.ui.xpdrHold = { ...patch, until: this.now() + XPDR_HOLD_MS };
-        this.change({ xpdr: { ...this.state.xpdr, ...patch } });
+        const x = { ...this.state.xpdr, ...patch };
+        this.change({ xpdr: { ...x, ident: x.ident && identWorks(x.mode) } });
     }
-    // setTransponderIdent: IDNT for 18 seconds; cancels a code entry and returns to the top menu.
+    // setTransponderIdent: IDNT for 18 seconds, from the last press; cancels a code entry and returns to the top menu. The
+    // Pilot's Guide (pp.125, 128): inoperative in standby, so it does nothing in STBY or OFF.
     ident() {
+        if (!identWorks(this.state.xpdr.mode))
+            return;
         this.ui.xpdrEdit = null;
         this.go("top");
+        this.identStop?.();
+        this.identStop = this.later(18, () => this.change({ xpdr: { ...this.state.xpdr, ident: false } }));
         this.change({ xpdr: { ...this.state.xpdr, ident: true } });
-        this.after(18, () => this.change({ xpdr: { ...this.state.xpdr, ident: false } }));
-    }
-    after(sec, f) {
-        this.timers.push(this.later(sec, () => { f(); this.set({}); }));
     }
     defaults() {
         Object.assign(this.ui, { inset: false, wind: 0, meters: false, hpa: false, dcltr: 0 });
@@ -608,7 +623,7 @@ export class PfdController {
     alertList() {
         return this.ui.timerExpired ? [...this.state.alerts, TIMER_EXPIRED] : this.state.alerts;
     }
-    /** Call once a second: the timer counting down to zero, and XPDR code entry timing out. True when it redrew. */
+    /** Call once a second: the timer counting down to zero, XPDR code entry and softkeys timing out. True when it redrew. */
     tick() {
         const u = this.ui;
         const t = u.timer;
@@ -617,8 +632,11 @@ export class PfdController {
             Object.assign(t, { up: true, base: 0, since: this.now() }); // counts down to zero, then up
             redraw = u.timerExpired = true; // the trainer posts TIMER EXPIRD until the timer is next started, stopped or reset
         }
-        if (u.xpdrEdit !== null && this.now() - u.xpdrAt > XPDR_ENTRY_MS) {
-            u.xpdrEdit = null; // the trainer: entry times out 10 s after the last key, back to the code and the top menu
+        const xpdrIdle = (u.menu === "xpdr" || u.menu === "code") && this.now() - u.xpdrKeyAt >= XPDR_IDLE_MS;
+        if ((u.xpdrEdit !== null && this.now() - u.xpdrAt > XPDR_ENTRY_MS) || xpdrIdle) {
+            // The trainer: entry times out 10 s after the last key, back to the code and the top menu. The Pilot's Guide
+            // (p.123): the transponder softkeys go back to the top after 45 s without a press.
+            u.xpdrEdit = null;
             this.go("top");
             redraw = true;
         }
