@@ -31,6 +31,44 @@ function mapClip(svg, name) {
 }
 
 const cases = {
+  async "Classic tapes: six-second trends, limits, rolling ink and negative altitude"(mount) {
+    const pfd = new GlassPfd(mount, { startup: 0, speedRanges: { vso: 13, vs1: 18, vfe: 60, vno: 112, vne: 163 } });
+    try {
+      const el = id => pfd.svg.querySelector('[id="PFDInstruments' + id + '"]');
+      const ink = id => getComputedStyle(el(id).querySelector("tspan") ?? el(id)).fill;
+      const visible = id => el(id).getBoundingClientRect().height > 0;
+      check(![...el("SpeedTape").querySelectorAll("rect")].some(r => Number(r.getAttribute("height")) < 0), "strip below IAS floor");
+      const gap = (a, b) => Math.abs(el(a).getBoundingClientRect().top - el(b).getBoundingClientRect().top);
+      for (const feet of [40, -40, 5, 100]) {
+        pfd.set({ alt: 3010, altTrend: feet, ias: 158, iasTrend: 10 });
+        const rect = el("Altitude-Trend-Indicator").getBoundingClientRect();
+        const mark = gap("AltBigU1", "AltBigU2");
+        check(mark > 0 && Math.abs(rect.height / mark - Math.abs(feet / 100)) < 0.001, "trend length disagrees with altitude ticks");
+        const y = (el("IA-bg").getBoundingClientRect().top + el("IA-bg").getBoundingClientRect().bottom) / 2;
+        check(Math.abs((feet > 0 ? rect.bottom : rect.top) - y) < 0.55, "trend does not start at the indicated altitude");
+      }
+      check(ink("Speed110") === "rgb(255, 255, 0)" && ink("SpeedLint1") === ink("Speed110"), "predicted overspeed ink");
+      pfd.set({ ias: 163, altTrend: 0 });
+      check(ink("IAS-bg") === "rgb(255, 0, 0)" && ink("SpeedLint1") === "rgb(255, 255, 255)", "VNE boundary");
+      check(!visible("Altitude-Trend-Indicator"), "stationary trend");
+      pfd.set({ ias: 19.9, alt: -50 });
+      check(!visible("SpeedLint1") && el("Speed110").textContent === "---", "sub-threshold airspeed digits");
+      check(el("Alt11100").textContent === "-", "negative tens have a stray zero");
+      pfd.set({ ias: 20, alt: -1120 });
+      check(visible("SpeedLint1") && el("Speed110").textContent.trim() === "2", "IAS failed to return");
+      check(el("Alt11100").textContent === "-11" && el("AltBigU1").textContent === "-1000", "negative tape froze");
+      pfd.set({ alt: -90 });
+      check(el("AltSmallC").textContent === "0", "hole in the tape near zero");
+      const obs = new MutationObserver(() => {});
+      obs.observe(el("LintAlt"), { subtree: true, childList: true, attributes: true });
+      for (let i = 0; i < 10; i++) pfd.set({ alt: -90 + i });
+      const churn = obs.takeRecords().filter(r => r.target !== el("LintAlt"));
+      obs.disconnect();
+      check(churn.length === 0, "unchanged altitude labels were rewritten");
+    } finally {
+      pfd.destroy();
+    }
+  },
   async "Classic HSI: heading, signal and receiver failures have distinct indications"(mount) {
     const pfd = new GlassPfd(mount, { startup: 0 });
     try {

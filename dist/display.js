@@ -58,5 +58,5 @@ export function buildDisplay(container, pages, label, { bezel }) {
         screen.setAttribute("transform", "translate(187 177)");
     screen.innerHTML = `<rect width="1024" height="768" fill="#000"/>${pages.map((p) => `<g>${scopeIds(p, tag)}</g>`).join("")}`;
     screen.setAttribute("clip-path", `url(#${clipRect(screen, 0, 0, 1024, 768)})`);
-    return { svg, screen };
+    return { svg, screen, tag };
 }

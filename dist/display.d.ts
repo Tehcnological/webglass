@@ -19,4 +19,5 @@ export declare function scopeIds(markup: string, tag: string): string;
 export declare function buildDisplay(container: HTMLElement, pages: string[], label: string, { bezel }: DisplayOptions): {
     svg: SVGSVGElement;
     screen: SVGGElement;
+    tag: string;
 };

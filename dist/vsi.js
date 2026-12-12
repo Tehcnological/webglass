@@ -8,5 +8,5 @@ export function vsiPointer(vs) {
 }
 /** The digits in the pointer, or "" near level flight. */
 export function vsiText(vs) {
-    return Math.abs(vs) < 100 ? "" : String(Math.round(vs / 50) * 50);
+    return !Number.isFinite(vs) || Math.abs(vs) < 100 ? "" : String(Math.sign(vs) * Math.round(Math.abs(vs) / 50) * 50);
 }

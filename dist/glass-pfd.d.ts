@@ -18,14 +18,14 @@ export type { CdiSource, BrgSource, Pointer, XpdrMode, VSpeed, PfdState, PfdChan
 export interface PfdOptions extends DisplayOptions {
     /** Called when a bezel input changes the state (heading bug, course, baro, selected altitude, radios, CDI source). */
     onChange?: (patch: PfdChange) => void;
-    /** IAS box turns red above this. */ vne?: number;
+    /** IAS pointer turns red at this speed. */ vne?: number;
     /** Speed references, switched on and off in TMR/REF. */ vspeeds?: Partial<Record<VSpeed, number>>;
     /** The airspeed tape's color strip, knots (default: the 172S's). */ speedRanges?: SpeedRanges;
     /** AHRS alignment seconds (default `AHRS_ALIGN_S`, 0 to skip) or a host-owned Startup shared by both PFDs. */
     startup?: number | Startup;
 }
 /** Speed range strip limits, knots: flaps operating vso to vfe (white), normal vs1 to vno (green), caution vno to vne
- * (yellow), vne up (red); under vso is red for low speed awareness. */
+ * (yellow), vne up (red and white stripes); under vso is red for low speed awareness. */
 export interface SpeedRanges {
     vso: number;
     vs1: number;
@@ -62,6 +62,7 @@ export declare class GlassPfd {
      * horizon's coordinates to the ladder's, and from the screen to the horizon's parent. */
     private ladder;
     private minBug;
+    private labeledAltitude?;
     private vsiLabels;
     private noGlide;
     private inset;
@@ -110,6 +111,8 @@ export declare class GlassPfd {
     private updateAfcs;
     /** The red X is translucent. Suppress the live data itself, including all tape-relative markers. */
     private updateAirData;
+    /** Keep a trend anchored to the pointer. The artwork has different source rectangles for the two tapes. */
+    private trend;
     private updateIAS;
     private updateVSI;
     private updateALT;

@@ -43,13 +43,18 @@ export type { CdiSource, BrgSource, Pointer, XpdrMode, VSpeed, PfdState, PfdChan
 export interface PfdOptions extends DisplayOptions {
   /** Called when a bezel input changes the state (heading bug, course, baro, selected altitude, radios, CDI source). */
   onChange?: (patch: PfdChange) => void;
-  /** IAS box turns red above this. */ vne?: number;
+  /** IAS pointer turns red at this speed. */ vne?: number;
   /** Speed references, switched on and off in TMR/REF. */ vspeeds?: Partial<Record<VSpeed, number>>;
   /** The airspeed tape's color strip, knots (default: the 172S's). */ speedRanges?: SpeedRanges;
   /** AHRS alignment seconds (default `AHRS_ALIGN_S`, 0 to skip) or a host-owned Startup shared by both PFDs. */
   startup?: number | Startup;
 }
 
+// Pitch of the original tape markings in SVG units per knot and per foot.
+const IAS_STEP = 5.711;
+const ALT_STEP = 57.375 / 100;
+const TAPE_HALF = 170;
+const tapeOffset = (delta: number, step: number) => clamp(delta * step, -TAPE_HALF, TAPE_HALF);
 const VSPEEDS: VSpeed[] = ["Vglide", "Vr", "Vx", "Vy"];
 const FONT = `font-family="'Liberation Sans',Arial,sans-serif" font-size="18"`;
 
@@ -82,7 +87,7 @@ const CLIPS: Record<string, [number, number, number, number]> = {
 
 const MAGENTA = "#ff00ff";
 /** Speed range strip limits, knots: flaps operating vso to vfe (white), normal vs1 to vno (green), caution vno to vne
- * (yellow), vne up (red); under vso is red for low speed awareness. */
+ * (yellow), vne up (red and white stripes); under vso is red for low speed awareness. */
 export interface SpeedRanges { vso: number; vs1: number; vfe: number; vno: number; vne: number }
 /** Cessna 172S, KIAS. */
 export const SPEEDS_172S: SpeedRanges = { vso: 40, vs1: 48, vfe: 85, vno: 129, vne: 163 };
@@ -136,6 +141,7 @@ export class GlassPfd {
    * horizon's coordinates to the ladder's, and from the screen to the horizon's parent. */
   private ladder!: { clip: Element; fromHorizon: DOMMatrix; fromScreen: DOMMatrix };
   private minBug: SVGGraphicsElement;
+  private labeledAltitude?: number;
   private vsiLabels: SVGTextElement[];
   private noGlide: SVGGElement;
   private inset: SVGGElement;
@@ -162,7 +168,7 @@ export class GlassPfd {
 
   /** The container must be visible: layout is measured once here. */
   constructor(container: HTMLElement, private options: PfdOptions = {}) {
-    const { svg, screen } = buildDisplay(container, [PFD, EIS, SURROUND, NRST, NRST_INFO, FPL], "Primary flight display", options);
+    const { svg, screen, tag } = buildDisplay(container, [PFD, EIS, SURROUND, NRST, NRST_INFO, FPL], "Primary flight display", options);
     this.svg = svg;
     this.p = new Page(screen, "PFDInstruments");
     this.surround = new Surround(screen);
@@ -253,7 +259,9 @@ export class GlassPfd {
     for (const [id, r] of Object.entries(CLIPS)) this.p.clip(id, r);
     this.ladderWindow();
     this.p.el("HDG")?.setAttribute("transform", `translate(0 ${-HDG_LIFT})`);
-    this.speedStrip(options.speedRanges ?? SPEEDS_172S);
+    this.speedStrip(options.speedRanges ?? SPEEDS_172S, tag);
+    // Color the whole ones drum at once when the six-second trend crosses VNE.
+    for (const t of this.p.el("SpeedLint1")!.querySelectorAll("tspan")) t.style.removeProperty("fill");
     // Reversionary mode: the engine strip on a black backing over the horizon, OAT and the inset map moved for it.
     this.eis = new Page(screen, "EIS");
     const strip = screenBox(screen, this.eis.el("Group")!);
@@ -347,7 +355,7 @@ export class GlassPfd {
     if (this.ui.meters && s.selectedAlt !== null) this.p.text("SelectedALT-meters", `${Math.round(s.selectedAlt * 0.3048)}M`);
     const showMin = !failed.altitude && !this.ua && s.minimums !== null;
     this.minBug.style.display = showMin ? "inline" : "none";
-    if (showMin && s.minimums !== null) this.minBug.setAttribute("transform", `translate(0 ${clamp(s.alt - s.minimums, -300, 300) * 0.567})`);
+    if (showMin && s.minimums !== null) this.minBug.setAttribute("transform", `translate(0 ${tapeOffset(s.alt - s.minimums, ALT_STEP)})`);
     this.p.text("OAT-text", Math.abs(s.oat) < 10 ? `${s.oat.toFixed(1)} °C` : `${Math.trunc(s.oat)} °C`);
     this.p.tf("Rose", { rot: failed.heading ? 0 : -s.heading });
     this.updateTurnRate(failed.heading || !Number.isFinite(s.turnRate) ? 0 : s.turnRate);
@@ -664,16 +672,21 @@ export class GlassPfd {
 
   // Pilot's Guide: the color-coded speed range strip on the moving tape; FG1000's tape has none. Drawn along its right
   // edge; where the flap range overlaps the normal range, white takes the inner half (as the arcs nest on a round gauge).
-  private speedStrip(v: SpeedRanges) {
+  private speedStrip(v: SpeedRanges, tag: string) {
     const tape = this.p.el("SpeedTape");
     if (!tape) return;
-    const y = (kt: number) => 284.5 - 5.711 * kt; // the tape's 0 kt line, 5.711 px a knot
+    const y = (kt: number) => 284.5 - IAS_STEP * kt;
+    for (const text of tape.querySelectorAll("text")) if (Number(text.textContent) < 20) text.style.display = "none";
     const band = (from: number, to: number, x: number, w: number, fill: string) =>
-      `<rect x="${x}" y="${y(to)}" width="${w}" height="${y(from) - y(to)}" fill="${fill}"/>`;
+      to > from ? `<rect x="${x}" y="${y(to)}" width="${w}" height="${y(from) - y(to)}" fill="${fill}"/>` : "";
     const [x, w] = [229, 10]; // up to the tape's clip at 239, over the tick ends
     const g = tape.appendChild(document.createElementNS(NS, "g"));
-    g.innerHTML = band(0, v.vso, x, w, "#ff0000") + band(v.vs1, v.vno, x, w, "#00ff00") + band(v.vso, v.vfe, x, w / 2, "#ffffff") +
-      band(v.vno, v.vne, x, w, "#ffff00") + band(v.vne, 999, x, w, "#ff0000");
+    // The 172S strip beyond VNE in Nav III Fig. 2-4. Keep the paint server local to this display.
+    const stripe = `${tag}overspeed`;
+    g.innerHTML = `<defs><pattern id="${stripe}" width="10" height="16" patternUnits="userSpaceOnUse" x="${x}">` +
+      '<rect width="10" height="16" fill="white"/><path fill="red" d="M0 10L10 0V8L0 18Z M0 -6L10 -16V-8L0 2Z"/></pattern></defs>' +
+      band(20, v.vso, x, w, "#ff0000") + band(v.vs1, v.vno, x, w, "#00ff00") + band(v.vso, v.vfe, x, w / 2, "#ffffff") +
+      band(v.vno, v.vne, x, w, "#ffff00") + band(v.vne, 999, x, w, `url(#${stripe})`);
   }
 
   // The pitch ladder shows inside a circle under the roll scale, down to the top of the heading box, cut hard (Chris's
@@ -731,7 +744,7 @@ export class GlassPfd {
     this.p.show("SelectedSPD-bug", ref !== null);
     this.p.text("SelectedSPD-text", max ? "MAXSPD" : ref === null ? "" : `${ref}KT`, max ? "#ffff00" : CYAN);
     this.p.el("SelectedSPD-text")?.classList.toggle("gcw-flash", max);
-    if (ref !== null && ias !== null) this.p.tf("SelectedSPD-bug", { ty: clamp(ias - ref, -30, 30) * 5.711 });
+    if (ref !== null && ias !== null) this.p.tf("SelectedSPD-bug", { ty: tapeOffset(ias - ref, IAS_STEP) });
     const alert = a?.alert;
     this.alertBox.style.display = alert?.text ? "inline" : "none";
     const text = this.alertBox.lastElementChild as SVGTextElement;
@@ -745,7 +758,7 @@ export class GlassPfd {
     for (const id of ["SpeedTape", "IAS-bg", "Speed110", "SpeedLint1", "Airspeed-Trend-Indicator"]) this.p.show(id, speed);
     if (speed) this.updateIAS(s.ias, Number.isFinite(s.iasTrend) ? s.iasTrend : 0);
     else for (const v of VSPEEDS) this.p.show(`IAS-${v}`, false);
-    this.p.text("TAS-text", speed && Number.isFinite(s.tas) ? `${Math.round(s.tas)}KT` : "");
+    this.p.text("TAS-text", speed && Number.isFinite(s.tas) ? s.tas > 999 ? "---KT" : `${Math.round(s.tas)}KT` : "");
     for (const id of ["LintAlt", "IA-bg", "Alt11100", "AltLint00011", "Altitude-Trend-Indicator"]) this.p.show(id, alt);
     if (alt) this.updateALT(s.alt, Number.isFinite(s.altTrend) ? s.altTrend : 0, s.selectedAlt);
     this.p.show("VSI", !failed.vsi);
@@ -753,21 +766,30 @@ export class GlassPfd {
     if (!failed.vsi) this.updateVSI(s.vsi);
   }
 
+  /** Keep a trend anchored to the pointer. The artwork has different source rectangles for the two tapes. */
+  private trend(id: string, length: number, sourceHeight: number) {
+    const sy = length / sourceHeight;
+    this.p.tf(id, { sy, ty: 284.5 * (1 - sy) });
+  }
+
   private updateIAS(ias: number, trend: number) {
     const on = this.state.vspeedsOn;
-    this.p.text("Speed110", ias >= 10 ? pad(Math.floor(ias / 10), 2) : "");
-    this.p.tf("SpeedLint1", { ty: (mod(ias, 10) + (ias >= 10 ? 10 : 0)) * 36, glide: true });
-    this.p.tf("SpeedTape", { ty: ias * 5.711, glide: true });
-    trend = clamp(trend, -30, 30);
-    this.p.tf("Airspeed-Trend-Indicator", { sy: trend, ty: -284.5 * (trend - 1) });
-    const bg = this.p.el("IAS-bg");
+    const speed = clamp(ias, 20, 999);
+    const inRange = speed === ias;
     const vne = this.options.vne ?? (this.options.speedRanges ?? SPEEDS_172S).vne;
-    if (bg) bg.style.fill = vne !== undefined && ias > vne ? "#ff0000" : "#000000";
-    for (const v of ["Vx", "Vy", "Vr", "Vglide"] as const) {
+    const ink = inRange && ias < vne && ias + trend > vne ? "#ffff00" : "#ffffff";
+    this.p.fill("IAS-bg", ias >= vne ? "#ff0000" : "#000000");
+    this.p.text("Speed110", inRange ? pad(Math.floor(ias / 10), 2) : "---", ink);
+    this.p.show("SpeedLint1", inRange);
+    this.p.fill("SpeedLint1", ink);
+    if (inRange) this.p.tf("SpeedLint1", { ty: (mod(ias, 10) + 10) * 36, glide: true });
+    this.p.tf("SpeedTape", { ty: speed * IAS_STEP, glide: true });
+    this.trend("Airspeed-Trend-Indicator", inRange ? tapeOffset(trend, IAS_STEP) : 0, 5.7716465);
+    for (const v of VSPEEDS) {
       const spd = this.options.vspeeds?.[v];
-      const show = spd !== undefined && on[v] && Math.abs(spd - ias) < 30;
+      const show = spd !== undefined && on[v] && Math.abs(spd - speed) < 30;
       this.p.show(`IAS-${v}`, show);
-      if (show) this.p.tf(`IAS-${v}`, { ty: (ias - spd!) * 5.711 });
+      if (show) this.p.tf(`IAS-${v}`, { ty: (speed - spd!) * IAS_STEP });
     }
   }
 
@@ -777,32 +799,28 @@ export class GlassPfd {
   }
 
   private updateALT(alt: number, trend: number, selected: number | null) {
-    if (alt < 0) this.p.text("Alt11100", "-" + pad(Math.abs(Math.ceil(alt / 100)), 3));
-    else if (alt < 100) this.p.text("Alt11100", "");
-    else this.p.text("Alt11100", pad(Math.floor(alt / 100), 3));
-
-    this.p.tf("AltLint00011", { ty: (alt % 100) * 1.24, glide: true }); // math.fmod keeps the sign of alt
-
-    if (alt > -1000 && alt < 1000000) {
-      const neg = alt < 0;
-      const a = Math.abs(alt);
-      this.p.tf("LintAlt", { ty: mod(a, 100) * (neg ? -0.57375 : 0.57375), glide: true });
-      const central = (neg ? -1 : 1) * Math.trunc(a / 100) * 100;
-      this.p.text("AltBigC", "");
-      this.p.text("AltSmallC", "");
-      for (let place = 1; place <= 6; place++) {
-        for (const [dir, value] of [["U", central + place * 100], ["D", central - place * 100]] as const) {
-          const [big, small, offset] = altLabel(value);
-          this.p.text(`AltBig${dir}${place}`, big);
-          this.p.text(`AltSmall${dir}${place}`, small);
-          this.p.tf(`AltSmall${dir}${place}`, { tx: offset });
-        }
+    // v13 trainer display limits. Keep a clipped tape and dashes outside the readable range.
+    const value = clamp(alt, -2000, 99980);
+    const inRange = value === alt;
+    const central = Math.trunc(value / 100) * 100;
+    const hundreds = central ? String(central / 100) : value < 0 ? "-" : "";
+    this.p.text("Alt11100", inRange ? hundreds : "-----");
+    this.p.show("AltLint00011", inRange);
+    if (inRange) this.p.tf("AltLint00011", { ty: (value % 100) * 1.24, glide: true });
+    this.p.tf("LintAlt", { ty: (value - central) * ALT_STEP, glide: true });
+    if (central !== this.labeledAltitude) {
+      this.labeledAltitude = central;
+      // The center label scrolls into view at the edge of each hundred too.
+      for (let place = -6; place <= 6; place++) {
+        const position = place === 0 ? "C" : (place > 0 ? "U" : "D") + Math.abs(place);
+        const [big, small, offset] = altLabel(central + place * 100);
+        this.p.text(`AltBig${position}`, big);
+        this.p.text(`AltSmall${position}`, small);
+        this.p.tf(`AltSmall${position}`, { tx: offset });
       }
     }
-
-    trend = clamp(trend, -15, 15);
-    this.p.tf("Altitude-Trend-Indicator", { sy: trend, ty: -284.5 * (trend - 1) });
-    if (selected !== null) this.p.tf("SelectedALT-bug", { ty: clamp(alt - selected, -300, 300) * 0.567 });
+    this.trend("Altitude-Trend-Indicator", inRange ? tapeOffset(trend, ALT_STEP) : 0, 11.6);
+    if (selected !== null) this.p.tf("SelectedALT-bug", { ty: tapeOffset(value - selected, ALT_STEP) });
   }
 
   // v13 trainer: the label names the station type, VOR1 or LOC2 (FG1000: NAV1, NAV2).
@@ -859,7 +877,7 @@ function altLabel(v: number): [string, string, number] {
   if (v < 0) {
     v = -v;
     prefix = "-";
-    offset += 15.039;
+    offset += 8.33; // A minus sign in the 25 px label takes about a third of an em.
   }
   if (v === 0) return ["", "0", offset];
   if (v % 500 === 0) return [prefix + v, "", offset];
