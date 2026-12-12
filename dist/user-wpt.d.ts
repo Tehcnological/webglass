@@ -42,6 +42,7 @@ export declare function stepPosition(p: LatLon, field: "lat" | "lon", deg: numbe
 export declare function deleteUsers(s: Plan & {
     activeLeg: number;
     vtf: boolean;
+    directFrom?: LatLon | null;
 }, ids: string[]): {
     route: Route;
     activeLeg: number;

@@ -43,7 +43,7 @@ export function deleteUsers(s, ids) {
     for (let i = route.length - 1; i >= 0; i--) {
         const r = route[i];
         if (typeof r === "string" && gone.has(r))
-            plan = { ...plan, ...deleteEntry(plan, i) };
+            plan = { ...plan, ...deleteEntry({ directFrom: s.directFrom, ...plan }, i) };
     }
     return { points: s.points.filter((p) => !(p.type === "WPT" && gone.has(p.id))), ...plan };
 }

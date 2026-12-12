@@ -40,10 +40,12 @@ export function activateLegConfirm(s, at) {
     const [from, to] = [at2(at - 1), at2(at)];
     if (at < 1 || !from || !to)
         return null;
+    // The other display may edit either endpoint while the question is open. Remember the pair the pilot saw.
+    const [start, end] = [s.route[at - 1], s.route[at]];
     // Activating a leg cancels Parallel Track (Pilot's Guide).
     return {
         title: "ACTIVATE LEG", lines: [`${from.id} → ${to.id}`], yes: "ACTIVATE", no: "CANCEL",
-        patch: (now) => (now.route[at] === s.route[at] ? { ...(now.route.some(isParallel) && { route: cancelParallel(now.route) }), activeLeg: at, directFrom: null, vtf: false } : null),
+        patch: (now) => (now.route[at - 1] === start && now.route[at] === end ? { ...(now.route.some(isParallel) && { route: cancelParallel(now.route) }), activeLeg: at, directFrom: null, vtf: false } : null),
     };
 }
 /** Why Parallel Track cannot be activated, as the trainer words it, or null when it can. */

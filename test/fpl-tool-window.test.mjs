@@ -78,6 +78,26 @@ test("ACTIVATE LEG: from and to, ACTIVATE or CANCEL", () => {
   assert.deepEqual(activateLegConfirm(on, 1).patch(on).route, s.route, "cancels Parallel Track");
 });
 
+test("ACTIVATE LEG only accepts the pair the pilot saw, even when the other display edits the plan", () => {
+  for (const route of [["D", "B", "C"], ["A", "C", "D"], []]) {
+    const live = { ...s };
+    const question = activateLegConfirm(live, 1);
+    live.route = route;
+    assert.equal(question.patch(live), null);
+  }
+  assert.equal(activateLegConfirm(s, 1).patch({ ...s, route: ["A", "B", "D"] }).activeLeg, 1);
+});
+
+test("removing a direct-to target clears only its own origin", () => {
+  const live = { ...s, directFrom: { lat: 1, lon: 1 } };
+  assert.equal(removeConfirm(live, 2).patch(live).directFrom, null);
+  for (const at of [0, 3]) {
+    const next = { ...live, ...removeConfirm(live, at).patch(live) };
+    assert.equal(next.directFrom, live.directFrom);
+    assert.equal(next.route[next.activeLeg], "C");
+  }
+});
+
 test("CLR asks Remove <IDENT>? or Remove Holding Pattern?; Delete and Invert ask too", () => {
   const t = tool();
   t.ask(removeConfirm(s, 2));

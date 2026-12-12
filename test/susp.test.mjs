@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { approachPatch, approachPoints, directToPatch, missedPatch, pastMap, resumePatch, suspended } from "../dist/nav.js";
 import { ProcFlow } from "../dist/procedures.js";
+import { sequenceLeg, sequencePatch } from "../dist/glass-pfd.js";
 
 const leg = (fix, lat, role) => ({ fix, lat, lon: -112, type: "TF", alt: null, role });
 const legs = [leg("ONEIF", 33.25, "IF"), leg("TWOFA", 33.32, "FAF"), leg("RW36", 33.395, "MAP"), leg("THREE", 33.5, "MISSED")];
@@ -63,4 +64,33 @@ test("loading an approach and a direct-to clear SUSP", () => {
   assert.equal(approachPatch(s.route, approachPoints(proc(), "VECTORS"), "load", s).susp, false);
   assert.equal(directToPatch(s, s.route[4]).susp, false, "even direct to the MAP");
   assert.equal(directToPatch(s, s.points[0]).susp, false);
+});
+
+test("automatic sequencing never skips the MAP, even before the display detects SUSP", () => {
+  const s = plan(33.3949);
+  assert.equal(suspended(s), false);
+  assert.equal(sequenceLeg(s.route, 4), 4);
+  assert.equal(sequencePatch(s), null);
+  assert.equal(sequencePatch(plan(33.40)), null);
+  assert.equal(resumePatch(plan(33.40)).activeLeg, 5);
+  assert.equal(sequencePatch({ ...s, activeLeg: 5 }), null, "last leg");
+  assert.equal(sequencePatch({ ...s, route: [] }), null);
+  assert.equal(sequencePatch({ ...s, activeLeg: 1, obs: true }), null);
+  assert.equal(sequencePatch({ ...s, activeLeg: 1, susp: true }), null);
+});
+
+test("direct-to from north of the field does not reverse the inbound MAP crossing test", () => {
+  const s = plan(33.6);
+  Object.assign(s, directToPatch(s, s.route[2]));
+  assert.equal(s.activeLeg, 2);
+  assert.equal(s.directFrom.lat, 33.6);
+  Object.assign(s, sequencePatch(s));
+  assert.equal(s.directFrom, null);
+  s.vtf = true;
+  Object.assign(s, sequencePatch(s), { lat: 33.33 });
+  assert.equal(s.activeLeg, 4);
+  assert.equal(s.vtf, false);
+  assert.equal(pastMap(s), false);
+  s.lat = 33.4;
+  assert.equal(pastMap(s), true);
 });

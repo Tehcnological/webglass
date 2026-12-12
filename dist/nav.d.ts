@@ -313,18 +313,31 @@ export declare function holdAtPresentPosition(s: Plan & LatLon & {
     susp: boolean;
 };
 /**
- * The active leg once the aircraft reaches the active waypoint (the host sequences the plan): the next one, except
- * that a hold stays active until the pilot removes it or activates another leg. Reaching a hold fix makes its hold active.
+ * The next index on reaching a waypoint. Never automatically cross a hold or the MAP (Pilot's Guide, missed
+ * approach). A host may call this just short of the MAP, before the display has detected passage and set SUSP.
  */
 export declare const sequenceLeg: (route: Route, activeLeg: number) => number;
+/** On reaching a waypoint, apply this change to the host and both displays. A direct-to origin and a vectors
+ * intercept belong to one leg only. Null means keep the current leg, including its origin. */
+export declare function sequencePatch(s: {
+    route: Route;
+    activeLeg: number;
+    obs?: boolean;
+    susp?: boolean;
+}): {
+    activeLeg: number;
+    directFrom: null;
+    vtf: boolean;
+} | null;
 /** CLR (or Remove Hold) on the plan's entry `at`: deletes it, and a fix's hold with it. Deleting the active leg resumes on the one after. */
 export declare function deleteEntry(s: {
     route: Route;
     activeLeg: number;
     vtf: boolean;
+    directFrom?: LatLon | null;
 }, at: number): {
-    vtf: boolean;
     directFrom?: null;
+    vtf: boolean;
     route: (string | MapPoint)[];
     activeLeg: number;
 };

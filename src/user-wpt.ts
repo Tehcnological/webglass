@@ -49,13 +49,13 @@ export function stepPosition(p: LatLon, field: "lat" | "lon", deg: number): LatL
 /** Deletes user waypoints `ids` from `points` and from the flight plan, as CLR on each of its entries would (a hold
  * at one goes with it, the active leg moves with the plan). Our choice: the Pilot's Guide is not clear on a waypoint
  * in the active flight plan, and keeping the entry would leave the plan naming a point that no longer exists. */
-export function deleteUsers(s: Plan & { activeLeg: number; vtf: boolean }, ids: string[]) {
+export function deleteUsers(s: Plan & { activeLeg: number; vtf: boolean; directFrom?: LatLon | null }, ids: string[]) {
   const gone = new Set(ids);
   let plan: { route: Route; activeLeg: number; vtf: boolean; directFrom?: null } = { route: s.route, activeLeg: s.activeLeg, vtf: s.vtf };
   const route = cancelParallel(s.route);
   for (let i = route.length - 1; i >= 0; i--) {
     const r = route[i];
-    if (typeof r === "string" && gone.has(r)) plan = { ...plan, ...deleteEntry(plan, i) };
+    if (typeof r === "string" && gone.has(r)) plan = { ...plan, ...deleteEntry({ directFrom: s.directFrom, ...plan }, i) };
   }
   return { points: s.points.filter((p) => !(p.type === "WPT" && gone.has(p.id))), ...plan };
 }

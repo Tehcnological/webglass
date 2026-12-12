@@ -260,7 +260,7 @@ export function directToPatch(s: Plan & LatLon, p: MapPoint) {
 type Active = Plan & LatLon & { activeLeg: number; directFrom?: LatLon | null };
 
 /** The loaded approach's missed approach point, when it is the active waypoint. */
-function activeMap(s: Active): MapPoint | null {
+function activeMap(s: { route: Route; activeLeg: number }): MapPoint | null {
   const m = s.route[s.activeLeg];
   return m !== undefined && isApproach(m) && m.role === "MAP" ? m : null;
 }
@@ -484,19 +484,28 @@ export function holdAtPresentPosition(s: Plan & LatLon & { activeLeg: number }, 
 }
 
 /**
- * The active leg once the aircraft reaches the active waypoint (the host sequences the plan): the next one, except
- * that a hold stays active until the pilot removes it or activates another leg. Reaching a hold fix makes its hold active.
+ * The next index on reaching a waypoint. Never automatically cross a hold or the MAP (Pilot's Guide, missed
+ * approach). A host may call this just short of the MAP, before the display has detected passage and set SUSP.
  */
 export const sequenceLeg = (route: Route, activeLeg: number) =>
-  isHold(route[activeLeg]) ? activeLeg : Math.min(activeLeg + 1, Math.max(0, route.length - 1));
+  isHold(route[activeLeg]) || activeMap({ route, activeLeg }) ? activeLeg : Math.min(activeLeg + 1, Math.max(0, route.length - 1));
+
+/** On reaching a waypoint, apply this change to the host and both displays. A direct-to origin and a vectors
+ * intercept belong to one leg only. Null means keep the current leg, including its origin. */
+export function sequencePatch(s: { route: Route; activeLeg: number; obs?: boolean; susp?: boolean }) {
+  if (s.obs || s.susp || s.route[s.activeLeg] === undefined) return null;
+  const activeLeg = sequenceLeg(s.route, s.activeLeg);
+  return activeLeg === s.activeLeg ? null : { activeLeg, directFrom: null, vtf: false };
+}
 
 /** CLR (or Remove Hold) on the plan's entry `at`: deletes it, and a fix's hold with it. Deleting the active leg resumes on the one after. */
-export function deleteEntry(s: { route: Route; activeLeg: number; vtf: boolean }, at: number) {
+export function deleteEntry(s: { route: Route; activeLeg: number; vtf: boolean; directFrom?: LatLon | null }, at: number) {
   const route0 = cancelParallel(s.route); // editing the plan cancels Parallel Track (Pilot's Guide)
   const n = !isHold(route0[at]) && isHold(route0[at + 1]) ? 2 : 1;
   const route = route0.filter((_, i) => i < at || i >= at + n);
   const activeLeg = Math.min(s.activeLeg - Math.max(0, Math.min(n, s.activeLeg - at)), Math.max(0, route.length - 1));
-  return { route, activeLeg: Math.max(0, activeLeg), ...vtfEdit(s.vtf, at, s.activeLeg) };
+  const deletedTarget = at <= s.activeLeg && s.activeLeg < at + n;
+  return { route, activeLeg: Math.max(0, activeLeg), ...vtfEdit(s.vtf, at, s.activeLeg), ...(deletedTarget && s.directFrom && { directFrom: null }) };
 }
 
 /**
