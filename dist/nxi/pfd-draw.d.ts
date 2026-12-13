@@ -4,7 +4,8 @@ export interface BearingDraw {
     src: string;
     ident: string;
     brg: number | null;
-    dis?: string;
+    dis?: string; /** NO DATA in the distance's place (PDF 75). */
+    noData?: boolean;
 }
 export interface VdevDraw {
     letter: string;

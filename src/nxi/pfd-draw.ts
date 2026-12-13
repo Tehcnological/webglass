@@ -9,7 +9,7 @@ import {
 import { vsiText } from "../vsi.js";
 
 /** A bearing pointer; `brg` null when the selected source has nothing to point at (dashes, no needle). */
-export interface BearingDraw { src: string; ident: string; brg: number | null; dis?: string }
+export interface BearingDraw { src: string; ident: string; brg: number | null; dis?: string; /** NO DATA in the distance's place (PDF 75). */ noData?: boolean }
 export interface VdevDraw {
   letter: string; ink?: string; mark?: "chevron" | "diamond" | "preview" | "pentagon" | "nogp";
   /** Dots, + when the path is above the aircraft. */ dev?: number;
@@ -394,7 +394,7 @@ export function drawPfd(s: PfdDraw): string {
 
   // Bearing info on the strip (Figure 2-2): distance above (21.5, NM 15.5), bearing and ident (21.5) and source (17.5)
   // below, beside the rose.
-  const dist = (x: number, b: BearingDraw, anchor: string) => b.dis ? valUnit(x, 707, b.dis, 21.5, "NM", 15.5, MAG, anchor) : "";
+  const dist = (x: number, b: BearingDraw, anchor: string) => b.noData ? t(x, 707, "NO DATA", 17.5, "#ffffff", anchor) : b.dis ? valUnit(x, 707, b.dis, 21.5, "NM", 15.5, MAG, anchor) : "";
   const line = (b: BearingDraw) => `<tspan font-size="21.5" style="fill:${MAG}">${b.brg === null ? blanks("___°") : deg3(b.brg)}</tspan><tspan dx="8" font-size="21.5">${b.ident}</tspan>`;
   if (s.brg1) m += g("brg1-info",
     dist(346, s.brg1, "end") +

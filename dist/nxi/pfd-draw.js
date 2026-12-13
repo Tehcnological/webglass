@@ -356,7 +356,7 @@ export function drawPfd(s) {
     }
     // Bearing info on the strip (Figure 2-2): distance above (21.5, NM 15.5), bearing and ident (21.5) and source (17.5)
     // below, beside the rose.
-    const dist = (x, b, anchor) => b.dis ? valUnit(x, 707, b.dis, 21.5, "NM", 15.5, MAG, anchor) : "";
+    const dist = (x, b, anchor) => b.noData ? t(x, 707, "NO DATA", 17.5, "#ffffff", anchor) : b.dis ? valUnit(x, 707, b.dis, 21.5, "NM", 15.5, MAG, anchor) : "";
     const line = (b) => `<tspan font-size="21.5" style="fill:${MAG}">${b.brg === null ? blanks("___°") : deg3(b.brg)}</tspan><tspan dx="8" font-size="21.5">${b.ident}</tspan>`;
     if (s.brg1)
         m += g("brg1-info", dist(346, s.brg1, "end") +

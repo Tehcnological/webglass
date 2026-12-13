@@ -5,7 +5,7 @@ import { buildDisplay } from "../display.js";
 import { bezelInput, type Input } from "../bezel.js";
 import { PfdController, type PfdState, type VSpeed, type WindowView, type PfdChange } from "../pfd-controller.js";
 import { SPEEDS_172S, type PfdOptions } from "../glass-pfd.js";
-import { cdiLabel, dmeText } from "../radio.js";
+import { bearingInfo, cdiLabel, dmeText } from "../radio.js";
 import { firstRow } from "../ui-model.js";
 import { latLon } from "../nav.js";
 import { rangeLabel, stepRange, type LatLon } from "../map.js";
@@ -118,10 +118,11 @@ export class NxiPfd {
     const vsRef = afcs?.verticalActive.text === "VS" ? Number(afcs.verticalReference.text.replace(/[^\d-]/g, "")) || null : null;
     const minFill = s.minimums === null ? CYAN : s.alt <= s.minimums ? YELLOW : s.alt - s.minimums <= 100 ? "#ffffff" : CYAN;
     const brg = (src: PfdState["brg1"]): BearingDraw | null => {
-      if (src === "OFF") return null;
-      const p = s.bearings[src];
-      // A selected source with nothing to point at keeps its label with dashes and no needle.
-      return p ? { src, ident: esc(p.id), brg: p.bearing, dis: p.distance?.toFixed(1) } : { src, ident: "----", brg: null, dis: src === "ADF" ? undefined : "--.-" };
+      // PDF 75: an ILS frequency removes the pointer and its window; a NAV radio not receiving a VOR (or failed), or GPS with
+      // no active waypoint, shows NO DATA and no needle, a NAV radio its frequency until the station is in range.
+      const b = bearingInfo({ ...s, failed }, src);
+      if (!b) return null;
+      return { src, ident: esc(b.ident || "----"), brg: b.bearing, dis: b.distance?.toFixed(1), noData: b.bearing === null && src !== "ADF" };
     };
     const radios = s.radios;
     const x = c.xpdrView();
@@ -181,7 +182,7 @@ export class NxiPfd {
       }),
       att: failed.attitude ? (c.aligning ? "align" : "fail") : null,
       fail: { ias: failed.airspeed, alt: failed.altitude, vsi: failed.vsi, hdg: failed.heading },
-      dme: u.dme ? { src: u.dmeSource, freq: radios[u.dmeSource === "NAV1" ? "nav1" : "nav2"].active.toFixed(2), dis: dmeText(s.bearings[u.dmeSource]).replace("NM", "") } : null,
+      dme: u.dme ? { src: u.dmeSource, freq: radios[u.dmeSource === "NAV1" ? "nav1" : "nav2"].active.toFixed(2), dis: dmeText(failed[u.dmeSource === "NAV1" ? "nav1" : "nav2"] ? undefined : s.bearings[u.dmeSource]).replace("NM", "") } : null,
       // Option 1 (PDF 91): the arrow points where the wind blows, relative to the nose.
       // Wind relative to the nose needs the heading: NO WIND DATA without it (PDF 84).
       wind: u.wind && s.wind && hdgOk && !ua ? windDraw(u.wind, s.wind, s.heading + s.magVar) : null,

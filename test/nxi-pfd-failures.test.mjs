@@ -99,3 +99,20 @@ test("a failed heading leaves the rose, course pointer and map unturned, and dro
   assert.match(part(drawPfd(v), "course-needle"), /rotate\(0 /);
   assert.doesNotMatch(drawPfd(nxi({ ...patch, heading: NaN, failed: {} }).view()), /NaN/);
 });
+
+test("bearing pointers follow the guide: none on an ILS frequency, NO DATA with no station, none from a failed receiver", () => {
+  const radios = (nav1) => ({ nav1: { active: nav1, standby: 113.9, id: "" }, nav2: { active: 116.6, standby: 110.3, id: "" }, com1: { active: 120.7, standby: 118 }, com2: { active: 121.5, standby: 126 } });
+  const ils = nxi({ brg1: "NAV1", radios: radios(110.3), bearings: { NAV1: { id: "IPHX", bearing: 80, distance: 4 } } }).view();
+  assert.equal(ils.brg1, null);
+  const none = nxi({ brg1: "NAV1", radios: radios(113.3), bearings: {} }).view();
+  assert.equal(none.brg1.brg, null);
+  assert.equal(none.brg1.ident, "113.30"); // the frequency until the station is in range (PDF 75)
+  assert.match(part(drawPfd(none), "brg1-info"), /NO DATA/);
+  const failed = nxi({ brg1: "NAV1", radios: radios(113.3), bearings: { NAV1: { id: "PXR", bearing: 80, distance: 4 } }, failed: { nav1: true }, dme: true });
+  assert.equal(failed.view().brg1.brg, null);
+  failed.c.ui.dme = true;
+  assert.match(part(drawPfd(failed.view()), "dme"), /-\.--/);
+  const ok = drawPfd(nxi({ brg1: "NAV1", radios: radios(113.3), bearings: { NAV1: { id: "PXR", bearing: 80, distance: 4 } } }).view());
+  assert.match(part(ok, "brg1-info"), />PXR</);
+  assert.doesNotMatch(ok, /NO DATA/);
+});
