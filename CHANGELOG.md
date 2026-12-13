@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- A Classic map leg to a repeated facility identifier now ends at the position used for guidance. Only the correct waypoint gets the active color. Direct-To and waypoint entry retain a selected facility's position.
+
 - Classic enforces the 99-waypoint limit on both displays. A rejected procedure leaves the plan, active leg and minimums intact.
 
 - The Classic PFD can create, append to and edit a flight plan with the FMS knobs or keyboard. The new ENTRY window shares the MFD's identifier editor and lists. Long popup labels fit the available width.

@@ -1,7 +1,7 @@
 // The navigation map shared by the MFD map page and the PFD inset: FG1000's map layers (Nasal/canvas/map/*.symbol.nas,
 // NavigationMapStyles.nas, ConfigStore.nas; Copyright 2018 Stuart Buchanan, GPL-2.0-or-later) drawn from the points given.
 import { clipRect, TEXT_GLIDE } from "./page.js";
-import { behindMap, holdTrack, routePoint, wrapLon, type Airport, type Hold } from "./nav.js";
+import { behindMap, holdTrack, routePoint, sameFix, wrapLon, type Airport, type Hold } from "./nav.js";
 
 export interface MapPoint {
   id: string;
@@ -88,7 +88,9 @@ export function profileView(alt: number, range: number) {
 
 /** Keep the original indices even when some identifiers are absent. Never bridge a gap or move the active leg. */
 export function mapPlan(s: MapData) {
-  const byId = new Map(s.points.map((p) => [p.id, p]));
+  // Match routePoint and findPoint, which use the first database occurrence of a bare identifier.
+  const byId = new Map<string, MapPoint>();
+  for (const p of s.points) if (!byId.has(p.id)) byId.set(p.id, p);
   const route = s.route.map((r) => typeof r === "string" ? byId.get(r) ?? routePoint(r, [], s.airports ?? []) : r);
   const diversion = s.directFrom?.offRoute;
   return { byId, route, diversion, active: diversion ?? route[s.activeLeg] };
@@ -97,16 +99,20 @@ export function mapPlan(s: MapData) {
 /** The points drawn as symbols: a layer's by its range and declutter level, airway fixes past their range (still
  * decluttered), and the route's and a previewed procedure's always. A previewed fix already on the map draws once. */
 export function symbolPoints(s: MapData, declutter = 0, plan = mapPlan(s)): MapPoint[] {
-  const { byId, diversion } = plan;
-  const route = plan.route.filter((p): p is MapPoint => !!p);
-  if (diversion) route.push(diversion);
-  const preview = s.preview ?? [];
-  const pinned = new Set([...route, ...preview].map((p) => p.id));
+  // Retain the database artwork when the preview and facility coincide. An ident alone would pin
+  // unrelated facilities and could suppress the actual endpoint of a diversion or procedure leg.
+  const ids = new Set<string>();
+  const extra = new Map<string, MapPoint>();
+  const key = (p: MapPoint) => `${p.id}:${p.lat}:${p.lon}`;
+  for (const p of [...plan.route, plan.diversion, ...(s.preview ?? [])]) {
+    if (!p || p.hold) continue;
+    ids.add(p.id);
+    if (!extra.has(key(p))) extra.set(key(p), p);
+  }
   const onAirway = new Set((s.airways ?? []).flatMap((a) => a.points));
-  const extra = route.filter((r) => !byId.has(r.id) && !r.hold); // a hold leg draws as its fix
-  const drawn = new Set([...byId.keys(), ...extra.map((p) => p.id)]);
-  return [...s.points, ...extra, ...preview.filter((p) => !drawn.has(p.id))].filter((p) =>
-    pinned.has(p.id) || (declutter <= DECLUTTER[p.type] && (s.range <= LAYER_RANGE[p.type] || onAirway.has(p.id))));
+  const shown = s.points.filter((p) =>
+    (ids.has(p.id) && extra.delete(key(p))) || (declutter <= DECLUTTER[p.type] && (s.range <= LAYER_RANGE[p.type] || onAirway.has(p.id))));
+  return [...shown, ...extra.values()];
 }
 
 /** Map window in screen pixels: clip box, aircraft position, and pixels per `range`. */
@@ -252,7 +258,7 @@ const shown = (layer: keyof typeof LAYER_RANGE) => s.range <= LAYER_RANGE[layer]
   for (const p of symbolPoints(s, declutter, plan)) {
     const [x, y] = xy(p);
     if (x < m.x - 150 || x > m.x + m.w + 150 || y < m.y - 150 || y > m.y + m.h + 150) continue;
-    const active = plan.active?.id === p.id;
+    const active = sameFix(plan.active, p);
     out += `<g transform="translate(${x} ${y}) rotate(${TEXT_GLIDE})">${SYMBOLS[p.type](p.id, active)}</g>`; // labels glide as the map moves
   }
   // Track vector: a light blue line to where the aircraft will be (Pilot's Guide). shortcut: always straight; the real

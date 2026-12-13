@@ -1,7 +1,7 @@
 // The navigation map shared by the MFD map page and the PFD inset: FG1000's map layers (Nasal/canvas/map/*.symbol.nas,
 // NavigationMapStyles.nas, ConfigStore.nas; Copyright 2018 Stuart Buchanan, GPL-2.0-or-later) drawn from the points given.
 import { clipRect, TEXT_GLIDE } from "./page.js";
-import { behindMap, holdTrack, routePoint, wrapLon } from "./nav.js";
+import { behindMap, holdTrack, routePoint, sameFix, wrapLon } from "./nav.js";
 /** Map orientations in MAP SETUP's order, as the map annunciates them (the trainer); FG1000 has north up and heading up. */
 export const ORIENTATIONS = ["NORTH UP", "TRACK UP", "DTK UP", "HDG UP"];
 /** MAP SETUP's track vector look-ahead times, seconds; 0 is off (Pilot's Guide: 30 s to 20 min, 60 s the default). */
@@ -25,7 +25,11 @@ export function profileView(alt, range) {
 }
 /** Keep the original indices even when some identifiers are absent. Never bridge a gap or move the active leg. */
 export function mapPlan(s) {
-    const byId = new Map(s.points.map((p) => [p.id, p]));
+    // Match routePoint and findPoint, which use the first database occurrence of a bare identifier.
+    const byId = new Map();
+    for (const p of s.points)
+        if (!byId.has(p.id))
+            byId.set(p.id, p);
     const route = s.route.map((r) => typeof r === "string" ? byId.get(r) ?? routePoint(r, [], s.airports ?? []) : r);
     const diversion = s.directFrom?.offRoute;
     return { byId, route, diversion, active: diversion ?? route[s.activeLeg] };
@@ -33,16 +37,21 @@ export function mapPlan(s) {
 /** The points drawn as symbols: a layer's by its range and declutter level, airway fixes past their range (still
  * decluttered), and the route's and a previewed procedure's always. A previewed fix already on the map draws once. */
 export function symbolPoints(s, declutter = 0, plan = mapPlan(s)) {
-    const { byId, diversion } = plan;
-    const route = plan.route.filter((p) => !!p);
-    if (diversion)
-        route.push(diversion);
-    const preview = s.preview ?? [];
-    const pinned = new Set([...route, ...preview].map((p) => p.id));
+    // Retain the database artwork when the preview and facility coincide. An ident alone would pin
+    // unrelated facilities and could suppress the actual endpoint of a diversion or procedure leg.
+    const ids = new Set();
+    const extra = new Map();
+    const key = (p) => `${p.id}:${p.lat}:${p.lon}`;
+    for (const p of [...plan.route, plan.diversion, ...(s.preview ?? [])]) {
+        if (!p || p.hold)
+            continue;
+        ids.add(p.id);
+        if (!extra.has(key(p)))
+            extra.set(key(p), p);
+    }
     const onAirway = new Set((s.airways ?? []).flatMap((a) => a.points));
-    const extra = route.filter((r) => !byId.has(r.id) && !r.hold); // a hold leg draws as its fix
-    const drawn = new Set([...byId.keys(), ...extra.map((p) => p.id)]);
-    return [...s.points, ...extra, ...preview.filter((p) => !drawn.has(p.id))].filter((p) => pinned.has(p.id) || (declutter <= DECLUTTER[p.type] && (s.range <= LAYER_RANGE[p.type] || onAirway.has(p.id))));
+    const shown = s.points.filter((p) => (ids.has(p.id) && extra.delete(key(p))) || (declutter <= DECLUTTER[p.type] && (s.range <= LAYER_RANGE[p.type] || onAirway.has(p.id))));
+    return [...shown, ...extra.values()];
 }
 // The trainer's 28 map ranges, nm, 500 ft to 2000 nm; the RANGE knob steps through them. Departs from FG1000's
 // Constants.nas RANGES (750 ft, 0.75, 4, 6, 12, 25, 40 and 75 nm, and none of 800 ft, 1.5, 5, 80, 150, 300 or 800 nm).
@@ -184,7 +193,7 @@ export function drawMap(g, s, m, declutter = 0) {
         const [x, y] = xy(p);
         if (x < m.x - 150 || x > m.x + m.w + 150 || y < m.y - 150 || y > m.y + m.h + 150)
             continue;
-        const active = plan.active?.id === p.id;
+        const active = sameFix(plan.active, p);
         out += `<g transform="translate(${x} ${y}) rotate(${TEXT_GLIDE})">${SYMBOLS[p.type](p.id, active)}</g>`; // labels glide as the map moves
     }
     // Track vector: a light blue line to where the aircraft will be (Pilot's Guide). shortcut: always straight; the real

@@ -166,7 +166,9 @@ type Plan = {
     route: (string | MapPoint)[];
     airports: Airport[];
 };
-/** How waypoint `p` goes into the flight plan: by id when the host's data has it, an approach fix as a plain
+/** An identifier alone cannot distinguish a facility from a procedure fix elsewhere with the same name. */
+export declare function sameFix(a?: MapPoint, b?: MapPoint): boolean;
+/** How waypoint `p` goes into the flight plan: by id when that resolves to it, an approach fix as a plain
  * waypoint, and a Parallel Track point as the entry it was offset from (an edit cancels Parallel Track). */
 export declare function planEntry(s: Plan, p: MapPoint): string | MapPoint;
 /** Active flight plan entry (Nav III Pilot's Guide pp.201-202). The new waypoint precedes the highlighted one.

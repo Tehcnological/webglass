@@ -176,12 +176,16 @@ export function asWaypoint(p) {
     const { approach: _a, role: _r, departure: _d, arrival: _ar, hold: _h, ...w } = p;
     return w;
 }
-/** How waypoint `p` goes into the flight plan: by id when the host's data has it, an approach fix as a plain
+/** An identifier alone cannot distinguish a facility from a procedure fix elsewhere with the same name. */
+export function sameFix(a, b) {
+    return !!a && !!b && a.id === b.id && a.lat === b.lat && a.lon === b.lon;
+}
+/** How waypoint `p` goes into the flight plan: by id when that resolves to it, an approach fix as a plain
  * waypoint, and a Parallel Track point as the entry it was offset from (an edit cancels Parallel Track). */
 export function planEntry(s, p) {
     if (p.parallel !== undefined)
         return p.parallel;
-    return s.points.includes(p) || p.type === "APT" ? p.id : asWaypoint(p);
+    return (s.points.includes(p) || p.type === "APT") && sameFix(routePoint(p.id, s.points, s.airports), p) ? p.id : asWaypoint(p);
 }
 /** Active flight plan entry (Nav III Pilot's Guide pp.201-202). The new waypoint precedes the highlighted one.
  * Keep a hold attached to its fix and the cursor over the following row, including the blank row for appending. */
@@ -257,8 +261,8 @@ export function directToPatch(s, p, row) {
     // A direct-to cancels Parallel Track (Pilot's Guide): the plan goes back to its own waypoints.
     const route = cancelParallel(s.route);
     // An offset point (the active one DIRECT TO offers) goes direct to the waypoint it came from.
-    const id = p.parallel !== undefined ? routePoint(p.parallel, s.points, s.airports)?.id : p.id;
-    const matches = (r) => routePoint(r, s.points, s.airports)?.id === id;
+    const target = p.parallel !== undefined ? routePoint(p.parallel, s.points, s.airports) : p;
+    const matches = (r) => sameFix(routePoint(r, s.points, s.airports), target);
     const i = row !== undefined && route[row] !== undefined && matches(route[row]) ? row : route.findIndex(matches);
     const directFrom = { lat: s.lat, lon: s.lon };
     // A direct-to ends SUSP, even one to the missed approach point: the aircraft flies back to it.
