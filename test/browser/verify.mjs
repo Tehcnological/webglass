@@ -1,6 +1,7 @@
 // Browser-only integration checks. Run against a build by opening test/browser/ over HTTP.
 // Real SVG layout, input listeners, rendered styles and focus are intentionally part of these assertions.
 import { GlassMfd, GlassPfd } from "../../dist/glass-pfd.js";
+import { NxiMfd } from "../../dist/nxi/index.js";
 
 export function check(value, message) {
   if (!value) throw new Error(message);
@@ -655,6 +656,33 @@ const cases = {
       mapClip(svg, "DirectTo");
     } finally {
       mfd.destroy();
+    }
+  },
+
+  async "NXi MFD replaces only the layers a change touches, and shows the COM MIC radio in green"(mount) {
+    const m = new NxiMfd(mount, { bezel: true });
+    const obs = new MutationObserver(() => {});
+    try {
+      const points = Array.from({ length: 24 }, (_, i) => ({ id: "S" + i, lat: 33 + (i % 4) * .012, lon: -112 + (i % 6) * .012, type: "FIX" }));
+      m.set({ points, lat: 33, lon: -112, range: 10, heading: 10, route: ["S1", "S5"], activeLeg: 1 });
+      await document.fonts.ready;
+      const label = [...m.svg.querySelectorAll("text")].find(t => t.textContent === "S5");
+      check(label, "fixture incomplete");
+      obs.observe(m.svg, { childList: true, subtree: true });
+      for (let i = 0; i < 10; i++) m.set({ groundspeed: 100 + i });
+      const records = obs.takeRecords();
+      const added = records.reduce((n, r) => n + r.addedNodes.length, 0);
+      check(records.length === 10 && added === 10 && label.isConnected, "a speed-only update rebuilt more than the data bar: " + added);
+      m.set({ lat: 33.01 });
+      check(!label.isConnected, "movement left the map unchanged");
+      const ink = f => getComputedStyle([...m.svg.querySelectorAll('[data-nxi="com-bar"] text')].find(t => t.textContent === f)).fill;
+      m.set({ radios: { nav1: { active: 110.6, standby: 113.8, id: "" }, nav2: { active: 110.6, standby: 113.8, id: "" }, com1: { active: 118.1, standby: 119.1 }, com2: { active: 121.5, standby: 122.0 } }, comMic: 2 });
+      check(ink("121.500") === "rgb(0, 255, 0)" && ink("118.100") === "rgb(255, 255, 255)", "COM2 MIC is not the green active");
+      m.set({ failed: { com2: true } });
+      check(![...m.svg.querySelectorAll('[data-nxi="com-bar"] text')].some(t => t.textContent === "121.500"), "a failed COM2 still shows its frequency");
+    } finally {
+      obs.disconnect();
+      m.destroy();
     }
   },
 };

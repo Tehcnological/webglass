@@ -1,13 +1,13 @@
 // The G1000 NXi MFD: the MFD's behavior (MfdController) with the NXi page groups and softkeys (mfd-profile.ts) and
 // drawing (mfd-draw.ts and mfd-pages/), from the G1000 NXi Pilot's Guide (190-03296-00). Same options, inputs and state
-// as GlassMfd. The whole screen is redrawn as markup on every change.
+// as GlassMfd. Each change redraws the screen as markup; only the layers whose markup changed are replaced.
 import { buildDisplay } from "../display.js";
 import { bezelInput } from "../bezel.js";
 import { MfdController } from "../mfd-controller.js";
 import { dataBar as dataField } from "../aux-pages.js";
 import { eisView } from "../eis.js";
 import { DEFS, SCREEN_STYLE, t, NEAR_WHITE } from "./kit.js";
-import { MFD_DEFS, drawMfd, engineDraw, pageGroupWindow, leanStrip, systemStrip } from "./mfd-draw.js";
+import { MFD_DEFS, mfdLayers, engineDraw, pageGroupWindow, leanStrip, systemStrip } from "./mfd-draw.js";
 import { NXI_MFD, NXI_TITLES, NXI_PAGE_NAMES, NXI_OPTIONAL } from "./mfd-profile.js";
 import { MAP_PAGES, MAP_FULL, MAP_VSD } from "./mfd-pages/map.js";
 import { WPT_PAGES } from "./mfd-pages/wpt.js";
@@ -28,7 +28,7 @@ export class NxiMfd {
     c;
     layer;
     tag;
-    shown = "";
+    shown = [];
     clock;
     unbezel = () => { };
     constructor(container, options = {}) {
@@ -68,11 +68,15 @@ export class NxiMfd {
         return markup.replace(/(url\(#|id=")nxi-/g, `$1${this.tag}`);
     }
     draw() {
-        const markup = this.scope(drawMfd(this.view()));
-        if (markup === this.shown)
-            return;
-        this.shown = markup;
-        this.layer.innerHTML = markup;
+        // A speed-only update changes the data bar, not the map's thousand-odd nodes: leave unchanged layers in place.
+        const layers = mfdLayers(this.view()).map((m) => this.scope(m));
+        if (this.layer.childElementCount !== layers.length)
+            this.layer.innerHTML = layers.map(() => "<g></g>").join("");
+        layers.forEach((m, i) => {
+            if (m !== this.shown[i])
+                this.layer.children[i].innerHTML = m;
+        });
+        this.shown = layers;
     }
     /** The frame's draw state: radios, data bar, title, engine strip, the page, windows and softkeys. */
     view() {

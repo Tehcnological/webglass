@@ -131,5 +131,7 @@ export interface MfdDraw {
     /** Windows over the page and bars: page menu, Direct To, page group window. */ popups: string[];
     softkeys: SoftkeyDraw[];
 }
+/** The MFD's screen markup in layers, bottom first, so a frame can replace only the layers that changed. */
+export declare function mfdLayers(s: MfdDraw): string[];
 /** The MFD's screen markup (the caller supplies the <svg> and DEFS + MFD_DEFS). */
-export declare function drawMfd(s: MfdDraw): string;
+export declare const drawMfd: (s: MfdDraw) => string;
