@@ -6,7 +6,6 @@ import { bezelInput, type Input } from "../bezel.js";
 import { PfdController, type PfdState, type VSpeed, type WindowView, type PfdChange } from "../pfd-controller.js";
 import { SPEEDS_172S, type PfdOptions } from "../glass-pfd.js";
 import { cdiLabel, dmeText } from "../radio.js";
-import { unusualAttitude } from "../unusual-attitude.js";
 import { firstRow } from "../ui-model.js";
 import { latLon } from "../nav.js";
 import { rangeLabel, stepRange, type LatLon } from "../map.js";
@@ -128,10 +127,12 @@ export class NxiPfd {
     const x = c.xpdrView();
     const leg = s.leg;
     const field = (f: { text: string } | undefined) => esc(f?.text ?? "");
-    const ua = unusualAttitude(s.pitch, s.roll);
+    // The controller's test: a failed attitude is not an unusual one, and cannot declutter the display.
+    const ua = c.ua, att = !failed.attitude;
     const draw: PfdDraw = {
-      pitch: s.pitch, roll: s.roll, slip: s.slip * 12,
-      fd: s.fd && !ua ? { pitch: s.fd.pitch - s.pitch, roll: s.fd.roll - s.roll } : null,
+      // A failed attitude holds the roll scale level (the last attitude is not shown).
+      pitch: att ? s.pitch : 0, roll: att ? s.roll : 0, slip: att ? s.slip * 12 : 0,
+      fd: s.fd && att && !ua ? { pitch: s.fd.pitch - s.pitch, roll: s.fd.roll - s.roll } : null,
       ias: s.ias, iasTrend: s.iasTrend, refIas: afcs?.airspeedRef ?? null, maxspd: !!afcs?.maxspd, tas: s.tas,
       vspeeds: VSPEED_TAGS.filter(([v]) => s.vspeedsOn[v] && o.vspeeds?.[v] !== undefined).map(([v, tag]) => [tag, o.vspeeds![v]!] as [string, number]).sort((a, b) => a[1] - b[1]),
       bands: [[20, sr.vso, "#ff0000"], [sr.vso, sr.vfe, "#ffffff"], [sr.vs1, sr.vfe, "#008000", true], [sr.vfe, sr.vno, "#008000"], [sr.vno, sr.vne, YELLOW], [sr.vne, 400, "url(#nxi-barber)"]],
