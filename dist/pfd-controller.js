@@ -14,6 +14,7 @@ import { activeWaypoint, bearingDistance, directPoint, directToPatch, cancelDire
 import { ALERT_ROWS, TIMER_EXPIRED, alertLines, alertsKey, seenAlerts } from "./alerts.js";
 import { XPDR_ENTRY_MS, XPDR_HOLD_MS, XPDR_IDLE_MS, identWorks, vfr, xpdrKey, xpdrModeText } from "./xpdr.js";
 import { IdSpeller } from "./ui-model.js";
+import { WaypointEntry, insertionAt, remember } from "./waypoint-entry.js";
 import { firstOption, fplMenu, removeProcConfirm, stepMenu } from "./page-menu.js";
 import { FPL_TOOLS, FplTool, activateLegConfirm, holdLabel, holdRow, MENU_QUESTIONS, removeConfirm, toolEnabled } from "./fpl-tools.js";
 import { uaIgnores, unusualAttitude } from "./unusual-attitude.js";
@@ -87,6 +88,7 @@ export function pfdUi() {
         synvis: { PATHWAY: false, "SYN TERR": false, "HRZN HDG": false, APTSIGNS: false },
         wind: 0, meters: false, hpa: false, xpdrEdit: null, fpl: false,
         /** The flight plan window's cursor (a profile with `fplCursor`): on as the window opens, the FMS push toggles it. */ fplCrsr: false,
+        /** This display's recent waypoint entries and direct-to targets. */ recent: [],
         /** The radios the tuning knobs work on (the cyan box). */ sel: { nav: 1, com: 1 },
         /** When the code entry last changed; the code VFR goes back to; what a mode key or new code holds on the readout. */
         xpdrAt: 0, vfrSaved: null, xpdrHold: { until: 0 },
@@ -123,6 +125,8 @@ export class PfdController {
     procEntry = new IdSpeller(4);
     /** The window the flight plan menu's Closest Point of FPL and Parallel Track open. */ tool = new FplTool(new IdSpeller(5));
     /** The flight plan row under the cursor, as the MFD's edits move it; unset until the cursor first needs it. */ fplRow;
+    waypoint = new WaypointEntry(() => this.state, this.ui);
+    insert;
     constructor(host = {}, profile = CLASSIC) {
         this.host = host;
         this.profile = profile;
@@ -294,7 +298,9 @@ export class PfdController {
                 return this.fms(i.control === "FMS_OUTER", i.value > 0 ? 1 : -1);
             case "CHAR": {
                 // A typed key: one clockwise turn of the small knob, which the identifier under the cursor takes as the key.
-                const on = u.window === "DTO" ? this.dtoEntry.editing || !this.dtoAct() : u.window === "PROC" ? this.proc.typing() : u.window === "TOOL" && this.tool.typing();
+                const on = u.window === "DTO" ? this.dtoEntry.editing || !this.dtoAct() : u.window === "PROC" ? this.proc.typing()
+                    : u.window === "TOOL" ? this.tool.typing() : u.window === "ENTRY" ? this.waypoint.typing()
+                        : !u.window && this.has("ENTRY") && this.fplSel() !== null;
                 if (!on)
                     return;
                 IdSpeller.typed = String.fromCharCode(i.value);
@@ -329,6 +335,19 @@ export class PfdController {
                     [u.fplCrsr, this.fplRow] = [!u.fplCrsr, undefined];
                 return this.set({});
             case "ENT":
+                if (u.window === "ENTRY") {
+                    const point = this.waypoint.point();
+                    if (!point)
+                        return; // leave an unknown identifier editable
+                    const result = this.insert?.(this.state, point);
+                    this.insert = undefined;
+                    u.window = null;
+                    if (!result)
+                        return this.set({});
+                    remember(u, point.id);
+                    this.fplRow = planRow(result.patch.route, result.next);
+                    return this.change(result.patch);
+                }
                 // ADF/DME window: ENT on the ADF swaps its active and standby.
                 if (u.window === "DME" && u.dmeField === "adf" && this.adf()) {
                     const { active, standby } = this.adf();
@@ -378,7 +397,11 @@ export class PfdController {
                     this.proc.ent();
                 return this.set({});
             case "CLR":
-                if (u.window === "NRST" && u.nrstInfo)
+                if (u.window === "ENTRY") {
+                    if (this.waypoint.clr())
+                        u.window = null;
+                }
+                else if (u.window === "NRST" && u.nrstInfo)
                     u.nrstInfo = false;
                 else if (u.window === "DTO" && this.dtoEntry.editing)
                     this.dtoEntry.cancel();
@@ -405,7 +428,8 @@ export class PfdController {
                 const named = [...s.points, ...s.route.filter((r) => typeof r !== "string")];
                 const under = u.pan ? panInfo(u.pan, this.panView(), s, named, s.magVar).label : "MAP POINTER";
                 // Pilot's Guide p.190: the waypoint selected in the flight plan window first, that occurrence of it.
-                const sel = u.window ? null : this.fplSel();
+                const selected = u.window ? null : this.fplSel();
+                const sel = selected !== null && selected < s.route.length ? selected : null;
                 const id = sel !== null ? routePoint(s.route[sel], s.points, s.airports)?.id ?? null : under !== "MAP POINTER" ? under : act?.id ?? null;
                 const row = sel ?? (under === "MAP POINTER" && s.activeLeg >= 0 ? s.activeLeg : null);
                 this.dtoRow = row !== null ? planRow(s.route, row) : undefined;
@@ -425,7 +449,7 @@ export class PfdController {
                 u.fpl = !u.fpl;
                 // Pilot's Guide p.201: on the PFD the cursor needs no push; it starts on the active waypoint.
                 [u.fplCrsr, this.fplRow] = [u.fpl, undefined];
-                if (!u.fpl && ((u.window === "MENU" && u.menuOf === "FPL") || u.window === "TOOL"))
+                if (!u.fpl && ((u.window === "MENU" && u.menuOf === "FPL") || u.window === "TOOL" || u.window === "ENTRY"))
                     u.window = null;
                 return this.set({});
         }
@@ -558,7 +582,7 @@ export class PfdController {
     }
     /** The profile draws the flight plan window's cursor, and the window shows. */
     fplCursor() {
-        return !!this.profile.fplCursor && this.ui.fpl && !this.ua && this.state.route.length > 0;
+        return !!this.profile.fplCursor && this.ui.fpl && !this.ua && (this.state.route.length > 0 || this.has("ENTRY"));
     }
     /** The flight plan row under the cursor, or null with it off. It follows the other display's edits; where its own row
      * changed or went, the cursor stays at the same place in the list. */
@@ -566,8 +590,13 @@ export class PfdController {
         const route = this.state.route;
         if (!this.ui.fplCrsr || !this.fplCursor())
             return null;
+        if (!route.length)
+            return 0; // no saved selection until the pilot creates a plan
         if (!this.fplRow)
-            this.fplRow = planRow(route, Math.max(0, this.state.activeLeg));
+            this.fplRow = planRow(route, clamp(this.state.activeLeg, 0, Math.max(0, route.length - 1)));
+        // A blank row represents the end, even as the other display appends new waypoints.
+        if (this.fplRow.at === this.fplRow.route.length)
+            return route.length;
         const at = this.fplRow.at;
         const i = followRow(this.fplRow, route);
         if (i !== null)
@@ -582,8 +611,18 @@ export class PfdController {
             u.cursor = stepMenu(this.pageMenu().map(on), u.cursor, d);
         // Pilot's Guide p.201, p.222: the large knob selects a flight plan row (the small knob is waypoint entry's).
         const sel = u.window ? null : this.fplSel();
-        if (sel !== null && outer)
-            this.fplRow = planRow(this.state.route, clamp(sel + d, 0, this.state.route.length - 1));
+        if (u.window === "ENTRY")
+            this.waypoint.fms(outer, d);
+        else if (sel !== null) {
+            const route = this.state.route;
+            if (outer)
+                this.fplRow = planRow(route, clamp(sel + d, 0, this.has("ENTRY") ? route.length : route.length - 1));
+            else if (this.has("ENTRY")) {
+                this.insert = insertionAt(route, sel);
+                this.waypoint.open(d);
+                u.window = "ENTRY";
+            }
+        }
         if (u.window === "TOOL")
             this.tool.fms(this.state, outer, d);
         if (u.window === "ALERTS" && outer)
@@ -649,6 +688,7 @@ export class PfdController {
             u.dto.act = !!p;
         else {
             u.window = null;
+            remember(u, p.id);
             this.change(directToPatch(this.state, p, this.dtoRow?.at)); // dtoPoint() has just followed the row
         }
     }
@@ -756,13 +796,13 @@ export class PfdController {
         const now = new Date(this.now());
         return this.state.time ?? now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
     }
-    /** The flight plan window (setFlightPlan / updateFlightPlan), shown by FPL while there is a flight plan: its rows, the
+    /** The flight plan window (setFlightPlan / updateFlightPlan), including a blank entry row for profiles with ENTRY: its rows, the
      * active one, and the plan's name. Legs already flown show blanks. Null while hidden. */
     fplView() {
         const s = this.state;
-        const legs = this.ui.fpl && !this.ua ? s.route.map((r) => routePoint(r, s.points, s.airports)) : [];
-        if (!legs.length)
+        if (!this.ui.fpl || this.ua || (!s.route.length && !this.has("ENTRY")))
             return null;
+        const legs = s.route.map((r) => routePoint(r, s.points, s.airports));
         const rows = legs.map((p, i) => {
             const prev = legs[i - 1];
             const leg = prev && p ? bearingDistance(prev.lat, prev.lon, p.lat, p.lon) : null;
@@ -778,7 +818,10 @@ export class PfdController {
                 DIS: flown ? "___nm" : leg ? `${leg.dist.toFixed(1)}nm` : "",
             };
         });
-        return { rows, active: s.activeLeg, sel: this.fplSel(), name: planName(legs) };
+        const sel = this.fplSel();
+        if (sel === legs.length)
+            rows.push({ ID: "______", Type: "", DTK: "", DIS: "" });
+        return { rows, active: legs.length ? s.activeLeg : -1, sel, name: planName(legs) };
     }
     /** The inset map (setInsetMapVisible): shown, its range and declutter, and pan mode's pointer with what is under it. */
     insetView() {
@@ -806,6 +849,7 @@ export class PfdController {
             case "TMR/REF": return { kind: w, ...this.timerNow(), action: this.timerLabel(), field: TMR_FIELDS[u.cursor] };
             case "DME": return { kind: w, source: u.dmeSource, field: u.dmeField };
             case "SETUP": return { kind: w };
+            case "ENTRY": return { kind: w, ...this.waypoint.view() };
             case "DTO": {
                 const p = this.dtoPoint();
                 const apt = p?.type === "APT" ? s.airports.find((a) => a.id === p.id) : undefined;

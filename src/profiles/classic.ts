@@ -31,7 +31,7 @@ function engine(c: PfdController): Key[] {
 }
 
 export const CLASSIC: PfdProfile = {
-  windows: ["TMR/REF", "NRST", "ALERTS", "DME", "SETUP", "MENU", "DTO", "PROC", "TOOL"],
+  windows: ["TMR/REF", "NRST", "ALERTS", "DME", "SETUP", "MENU", "DTO", "PROC", "TOOL", "ENTRY"],
   // Pilot's Guide p.201: the flight plan window's cursor, drawn by glass-pfd.ts.
   fplCursor: true,
   menus: {

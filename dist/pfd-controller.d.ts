@@ -4,6 +4,7 @@ import { type Airspace, type DirectFrom, type MapPoint } from "./map.js";
 import { type Pan, type PanView } from "./pan.js";
 import { type Airport, type Procedure } from "./nav.js";
 import { type Key } from "./ui-model.js";
+import { WaypointEntry } from "./waypoint-entry.js";
 import { type ToolRow } from "./fpl-tools.js";
 import { EngineCalc } from "./eis.js";
 import { type Later } from "./page.js";
@@ -139,7 +140,7 @@ export declare class Startup {
 }
 export declare const DEFAULTS: PfdState;
 /** SETUP: the PFD SETUP MENU; MENU: the flight plan's PAGE MENU. */
-export type PfdWindow = "TMR/REF" | "NRST" | "ALERTS" | "DME" | "SETUP" | "MENU" | "DTO" | "PROC" | "TOOL";
+export type PfdWindow = "TMR/REF" | "NRST" | "ALERTS" | "DME" | "SETUP" | "MENU" | "DTO" | "PROC" | "TOOL" | "ENTRY";
 export declare const TMR_FIELDS: readonly ["time", "dir", "action", "Vglide", "Vr", "Vx", "Vy", "minimums", "minalt"];
 export type TmrField = (typeof TMR_FIELDS)[number];
 /** Display settings the menus change, as FG1000 keeps them in the page and its controller. */
@@ -159,6 +160,7 @@ export declare function pfdUi(): {
     xpdrEdit: string | null;
     fpl: boolean;
     /** The flight plan window's cursor (a profile with `fplCursor`): on as the window opens, the FMS push toggles it. */ fplCrsr: boolean;
+    /** This display's recent waypoint entries and direct-to targets. */ recent: string[];
     /** The radios the tuning knobs work on (the cyan box). */ sel: {
         nav: 1 | 2;
         com: 1 | 2;
@@ -206,7 +208,9 @@ export type WindowView = {
     list: NrstRow[];
     cursor: number;
     info: boolean;
-} | {
+} | ({
+    kind: "ENTRY";
+} & ReturnType<WaypointEntry["view"]>) | {
     kind: "TMR/REF"; /** Seconds. */
     time: number;
     up: boolean;
@@ -322,6 +326,8 @@ export declare class PfdController {
     private procEntry;
     /** The window the flight plan menu's Closest Point of FPL and Parallel Track open. */ private tool;
     /** The flight plan row under the cursor, as the MFD's edits move it; unset until the cursor first needs it. */ private fplRow?;
+    private waypoint;
+    private insert?;
     constructor(host?: PfdHost, profile?: PfdProfile);
     /** True while the AHRS aligns at power-up. */
     get aligning(): boolean;
@@ -394,7 +400,7 @@ export declare class PfdController {
     };
     /** Time of day for the TIME field, seconds: the host's, else the computer's clock. */
     clock(): number;
-    /** The flight plan window (setFlightPlan / updateFlightPlan), shown by FPL while there is a flight plan: its rows, the
+    /** The flight plan window (setFlightPlan / updateFlightPlan), including a blank entry row for profiles with ENTRY: its rows, the
      * active one, and the plan's name. Legs already flown show blanks. Null while hidden. */
     fplView(): {
         rows: Record<string, string>[];

@@ -34,7 +34,10 @@ test("FPL opens with the cursor on the active waypoint; the large knob moves it,
   k("FMS_OUTER", 1);
   assert.deepEqual([sel(), pfd.fplView().active, pfd.state.activeLeg], [4, 2, 2], "selection only, no navigation change");
   for (let i = 0; i < 10; i++) k("FMS_OUTER", 1);
-  assert.equal(sel(), PLAN.length - 1, "stops on the last row");
+  assert.equal(sel(), PLAN.length, "stops on the blank entry row (Nav III pp.196-197)");
+  assert.equal(pfd.fplView().rows[sel()].ID, "______");
+  k("FMS_OUTER", -1);
+  assert.equal(sel(), PLAN.length - 1, "one turn back to the last waypoint");
   for (let i = 0; i < 10; i++) k("FMS_OUTER", -1);
   assert.equal(sel(), 0, "stops on the first row");
   k("FMS_INNER", 1); // waypoint entry is not this test's: the selection is not moved by it
@@ -69,7 +72,7 @@ test("the selection follows the other display's edits; a removed row leaves the 
   pfd.set({ route: ["KPSP", "ABC"], activeLeg: 1 });
   assert.equal(sel(), 1, "clamped to the shorter plan");
   pfd.set({ route: [], activeLeg: 0 });
-  assert.equal(pfd.fplView(), null);
+  assert.deepEqual(pfd.fplView(), { rows: [{ ID: "______", Type: "", DTK: "", DIS: "" }], active: -1, sel: 0, name: "" });
   pfd.set({ route: [...PLAN], activeLeg: 3 });
   assert.equal(sel(), 3, "a plan loaded after the last was deleted starts on its active waypoint");
 });

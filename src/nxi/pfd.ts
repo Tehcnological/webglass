@@ -222,9 +222,10 @@ export class NxiPfd {
   }
 
   // The open window as an NXi popup in the lower right.
-  private windowPopup(w: WindowView): PopupDraw {
+  private windowPopup(w: WindowView): PopupDraw | null {
     const s = this.c.state;
     switch (w.kind) {
+      case "ENTRY": return null; // This profile does not enable the Classic waypoint editor.
       case "NRST": {
         const sel = w.list[w.cursor]?.a;
         // ENT on an airport (PDF 59): its details, with Back to return to the list.

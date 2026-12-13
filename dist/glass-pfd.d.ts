@@ -72,7 +72,7 @@ export declare class GlassPfd {
     /** Pan mode's pointer and info bar, over the inset map. */ private panLayer;
     private win;
     private winBox;
-    private alertPen?;
+    private popupPen?;
     private clock;
     /** The AHRS alignment box, over FG1000's attitude red X. */ private alignBox;
     /** FG1000's ATTITUDE FAIL text, which the alignment box replaces. */ private alignText;
@@ -103,7 +103,8 @@ export declare class GlassPfd {
     private updateInset;
     private updateNrst;
     private hl;
-    private alertWidth;
+    private popupWidth;
+    private fitLabel;
     private drawAlerts;
     private drawWindow;
     private updateLeg;

@@ -19,6 +19,7 @@ import { panMarkup } from "./pan.js";
 import { bestApproach, latLon, nrstFreq } from "./nav.js";
 import { bearingInfo, cdiLabel, dmeText } from "./radio.js";
 import { CYAN, Highlighter, ListView, NS, esc, firstRow, screenBox } from "./ui.js";
+import { SHORTCUTS } from "./waypoint-entry.js";
 import { vsiPointer, vsiText } from "./vsi.js";
 import { unusualAttitude } from "./unusual-attitude.js";
 import type { AfcsDisplay, AfcsField } from "./afcs.js";
@@ -151,7 +152,7 @@ export class GlassPfd {
   /** Pan mode's pointer and info bar, over the inset map. */ private panLayer: SVGGElement;
   private win: SVGGElement;
   private winBox: DOMRect;
-  private alertPen?: CanvasRenderingContext2D;
+  private popupPen?: CanvasRenderingContext2D;
   private clock: ReturnType<typeof setInterval>;
   /** The AHRS alignment box, over FG1000's attitude red X. */ private alignBox: SVGGElement;
   /** FG1000's ATTITUDE FAIL text, which the alignment box replaces. */ private alignText: SVGElement;
@@ -187,7 +188,7 @@ export class GlassPfd {
     const g = this.insetGeom;
     this.c = new PfdController({
       draw: () => this.draw(), onChange: (patch) => this.options.onChange?.(patch), onInput: (i) => this.options.onInput?.(i),
-      alertFits: line => this.alertWidth(line) <= this.winBox.width - 22,
+      alertFits: line => this.popupWidth(line, 16) <= this.winBox.width - 22,
       onAlertsClosed: options.onAlertsClosed,
       startup: options.startup, inset: { w: g.w, h: g.h, px: g.px, bar: INSET_PAN_FONT * 2.7 },
     });
@@ -546,12 +547,21 @@ export class GlassPfd {
   private hl = new Highlighter();
 
   // Measure in screen units without a DOM layout pass, including when the backup is hidden.
-  private alertWidth(line: string) {
-    if (!this.alertPen) {
-      this.alertPen = document.createElement("canvas").getContext("2d")!;
-      this.alertPen.font = '16px "Saira Semi Condensed", sans-serif';
+  private popupWidth(line: string, size = 18) {
+    const pen = this.popupPen ??= document.createElement("canvas").getContext("2d")!;
+    pen.font = `${size}px "Saira Semi Condensed", sans-serif`;
+    return pen.measureText(line).width;
+  }
+
+  private fitLabel(text: string, width: number) {
+    if (this.popupWidth(text) <= width) return text;
+    let lo = 0, hi = text.length;
+    while (hi - lo > 1) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (this.popupWidth(text.slice(0, mid)) <= width) lo = mid;
+      else hi = mid;
     }
-    return this.alertPen.measureText(line).width;
+    return text.slice(0, lo);
   }
 
   // Nav III Fig 8-102: a cyan title above the messages, with the advisory identifier reversed.
@@ -565,7 +575,7 @@ export class GlassPfd {
       const at = line.indexOf(" - ");
       if (at > 0) {
         const name = line.slice(0, at);
-        out += `<rect x="${x + 8}" y="${ty - 14}" width="${this.alertWidth(name) + 4}" height="18" fill="#fff"/>` +
+        out += `<rect x="${x + 8}" y="${ty - 14}" width="${this.popupWidth(name, 16) + 4}" height="18" fill="#fff"/>` +
           `<text x="${x + 10}" y="${ty}" font-size="16" fill="white"><tspan fill="black">${esc(name)}</tspan>${esc(line.slice(at))}</text>`;
       } else out += `<text x="${x + 10}" y="${ty}" font-size="16" fill="white">${esc(line)}</text>`;
     });
@@ -613,6 +623,28 @@ export class GlassPfd {
       rows.push({ label: "PFD SETUP MENU", cells: [], title: true });
       rows.push({ label: "PFD DSPL", cells: [{ text: "AUTO", right: 150, cur: true }, { text: "100.00%", right: end }] });
       rows.push({ label: "MFD DSPL", cells: [{ text: "AUTO", right: 150 }, { text: "___._%", right: end }] });
+    } else if (v.kind === "ENTRY") {
+      // Same identifier editor and lists as the MFD, in the smaller PFD information window.
+      const { entry, point, sub, leg, airport } = v;
+      rows.push({ label: "WAYPOINT INFORMATION", cells: [], title: true });
+      if (sub.open) {
+        const top = firstRow(sub.sel, sub.items.length, 5);
+        rows.push({ label: SHORTCUTS[sub.type], cells: [], cur: !sub.onList, color: CYAN });
+        if (!sub.items.length) rows.push({ label: "NONE", cells: [], color: "#808080" });
+        sub.items.slice(top, top + 5).forEach((id, i) => rows.push({ label: id, cells: [], color: CYAN, cur: sub.onList && sub.sel === top + i }));
+      } else {
+        const chars = entry.value || "_".repeat(entry.size);
+        rows.push({ label: "", cells: Array.from(chars, (text, i) => ({ text, right: 26 + 15 * i, cur: i === entry.cursor })) });
+        for (const text of [point?.name, airport?.city ?? point?.city]) {
+          rows.push({ label: text?.toUpperCase() ?? "", cells: [] });
+        }
+        rows.push({ label: "BRG", cells: [{ text: leg ? deg3(leg.brg - s.magVar) : "___°", right: 100 },
+          { text: "DIS", right: end - 86, color: "#ffffff" }, { text: leg ? `${leg.dist.toFixed(1)}NM` : "___NM", right: end }] });
+        if (point) {
+          rows.push({ label: latLon(point.lat, "N", "S"), cells: [] });
+          rows.push({ label: latLon(point.lon, "E", "W"), cells: [] });
+        }
+      }
     } else if (v.kind === "DTO") {
       // v13 trainer layout: the identifier with its name and city, VNV altitude and offset, bearing, distance, course.
       const crs = v.crs !== null ? deg3(v.crs) : "___°";
@@ -668,9 +700,10 @@ export class GlassPfd {
       return this.drawAlerts(v.alerts);
     }
     const line = Math.min(22, (h - 8) / Math.max(rows.length, 1));
-    const width = (text: string) => text.length * 10 + 8; // shortcut: estimated text width for the cursor box
+    const width = (text: string) => Math.ceil(this.popupWidth(text)) + 8;
     let out = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#000" stroke="#ffffff" stroke-width="2"/>`;
     rows.forEach(({ label, cells, title, color, cur: on }, i) => {
+      if (label) label = this.fitLabel(label, Math.min(w - 22, ...cells.map(c => c.right - width(c.text) - 12)));
       const ty = y + 6 + line * (i + 0.8);
       if (on) out += `<rect x="${x + 6}" y="${ty - line * 0.8}" width="${width(label)}" height="${line}" fill="${CYAN}"/>`;
       out += title

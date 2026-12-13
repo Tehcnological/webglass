@@ -223,6 +223,7 @@ export class NxiPfd {
     windowPopup(w) {
         const s = this.c.state;
         switch (w.kind) {
+            case "ENTRY": return null; // This profile does not enable the Classic waypoint editor.
             case "NRST": {
                 const sel = w.list[w.cursor]?.a;
                 // ENT on an airport (PDF 59): its details, with Back to return to the list.

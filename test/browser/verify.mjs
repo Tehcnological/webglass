@@ -31,6 +31,54 @@ function mapClip(svg, name) {
 }
 
 const cases = {
+  "Long waypoint names fit the Classic PFD entry frame without covering its border"(mount) {
+    const p = new GlassPfd(mount, { startup: 0, bezel: true });
+    try {
+      const { svg } = p, { click, turn, key } = controls(svg);
+      p.set({ points: [{ id: "WIDE", type: "FIX", name: "W".repeat(42), city: "M".repeat(40), lat: 40, lon: -122 }], route: [] });
+      click(15); turn(64);
+      for (const ch of "WIDE") key(ch);
+      const title = [...svg.querySelectorAll("text")].find(t => t.textContent === "WAYPOINT INFORMATION");
+      const frame = title.parentElement.querySelector("rect").getBoundingClientRect();
+      const fields = [...title.parentElement.querySelectorAll("text")].filter(t => t.textContent.length);
+      check(fields.some(t => t.textContent.startsWith("WWWW")) && fields.some(t => t.textContent.startsWith("MMMM")), "identity missing");
+      for (const t of fields) {
+        const box = t.getBoundingClientRect();
+        check(box.left > frame.left && box.right < frame.right, "overflow " + t.textContent + " by " + (box.right - frame.right));
+      }
+    } finally {
+      p.destroy();
+    }
+  },
+  "Classic PFD FPL creates and edits a plan from the blank row"(mount) {
+    const reports = [];
+    const p = new GlassPfd(mount, { bezel: true, startup: 0, onChange: patch => reports.push(patch) });
+    try {
+      const { svg } = p, { click, turn, key } = controls(svg);
+      const points = ["AAA", "ABCD1", "USER01", "END"].map((id, i) => ({ id, type: i === 2 ? "WPT" : "FIX", lat: 33 + i / 20, lon: -112 }));
+      p.set({ points, route: [], activeLeg: 0, lat: 33, lon: -112 });
+      click(15);
+      const blank = svg.querySelector("#PFDInstrumentsFlightPlanID0");
+      check(blank.textContent === "______" && blank.getBoundingClientRect().width > 0, "missing initial row");
+      for (const id of ["AAA", "END"]) {
+        turn(64);
+        check(svg.textContent.includes("WAYPOINT INFORMATION"), "missing entry window");
+        for (const letter of id) key(letter);
+        check(blank.getBoundingClientRect().width === 0, "plan leaked through entry dialog");
+        click(19);
+      }
+      check(reports.at(-1)?.route.join(",") === "AAA,END", "append failed");
+      turn(61); turn(63); // before END, open the lists
+      turn(64); turn(64); turn(64); turn(62);
+      check(svg.textContent.includes("USER01"), "user waypoint absent from shortcut");
+      click(19);
+      check(reports.at(-1).route.join(",") === "AAA,USER01,END" && reports.at(-1).activeLeg === 2, "insertion displaced target");
+      turn(64); key("Z"); key("Escape"); key("Escape");
+      check(reports.length === 3, "cancel wrote a change");
+    } finally {
+      p.destroy();
+    }
+  },
   async "a muted and immediately restored continuous warning can still be silenced"() {
     const { AfcsAudio } = await import("../../dist/afcs-audio.js");
     const ctx = new OfflineAudioContext(1, 48000, 48000);
