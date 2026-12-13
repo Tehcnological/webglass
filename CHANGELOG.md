@@ -6,7 +6,7 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 - Classic maps preserve symbol and label nodes during movement, measure labels together when they change, and skip redraws of unchanged layers.
 
-- A Classic map leg to a repeated facility identifier now ends at the position used for guidance. Only the correct waypoint gets the active color. Direct-To and waypoint entry retain a selected facility's position.
+- A Classic map leg to a repeated facility identifier now ends at the position used for guidance. Only the correct waypoint gets the active color. The same fix can differ by one last digit in NASR and CIFP positions without breaking sequencing. Direct-To and waypoint entry retain a selected facility's position.
 
 - Classic enforces the 99-waypoint limit on both displays. A rejected procedure leaves the plan, active leg and minimums intact.
 

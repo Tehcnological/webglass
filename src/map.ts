@@ -101,18 +101,25 @@ export function mapPlan(s: MapData) {
 export function symbolPoints(s: MapData, declutter = 0, plan = mapPlan(s)): MapPoint[] {
   // Retain the database artwork when the preview and facility coincide. An ident alone would pin
   // unrelated facilities and could suppress the actual endpoint of a diversion or procedure leg.
-  const ids = new Set<string>();
-  const extra = new Map<string, MapPoint>();
-  const key = (p: MapPoint) => `${p.id}:${p.lat}:${p.lon}`;
+  const extra = new Map<string, MapPoint[]>();
   for (const p of [...plan.route, plan.diversion, ...(s.preview ?? [])]) {
     if (!p || p.hold) continue;
-    ids.add(p.id);
-    if (!extra.has(key(p))) extra.set(key(p), p);
+    const group = extra.get(p.id);
+    if (!group) extra.set(p.id, [p]);
+    else if (!group.some(q => sameFix(p, q))) group.push(p);
   }
   const onAirway = new Set((s.airways ?? []).flatMap((a) => a.points));
-  const shown = s.points.filter((p) =>
-    (ids.has(p.id) && extra.delete(key(p))) || (declutter <= DECLUTTER[p.type] && (s.range <= LAYER_RANGE[p.type] || onAirway.has(p.id))));
-  return [...shown, ...extra.values()];
+  const shown = s.points.filter(p => {
+    const group = extra.get(p.id);
+    const i = group?.findIndex(q => sameFix(p, q)) ?? -1;
+    if (group && i >= 0) {
+      group.splice(i, 1);
+      return true;
+    }
+    return declutter <= DECLUTTER[p.type] && (s.range <= LAYER_RANGE[p.type] || onAirway.has(p.id));
+  });
+  for (const group of extra.values()) shown.push(...group);
+  return shown;
 }
 
 /** Map window in screen pixels: clip box, aircraft position, and pixels per `range`. */

@@ -39,19 +39,29 @@ export function mapPlan(s) {
 export function symbolPoints(s, declutter = 0, plan = mapPlan(s)) {
     // Retain the database artwork when the preview and facility coincide. An ident alone would pin
     // unrelated facilities and could suppress the actual endpoint of a diversion or procedure leg.
-    const ids = new Set();
     const extra = new Map();
-    const key = (p) => `${p.id}:${p.lat}:${p.lon}`;
     for (const p of [...plan.route, plan.diversion, ...(s.preview ?? [])]) {
         if (!p || p.hold)
             continue;
-        ids.add(p.id);
-        if (!extra.has(key(p)))
-            extra.set(key(p), p);
+        const group = extra.get(p.id);
+        if (!group)
+            extra.set(p.id, [p]);
+        else if (!group.some(q => sameFix(p, q)))
+            group.push(p);
     }
     const onAirway = new Set((s.airways ?? []).flatMap((a) => a.points));
-    const shown = s.points.filter((p) => (ids.has(p.id) && extra.delete(key(p))) || (declutter <= DECLUTTER[p.type] && (s.range <= LAYER_RANGE[p.type] || onAirway.has(p.id))));
-    return [...shown, ...extra.values()];
+    const shown = s.points.filter(p => {
+        const group = extra.get(p.id);
+        const i = group?.findIndex(q => sameFix(p, q)) ?? -1;
+        if (group && i >= 0) {
+            group.splice(i, 1);
+            return true;
+        }
+        return declutter <= DECLUTTER[p.type] && (s.range <= LAYER_RANGE[p.type] || onAirway.has(p.id));
+    });
+    for (const group of extra.values())
+        shown.push(...group);
+    return shown;
 }
 // The trainer's 28 map ranges, nm, 500 ft to 2000 nm; the RANGE knob steps through them. Departs from FG1000's
 // Constants.nas RANGES (750 ft, 0.75, 4, 6, 12, 25, 40 and 75 nm, and none of 800 ft, 1.5, 5, 80, 150, 300 or 800 nm).

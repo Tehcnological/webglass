@@ -248,7 +248,10 @@ type Plan = { points: MapPoint[]; route: (string | MapPoint)[]; airports: Airpor
 
 /** An identifier alone cannot distinguish a facility from a procedure fix elsewhere with the same name. */
 export function sameFix(a?: MapPoint, b?: MapPoint): boolean {
-  return !!a && !!b && a.id === b.id && a.lat === b.lat && a.lon === b.lon;
+  // navdata.ts stores NASR and CIFP to five decimals. The same fix (e.g. DOCYU) can land
+  // one unit apart. Allow one such increment per axis plus floating-point subtraction error.
+  const unit = 1e-5 + 360 * Number.EPSILON;
+  return !!a && !!b && a.id === b.id && Math.abs(a.lat - b.lat) <= unit && Math.abs(wrapLon(a.lon - b.lon)) <= unit;
 }
 
 /** How waypoint `p` goes into the flight plan: by id when that resolves to it, an approach fix as a plain
