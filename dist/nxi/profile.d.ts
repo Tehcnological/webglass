@@ -19,7 +19,6 @@ export interface NxiUi {
     /** Map/HSI > Layout > HSI Track: GPS track in place of the heading on the HSI. */ hsiTrack: boolean;
     /** PFD Opt > SVT: Auto, Flight or Off. */ svt: "Auto" | "Flight" | "Off";
     svtOpts: Record<string, boolean>;
-    /** The level each menu goes back to; the 45 s softkey timeout goes there too. */ parent: Record<string, string>;
 }
 export declare function nxiUi(c: PfdController): NxiUi;
 /** Where Back (and the 45 s timeout) goes from each level. */

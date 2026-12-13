@@ -26,7 +26,7 @@ const nxiUis = new WeakMap();
 export function nxiUi(c) {
     let u = nxiUis.get(c);
     if (!u)
-        nxiUis.set(c, (u = { layout: "off", hsiTrack: false, svt: "Off", svtOpts: { Pathways: false, "RWY LOC": false, "APT Sign": false, Wire: false }, parent: PARENTS }));
+        nxiUis.set(c, (u = { layout: "off", hsiTrack: false, svt: "Off", svtOpts: { Pathways: false, "RWY LOC": false, "APT Sign": false, Wire: false } }));
     return u;
 }
 /** Where Back (and the 45 s timeout) goes from each level. */

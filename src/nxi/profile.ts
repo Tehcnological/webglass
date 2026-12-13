@@ -34,12 +34,11 @@ export interface NxiUi {
   /** Map/HSI > Layout > HSI Track: GPS track in place of the heading on the HSI. */ hsiTrack: boolean;
   /** PFD Opt > SVT: Auto, Flight or Off. */ svt: "Auto" | "Flight" | "Off";
   svtOpts: Record<string, boolean>;
-  /** The level each menu goes back to; the 45 s softkey timeout goes there too. */ parent: Record<string, string>;
 }
 const nxiUis = new WeakMap<PfdController, NxiUi>();
 export function nxiUi(c: PfdController): NxiUi {
   let u = nxiUis.get(c);
-  if (!u) nxiUis.set(c, (u = { layout: "off", hsiTrack: false, svt: "Off", svtOpts: { Pathways: false, "RWY LOC": false, "APT Sign": false, Wire: false }, parent: PARENTS }));
+  if (!u) nxiUis.set(c, (u = { layout: "off", hsiTrack: false, svt: "Off", svtOpts: { Pathways: false, "RWY LOC": false, "APT Sign": false, Wire: false } }));
   return u;
 }
 /** Where Back (and the 45 s timeout) goes from each level. */
