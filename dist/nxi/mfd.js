@@ -8,7 +8,7 @@ import { dataBar as dataField } from "../aux-pages.js";
 import { eisView } from "../eis.js";
 import { DEFS, SCREEN_STYLE, t, NEAR_WHITE } from "./kit.js";
 import { MFD_DEFS, mfdLayers, engineDraw, pageGroupWindow, leanStrip, systemStrip } from "./mfd-draw.js";
-import { NXI_MFD, NXI_TITLES, NXI_PAGE_NAMES, NXI_OPTIONAL } from "./mfd-profile.js";
+import { NXI_MFD, NXI_TITLES, NXI_PAGE_NAMES, NXI_OPTIONAL, SOFTKEY_TIMEOUT_S, softkeyRevert } from "./mfd-profile.js";
 import { MAP_PAGES, MAP_FULL, MAP_VSD } from "./mfd-pages/map.js";
 import { WPT_PAGES } from "./mfd-pages/wpt.js";
 import { NRST_PAGES } from "./mfd-pages/nrst.js";
@@ -30,6 +30,7 @@ export class NxiMfd {
     tag;
     shown = [];
     clock;
+    idle;
     unbezel = () => { };
     constructor(container, options = {}) {
         this.options = options;
@@ -55,11 +56,15 @@ export class NxiMfd {
     }
     destroy() {
         clearInterval(this.clock);
+        clearTimeout(this.idle);
         this.c.destroy();
         this.unbezel();
     }
     input(i) {
         this.c.input(i);
+        // A softkey level goes back one after 45 s with no input, as the NXi PFD's (Pilot's Guide p.21).
+        clearTimeout(this.idle);
+        this.idle = setTimeout(() => softkeyRevert(this.c) && this.c.set({}), SOFTKEY_TIMEOUT_S * 1000);
     }
     set(patch) {
         this.c.set(patch);

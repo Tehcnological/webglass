@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- NXi MFD softkey sublevels (Map Opt, Inset, View, ALT Mode) go back a level after 45 s without input, as the NXi PFD's do.
+
 - The NXi MFD replaces only the screen layers a change touches (`mfdLayers`). A speed-only update now rebuilds the data bar, not the whole screen of about 1,080 elements.
 
 - The NXi MFD shows the `comMic` transceiver's active COM frequency in green. `comBar` takes an optional `mic`; the NXi PFD does not pass it yet.

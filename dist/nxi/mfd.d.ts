@@ -11,6 +11,7 @@ export declare class NxiMfd {
     private tag;
     private shown;
     private clock;
+    private idle?;
     private unbezel;
     constructor(container: HTMLElement, options?: MfdOptions);
     destroy(): void;

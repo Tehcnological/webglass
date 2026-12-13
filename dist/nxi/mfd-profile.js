@@ -39,6 +39,24 @@ export function fplView(c) {
         views.set(c, { wide: false, cum: false, menu: false });
     return views.get(c);
 }
+/** The guide's 45 s softkey timeout (p.21, PDF 37: a level a softkey opened reverts to the previous one), as the NXi PFD's. */
+export const SOFTKEY_TIMEOUT_S = 45;
+/**
+ * One level back after the timeout: Inset to Map Opt, Map Opt to the page's keys, FPL's View and the traffic map's ALT
+ * Mode to theirs. False when already at the top. Engine levels stay, as on the NXi PFD: they pick the strip's page.
+ */
+export function softkeyRevert(c) {
+    const u = c.ui, v = fplView(c), traffic = c.page("TrafficMap");
+    if (u.menu === "inset" || u.menu === "map")
+        u.menu = u.menu === "inset" ? "map" : "top";
+    else if (v.menu)
+        v.menu = false;
+    else if (traffic?.menu === "alt")
+        traffic.menu = "top";
+    else
+        return false;
+    return true;
+}
 // Most pages: Engine, Map Opt, and Checklist on the last key (Table 1-5).
 function top(c, extra = {}) {
     const keys = Array(12).fill(blank);

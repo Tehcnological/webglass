@@ -8,6 +8,7 @@ import type { ProcKind } from "../nav.js";
 import type { MfdController, MfdProfile } from "../mfd-controller.js";
 import { CLASSIC_MFD } from "../profiles/classic.js";
 import { panMove } from "../pan.js";
+import type { TrafficPage } from "../mfd/map.js";
 import { nxiEngineKeys, type NxiKey } from "./profile.js";
 
 const on = (label: string, act: (() => void) | undefined, lit: boolean): NxiKey => ({ ...k(label, act, lit), pill: true });
@@ -41,6 +42,21 @@ const views = new WeakMap<MfdController, { wide: boolean; cum: boolean; menu: bo
 export function fplView(c: MfdController) {
   if (!views.has(c)) views.set(c, { wide: false, cum: false, menu: false });
   return views.get(c)!;
+}
+
+/** The guide's 45 s softkey timeout (p.21, PDF 37: a level a softkey opened reverts to the previous one), as the NXi PFD's. */
+export const SOFTKEY_TIMEOUT_S = 45;
+/**
+ * One level back after the timeout: Inset to Map Opt, Map Opt to the page's keys, FPL's View and the traffic map's ALT
+ * Mode to theirs. False when already at the top. Engine levels stay, as on the NXi PFD: they pick the strip's page.
+ */
+export function softkeyRevert(c: MfdController): boolean {
+  const u = c.ui, v = fplView(c), traffic = c.page("TrafficMap") as TrafficPage | undefined;
+  if (u.menu === "inset" || u.menu === "map") u.menu = u.menu === "inset" ? "map" : "top";
+  else if (v.menu) v.menu = false;
+  else if (traffic?.menu === "alt") traffic.menu = "top";
+  else return false;
+  return true;
 }
 
 // Most pages: Engine, Map Opt, and Checklist on the last key (Table 1-5).

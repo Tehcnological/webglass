@@ -685,6 +685,24 @@ const cases = {
       m.destroy();
     }
   },
+
+  async "NXi MFD Map Opt goes back to the page's softkeys after 45 s without input"(mount) {
+    const m = new NxiMfd(mount, { bezel: true });
+    const real = window.setTimeout;
+    let fire = null;
+    window.setTimeout = (fn, ms, ...rest) => ms === 45000 ? (fire = fn, 0) : real(fn, ms, ...rest);
+    try {
+      const labels = () => [...m.svg.querySelectorAll("text")].map(t => t.textContent);
+      m.input({ control: "SOFTKEY", value: 3 }); // Map Opt
+      check(labels().includes("Inset"), "Map Opt did not open");
+      check(fire, "no 45 s timer after a softkey");
+      fire();
+      check(!labels().includes("Inset") && labels().includes("Map Opt"), "Map Opt did not time out to the page's keys");
+    } finally {
+      window.setTimeout = real;
+      m.destroy();
+    }
+  },
 };
 
 export async function verify(root) {
