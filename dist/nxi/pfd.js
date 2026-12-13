@@ -358,7 +358,9 @@ export class NxiPfd {
                     }
                     y += 22;
                     const ink = r.dim ? DIS_GRAY : NEAR_WHITE;
-                    body += r.value === undefined ? (r.cur ? hiText(L, y, esc(r.label), 16) : t(L, y, esc(r.label), 16, ink))
+                    // The model's YES and NO answers read OK and Cancel on the NXi (pp.203-206), as the NXi MFD's questions.
+                    const label = esc({ YES: "OK", NO: "Cancel" }[r.label] ?? r.label);
+                    body += r.value === undefined ? (r.cur ? hiText(L, y, label, 16) : t(L, y, label, 16, ink))
                         : t(L, y, esc(r.label), 16, LGRAY) + (r.cur ? hiText(1005, y, esc(r.value), 16, "end") : t(1005, y, esc(r.value), 16, CYAN, "end"));
                 }
                 return { title: title || "Page Menu", body };

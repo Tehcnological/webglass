@@ -154,3 +154,11 @@ test("GPS crosstrack error shows under the aircraft symbol past two dots (Pilot'
   assert.doesNotMatch(screen({ cdiSource: "GPS", cdiDots: 2.4, xtk: 3, cdiValid: false }), /XTK/);
   assert.doesNotMatch(screen({ cdiSource: "NAV1", cdiDots: 2.4, xtk: 3 }), /XTK/);
 });
+
+test("PFD questions answer OK or Cancel, as the guide's (pp.203-206) and the NXi MFD's", () => {
+  const p = nxi({});
+  const { body } = p.windowPopup({ kind: "TOOL", rows: [{ label: "", title: true }, { label: "Delete flight plan?" }, { label: "YES", cur: true }, { label: "NO" }] });
+  assert.match(body, />OK</);
+  assert.match(body, />Cancel</);
+  assert.doesNotMatch(body, />(YES|NO)</);
+});
