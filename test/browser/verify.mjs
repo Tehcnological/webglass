@@ -394,6 +394,60 @@ const cases = {
     }
   },
 
+  async "NXi cockpit: Direct-To, diversion, cancellation, backup and source retention"(mount) {
+    // The same pilot sequence as the Classic cockpit case, read from the NXi art's visible text.
+    const frame = document.createElement("iframe");
+    frame.width = 1280;
+    frame.height = 800;
+    frame.src = "/?skin=nxi";
+    const loaded = new Promise(resolve => { frame.onload = resolve; });
+    mount.append(frame);
+    try {
+      await loaded;
+      const doc = frame.contentDocument, win = frame.contentWindow;
+      const svg = id => doc.querySelector("#" + id + " > svg");
+      const p = svg("pfd"), m = svg("mfd");
+      const P = controls(p), M = controls(m);
+      const shown = el => {
+        for (let e = el; e && e !== doc; e = e.parentNode) {
+          const cs = win.getComputedStyle(e);
+          if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") return false;
+        }
+        return true;
+      };
+      const text = unit => [...unit.querySelectorAll("text")].filter(t => t.textContent.trim() && shown(t)).map(t => t.textContent.trim()).join(" ");
+      const leg = unit => text(unit).match(/(?:\S+ |D )?\S+ DIS \S+ BRG \S+/)?.[0];
+      const src = unit => text(unit).match(/\b(GPS|LOC1|LOC2|VOR1|VOR2)\b/)?.[0];
+      const code = unit => text(unit).match(/XPDR (\d{4})/)?.[1];
+      const mfd = () => text(m).match(/DTK(\S+) TRK\S+ ETE(\S+)/)?.slice(1).join(" ");
+      const toggle = name => doc.querySelector('[name="' + name + '"]').click();
+      check(leg(p) === "ABC WPONE DIS 3.9NM BRG 063°" && mfd() === "239° 2:22", "initial leg: " + leg(p) + " / " + mfd());
+      P.click(26); P.click(26);
+      toggle("alert");
+      check(src(p) === "GPS", "host reset the CDI on an unrelated redraw");
+      M.click(14); M.click(19);
+      check(leg(p) === "D WPONE DIS 3.9NM BRG 063°" && mfd().startsWith("063°"), "on-plan Direct-To: " + leg(p));
+      M.click(14); M.turn(61);
+      for (const c of "FIXEE") M.key(c);
+      M.click(19); M.click(19);
+      check(leg(p) === "D FIXEE DIS 7.9NM BRG 349°" && mfd() === "349° 4:46", "diversion did not reach both units: " + leg(p) + " / " + mfd());
+      P.click(28); P.click(28);
+      for (const digit of [4, 5, 2, 1]) P.click(21 + digit);
+      check(code(p) === "4521", "code entry");
+      p.focus();
+      toggle("pfdFail");
+      const backup = svg("rev");
+      check(doc.activeElement !== p && p.tabIndex < 0, "failed PFD kept keyboard input");
+      check(src(backup) === "GPS" && code(backup) === "4521" && leg(backup) === "D FIXEE DIS 7.9NM BRG 349°", "backup lost the diversion or code");
+      controls(backup).click(26);
+      toggle("pfdFail");
+      check(src(p) === "LOC1" && p.tabIndex === 0 && code(p) === "4521", "restored primary is stale");
+      M.click(14); M.click(17); M.click(19);
+      check(leg(p) === "WPONE KAAA DIS 1.6NM BRG 140°" && mfd() === "220° 0:56", "cancel failed to resume nearest leg: " + leg(p) + " / " + mfd());
+    } finally {
+      frame.remove();
+    }
+  },
   async "Classic XPDR: standby, IDNT and a pilot mode change"(mount) {
     const changes = [];
     const pfd = new GlassPfd(mount, { startup: 0, bezel: true, onChange: p => changes.push(p) });
