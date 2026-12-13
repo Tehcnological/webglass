@@ -174,7 +174,7 @@ export declare function planEntry(s: Plan, p: MapPoint): string | MapPoint;
 export declare function insertWaypoint(s: Plan & {
     activeLeg: number;
     vtf: boolean;
-    directFrom: LatLon | null;
+    directFrom: DirectFrom | null;
 }, row: number, p: MapPoint): {
     patch: {
         vtf: boolean;
@@ -377,6 +377,7 @@ export declare const sequenceLeg: (route: Route, activeLeg: number) => number;
 export declare function sequencePatch(s: {
     route: Route;
     activeLeg: number;
+    directFrom?: DirectFrom | null;
     obs?: boolean;
     susp?: boolean;
 }): {

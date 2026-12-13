@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- Emptying and rebuilding the plan during a diversion preserves the off-route target. A new present-position hold no longer separates an active hold from its fix.
+
 - The demo has optional AFCS sound, MET ARM, and CWS with keyboard, cancellation and focus handling. The `afcs-audio` subpath exports a Web Audio player for hosts.
 
 - GFC 700 disconnects now expose a timed `tone` and require AP DISC or MET to acknowledge an automatic disconnect. Preflight tests default to 10 seconds, notify failures and require `cycleServos()` after a failed test. `press` accepts an optional event timestamp.

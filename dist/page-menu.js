@@ -28,7 +28,7 @@ export function fplMenu(route, activeLeg) {
         if (kept.length === plain.length)
             return;
         const before = plain.slice(0, activeLeg).filter((r) => !gone(r)).length;
-        const patch = { route: kept, activeLeg: activeLeg < 0 && kept.length ? -1 : Math.min(before, Math.max(0, kept.length - 1)) };
+        const patch = { route: kept, activeLeg: activeLeg < 0 ? -1 : Math.min(before, Math.max(0, kept.length - 1)) };
         // Removing the approach ends vector-to-final (its active leg is the FAF).
         if (label === "Remove Approach")
             patch.vtf = false;

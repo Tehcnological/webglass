@@ -255,12 +255,13 @@ export function planEntry(s: Plan, p: MapPoint): string | MapPoint {
 
 /** Active flight plan entry (Nav III Pilot's Guide pp.201-202). The new waypoint precedes the highlighted one.
  * Keep a hold attached to its fix and the cursor over the following row, including the blank row for appending. */
-export function insertWaypoint(s: Plan & { activeLeg: number; vtf: boolean; directFrom: LatLon | null }, row: number, p: MapPoint) {
+export function insertWaypoint(s: Plan & { activeLeg: number; vtf: boolean; directFrom: DirectFrom | null }, row: number, p: MapPoint) {
   const route = cancelParallel(s.route);
   const at = isHold(route[row]) ? row + 1 : row;
   route.splice(at, 0, planEntry(s, p));
   let activeLeg = s.activeLeg;
-  if (!s.route.length) activeLeg = 0;
+  if (s.directFrom?.offRoute) activeLeg = -1;
+  else if (!s.route.length) activeLeg = 0;
   else if (s.route.length === 1 && !s.directFrom && activeLeg === 0) activeLeg = 1;
   else if (at <= activeLeg) activeLeg++;
   const patch = { route, activeLeg, ...vtfEdit(s.vtf, at, s.activeLeg) };
@@ -584,7 +585,9 @@ export function holdAtPresentPosition(s: Plan & LatLon & { activeLeg: number; di
     const directFrom: DirectFrom = { lat: s.lat, lon: s.lon, offRoute: holdLeg(point, hold), ...(resume && { resume }) };
     return { points: [...s.points, point], route, activeLeg: -1, directFrom, vtf: false, susp: true };
   }
-  const at = Math.min(s.activeLeg, route.length);
+  // An active hold follows its fix. Insert after the pair, as in insertWaypoint, so leaving
+  // the new hold continues to the next waypoint without re-entering the previous hold.
+  const at = isHold(route[s.activeLeg]) ? s.activeLeg + 1 : Math.min(s.activeLeg, route.length);
   route.splice(at, 0, point.id, holdLeg(point, hold));
   return { points: [...s.points, point], route, activeLeg: at, directFrom: { lat: s.lat, lon: s.lon }, vtf: false, susp: false }; // a direct-to ends SUSP
 }
@@ -598,8 +601,8 @@ export const sequenceLeg = (route: Route, activeLeg: number) =>
 
 /** On reaching a waypoint, apply this change to the host and both displays. A direct-to origin and a vectors
  * intercept belong to one leg only. Null means keep the current leg, including its origin. */
-export function sequencePatch(s: { route: Route; activeLeg: number; obs?: boolean; susp?: boolean }) {
-  if (s.obs || s.susp || s.route[s.activeLeg] === undefined) return null;
+export function sequencePatch(s: { route: Route; activeLeg: number; directFrom?: DirectFrom | null; obs?: boolean; susp?: boolean }) {
+  if (s.obs || s.susp || s.directFrom?.offRoute || s.route[s.activeLeg] === undefined) return null;
   const activeLeg = sequenceLeg(s.route, s.activeLeg);
   return activeLeg === s.activeLeg ? null : { activeLeg, directFrom: null, vtf: false };
 }
@@ -616,7 +619,7 @@ export function deleteEntry(s: { route: Route; activeLeg: number; vtf: boolean; 
   const route = route0.filter((_, i) => i < at || i >= at + n);
   const activeLeg = Math.min(s.activeLeg - Math.max(0, Math.min(n, s.activeLeg - at)), Math.max(0, route.length - 1));
   const deletedTarget = at <= s.activeLeg && s.activeLeg < at + n;
-  return { route, activeLeg: s.activeLeg < 0 && route.length ? -1 : Math.max(0, activeLeg), ...vtfEdit(s.vtf, at, s.activeLeg), ...(deletedTarget && s.directFrom && { directFrom: null }) };
+  return { route, activeLeg: s.activeLeg < 0 ? -1 : Math.max(0, activeLeg), ...vtfEdit(s.vtf, at, s.activeLeg), ...(deletedTarget && s.directFrom && { directFrom: null }) };
 }
 
 /**
