@@ -144,8 +144,9 @@ export function drawPfd(s: PfdDraw): string {
     `<text x="${CX}" y="${AY - 40}" font-size="25" text-anchor="middle" style="fill:#ffffff;stroke:#000000;stroke-width:3;paint-order:stroke">${s.attMsg ?? "AHRS ALIGN: Keep Wings Level"}</text>`);
 
   // Airspeed column (Figure 2-1): tape x 155 to 240, y 115 to 480 (the inset map's top) with its own rounded top; with a
-  // reference speed (or MAXSPD) the reference box sits on top of it and the two read as one frame.
-  const refOn = !!(s.refIas || s.maxspd);
+  // reference speed (or MAXSPD) the reference box sits on top of it and the two read as one frame. Failed airspeed blanks
+  // both: MAXSPD comes from the airspeed and the reference's bug from the tape.
+  const refOn = !!(s.refIas || s.maxspd) && !F.ias;
   const tapeFill = refOn ? "M155 115H240V480H165A10 10 0 0 1 155 470Z" : "M165 115H240V480H165A10 10 0 0 1 155 470V125A10 10 0 0 1 165 115Z";
   const tapeEdge = refOn ? "M155 115V470A10 10 0 0 0 165 480H240" : "M240 115H165A10 10 0 0 0 155 125V470A10 10 0 0 0 165 480H240";
   const iasFrame = `<path d="${tapeFill}" fill="url(#nxi-tape)"/><path d="${tapeEdge}" fill="none" stroke="#646464"/>`;
@@ -190,7 +191,8 @@ export function drawPfd(s: PfdDraw): string {
   // TAS box, y 454.5 to 480: TAS 13.5, the speed 20.5 and KT 15.
   m += g("tas-box",
     `<path d="M155 454.5V470A10 10 0 0 0 165 480H240V454.5" fill="#000000" fill-opacity=".85" stroke="#303030"/>` +
-    (s.tas == null ? "" : t(155.5, 472, "TAS", 13.5) + valUnit(239.5, 475, Math.round(s.tas), 20.5, "KT", 15, "#ffffff", "end")));
+    // TAS comes from the air data computer too: blank while airspeed is failed (it would read live through the flag).
+    (s.tas == null || F.ias || !Number.isFinite(s.tas) ? "" : t(155.5, 472, "TAS", 13.5) + valUnit(239.5, 475, Math.round(s.tas), 20.5, "KT", 15, "#ffffff", "end")));
 
   // Altitude column: selected altitude box, tape, baro box.
   // Altitude column (Figure 2-1): x 703.5 to 808.5, the selected altitude box from y 83.5, the tape from 115, the units box
@@ -271,10 +273,10 @@ export function drawPfd(s: PfdDraw): string {
     `<path d="M810 ${vp - 1}L826 ${vp - 11.5}H874Q877 ${vp - 11.5} 877 ${vp - 8.5}V${vp + 8.5}Q877 ${vp + 11.5} 874 ${vp + 11.5}H826L810 ${vp + 1}Z" fill="#000000"/>` +
     (vsiText(VS) ? t(874, vp + 7.5, vsiText(VS), 20, "#ffffff", "end", "dg") : ""));
   // Required vertical speed: a magenta chevron, descent only.
-  if (s.rvs != null) { const y = vsY(Math.max(-2200, Math.min(0, s.rvs)));
+  if (s.rvs != null && !F.vsi) { const y = vsY(Math.max(-2200, Math.min(0, s.rvs)));
     m += g("rvs", `<path d="M810 ${y - 3}L824 ${y - 12}V${y - 8}L811.6 ${y}L824 ${y + 8}V${y + 12}L810 ${y + 3}Z" fill="${MAG}"/>`); }
   if (s.selVs != null) {
-    m += g("sel-vs-bug", `<path d="${notchR(810, vsY(Math.max(-2250, Math.min(2250, s.selVs))), 8, 18, 10, 6, 2)}" fill="${CYAN}" stroke="#000000"/>`);
+    if (!F.vsi) m += g("sel-vs-bug", `<path d="${notchR(810, vsY(Math.max(-2250, Math.min(2250, s.selVs))), 8, 18, 10, 6, 2)}" fill="${CYAN}" stroke="#000000"/>`);
     m += g("sel-vs", `<rect x="809" y="107" width="80" height="24" rx="5" fill="#001341"/>` + t(849, 126, s.selVs, 20, CYAN, "middle"));
   }
 

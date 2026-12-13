@@ -37,3 +37,31 @@ test("a failed attitude holds the roll scale level and cannot declutter the disp
   assert.match(nan, /data-nxi="att-fail"/);
   assert.doesNotMatch(nan, /NaN/);
 });
+
+const field = (text = "", color = "white") => ({ text, color, flash: false });
+const AFCS = {
+  lateralActive: field("ROL", "green"), lateralArmed: field(), status: field(), verticalActive: field("VS", "green"), verticalArmed: field(),
+  verticalReference: field("500FPM", "green"), alert: field(), airspeedRef: 100, maxspd: false,
+};
+
+test("failed air data blanks TAS, the speed reference and the VSI bugs; each recovers to the latest value", () => {
+  const ias = screen({ ias: 95, tas: 123, afcs: AFCS, failed: { airspeed: true } });
+  assert.doesNotMatch(part(ias, "tas-box"), />123</);
+  assert.equal(part(ias, "ref-speed"), "");
+  assert.equal(part(ias, "ref-bug"), "");
+  const max = screen({ ias: 95, afcs: { ...AFCS, airspeedRef: null, maxspd: true }, failed: { airspeed: true } });
+  assert.doesNotMatch(max, /MAXSPD/);
+  assert.doesNotMatch(screen({ ias: 95, tas: NaN }), /NaN/);
+  const vsi = screen({ vsi: -700, afcs: AFCS, failed: { vsi: true } });
+  assert.equal(part(vsi, "sel-vs-bug"), "");
+  // The selected values stay: the VS reference and the selected altitude.
+  assert.match(part(vsi, "sel-vs"), />500</);
+  assert.notEqual(part(screen({ selectedAlt: 4000, failed: { altitude: true } }), "sel-alt"), "");
+  // Valid again: the latest values, not the ones from before the failure.
+  const p = nxi({ ias: 95, tas: 123, afcs: AFCS, failed: { airspeed: true, vsi: true } });
+  p.c.set({ ias: 101, tas: 131, vsi: -700, failed: {} });
+  const back = drawPfd(p.view());
+  assert.match(part(back, "tas-box"), />131</);
+  assert.notEqual(part(back, "ref-speed"), "");
+  assert.notEqual(part(back, "sel-vs-bug"), "");
+});
