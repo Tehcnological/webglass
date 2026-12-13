@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- The NXi map's legs and magenta waypoint follow the facility navigation targets when identifiers repeat or NASR and CIFP positions differ by one digit. A plan entry missing from the map's points no longer shifts the active leg.
+
 - NXi PFD in reversionary mode: Back from Lean or System returns to Engine, and from GAL REM to System (it went to the top level).
 
 - The NXi PFD's Alerts key reads Message (was Advisory) for an unread message and stays lit while messages remain after acknowledgement, per the NXi Pilot's Guide.
