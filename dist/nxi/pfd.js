@@ -53,6 +53,8 @@ export class NxiPfd {
         this.c = new PfdController({
             draw: () => this.draw(), onChange: (p) => this.options.onChange?.(p), onInput: (i) => this.options.onInput?.(i),
             onAlertsClosed: (m) => this.options.onAlertsClosed?.(m),
+            // Alerts wrap to the popup's text width (x 717 to 1011), whole words, at the window's 16.
+            alertFits: (line) => fontW(line, 16) <= R - L,
             // The inset as drawn (242 x 226, range at half its height). shortcut: reversionary's wider inset pans at this width too.
             startup: options.startup, inset: { w: 242, h: 226, px: 113, bar: 32 },
         }, NXI);
@@ -366,7 +368,8 @@ export class NxiPfd {
                 return { title: title || "Page Menu", body };
             }
             case "ALERTS":
-                return { title: "Alerts", body: w.alerts.length ? w.alerts.slice(0, 8).map((a, i) => t(L, 540 + i * 21, esc(a.slice(0, 38)), 16, NEAR_WHITE)).join("")
+                // The controller's wrapped lines, eight from the large FMS knob's scroll position.
+                return { title: "Alerts", body: w.alerts.length ? w.alerts.map((a, i) => t(L, 540 + i * 21, esc(a), 16, NEAR_WHITE)).join("")
                         : t(X + 155, 600, "No Alerts", 16, NEAR_WHITE, "middle") };
         }
     }

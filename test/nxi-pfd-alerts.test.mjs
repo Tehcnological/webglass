@@ -51,3 +51,18 @@ test("a flashing softkey's label carries the flash class", async () => {
   assert.match(softkeyBar(keyRow({ label: "Message", flash: true }), true), new RegExp(`class="${FLASH}">Message<`));
   assert.doesNotMatch(softkeyBar(keyRow("Alerts"), true), new RegExp(FLASH));
 });
+
+test("alert text wraps to the NXi window's width, whole words, nothing cut off", async () => {
+  const { fontW } = await import("../dist/nxi/kit.js");
+  const msg = "MANUAL MODE - WWWWWWWW MMMMMMMM WWWWWWWW MMMMMMMM WWW";
+  const pfd = new NxiPfd(el(), { startup: 0 });
+  try {
+    pfd.set({ alerts: [msg] });
+    pfd.input({ control: "SOFTKEY", value: 12 });
+    const lines = [...pfd.view().popups[0].body.matchAll(/>([^<>]+)<\/text>/g)].map((m) => m[1]);
+    assert.equal(lines.join(" "), msg);
+    for (const l of lines) assert.ok(fontW(l, 16) <= 294, l);
+  } finally {
+    pfd.destroy();
+  }
+});
