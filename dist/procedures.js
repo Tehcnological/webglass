@@ -2,7 +2,7 @@
 // and SELECT DEPARTURE as the Pilot's Guide steps through them. FG1000 has no procedures page. DOM-free, so the MFD
 // page and the PFD window share it and the tests can run it.
 import { clamp } from "./page.js";
-import { approachPatch, gpsApproved, loadedApproach, missedPatch, nearest, procedurePatch, procedurePoints, procKind, routePoint, vtfPatch } from "./nav.js";
+import { approachPatch, cancelParallel, gpsApproved, isParallel, loadedApproach, missedPatch, nearest, procedurePatch, procedurePoints, procKind, routePoint, sameEntry, vtfPatch } from "./nav.js";
 import { minView, ROLE, stepBaro, toggleBaro } from "./apr-info.js";
 export const PROC_MENU = ["ACTIVATE VECTOR-TO-FINAL", "ACTIVATE APPROACH", "ACTIVATE MISSED APPROACH", "SELECT APPROACH", "SELECT ARRIVAL", "SELECT DEPARTURE"];
 const SELECT_APPROACH = 3;
@@ -89,9 +89,9 @@ export class ProcFlow {
         const a = this.loaded();
         if (i === 2) {
             const s = this.h.s();
-            const leg = s.route[s.activeLeg];
-            return !!a && leg !== undefined && s.activeLeg >= a.start && !(typeof leg !== "string" && leg.role === "MISSED") &&
-                a.pts.some((p) => typeof p !== "string" && p.role === "MISSED");
+            // A hold or a manually inserted leg after the first missed fix need not carry a role.
+            const missed = missedPatch(s.route, null);
+            return !!a && !!missed && s.activeLeg >= a.start && s.activeLeg < missed.activeLeg;
         }
         return i >= SELECT_APPROACH || a !== null;
     }
@@ -173,7 +173,7 @@ export class ProcFlow {
         else if ((this.grp === "ACTIVATE" || this.grp === "LOAD") && p && !p.kind) {
             const act = this.grp === "ACTIVATE";
             this.confirm(p.name, () => {
-                if (this.procs()[this.apr] === p)
+                if (sameEntry(this.procs()[this.apr], p))
                     this.load(act);
             }, !act);
         }
@@ -220,7 +220,7 @@ export class ProcFlow {
             this.confirm(a.name, () => {
                 // An approval for one approach does not authorize an approach loaded on the other display meanwhile.
                 const now = this.loaded();
-                if (now && now.pts.length === a.pts.length && now.pts.every((p, i) => p === a.pts[i]))
+                if (now && sameEntry(now.pts, a.pts))
                     this.activate(item);
             });
     }
@@ -231,13 +231,15 @@ export class ProcFlow {
             return;
         const s = this.h.s();
         const here = { lat: s.lat, lon: s.lon };
+        // Activating an approach ends Parallel Track just as loading it does (Nav III p.219).
+        const plan = s.route.some(isParallel) ? { route: cancelParallel(s.route) } : {};
         if (item === 0)
-            this.h.change(vtfPatch(a.start, a.pts, here));
+            this.h.change({ ...plan, ...vtfPatch(a.start, a.pts, here) });
         else if (item === 1)
-            this.h.change({ activeLeg: a.start, directFrom: here, vtf: false });
-        // Pilot's Guide: sequences to the missed approach as SUSP does, the leg from the MAP to the first missed approach fix.
+            this.h.change({ ...plan, activeLeg: a.start, directFrom: here, vtf: false });
+        // As for SUSP, sequence to the first missed approach fix.
         else
-            this.h.change(missedPatch(s.route, null)); // enabled: the approach has missed approach legs
+            this.h.change({ ...plan, ...missedPatch(s.route, null) });
         this.h.close();
     }
     // Adds the approach after the en route waypoints (replacing an approach loaded before), as the G1000 does. ACTIVATE

@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- ACTIVATE MISSED APPROACH stays disabled after the first missed leg, including at a hold. Approach and vector activation clear Parallel Track. Equal copies of a plan or procedure retain their confirmation.
+
 - Emptying and rebuilding the plan during a diversion preserves the off-route target. A new present-position hold no longer separates an active hold from its fix.
 
 - The demo has optional AFCS sound, MET ARM, and CWS with keyboard, cancellation and focus handling. The `afcs-audio` subpath exports a Web Audio player for hosts.
