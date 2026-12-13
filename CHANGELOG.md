@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- The NXi map no longer throws legs, symbols and airspace to the far side of the screen near the date line.
+
 - The NXi map draws an off-route Direct To's magenta course and its present-position hold, and highlights its target. Before, the map showed no active leg.
 
 - The NXi map's legs and magenta waypoint follow the facility navigation targets when identifiers repeat or NASR and CIFP positions differ by one digit. A plan entry missing from the map's points no longer shifts the active leg.

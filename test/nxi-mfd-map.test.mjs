@@ -50,3 +50,10 @@ test("an off-route Direct To draws its magenta course and highlights its target"
   assert.match(held, /A[\d.]+ [\d.]+ 0 0 1[^"]*" fill="none" stroke="#ff00ff" stroke-width="3"/);
   assert.deepEqual(magLegs(held), []);
 });
+
+test("across the date line the plan stays beside the aircraft", () => {
+  const e = { id: "EAST", type: "FIX", lat: 0, lon: 179.95 }, w = { id: "WEST", type: "FIX", lat: 0, lon: -179.95 };
+  const svg = drawNxiMap({ ...base, lat: 0, lon: 179.99, points: [e, w], route: ["EAST", "WEST"], activeLeg: 1, directFrom: null }, m);
+  // 0.04 degrees west and 0.06 east: 24 px and 36 px either side of the center.
+  assert.deepEqual(magLegs(svg), [[176, 200, 236, 200]]);
+});

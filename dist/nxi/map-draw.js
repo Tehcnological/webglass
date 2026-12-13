@@ -2,7 +2,7 @@
 // procedure preview, symbols with boxed or haloed labels, track vector and aircraft, as the G1000 NXi Pilot's Guide shows
 // them (190-03296-00, section 5). This package's own art. Returns markup in screen coordinates; DOM-free.
 import { mapPlan, mapUp, symbolPoints, trackVectorEnd } from "../map.js";
-import { holdTrack, sameFix } from "../nav.js";
+import { behindMap, holdTrack, sameFix, wrapLon } from "../nav.js";
 import { CYAN, MAG, pol, ray, mapAircraft, mapBox, northArrow, fplLabel, fontW } from "./kit.js";
 const NM_PER_DEG = 60;
 const BLUE_APT = "#70a0f0", NDB_INK = "#d050d0", ORANGE = "#f08020", AIRSPACE_BLUE = "#3080f0", AIRSPACE_MAROON = "#500040";
@@ -74,18 +74,20 @@ export function symbol(p, x, y, rwy) {
 /** The map's markup in screen coordinates: clip it to `m` yourself (the caller owns the window). */
 export function drawNxiMap(s, m, declutter = 0) {
     const up = mapUp(s), scale = m.px / s.range, cos = Math.cos((s.lat * Math.PI) / 180), rad = (up * Math.PI) / 180, c = s.center ?? s;
-    const xy = (p) => {
-        const e = (p.lon - c.lon) * NM_PER_DEG * cos * scale, n = (p.lat - c.lat) * NM_PER_DEG * scale;
+    // Longitudes east and west of the center across the date line (an airspace ring keeps to its first vertex's side, as map.ts).
+    const xy = (p, anchor = c.lon) => {
+        const e = (anchor === c.lon ? wrapLon(p.lon - c.lon) : wrapLon(anchor - c.lon) + wrapLon(p.lon - anchor)) * NM_PER_DEG * cos * scale, n = (p.lat - c.lat) * NM_PER_DEG * scale;
         return [+(m.cx + e * Math.cos(rad) - n * Math.sin(rad)).toFixed(1), +(m.cy - (e * Math.sin(rad) + n * Math.cos(rad))).toFixed(1)];
     };
     // The plan as navigation resolves it (first database occurrence, airports too), its indices kept even with a gap.
     const plan = mapPlan(s), { byId, route } = plan;
-    const line = (a, b, stroke, w, extra = "") => { const [[x1, y1], [x2, y2]] = [xy(a), xy(b)]; return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${stroke}" stroke-width="${w}"${extra}/>`; };
+    const line = (a, b, stroke, w, extra = "") => { if (behindMap(c, a, b))
+        return ""; const [[x1, y1], [x2, y2]] = [xy(a), xy(b)]; return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${stroke}" stroke-width="${w}"${extra}/>`; };
     let out = "";
     // Airspace under everything: B solid blue, C solid maroon, D dashed blue.
     if (declutter < 3)
         for (const a of s.airspaces) {
-            const d = a.rings.map((r) => "M" + r.map(([lat, lon]) => xy({ lat, lon }).join(" ")).join("L") + "Z").join("");
+            const d = a.rings.map((r) => "M" + r.map(([lat, lon]) => xy({ lat, lon }, r[0][1]).join(" ")).join("L") + "Z").join("");
             out += `<path d="${d}" fill="none" stroke="${a.cls === "C" ? AIRSPACE_MAROON : AIRSPACE_BLUE}" stroke-width="1.5"${a.cls === "D" ? ` stroke-dasharray="5 5"` : ""}/>`;
         }
     // Airways: low gray, high green.
@@ -98,7 +100,7 @@ export function drawNxiMap(s, m, declutter = 0) {
     // Flight plan: flown legs gray 2, the active leg magenta 4, legs ahead white 4, an arrow mid-leg on the legs not flown.
     for (let i = 1; i < route.length; i++) {
         const from = i === s.activeLeg && s.directFrom ? s.directFrom : route[i - 1], to = route[i], act = i === s.activeLeg, done = i < s.activeLeg;
-        if (!from || !to)
+        if (!from || !to || behindMap(c, from, to))
             continue;
         out += line(from, to, act ? MAG : done ? "#d0d0d0" : "#ffffff", done ? 2 : 4);
         if (!done) {
@@ -123,7 +125,7 @@ export function drawNxiMap(s, m, declutter = 0) {
     const preview = s.preview ?? [];
     for (let i = 1; i < preview.length; i++)
         out += line(preview[i - 1], preview[i], "#ffffff", preview[i].role === "MISSED" ? 2 : 3, preview[i].role === "MISSED" ? ` stroke-dasharray="8 6"` : "");
-    if (s.nearestLine) {
+    if (s.nearestLine && !behindMap(c, s, s.nearestLine)) {
         const [[x1, y1], [x2, y2]] = [xy(s), xy(s.nearestLine)];
         out += `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#000000" stroke-width="4"/><path d="M${x1} ${y1}L${x2} ${y2}" stroke="#ffffff" stroke-width="2" stroke-dasharray="6 3 1.5 3"/>`;
     }
