@@ -52,6 +52,7 @@ export class NxiPfd {
         this.layer = screen.lastElementChild;
         this.c = new PfdController({
             draw: () => this.draw(), onChange: (p) => this.options.onChange?.(p), onInput: (i) => this.options.onInput?.(i),
+            onAlertsClosed: (m) => this.options.onAlertsClosed?.(m),
             // The inset as drawn (242 x 226, range at half its height). shortcut: reversionary's wider inset pans at this width too.
             startup: options.startup, inset: { w: 242, h: 226, px: 113, bar: 32 },
         }, NXI);
