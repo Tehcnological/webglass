@@ -60,7 +60,8 @@ const level = (c: PfdController, menu: string, keys: Key[]) => [...keys, ...Arra
 
 function engine(c: PfdController): Key[] {
   const m = c.ui.menu as EngineMenu;
-  return [...nxiEngineKeys(m, (to) => () => c.go(to), c.engine), back(c, engineBack(m)), alerts(c)];
+  // Back to the level before (Lean and System to Engine, GAL REM to System), as engineBack says; PARENTS has no engine levels.
+  return [...nxiEngineKeys(m, (to) => () => c.go(to), c.engine), k("Back", () => c.go(engineBack(m))), alerts(c)];
 }
 
 function setLayout(c: PfdController, layout: NxiUi["layout"]) {

@@ -46,7 +46,8 @@ const back = (c, menu) => k("Back", () => c.go(PARENTS[menu] ?? "top"));
 const level = (c, menu, keys) => [...keys, ...Array(10 - keys.length).fill(blank), back(c, menu), alerts(c)];
 function engine(c) {
     const m = c.ui.menu;
-    return [...nxiEngineKeys(m, (to) => () => c.go(to), c.engine), back(c, engineBack(m)), alerts(c)];
+    // Back to the level before (Lean and System to Engine, GAL REM to System), as engineBack says; PARENTS has no engine levels.
+    return [...nxiEngineKeys(m, (to) => () => c.go(to), c.engine), k("Back", () => c.go(engineBack(m))), alerts(c)];
 }
 function setLayout(c, layout) {
     nxiUi(c).layout = layout;

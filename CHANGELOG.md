@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- NXi PFD in reversionary mode: Back from Lean or System returns to Engine, and from GAL REM to System (it went to the top level).
+
 - The NXi PFD's Alerts key reads Message (was Advisory) for an unread message and stays lit while messages remain after acknowledgement, per the NXi Pilot's Guide.
 
 - NXi enforces its 100-waypoint flight plan limit on the PFD and MFD (`NXI.maxWaypoints`, `NXI_MFD.maxWaypoints`); it had none.
