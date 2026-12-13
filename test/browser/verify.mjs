@@ -703,6 +703,29 @@ const cases = {
       m.destroy();
     }
   },
+  async "NXi PFD: failed sensors blank their data, invalid guidance hides, Message flashes"(mount) {
+    const { NxiPfd } = await import("../../dist/nxi/pfd.js");
+    const pfd = new NxiPfd(mount, { bezel: true, startup: 0 });
+    try {
+      const part = id => pfd.svg.querySelector(`[data-nxi="${id}"]`);
+      const shown = id => { const e = part(id); return !!e && e.getBBox().width > 0; };
+      const nav = { nav1: { active: 110.3, standby: 113.9, id: "IPHX" }, nav2: { active: 116.6, standby: 113.3, id: "" }, com1: { active: 120.7, standby: 118 }, com2: { active: 121.5, standby: 126 } };
+      pfd.set({ pitch: 4, roll: 25, ias: 120, tas: 131, vsi: 800, heading: 90, course: 70, cdiSource: "NAV1", cdiDots: 1, gs: 0.3, radios: nav, alerts: ["GPS fail"] });
+      check(shown("cdi") && shown("vdev") && part("tas-box").textContent.includes("131"), "valid data not drawn");
+      check(part("vdev").innerHTML.includes("#00ff00"), "localizer glideslope not green");
+      const flash = [...part("softkeys").querySelectorAll("text")].find(t => t.textContent === "Message");
+      check(flash && getComputedStyle(flash).animationName === "nxi-flash", "Message does not flash");
+      pfd.set({ failed: { attitude: true, airspeed: true, vsi: true, heading: true, nav1: true } });
+      check(!part("roll-scale").innerHTML.includes("rotate"), "roll scale banked on a failed attitude");
+      check(!part("tas-box").textContent.includes("131"), "TAS readable through the airspeed flag");
+      check(!part("cdi") && !part("vdev") && !part("vsi-pointer"), "failed receiver or VSI still drawn");
+      check(/rotate\(0 /.test(part("course-pointer").innerHTML), "course pointer turned by a failed heading");
+      pfd.set({ ias: 140, tas: 150, failed: {} });
+      check(part("tas-box").textContent.includes("150") && shown("cdi"), "data did not recover to the latest value");
+    } finally {
+      pfd.destroy();
+    }
+  },
 };
 
 export async function verify(root) {
