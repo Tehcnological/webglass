@@ -106,16 +106,20 @@ export function drawNxiMap(s, m, declutter = 0) {
             out += `<path transform="translate(${(x1 + x2) / 2} ${(y1 + y2) / 2}) rotate(${a.toFixed(1)})" d="M0 -7L5 4H-5Z" fill="${act ? MAG : "#ffffff"}" stroke="#404040" stroke-opacity=".7" stroke-width="3" paint-order="stroke"/>`;
         }
     }
-    if (s.activeLeg === 0 && s.directFrom && route[0])
-        out += line(s.directFrom, route[0], MAG, 4);
-    route.forEach((p, i) => {
+    // Direct To: the course from where it started, to the first plan waypoint or to an off-route target (its hold, if any, instead).
+    const direct = plan.diversion ?? (s.activeLeg === 0 ? route[0] : undefined);
+    if (s.directFrom && direct && !direct.hold)
+        out += line(s.directFrom, direct, MAG, 4);
+    const hold = (p, act) => {
         if (!p?.hold)
             return;
         const { pts, r } = holdTrack(p, p.hold, s.magVar ?? 0, (s.groundspeed ?? 0) < 30 ? 90 : s.groundspeed);
         const [a, b, cc, d] = pts.map((q) => xy(q).join(" "));
         const arc = `A${r * scale} ${r * scale} 0 0 ${p.hold.turn === "R" ? 1 : 0}`;
-        out += `<path d="M${a}${arc} ${b}L${cc}${arc} ${d}Z" fill="none" stroke="${i === s.activeLeg ? MAG : "#ffffff"}" stroke-width="3"/>`;
-    });
+        out += `<path d="M${a}${arc} ${b}L${cc}${arc} ${d}Z" fill="none" stroke="${act ? MAG : "#ffffff"}" stroke-width="3"/>`;
+    };
+    route.forEach((p, i) => hold(p, i === s.activeLeg));
+    hold(plan.diversion, true);
     const preview = s.preview ?? [];
     for (let i = 1; i < preview.length; i++)
         out += line(preview[i - 1], preview[i], "#ffffff", preview[i].role === "MISSED" ? 2 : 3, preview[i].role === "MISSED" ? ` stroke-dasharray="8 6"` : "");
@@ -128,7 +132,7 @@ export function drawNxiMap(s, m, declutter = 0) {
     const shown = symbolPoints(s, declutter, plan).map((p) => ({ p, at: xy(p) }))
         .filter(({ at: [x, y] }) => x > m.x - 30 && x < m.x + m.w + 30 && y > m.y - 30 && y < m.y + m.h + 30);
     // By position as well as name: another facility with the plan's identifier is not on it.
-    const planned = [...route, ...preview];
+    const planned = [...route, plan.diversion, ...preview];
     const inPlan = (p) => planned.some((q) => sameFix(q, p));
     const placed = [];
     // A label stays inside the map: a point off it gets none; a plan box that would run off the right side hangs left of its point.

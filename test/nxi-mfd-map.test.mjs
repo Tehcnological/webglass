@@ -39,3 +39,14 @@ test("a route entry that is not a map point keeps the active leg's index", () =>
   assert.equal(activeLabels(svg, "P2"), 1);
   assert.equal(activeLabels(svg, "P1"), 0);
 });
+
+test("an off-route Direct To draws its magenta course and highlights its target", () => {
+  const svg = drawNxiMap({ ...base, route: ["DUP"], activeLeg: -1, directFrom: { lat: 33, lon: -112, offRoute: b } }, m);
+  assert.deepEqual(magLegs(svg), [[200, 200, 200, 227]]);
+  assert.equal(activeLabels(svg, "DUP"), 1);
+  assert.equal(boxed(svg, "DUP"), 1, "the plan's own DUP keeps its white box");
+  // A present-position hold outside the plan is the active leg: magenta, with no course line into it.
+  const held = drawNxiMap({ ...base, route: ["DUP"], activeLeg: -1, directFrom: { lat: 33, lon: -112, offRoute: { ...b, hold: { course: 360, turn: "R", time: 1 } } } }, m);
+  assert.match(held, /A[\d.]+ [\d.]+ 0 0 1[^"]*" fill="none" stroke="#ff00ff" stroke-width="3"/);
+  assert.deepEqual(magLegs(held), []);
+});
