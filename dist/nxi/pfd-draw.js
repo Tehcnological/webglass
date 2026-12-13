@@ -278,7 +278,8 @@ export function drawPfd(s) {
         // Course pointer, deviation bar, TO/FROM, dots; NAV2's needle hollow (the TO/FROM triangle stays solid). Figure 2-1:
         // the head 19.5 long and 29 wide, the needle 4 wide, the deviation bar 109 long, the tail from 61.5 out to 128.
         const cdiInk = gpsInk(s.cdi.src), tf = s.cdi.toFrom, hollow = isNav2(s.cdi.src);
-        m += g("course-pointer", `<g ${rot(CRS)}>` +
+        // A failed heading leaves the course pointer upright, the deviation still readable (IFH Fig. 7-73; inferred for the NXi).
+        m += g("course-pointer", `<g ${rot(F.hdg ? HDG : CRS)}>` +
             needle(`M${RX} ${HY - 131}L${RX + 14.5} ${HY - 111.5}H${RX + 2}V${HY - 67}A2 2 0 0 1 ${RX - 2} ${HY - 67}V${HY - 111.5}H${RX - 14.5}Z`, cdiInk, hollow) +
             (tf === "TO" ? `<path d="M${RX} ${HY - 71}L${RX + 10} ${HY - 60}H${RX - 10}Z" fill="${cdiInk}" stroke="#000000"/>` : tf === "FROM" ? `<path d="M${RX} ${HY + 71}L${RX + 10} ${HY + 60}H${RX - 10}Z" fill="${cdiInk}" stroke="#000000"/>` : "") +
             (DEV === null ? "" : g("cdi", needle(bar(RX - 2 + DEV, HY - 53.5, 4, 109), s.cdi.devInk ?? cdiInk, hollow))) +
@@ -418,7 +419,7 @@ function hsiMapLayout(s) {
         m += g("bearing-pointers", `<circle cx="${RX}" cy="${MY}" r="82" fill="none" stroke="#ffffff"/><g fill="none" stroke="${CYAN}" stroke-width="2">${brg}</g>`);
     }
     // Course needle: only a head and a tail near the rim, clear of the map's middle.
-    m += g("course-needle", `<g ${rot(CRS)}>` +
+    m += g("course-needle", `<g ${rot(hdgFail ? HDG : CRS)}>` +
         needle(`M${RX} ${MY - 159}L${RX + 11.5} ${MY - 147}H${RX + 2}V${MY - 127}H${RX - 2}V${MY - 147}H${RX - 11.5}Z`, ink, hollow, 1.5) +
         needle(`M${RX - 2} ${MY + 133}H${RX + 2}V${MY + 157}A2 2 0 0 1 ${RX - 2} ${MY + 157}Z`, ink, hollow, 1.5) + `</g>`);
     // The aircraft (Figure 2-2): twice the map symbol, its nose at the center, wings 60 across.

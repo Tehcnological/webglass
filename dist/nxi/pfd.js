@@ -121,7 +121,7 @@ export class NxiPfd {
         const leg = s.leg;
         const field = (f) => esc(f?.text ?? "");
         // The controller's test: a failed attitude is not an unusual one, and cannot declutter the display.
-        const ua = c.ua, att = !failed.attitude;
+        const ua = c.ua, att = !failed.attitude, hdgOk = !failed.heading;
         const cdiOk = s.cdiValid && Number.isFinite(s.cdiDots) && !(s.cdiSource === "NAV1" ? failed.nav1 : s.cdiSource === "NAV2" ? failed.nav2 : false);
         const draw = {
             // A failed attitude holds the roll scale level (the last attitude is not shown).
@@ -137,7 +137,10 @@ export class NxiPfd {
             marker: s.marker || null,
             vs: s.vsi, selVs: vsRef,
             // HSI Track (Layout): the rose follows GPS track in place of heading (PDF 158). With no track, the bug sits under the lubber line.
-            hdg: n.hsiTrack && s.track !== undefined ? s.track : s.heading, selHdg: s.headingBug, trk: s.track ?? s.heading, turn: s.turnRate * 6,
+            // A failed heading turns nothing: the rose stays put (labels off, pfd-draw), the turn trend goes. Inferred from the
+            // classic unit (IFH Fig. 7-73); the NXi guide only says heading is flagged.
+            hdg: !hdgOk ? 0 : n.hsiTrack && s.track !== undefined ? s.track : s.heading, selHdg: s.headingBug, trk: s.track ?? (hdgOk ? s.heading : 0),
+            turn: hdgOk && Number.isFinite(s.turnRate) ? s.turnRate * 6 : 0,
             cdi: {
                 src: s.cdiSource === "OFF" ? "" : cdiLabel(s.cdiSource, radios), mode: s.cdiSource === "GPS" ? (s.obs ? "OBS" : s.gpsMode) : "",
                 // Invalid deviation, or a failed receiver driving it, takes the CDI off (PDF 76); the course pointer stays.
@@ -173,7 +176,8 @@ export class NxiPfd {
             fail: { ias: failed.airspeed, alt: failed.altitude, vsi: failed.vsi, hdg: failed.heading },
             dme: u.dme ? { src: u.dmeSource, freq: radios[u.dmeSource === "NAV1" ? "nav1" : "nav2"].active.toFixed(2), dis: dmeText(s.bearings[u.dmeSource]).replace("NM", "") } : null,
             // Option 1 (PDF 91): the arrow points where the wind blows, relative to the nose.
-            wind: u.wind && s.wind && !ua ? windDraw(u.wind, s.wind, s.heading + s.magVar) : null,
+            // Wind relative to the nose needs the heading: NO WIND DATA without it (PDF 84).
+            wind: u.wind && s.wind && hdgOk && !ua ? windDraw(u.wind, s.wind, s.heading + s.magVar) : null,
             meters: u.meters && !ua ? { alt: Math.round(s.alt * 0.3048), sel: s.selectedAlt === null ? null : Math.round(s.selectedAlt * 0.3048) } : null,
             popups: [],
         };
@@ -191,13 +195,14 @@ export class NxiPfd {
             const geo = { ...slot, cx: slot.x + slot.w / 2, cy: slot.y + slot.h / 2, px: slot.h / 2 };
             draw.inset = { ...slot, body: this.map(s, v.range, v.dcltr, geo, "NORTH UP", v.pan?.center) + (v.pan && v.info ? panMarkup(v.pan, v.info, geo, 12) : "") };
         }
+        // A heading-up map without a heading would be turned wrong: blank inside the rose (inferred, as the rose above).
         if (n.layout === "hsi" && !ua)
-            draw.hsiMap = { body: this.map({ ...s, heading: draw.hdg }, v.range, v.dcltr, { x: 284.5, y: 466, w: 351, h: 351, cx: 460, cy: 641.5, px: 175.5 }, "HDG UP"), range: rangeParts(v.range) };
+            draw.hsiMap = { body: !hdgOk ? "" : this.map({ ...s, heading: draw.hdg }, v.range, v.dcltr, { x: 284.5, y: 466, w: 351, h: 351, cx: 460, cy: 641.5, px: 175.5 }, "HDG UP"), range: rangeParts(v.range) };
         const w = c.windowView(), f = c.fplView();
         const popup = w ? this.windowPopup(w) : f ? this.fplPopup(f) : null;
         if (popup)
             draw.popups.push(popup);
-        if (s.wind === null && u.wind && !ua)
+        if ((s.wind === null || !hdgOk) && u.wind && !ua)
             draw.extra = (draw.extra ?? "") + t(289, 489, "NO WIND DATA", 14, "#ffffff", "middle");
         if (afcs?.alert.text)
             draw.top = `<rect x="155" y="58" width="85" height="20" rx="3" fill="#000000" stroke="#ffffff"/>` + t(197.5, 74, esc(afcs.alert.text), 16, AFCS_INK[afcs.alert.color], "middle", afcs.alert.flash ? FLASH : "");

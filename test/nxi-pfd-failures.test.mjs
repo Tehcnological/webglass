@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { NxiPfd } from "../dist/nxi/pfd.js";
 import { drawPfd } from "../dist/nxi/pfd-draw.js";
 import { PfdController } from "../dist/pfd-controller.js";
-import { NXI } from "../dist/nxi/profile.js";
+import { NXI, nxiUi } from "../dist/nxi/profile.js";
 
 function nxi(patch, options = {}) {
   const p = Object.create(NxiPfd.prototype);
@@ -81,4 +81,21 @@ test("invalid course deviation, or a failed receiver, removes the CDI and TO/FRO
   }
   // Valid: the deviation bar, 32 a dot.
   assert.match(part(screen({ cdiSource: "NAV1", cdiDots: 1 }), "cdi"), /M490 /);
+});
+
+test("a failed heading leaves the rose, course pointer and map unturned, and drops the turn trend and wind", () => {
+  const patch = { heading: 90, course: 30, turnRate: 3, wind: { direction: 270, speed: 20 }, cdiSource: "NAV1", failed: { heading: true } };
+  const p = nxi(patch);
+  p.c.ui.wind = 1;
+  const m = drawPfd(p.view());
+  assert.match(part(m, "rose"), /rotate\(0 /);
+  assert.match(part(m, "course-pointer"), /rotate\(0 /);
+  assert.doesNotMatch(part(m, "turn-rate"), /#ff00ff/);
+  assert.equal(part(m, "wind"), "");
+  assert.match(m, /NO WIND DATA/);
+  nxiUi(p.c).layout = "hsi";
+  const v = p.view();
+  assert.equal(v.hsiMap.body, "");
+  assert.match(part(drawPfd(v), "course-needle"), /rotate\(0 /);
+  assert.doesNotMatch(drawPfd(nxi({ ...patch, heading: NaN, failed: {} }).view()), /NaN/);
 });
