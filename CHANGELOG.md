@@ -6,6 +6,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 - The NXi PFD now blanks failed air data, attitude and heading cues the Classic PFD already blanked: TAS, the speed reference, MAXSPD and the VSI bugs on an air data failure; a level roll scale and no declutter on an attitude failure; an unturned rose, course pointer and HSI map on a heading failure. The CDI hides with invalid deviation or a failed receiver. Bearings follow the guide (none on an ILS frequency, NO DATA without a station). Vertical deviation distinguishes magenta GP, green GS, NO GS and NO GP. The airspeed pointer turns red at VNE, the trend vector stays on the tape, and XTK shows past two dots.
 
+- The NXi PFD's Flight Plan window has its cursor and Waypoint Information window (`NXI.fplCursor`, `ENTRY`), per the NXi Pilot's Guide.
+
 - NXi PFD alerts: the Message label flashes, text wraps to the window's width, `onAlertsClosed` is reported, and questions read OK or Cancel.
 
 - NXi MFD softkey sublevels (Map Opt, Inset, View, ALT Mode) go back a level after 45 s without input, as the NXi PFD's do.

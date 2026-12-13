@@ -227,12 +227,13 @@ export class NxiPfd {
         return drawNxiMap(md, m, dcltr) + mapBox(m.x + 3, m.y + 3, "NORTH UP", "", 13) + mapBox(m.x + 3, m.y + 22, r, u, 13) + northArrow(m.x + 16, m.y + 56, 26);
     }
     fplPopup(f) {
-        // The plan's origin and destination with the DTK and DIS headers, a rule, then five rows 29 tall.
-        const top = firstRow(f.active, f.rows.length, 5);
+        // The plan's origin and destination with the DTK and DIS headers, a rule, then five rows 29 tall. The cursor (on as the
+        // window opens, pp.203, 210) highlights the selected identifier and the list follows it; the arrow marks the active leg.
+        const top = firstRow(f.sel ?? f.active, f.rows.length, 5);
         const body = t(753, 540, esc(f.name), 20, CYAN) + t(881, 540, "DTK", 14) + t(961, 540, "DIS", 14) + popDivider(X + 4, R - 4, 548) +
             f.rows.slice(top, top + 5).map((r, i) => {
                 const y = 573 + i * 29, act = top + i === f.active, ink = act ? MAG : CYAN, flown = top + i < f.active, val = act ? MAG : flown ? LGRAY : NEAR_WHITE;
-                return t(736, y, esc(r.ID), 20, ink) + t(931, y, blanks(r.DTK || ""), 20, val, "end") + t(1011, y, blanks((r.DIS || "").toUpperCase()), 20, val, "end") +
+                return (top + i === f.sel ? hiText(736, y, blanks(esc(r.ID)), 20, "start", fontW(r.ID, 20)) : t(736, y, blanks(esc(r.ID)), 20, ink)) + t(931, y, blanks(r.DTK || ""), 20, val, "end") + t(1011, y, blanks((r.DIS || "").toUpperCase()), 20, val, "end") +
                     (act ? `<path d="M733 ${y - 7}l-9 -6v12Z" fill="${MAG}"/>` : "");
             }).join("") + (f.rows.length > 5 ? scrollBar(1014, 552, 704, top / f.rows.length, Math.min(1, (top + 5) / f.rows.length)) : "");
         return { title: "Flight Plan", body };
@@ -241,7 +242,25 @@ export class NxiPfd {
     windowPopup(w) {
         const s = this.c.state;
         switch (w.kind) {
-            case "ENTRY": return null; // This profile does not enable the Classic waypoint editor.
+            case "ENTRY": {
+                // Waypoint Information (pp.209-210): the identifier being spelled, its name and city, bearing and distance from the
+                // aircraft, its position; turned left first, the waypoint list in its place. The NXi MFD's window, in the PFD's slot.
+                if (w.sub.open) {
+                    const top = firstRow(w.sub.sel, w.sub.items.length, 5), title = ["Flight Plan", "Nearest", "Recent", "User", "Airway"][w.sub.type] ?? "";
+                    return { title: "Waypoint Information", body: (w.sub.onList ? t(864, 542, title, 18, NEAR_WHITE, "middle") : hiText(864, 542, title, 18, "middle")) + popDivider(X + 4, R - 4, 552) +
+                            (w.sub.items.length ? w.sub.items.slice(top, top + 5).map((id, i) => w.sub.onList && top + i === w.sub.sel ? hiText(L, 576 + i * 24, esc(id), 18) : t(L, 576 + i * 24, esc(id), 18, CYAN)).join("")
+                                : t(L, 576, "NONE", 18, NEAR_WHITE)) };
+                }
+                const e = w.entry, p = w.point, ch = e.value[e.cursor] ?? "_", before = e.value.slice(0, e.cursor);
+                const id = e.editing ? t(L, 542, esc(before), 20, CYAN) + hiText(L + fontW(before, 20), 542, esc(ch), 20) + t(L + fontW(before + ch, 20) + 2, 542, blanks(esc(e.value.slice(e.cursor + 1))), 20, CYAN)
+                    : hiText(L, 542, blanks(esc(p?.id ?? "_____")), 20, "start", fontW(p?.id ?? "_____", 20));
+                const leg = w.leg;
+                return { title: "Waypoint Information", body: id + t(L, 566, esc(p ? w.airport?.name ?? p.name ?? p.id : ""), 16, CYAN) + t(L, 588, esc(p ? w.airport?.city ?? p.city ?? "" : ""), 16, CYAN) +
+                        popDivider(X + 4, R - 4, 598) + t(L, 622, "BRG", 14, LGRAY) + t(L + 40, 622, leg ? deg3(leg.brg - s.magVar) : blanks("___°"), 18, NEAR_WHITE) +
+                        t(880, 622, "DIS", 14, LGRAY) + valUnit(1005, 622, leg ? leg.dist.toFixed(1) : blanks("__._"), 18, "NM", 13, NEAR_WHITE) +
+                        (p ? t(L, 646, latLon(p.lat, "N", "S"), 16, NEAR_WHITE) + t(1005, 646, latLon(p.lon, "E", "W"), 16, NEAR_WHITE, "end") : "") +
+                        t(864, 690, 'Press "ENT" to accept', 16, NEAR_WHITE, "middle") };
+            }
             case "NRST": {
                 const sel = w.list[w.cursor]?.a;
                 // ENT on an airport (PDF 59): its details, with Back to return to the list.

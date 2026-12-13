@@ -186,17 +186,13 @@ test("Hold At Waypoint and Create ATK Offset Waypoint open on the selected waypo
   assert.equal(pfd.windowView().rows.find((r) => r.label === "WAYPOINT").value, "DEF");
 });
 
-test("NXi: no flight plan cursor (its window draws none); the knob, CLR and DTO behave as before", () => {
+test("NXi: the Flight Plan window's cursor is on as it opens (NXi Pilot's Guide pp.203, 210) and works as the classic one", () => {
   const { pfd, k, sel } = fpl({}, 0, NXI);
-  assert.equal(sel(), null);
+  assert.deepEqual([sel(), pfd.fplView().active], [1, 1]);
   k("FMS_OUTER", 1);
-  k("CLR");
-  assert.equal(pfd.ui.window, null);
-  k("DTO");
-  assert.equal(pfd.windowView().id, "ABC");
-  k("DTO");
+  assert.deepEqual([sel(), pfd.state.activeLeg], [2, 1], "selection only, no navigation change");
   k("MENU");
   for (const l of ["Activate Leg", "Hold At Waypoint", "Create ATK Offset Waypoint"]) {
-    assert.equal(pfd.windowView().options.find((o) => o.label === l).enabled, false, l);
+    assert.equal(pfd.windowView().options.find((o) => o.label === l).enabled, true, l);
   }
 });

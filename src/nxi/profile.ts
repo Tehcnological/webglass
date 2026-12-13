@@ -77,7 +77,9 @@ export const NXI: PfdProfile = {
   // 100 waypoints, airways and procedures included (NXi Pilot's Guide 190-02257-00 p.192, PDF 208); the classic unit has 99.
   maxWaypoints: 100,
   adf: true,
-  windows: ["TMR/REF", "NRST", "ALERTS", "DME", "SETUP", "MENU", "DTO", "PROC", "TOOL"],
+  // The PFD Flight Plan window's cursor is on as it opens, and the small FMS knob opens Waypoint Information (pp.203, 209-210).
+  windows: ["TMR/REF", "NRST", "ALERTS", "DME", "SETUP", "MENU", "DTO", "PROC", "TOOL", "ENTRY"],
+  fplCursor: true,
   menus: {
     // PDF 40 figure: CAS (subdued), Map/HSI, TFC Map, PFD Opt, OBS, CDI, ADF/DME, XPDR, Ident, TMR/REF, Nearest, Alerts.
     top(c) {
