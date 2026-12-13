@@ -98,7 +98,7 @@ export class NxiMfd {
         return {
             nav: { stby: [r.nav1.standby.toFixed(2), r.nav2.standby.toFixed(2)], act: [r.nav1.active.toFixed(2), r.nav2.active.toFixed(2)], ident: [esc(r.nav1.id), esc(r.nav2.id)],
                 cdi: s.cdiSource === "NAV1" ? 1 : s.cdiSource === "NAV2" ? 2 : 0, tune: u.sel.nav, failed: [!!s.failed.nav1, !!s.failed.nav2] },
-            com: { act: [r.com1.active.toFixed(3), r.com2.active.toFixed(3)], stby: [r.com1.standby.toFixed(3), r.com2.standby.toFixed(3)], tune: u.sel.com, failed: [!!s.failed.com1, !!s.failed.com2] },
+            com: { act: [r.com1.active.toFixed(3), r.com2.active.toFixed(3)], stby: [r.com1.standby.toFixed(3), r.com2.standby.toFixed(3)], tune: u.sel.com, failed: [!!s.failed.com1, !!s.failed.com2], mic: s.comMic === undefined ? 1 : s.comMic },
             // The title names the page underneath: a window over it (Direct To, Procedures, a menu) leaves it.
             fields, title: nxiTitle(base) ?? base.title,
             // Engine > Lean and System (and its GAL REM level) show their pages in the strip, worked out by the shared engine calculator.

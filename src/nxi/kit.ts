@@ -147,9 +147,12 @@ export const navBar = ({ stby, act, ident = ["", ""], cdi = 0, tune = 1, w = 249
     }).join(""));
 };
 
-export interface ComBarDraw { act: string[]; stby: string[]; tune?: number; w?: number; /** Radios crossed out. */ failed?: boolean[]; /** The PFD's layout. */ pfd?: boolean }
+export interface ComBarDraw {
+  act: string[]; stby: string[]; tune?: number; w?: number; /** Radios crossed out. */ failed?: boolean[]; /** The PFD's layout. */ pfd?: boolean;
+  /** The COM MIC transceiver (1, 2), its active green (Pilot's Guide PDF 118); null for neither (PA). Omitted: all white. */ mic?: number | null;
+}
 /** COM bar, top right, mirrored: active toward the center, standby toward the edge. */
-export const comBar = ({ act, stby, tune = 1, w = 249, failed = [], pfd = false }: ComBarDraw) => {
+export const comBar = ({ act, stby, tune = 1, w = 249, failed = [], pfd = false, mic }: ComBarDraw) => {
   const L = pfd ? RADIO.comPfd : RADIO.com;
   return g("com-bar",
     `<path d="M${W - w} 0V45A10 10 0 0 0 ${W - w + 10} 55H${W}V0Z" fill="url(#nxi-bar)"/><path d="M${W - w} 0V45A10 10 0 0 0 ${W - w + 10} 55H${W}" fill="none" stroke="#808080"/>` +
@@ -158,7 +161,7 @@ export const comBar = ({ act, stby, tune = 1, w = 249, failed = [], pfd = false 
     [0, 1].map((i) => {
       const y = L.y0 + i * L.dy;
       if (failed[i]) return failX(W - w + 6, L.box[1] + i * L.dy, w - 44, L.box[3]);
-      return t(L.ac, y, act[i], L.fs, "#ffffff", "end") + (tune === i + 1 ? swap(L.sw, y + L.swy) + tuneRect(L.box, i, L.dy) : "") +
+      return t(L.ac, y, act[i], L.fs, mic === i + 1 ? GREEN : "#ffffff", "end") + (tune === i + 1 ? swap(L.sw, y + L.swy) + tuneRect(L.box, i, L.dy) : "") +
         t(L.sb, y, stby[i], L.fs, "#ffffff", "end");
     }).join(""));
 };

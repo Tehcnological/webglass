@@ -33,6 +33,7 @@ export declare class NxiMfd {
             stby: string[];
             tune: 2 | 1;
             failed: boolean[];
+            mic: 2 | 1 | null;
         };
         fields: [string, string, (string | undefined)?][];
         title: string;

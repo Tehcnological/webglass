@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- The NXi MFD shows the `comMic` transceiver's active COM frequency in green. `comBar` takes an optional `mic`; the NXi PFD does not pass it yet.
+
 - The NXi MFD message window shows every line of a message, and a single OK when there is no choice (the full-plan warning dropped its last line and offered Cancel).
 
 - The NXi map no longer throws legs, symbols and airspace to the far side of the screen near the date line.
