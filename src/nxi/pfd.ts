@@ -130,6 +130,7 @@ export class NxiPfd {
     const field = (f: { text: string } | undefined) => esc(f?.text ?? "");
     // The controller's test: a failed attitude is not an unusual one, and cannot declutter the display.
     const ua = c.ua, att = !failed.attitude, hdgOk = !failed.heading;
+    const glide = c.glide();
     const cdiOk = s.cdiValid && Number.isFinite(s.cdiDots) && !(s.cdiSource === "NAV1" ? failed.nav1 : s.cdiSource === "NAV2" ? failed.nav2 : false);
     const draw: PfdDraw = {
       // A failed attitude holds the roll scale level (the last attitude is not shown).
@@ -141,7 +142,9 @@ export class NxiPfd {
       alt: s.alt, altTrend: s.altTrend, ua, selAlt: s.selectedAlt === null || ua ? null : Math.round(s.selectedAlt),
       baro: ua ? null : u.hpa ? String(Math.round(s.baro * 33.8639)) : s.baro.toFixed(2), baroUnit: u.hpa ? "HPA" : "IN",
       mins: s.minimums === null ? null : { src: "BARO", alt: s.minimums, fill: minFill },
-      vdev: s.gs === null || ua ? null : { letter: "G", ink: GREEN, dev: s.gs * 2 },
+      // PDF 54-55: a green glideslope diamond on a localizer (NO GS without one), a magenta glidepath diamond on a GPS approach
+      // with vertical guidance (NO GP after a downgrade past the FAF), none otherwise. The controller decides (glide()).
+      vdev: glide ? { letter: "G", ink: glide.kind === "GP" ? MAG : GREEN, ...(glide.dev === null ? { mark: "nogp" as const } : { dev: glide.dev * 2 }) } : null,
       marker: s.marker || null,
       vs: s.vsi, selVs: vsRef,
       // HSI Track (Layout): the rose follows GPS track in place of heading (PDF 158). With no track, the bug sits under the lubber line.

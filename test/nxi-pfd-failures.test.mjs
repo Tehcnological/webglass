@@ -116,3 +116,19 @@ test("bearing pointers follow the guide: none on an ILS frequency, NO DATA with 
   assert.match(part(ok, "brg1-info"), />PXR</);
   assert.doesNotMatch(ok, /NO DATA/);
 });
+
+test("vertical deviation: magenta glidepath on GPS, green glideslope on a localizer, NO GS without a slope, nothing on a VOR", () => {
+  const radios = (nav1) => ({ nav1: { active: nav1, standby: 113.9, id: "" }, nav2: { active: 116.6, standby: 110.3, id: "" }, com1: { active: 120.7, standby: 118 }, com2: { active: 121.5, standby: 126 } });
+  const gp = nxi({ cdiSource: "GPS", gpsMode: "LPV", gs: 0.5, route: ["KAAA", "ABC"], activeLeg: 1 }).view().vdev;
+  assert.equal(gp.ink, "#ff00ff");
+  assert.equal(gp.dev, 1); // +1 is two dots
+  assert.equal(nxi({ cdiSource: "GPS", gpsMode: "ENR", gs: 0.5, route: ["KAAA", "ABC"], activeLeg: 1 }).view().vdev, null);
+  assert.equal(nxi({ cdiSource: "NAV1", radios: radios(113.3), gs: 0.5 }).view().vdev, null);
+  const gs = nxi({ cdiSource: "NAV1", radios: radios(110.3), gs: -0.25 }).view().vdev;
+  assert.equal(gs.ink, "#00ff00");
+  assert.equal(gs.dev, -0.5);
+  const nogs = nxi({ cdiSource: "NAV1", radios: radios(110.3), gs: null }).view();
+  assert.equal(nogs.vdev.mark, "nogp");
+  assert.match(part(drawPfd(nogs), "vdev"), />NO<.*>GS</);
+  assert.equal(nxi({ cdiSource: "NAV1", radios: radios(110.3), gs: 0.5, failed: { nav1: true } }).view().vdev, null);
+});
