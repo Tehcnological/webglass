@@ -114,9 +114,11 @@ export function drawPfd(s) {
             tape += t(214, y + 9, kt, 25, "#ffffff", "end");
     }
     ias += `<g clip-path="url(#nxi-clip-ias-tape)">${tape}</g>`;
-    // Trend vector: the speed in 6 seconds.
-    if (s.iasTrend)
-        ias += `<rect x="241" y="${iasY(IAS + Math.max(s.iasTrend, 0))}" width="6" height="${Math.abs(s.iasTrend) * 5.675}" fill="${MAG}" stroke="#ffffff"/>`;
+    // Trend vector: the speed in 6 seconds, from the pointer; it stops at the tape's ends.
+    if (s.iasTrend) {
+        const end = Math.max(115, Math.min(454, iasY(IAS + s.iasTrend)));
+        ias += `<rect x="241" y="${+Math.min(end, READ_Y).toFixed(2)}" width="6" height="${+Math.abs(end - READ_Y).toFixed(2)}" fill="${MAG}" stroke="#ffffff"/>`;
+    }
     // Readout. shortcut: whole knots only (the ones drum does not roll between digits).
     const kt = Math.max(0, Math.round(IAS)), ones = kt % 10, hund = Math.floor(kt / 100), tens = Math.floor(kt / 10) % 10;
     // Readout box about y 285 (Figure 2-1): body x 159.5 to 205.5, 41 tall; the ones' section to x 227.5, 67 tall; the

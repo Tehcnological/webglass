@@ -132,3 +132,10 @@ test("vertical deviation: magenta glidepath on GPS, green glideslope on a locali
   assert.match(part(drawPfd(nogs), "vdev"), />NO<.*>GS</);
   assert.equal(nxi({ cdiSource: "NAV1", radios: radios(110.3), gs: 0.5, failed: { nav1: true } }).view().vdev, null);
 });
+
+test("the airspeed trend vector stays on the tape", () => {
+  for (const iasTrend of [80, -80]) {
+    const r = /<rect x="241" y="([\d.]+)" width="6" height="([\d.]+)"/.exec(part(screen({ ias: 100, iasTrend }), "ias-tape"));
+    assert.ok(+r[1] >= 115 && +r[1] + +r[2] <= 454, r[0]);
+  }
+});
