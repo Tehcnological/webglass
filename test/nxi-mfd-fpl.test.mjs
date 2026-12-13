@@ -40,3 +40,36 @@ test("a 101st waypoint shows the guide's message with OK only and leaves the pla
   assert.equal(m.state.route.length, 100);
   m.destroy();
 });
+
+test("waypoint entry previews and inserts the selected occurrence, before the highlighted fix", () => {
+  const other = { id: "W001", type: "FIX", lat: 36, lon: -113, approach: "RNAV 22", role: "IF" };
+  const { m, key } = nxi(["W000", other], 0);
+  key("FMS_INNER", -1);
+  key("FMS_OUTER"); key("FMS_OUTER");
+  const v = m.current.view();
+  assert.equal(v.sub.sel, 1);
+  assert.equal(v.point.lat, 36);
+  // The window's Location reads the selected fix's position, not the database's W001 (33.01).
+  const svg = FPL_WINDOWS.WaypointEntry(m, m.current);
+  assert.match(svg, />N 36°00\.00'</);
+  key("ENT");
+  assert.equal(m.state.route[0].lat, 36);
+  assert.equal(m.state.route[0].approach, undefined);
+  assert.equal(m.state.route[1], "W000");
+  m.destroy();
+});
+
+test("Remove Approach asks first, naming the approach, OK or Cancel (Pilot's Guide p.235)", () => {
+  const fx = (id, lat) => ({ id, type: "WPT", lat, lon: -112, approach: "RNAV 22", role: "IF" });
+  const { m, key } = nxi(["W000", fx("AAA", 33.1), fx("BBB", 33.2)], 1);
+  key("MENU");
+  const at = m.current.view().options.findIndex((o) => o.label === "Remove Approach");
+  while (m.current.view().at !== at) key("FMS_INNER");
+  key("ENT");
+  assert.equal(m.state.route.length, 3, "nothing removed before OK");
+  const svg = FPL_WINDOWS.FplTool(m, m.current);
+  assert.match(svg, />Remove RNAV 22<.*>from flight plan\?<.*>OK<.*>Cancel</);
+  key("ENT");
+  assert.deepEqual(m.state.route, ["W000"]);
+  m.destroy();
+});
