@@ -18,7 +18,7 @@ export interface VdevDraw {
 export interface PfdDraw {
   pitch: number; roll: number; slip: number;
   /** Flight director command relative to the aircraft, degrees: pitch above the symbol, roll right of it; null hides it. */ fd: { pitch: number; roll?: number } | null;
-  ias: number; iasTrend: number; refIas: number | null; tas: number | null; /** Overspeed: MAXSPD flashes yellow in the reference box. */ maxspd?: boolean;
+  ias: number; iasTrend: number; /** At or past VNE: the airspeed pointer red (PDF 48). */ overspeed?: boolean; refIas: number | null; tas: number | null; /** Overspeed: MAXSPD flashes yellow in the reference box. */ maxspd?: boolean;
   /** [label, knots], lowest first. */ vspeeds: [string, number][];
   /** [from, to, fill, half width]. */ bands: [number, number, string, boolean?][];
   alt: number; selAlt: number | null; baro: string | null; baroUnit: string;
@@ -169,7 +169,7 @@ export function drawPfd(s: PfdDraw): string {
   const kt = Math.max(0, Math.round(IAS)), ones = kt % 10, hund = Math.floor(kt / 100), tens = Math.floor(kt / 10) % 10;
   // Readout box about y 285 (Figure 2-1): body x 159.5 to 205.5, 41 tall; the ones' section to x 227.5, 67 tall; the
   // pointer's tip at 236.5. Digits 30.5, the ones rolling 30 apart.
-  ias += `<path d="M159.5 264.5H203.5Q205.5 264.5 205.5 262.5V253.5Q205.5 251.5 207.5 251.5H225.5Q227.5 251.5 227.5 253.5V279.5L236.5 285L227.5 290.5V316.5Q227.5 318.5 225.5 318.5H207.5Q205.5 318.5 205.5 316.5V307.5Q205.5 305.5 203.5 305.5H159.5Z" fill="#000000" stroke="#ffffff"/>` +
+  ias += `<path d="M159.5 264.5H203.5Q205.5 264.5 205.5 262.5V253.5Q205.5 251.5 207.5 251.5H225.5Q227.5 251.5 227.5 253.5V279.5L236.5 285L227.5 290.5V316.5Q227.5 318.5 225.5 318.5H207.5Q205.5 318.5 205.5 316.5V307.5Q205.5 305.5 203.5 305.5H159.5Z" fill="${s.overspeed ? RED : "#000000"}" stroke="#ffffff"/>` +
     `<rect x="170" y="266" width="18" height="38" fill="url(#nxi-digit)"/><rect x="188" y="266" width="18" height="38" fill="url(#nxi-digit)"/>` +
     `<rect x="206" y="252" width="21" height="66" fill="url(#nxi-digit)"/>` +
     (hund ? t(179, 296, hund, 30.5, "#ffffff", "middle", "dg") : "") + (hund || tens ? t(197, 296, tens, 30.5, "#ffffff", "middle", "dg") : "") +

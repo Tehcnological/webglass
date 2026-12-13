@@ -129,7 +129,7 @@ export class NxiPfd {
             // A failed attitude holds the roll scale level (the last attitude is not shown).
             pitch: att ? s.pitch : 0, roll: att ? s.roll : 0, slip: att ? s.slip * 12 : 0,
             fd: s.fd && att && !ua ? { pitch: s.fd.pitch - s.pitch, roll: s.fd.roll - s.roll } : null,
-            ias: s.ias, iasTrend: s.iasTrend, refIas: afcs?.airspeedRef ?? null, maxspd: !!afcs?.maxspd, tas: s.tas,
+            ias: s.ias, iasTrend: s.iasTrend, overspeed: s.ias >= (o.vne ?? sr.vne), refIas: afcs?.airspeedRef ?? null, maxspd: !!afcs?.maxspd, tas: s.tas,
             vspeeds: VSPEED_TAGS.filter(([v]) => s.vspeedsOn[v] && o.vspeeds?.[v] !== undefined).map(([v, tag]) => [tag, o.vspeeds[v]]).sort((a, b) => a[1] - b[1]),
             bands: [[20, sr.vso, "#ff0000"], [sr.vso, sr.vfe, "#ffffff"], [sr.vs1, sr.vfe, "#008000", true], [sr.vfe, sr.vno, "#008000"], [sr.vno, sr.vne, YELLOW], [sr.vne, 400, "url(#nxi-barber)"]],
             alt: s.alt, altTrend: s.altTrend, ua, selAlt: s.selectedAlt === null || ua ? null : Math.round(s.selectedAlt),

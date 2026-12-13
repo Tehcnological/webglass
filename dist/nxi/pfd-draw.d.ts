@@ -25,7 +25,8 @@ export interface PfdDraw {
         roll?: number;
     } | null;
     ias: number;
-    iasTrend: number;
+    iasTrend: number; /** At or past VNE: the airspeed pointer red (PDF 48). */
+    overspeed?: boolean;
     refIas: number | null;
     tas: number | null; /** Overspeed: MAXSPD flashes yellow in the reference box. */
     maxspd?: boolean;

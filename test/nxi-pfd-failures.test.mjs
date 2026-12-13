@@ -139,3 +139,10 @@ test("the airspeed trend vector stays on the tape", () => {
     assert.ok(+r[1] >= 115 && +r[1] + +r[2] <= 454, r[0]);
   }
 });
+
+test("the airspeed pointer turns red at VNE (Pilot's Guide p.48), the vne option first", () => {
+  const box = (m) => /<path d="M159\.5 264\.5[^"]*" fill="([^"]+)"/.exec(part(m, "ias-tape"))[1];
+  assert.equal(box(screen({ ias: 162 })), "#000000");
+  assert.equal(box(screen({ ias: 163 })), "#ff0000");
+  assert.equal(box(screen({ ias: 150 }, { vne: 150 })), "#ff0000");
+});
