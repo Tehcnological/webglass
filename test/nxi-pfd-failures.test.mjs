@@ -146,3 +146,11 @@ test("the airspeed pointer turns red at VNE (Pilot's Guide p.48), the vne option
   assert.equal(box(screen({ ias: 163 })), "#ff0000");
   assert.equal(box(screen({ ias: 150 }, { vne: 150 })), "#ff0000");
 });
+
+test("GPS crosstrack error shows under the aircraft symbol past two dots (Pilot's Guide p.60)", () => {
+  const m = screen({ cdiSource: "GPS", cdiDots: -2.4, xtk: 3.314 });
+  assert.match(part(m, "hsi-aircraft"), /XTK 3\.31<\/tspan><tspan[^>]*>NM/);
+  assert.doesNotMatch(screen({ cdiSource: "GPS", cdiDots: 1.9, xtk: 0.5 }), /XTK/);
+  assert.doesNotMatch(screen({ cdiSource: "GPS", cdiDots: 2.4, xtk: 3, cdiValid: false }), /XTK/);
+  assert.doesNotMatch(screen({ cdiSource: "NAV1", cdiDots: 2.4, xtk: 3 }), /XTK/);
+});

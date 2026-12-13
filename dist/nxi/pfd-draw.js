@@ -294,7 +294,9 @@ export function drawPfd(s) {
             `<rect x="${RX - 8}" y="${HY + 10.5}" width="16" height="4" rx="2"/></g>` +
             `<g font-weight="bold">${t(399, HY - 27, s.cdi.src, 19.5, cdiInk)}${s.cdi.mode ? t(479, HY - 27, s.cdi.mode, 19.5, cdiInk) : ""}` +
             // OBS or SUSP below right of center; DR below left (PDF 282).
-            `${s.cdi.flag ? t(479, HY + 65, s.cdi.flag, 19.5, cdiInk) : ""}</g>` + (s.cdi.dr ? flagBox(406, HY + 61, "DR") : ""));
+            `${s.cdi.flag ? t(479, HY + 65, s.cdi.flag, 19.5, cdiInk) : ""}</g>` +
+            // Crosstrack error centered under the aircraft (Figure 2-18). shortcut: not drawn in the HSI map layout.
+            (s.cdi.xtk ? valUnit(RX, HY + 43, `XTK ${s.cdi.xtk}`, 19.5, "NM", 14, cdiInk, "middle") : "") + (s.cdi.dr ? flagBox(406, HY + 61, "DR") : ""));
         if (!F.hdg)
             m += g("track-bug", `<path ${rot(s.trk)} d="M${RX} ${HY - 152.5}L${RX + 4} ${HY - 143.5}V${HY - 141.5}L${RX} ${HY - 132.5}L${RX - 4} ${HY - 141.5}V${HY - 143.5}Z" fill="${MAG}" stroke="#000000"/>`);
         // Heading bug (Figure 2-1): 22 wide, 129 to 140 from center, the notch to 134.5.

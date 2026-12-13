@@ -157,6 +157,7 @@ export class NxiPfd {
         // Invalid deviation, or a failed receiver driving it, takes the CDI off (PDF 76); the course pointer stays.
         crs: s.course, dev: cdiOk ? (32 * Math.max(-2.4, Math.min(2.4, s.cdiDots))) : null, toFrom: cdiOk ? (s.from ? "FROM" : "TO") : null,
         flag: s.susp ? "SUSP" : cdiOk ? undefined : "NO DATA", crsLabel: s.cdiSource === "GPS" ? "DTK" : "CRS",
+        xtk: s.cdiSource === "GPS" && cdiOk && Math.abs(s.cdiDots) > 2 && Number.isFinite(s.xtk) ? Math.abs(s.xtk).toFixed(2) : undefined,
       },
       brg1: brg(s.brg1), brg2: brg(s.brg2),
       nav: { failed: [!!failed.nav1, !!failed.nav2],

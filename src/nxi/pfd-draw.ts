@@ -28,7 +28,7 @@ export interface PfdDraw {
   selAltAlert?: "inverse" | "yellow" | null; vnavTarget?: number | null; vdev?: VdevDraw | null; marker?: "O" | "M" | "I" | null;
   vs: number; selVs: number | null; rvs?: number | null;
   hdg: number; selHdg: number; trk: number; turn: number;
-  cdi: { src: string; mode?: string; crs: number; /** Pixels right of the pointer; null: no valid deviation, no CDI. */ dev: number | null; toFrom: "TO" | "FROM" | null; flag?: string; dr?: boolean; devInk?: string; crsLabel?: string };
+  cdi: { src: string; mode?: string; crs: number; /** Pixels right of the pointer; null: no valid deviation, no CDI. */ dev: number | null; toFrom: "TO" | "FROM" | null; flag?: string; dr?: boolean; devInk?: string; crsLabel?: string; /** GPS crosstrack error, nm, past two dots (PDF 60). */ xtk?: string };
   brg1: BearingDraw | null; brg2: BearingDraw | null;
   nav: NavBarDraw; com: ComBarDraw; status: StatusDraw;
   oat: number; oatX?: number;
@@ -328,7 +328,9 @@ export function drawPfd(s: PfdDraw): string {
       `<rect x="${RX - 8}" y="${HY + 10.5}" width="16" height="4" rx="2"/></g>` +
       `<g font-weight="bold">${t(399, HY - 27, s.cdi.src, 19.5, cdiInk)}${s.cdi.mode ? t(479, HY - 27, s.cdi.mode, 19.5, cdiInk) : ""}` +
       // OBS or SUSP below right of center; DR below left (PDF 282).
-      `${s.cdi.flag ? t(479, HY + 65, s.cdi.flag, 19.5, cdiInk) : ""}</g>` + (s.cdi.dr ? flagBox(406, HY + 61, "DR") : ""));
+      `${s.cdi.flag ? t(479, HY + 65, s.cdi.flag, 19.5, cdiInk) : ""}</g>` +
+      // Crosstrack error centered under the aircraft (Figure 2-18). shortcut: not drawn in the HSI map layout.
+      (s.cdi.xtk ? valUnit(RX, HY + 43, `XTK ${s.cdi.xtk}`, 19.5, "NM", 14, cdiInk, "middle") : "") + (s.cdi.dr ? flagBox(406, HY + 61, "DR") : ""));
 
     if (!F.hdg) m += g("track-bug",
       `<path ${rot(s.trk)} d="M${RX} ${HY - 152.5}L${RX + 4} ${HY - 143.5}V${HY - 141.5}L${RX} ${HY - 132.5}L${RX - 4} ${HY - 141.5}V${HY - 143.5}Z" fill="${MAG}" stroke="#000000"/>`);

@@ -63,7 +63,8 @@ export interface PfdDraw {
         flag?: string;
         dr?: boolean;
         devInk?: string;
-        crsLabel?: string;
+        crsLabel?: string; /** GPS crosstrack error, nm, past two dots (PDF 60). */
+        xtk?: string;
     };
     brg1: BearingDraw | null;
     brg2: BearingDraw | null;
