@@ -183,7 +183,9 @@ export class NxiPfd {
       tmr: hms(c.timerValue()), lcl: hms(c.clock() % 86400, true),
       softkeys: c.softkeys().map((k): SoftkeyDraw => {
         const key = k as NxiKey;
-        return { label: esc(key.label), value: key.value, state: key.dim ? "disabled" : key.lit && !key.pill ? "lit" : undefined, pill: key.pill ? (key.lit ? (key.dim ? "dim" : "on") : "off") : undefined };
+        return { label: esc(key.label), value: key.value, state: key.dim ? "disabled" : key.lit && !key.pill ? "lit" : undefined, pill: key.pill ? (key.lit ? (key.dim ? "dim" : "on") : "off") : undefined,
+          // A new message: the Alerts key reads Message and flashes until pressed (pp.39, 58, 447).
+          flash: key.label === "Message" || undefined };
       }),
       att: failed.attitude ? (c.aligning ? "align" : "fail") : null,
       fail: { ias: failed.airspeed, alt: failed.altitude, vsi: failed.vsi, hdg: failed.heading },

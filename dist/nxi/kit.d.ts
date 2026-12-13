@@ -44,6 +44,7 @@ export interface SoftkeyDraw {
     value?: string;
     state?: "lit" | "adv" | "pressed" | "disabled" | "warn" | "caut";
     pill?: "off" | "on" | "dim";
+    /** The label flashes (the Message key, Pilot's Guide p.39). */ flash?: boolean;
 }
 /** The softkey bar: twelve tabs at y 733; on the PFD (Figure 2-1) 85 wide from x 2.5 at y 738, 30 tall. */
 export declare const softkeyBar: (keys: SoftkeyDraw[], pfd?: boolean) => string;

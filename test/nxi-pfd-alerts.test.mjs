@@ -30,3 +30,24 @@ test("closing Alerts reports the acknowledged host messages, as GlassPfd does", 
     pfd.destroy();
   }
 });
+
+test("the Message label flashes until pressed (pp.39, 58, 447); Alerts does not", () => {
+  const pfd = new NxiPfd(el(), { startup: 0 });
+  try {
+    pfd.set({ alerts: ["GPS fail"] });
+    const key = () => pfd.view().softkeys[11];
+    assert.equal(key().label, "Message");
+    assert.equal(key().flash, true);
+    pfd.input({ control: "SOFTKEY", value: 12 });
+    assert.equal(key().label, "Alerts");
+    assert.ok(!key().flash);
+  } finally {
+    pfd.destroy();
+  }
+});
+
+test("a flashing softkey's label carries the flash class", async () => {
+  const { softkeyBar, keyRow, FLASH } = await import("../dist/nxi/kit.js");
+  assert.match(softkeyBar(keyRow({ label: "Message", flash: true }), true), new RegExp(`class="${FLASH}">Message<`));
+  assert.doesNotMatch(softkeyBar(keyRow("Alerts"), true), new RegExp(FLASH));
+});

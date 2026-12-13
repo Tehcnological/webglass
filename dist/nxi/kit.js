@@ -87,7 +87,7 @@ export const softkeyBar = (keys, pfd = false) => {
         // A value that does not fit beside its label at 17 or 14 goes under it.
         const fits = (n) => textW(k.label, n) + textW(k.value ?? "", n) <= w - 12, vSize = fits(17) ? 17 : 14, vInk = k.state === "disabled" ? "#125f5f" : CYAN;
         return `<path d="${d}" fill="${(k.state && FILL[k.state]) ?? "url(#nxi-key)"}" stroke="url(#nxi-key-edge)"/>` +
-            (!k.value ? t(x + w / 2, base, k.label, 17, ink, "middle")
+            (!k.value ? t(x + w / 2, base, k.label, 17, ink, "middle", k.flash ? FLASH : "")
                 : fits(14) ? t(x + 4, base, k.label, vSize, ink) + t(x + w - 4, base, k.value, vSize, vInk, "end")
                     : t(x + w / 2, y + 14 - lift, k.label, 14, ink, "middle") + t(x + w / 2, y + 28 - lift, k.value, 14, vInk, "middle")) +
             (k.pill ? `<rect x="${x + w / 2 - 15}" y="${y + h - 5}" width="30" height="4" rx="2" fill="url(#nxi-pill-${k.pill})"/>` : "");

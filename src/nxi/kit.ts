@@ -92,6 +92,7 @@ export interface SoftkeyDraw {
   value?: string;
   state?: "lit" | "adv" | "pressed" | "disabled" | "warn" | "caut";
   pill?: "off" | "on" | "dim";
+  /** The label flashes (the Message key, Pilot's Guide p.39). */ flash?: boolean;
 }
 /** The softkey bar: twelve tabs at y 733; on the PFD (Figure 2-1) 85 wide from x 2.5 at y 738, 30 tall. */
 export const softkeyBar = (keys: SoftkeyDraw[], pfd = false) => {
@@ -105,7 +106,7 @@ export const softkeyBar = (keys: SoftkeyDraw[], pfd = false) => {
     // A value that does not fit beside its label at 17 or 14 goes under it.
     const fits = (n: number) => textW(k.label, n) + textW(k.value ?? "", n) <= w - 12, vSize = fits(17) ? 17 : 14, vInk = k.state === "disabled" ? "#125f5f" : CYAN;
     return `<path d="${d}" fill="${(k.state && FILL[k.state]) ?? "url(#nxi-key)"}" stroke="url(#nxi-key-edge)"/>` +
-      (!k.value ? t(x + w / 2, base, k.label, 17, ink, "middle")
+      (!k.value ? t(x + w / 2, base, k.label, 17, ink, "middle", k.flash ? FLASH : "")
         : fits(14) ? t(x + 4, base, k.label, vSize, ink) + t(x + w - 4, base, k.value, vSize, vInk, "end")
         : t(x + w / 2, y + 14 - lift, k.label, 14, ink, "middle") + t(x + w / 2, y + 28 - lift, k.value, 14, vInk, "middle")) +
       (k.pill ? `<rect x="${x + w / 2 - 15}" y="${y + h - 5}" width="30" height="4" rx="2" fill="url(#nxi-pill-${k.pill})"/>` : "");
