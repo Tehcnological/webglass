@@ -65,3 +65,20 @@ test("failed air data blanks TAS, the speed reference and the VSI bugs; each rec
   assert.notEqual(part(back, "ref-speed"), "");
   assert.notEqual(part(back, "sel-vs-bug"), "");
 });
+
+test("invalid course deviation, or a failed receiver, removes the CDI and TO/FROM; the course pointer stays", () => {
+  for (const patch of [{ cdiValid: false }, { failed: { nav1: true } }, { cdiDots: NaN }]) {
+    const p = nxi({ cdiSource: "NAV1", course: 40, cdiDots: 1.5, ...patch });
+    const v = p.view();
+    assert.equal(v.cdi.dev, null);
+    assert.equal(v.cdi.toFrom, null);
+    const m = drawPfd(v);
+    assert.equal(part(m, "cdi"), "");
+    assert.match(part(m, "course-pointer"), /rotate\(40 /);
+    assert.doesNotMatch(m, /NaN/);
+    // The HSI map layout: no deviation marker either.
+    assert.doesNotMatch(drawPfd({ ...v, hsiMap: { body: "" } }), /NaN|408\.5Z" fill="#00ff00"/);
+  }
+  // Valid: the deviation bar, 32 a dot.
+  assert.match(part(screen({ cdiSource: "NAV1", cdiDots: 1 }), "cdi"), /M490 /);
+});

@@ -129,6 +129,7 @@ export class NxiPfd {
     const field = (f: { text: string } | undefined) => esc(f?.text ?? "");
     // The controller's test: a failed attitude is not an unusual one, and cannot declutter the display.
     const ua = c.ua, att = !failed.attitude;
+    const cdiOk = s.cdiValid && Number.isFinite(s.cdiDots) && !(s.cdiSource === "NAV1" ? failed.nav1 : s.cdiSource === "NAV2" ? failed.nav2 : false);
     const draw: PfdDraw = {
       // A failed attitude holds the roll scale level (the last attitude is not shown).
       pitch: att ? s.pitch : 0, roll: att ? s.roll : 0, slip: att ? s.slip * 12 : 0,
@@ -146,8 +147,9 @@ export class NxiPfd {
       hdg: n.hsiTrack && s.track !== undefined ? s.track : s.heading, selHdg: s.headingBug, trk: s.track ?? s.heading, turn: s.turnRate * 6,
       cdi: {
         src: s.cdiSource === "OFF" ? "" : cdiLabel(s.cdiSource, radios), mode: s.cdiSource === "GPS" ? (s.obs ? "OBS" : s.gpsMode) : "",
-        crs: s.course, dev: s.cdiValid ? (32 * Math.max(-2.4, Math.min(2.4, s.cdiDots))) : 0, toFrom: s.cdiValid ? (s.from ? "FROM" : "TO") : null,
-        flag: s.susp ? "SUSP" : s.cdiValid ? undefined : "NO DATA", crsLabel: s.cdiSource === "GPS" ? "DTK" : "CRS",
+        // Invalid deviation, or a failed receiver driving it, takes the CDI off (PDF 76); the course pointer stays.
+        crs: s.course, dev: cdiOk ? (32 * Math.max(-2.4, Math.min(2.4, s.cdiDots))) : null, toFrom: cdiOk ? (s.from ? "FROM" : "TO") : null,
+        flag: s.susp ? "SUSP" : cdiOk ? undefined : "NO DATA", crsLabel: s.cdiSource === "GPS" ? "DTK" : "CRS",
       },
       brg1: brg(s.brg1), brg2: brg(s.brg2),
       nav: { failed: [!!failed.nav1, !!failed.nav2],

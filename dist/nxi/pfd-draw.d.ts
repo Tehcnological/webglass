@@ -55,8 +55,8 @@ export interface PfdDraw {
     cdi: {
         src: string;
         mode?: string;
-        crs: number;
-        dev: number;
+        crs: number; /** Pixels right of the pointer; null: no valid deviation, no CDI. */
+        dev: number | null;
         toFrom: "TO" | "FROM" | null;
         flag?: string;
         dr?: boolean;

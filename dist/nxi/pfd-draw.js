@@ -281,7 +281,7 @@ export function drawPfd(s) {
         m += g("course-pointer", `<g ${rot(CRS)}>` +
             needle(`M${RX} ${HY - 131}L${RX + 14.5} ${HY - 111.5}H${RX + 2}V${HY - 67}A2 2 0 0 1 ${RX - 2} ${HY - 67}V${HY - 111.5}H${RX - 14.5}Z`, cdiInk, hollow) +
             (tf === "TO" ? `<path d="M${RX} ${HY - 71}L${RX + 10} ${HY - 60}H${RX - 10}Z" fill="${cdiInk}" stroke="#000000"/>` : tf === "FROM" ? `<path d="M${RX} ${HY + 71}L${RX + 10} ${HY + 60}H${RX - 10}Z" fill="${cdiInk}" stroke="#000000"/>` : "") +
-            needle(bar(RX - 2 + DEV, HY - 53.5, 4, 109), s.cdi.devInk ?? cdiInk, hollow) +
+            (DEV === null ? "" : g("cdi", needle(bar(RX - 2 + DEV, HY - 53.5, 4, 109), s.cdi.devInk ?? cdiInk, hollow))) +
             needle(bar(RX - 2, HY + 61.5, 4, 66.5), cdiInk, hollow) +
             [-64, -32, 32, 64].map((d) => `<circle cx="${RX + d}" cy="${HY}" r="4" fill="none" stroke="#ffffff"/>`).join("") + `</g>`);
         m += g("hsi-aircraft", 
@@ -438,7 +438,7 @@ function hsiMapLayout(s) {
     // Deviation strip above the heading box (Figure 2-2): x 371.5 to 548.5, y 396.5 to 420.5, dots 35.5 and 70.5 out; the
     // source box from 313.5 and the sensitivity box from 552.5, text 21.5; SUSP in its own box below.
     const SX = 460, box = (x, w, y = 397, h = 24) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#000000" fill-opacity=".5"/>`;
-    const dx = +(SX + s.cdi.dev * 35.25 / 32).toFixed(1), tf = s.cdi.toFrom, loc = /^LOC/.test(s.cdi.src);
+    const dx = +(SX + (s.cdi.dev ?? 0) * 35.25 / 32).toFixed(1), tf = s.cdi.dev === null ? null : s.cdi.toFrom, loc = /^LOC/.test(s.cdi.src);
     const marker = tf === null ? "" : loc ? `<path d="M${dx} 399.5L${dx + 9} 408.5L${dx} 417.5L${dx - 9} 408.5Z" fill="${GREEN}" stroke="#000000"/>`
         : tf === "FROM" ? `<path d="M${dx} 420L${dx + 10} 400H${dx - 10}Z" fill="${ink}" stroke="#000000"/>` : `<path d="M${dx} 400L${dx + 10} 420H${dx - 10}Z" fill="${ink}" stroke="#000000"/>`;
     const susp = s.cdi.flag === "SUSP", noSignal = s.cdi.flag && !susp;
