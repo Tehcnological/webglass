@@ -39,6 +39,16 @@ export const holdLabel = (route: Route, sel: number | null) =>
  * first makes, worked out from the state when ENT carries it out (null: nothing to do by then). */
 export interface Confirm { title: string; lines: string[]; yes: string; no?: string; patch: (s: ToolState) => ToolEnt["patch"] | null }
 
+/** Nav III p.200. Reject the entire edit, including any minimums or guidance that go with it.
+ * Count all procedure waypoints. A hold leg at an existing fix uses that fix's slot (our convention).
+ * A host can supply a larger plan. Still let the pilot shorten it and make changes that add no fixes. */
+export function planLimit(max: number | undefined, route: Route, next?: Route): Confirm | null {
+  if (max === undefined || !next || next.length <= max) return null;
+  const count = (r: Route) => r.reduce((n, fix) => n + (isHold(fix) ? 0 : 1), 0);
+  if (count(next) <= Math.max(max, count(route))) return null;
+  return { title: "", lines: ["Flight plan is full.", "Remove unnecessary", "waypoints."], yes: "OK", patch: () => null };
+}
+
 /** The trainer's questions for the PAGE MENU's Delete Flight Plan and Invert Flight Plan (lines split to fit). */
 export const MENU_QUESTIONS: Record<string, string[]> = {
   "Delete Flight Plan": ["Delete all waypoints", "in flight plan?"],

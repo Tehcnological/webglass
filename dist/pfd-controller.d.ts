@@ -278,6 +278,7 @@ export type WindowView = {
  * "xpdr" and "code"; ENGINE's menus are "engine", "lean", "system" and "galrem".
  */
 export interface PfdProfile {
+    /** Limit on pilot-entered waypoints, including procedures. Omit for no limit. */ maxWaypoints?: number;
     /** The softkey menus by name: twelve keys each, left to right, built for every redraw and every press. */
     menus: Record<string, (c: PfdController) => Key[]>;
     /** The windows the skin has; the controller opens no other. */
@@ -346,7 +347,7 @@ export declare class PfdController {
     set(patch: Partial<PfdState>): void;
     input(i: Input): void;
     /** Apply a change the pilot made and report it. */
-    change(patch: PfdChange): void;
+    change(patch: PfdChange, accepted?: () => void): void;
     go(menu: string): void;
     private has;
     /** Opens `w`, or closes it if it is open; nothing where the profile has no such window. */

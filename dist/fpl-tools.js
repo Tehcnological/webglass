@@ -18,6 +18,17 @@ export function toolEnabled(name, s, sel) {
 }
 /** The trainer's label for Hold At Waypoint's slot: Edit Hold on a hold, or on a fix with a hold after it. */
 export const holdLabel = (route, sel) => sel !== null && (isHold(route[sel]) || isHold(route[sel + 1])) ? "Edit Hold" : "Hold At Waypoint";
+/** Nav III p.200. Reject the entire edit, including any minimums or guidance that go with it.
+ * Count all procedure waypoints. A hold leg at an existing fix uses that fix's slot (our convention).
+ * A host can supply a larger plan. Still let the pilot shorten it and make changes that add no fixes. */
+export function planLimit(max, route, next) {
+    if (max === undefined || !next || next.length <= max)
+        return null;
+    const count = (r) => r.reduce((n, fix) => n + (isHold(fix) ? 0 : 1), 0);
+    if (count(next) <= Math.max(max, count(route)))
+        return null;
+    return { title: "", lines: ["Flight plan is full.", "Remove unnecessary", "waypoints."], yes: "OK", patch: () => null };
+}
 /** The trainer's questions for the PAGE MENU's Delete Flight Plan and Invert Flight Plan (lines split to fit). */
 export const MENU_QUESTIONS = {
     "Delete Flight Plan": ["Delete all waypoints", "in flight plan?"],

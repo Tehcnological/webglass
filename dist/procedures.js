@@ -254,14 +254,14 @@ export class ProcFlow {
         if (!pts.length)
             return; // an incomplete database entry cannot supply an active waypoint
         if (p.kind) {
+            this.h.close(); // apply after closing so a full-plan warning stays up
             this.h.change(procedurePatch(s.route, s.activeLeg, p, pts));
-            this.h.close();
             return;
         }
         const name = this.transitions()[this.trans];
         const patch = approachPatch(s.route, pts, !activate ? "load" : name === "VECTORS" ? "vectors" : "activate", { lat: s.lat, lon: s.lon }, s.activeLeg);
-        this.h.change({ ...patch, minimums: this.baro }); // the page opened on the PFD's minimums: OFF here turns them off
         this.h.close();
+        this.h.change({ ...patch, minimums: this.baro }); // the page opened on the PFD's minimums: OFF here turns them off
     }
     /** What the loading page draws (as WPT - APPROACH INFORMATION's boxes); `crsr` is the FMS cursor being on.
      * `points`: the procedure from the selected runway or transition on, to preview on the map. */

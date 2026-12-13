@@ -49,7 +49,7 @@ export interface Mfd {
   readonly windows: MfdWindows;
   readonly profile: MfdProfile;
   /** Milliseconds, as Date.now. */ now(): number;
-  change(patch: Partial<MfdState>): void;
+  change(patch: Partial<MfdState>, accepted?: () => void): void;
   go(group: string, page: string): void;
   /** The page by name, if the profile has it. */ page(name: string): MfdPage | undefined;
   /** Puts a frequency in the standby of the selected NAV or COM, by band. */ tune(freq: number): void;

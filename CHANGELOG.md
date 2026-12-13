@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- Classic enforces the 99-waypoint limit on both displays. A rejected procedure leaves the plan, active leg and minimums intact.
+
 - The Classic PFD can create, append to and edit a flight plan with the FMS knobs or keyboard. The new ENTRY window shares the MFD's identifier editor and lists. Long popup labels fit the available width.
 
 - FPL waypoint entry uses the selected plan fix's coordinates even if the database has another fix with that identifier.

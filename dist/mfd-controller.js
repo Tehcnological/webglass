@@ -15,6 +15,7 @@ import { setupDefaults } from "./aux-pages.js";
 import { EngineCalc } from "./eis.js";
 import { later, mod } from "./page.js";
 import { CLASSIC_MFD } from "./profiles/classic.js";
+import { planLimit } from "./fpl-tools.js";
 import { MfdPage } from "./mfd/page.js";
 import { MapSetupPage, NavigationMapPage, TrafficPage } from "./mfd/map.js";
 import { AirportInfoPage, NavInfoPage, UserWptPage } from "./mfd/wpt.js";
@@ -285,7 +286,13 @@ export class MfdController {
             this.change(patch);
     }
     /** Apply a change the pilot made and report it. */
-    change(patch) {
+    change(patch, accepted) {
+        const warning = planLimit(this.profile.maxWaypoints, this.state.route, patch.route);
+        if (warning) {
+            this.open(this.windows.fplTool.ask(warning));
+            return this.set({});
+        }
+        accepted?.();
         this.set(patch);
         this.host.onChange?.(patch);
     }

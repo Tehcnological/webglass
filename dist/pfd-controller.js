@@ -16,7 +16,7 @@ import { XPDR_ENTRY_MS, XPDR_HOLD_MS, XPDR_IDLE_MS, identWorks, vfr, xpdrKey, xp
 import { IdSpeller } from "./ui-model.js";
 import { WaypointEntry, insertionAt, remember } from "./waypoint-entry.js";
 import { firstOption, fplMenu, removeProcConfirm, stepMenu } from "./page-menu.js";
-import { FPL_TOOLS, FplTool, activateLegConfirm, holdLabel, holdRow, MENU_QUESTIONS, removeConfirm, toolEnabled } from "./fpl-tools.js";
+import { FPL_TOOLS, FplTool, activateLegConfirm, holdLabel, holdRow, MENU_QUESTIONS, planLimit, removeConfirm, toolEnabled } from "./fpl-tools.js";
 import { uaIgnores, unusualAttitude } from "./unusual-attitude.js";
 import { EngineCalc } from "./eis.js";
 import { CLASSIC } from "./profiles/classic.js";
@@ -344,9 +344,10 @@ export class PfdController {
                     u.window = null;
                     if (!result)
                         return this.set({});
-                    remember(u, point.id);
-                    this.fplRow = planRow(result.patch.route, result.next);
-                    return this.change(result.patch);
+                    return this.change(result.patch, () => {
+                        remember(u, point.id);
+                        this.fplRow = planRow(result.patch.route, result.next);
+                    });
                 }
                 // ADF/DME window: ENT on the ADF swaps its active and standby.
                 if (u.window === "DME" && u.dmeField === "adf" && this.adf()) {
@@ -461,7 +462,13 @@ export class PfdController {
             this.change(patch);
     }
     /** Apply a change the pilot made and report it. */
-    change(patch) {
+    change(patch, accepted) {
+        const warning = planLimit(this.profile.maxWaypoints, this.state.route, patch.route);
+        if (warning) {
+            this.ask(warning);
+            return this.set({});
+        }
+        accepted?.();
         this.set(patch);
         this.host.onChange?.(patch);
     }

@@ -118,6 +118,7 @@ export interface PageGroup {
  * The page models are the controller's, by name (`MfdPageModels`); a name it has no model for is a page with no data.
  */
 export interface MfdProfile {
+    /** Limit on pilot-entered waypoints, including procedures. Omit for no limit. */ maxWaypoints?: number;
     groups: readonly PageGroup[];
     /** Softkey menus shared by the pages, by `ui.menu` ("engine", "lean", "system", "galrem", "map"); "top" is the page's own. */
     menus: Record<string, (c: MfdController) => Key[]>;
@@ -181,7 +182,7 @@ export declare class MfdController implements Mfd {
     destroy(): void;
     input(i: Input): void;
     /** Apply a change the pilot made and report it. */
-    change(patch: Partial<MfdState>): void;
+    change(patch: Partial<MfdState>, accepted?: () => void): void;
     /** Merge new values into the state and redraw. */
     set(patch: Partial<MfdState>): void;
     /** Call once a second: the Utility page's trip statistics and scheduler, and a redraw of a page with a clock. */

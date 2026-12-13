@@ -39,8 +39,10 @@ export class FlightPlanPage extends MfdPage {
                 const result = insert(this.s, p);
                 if (!result)
                     return;
-                this.rows.sel = result.next;
-                this.m.change(result.patch);
+                this.m.change(result.patch, () => {
+                    this.rows.sel = result.next;
+                    remember(this.m.ui, p.id);
+                });
             }, d);
         }
         return true;
@@ -91,9 +93,8 @@ export class WaypointEntryPage extends MfdPage {
         const p = this.center();
         if (!p)
             return;
+        this.m.close(); // the edit itself can open a warning
         this.done(p);
-        remember(this.m.ui, p.id);
-        this.m.close();
     }
     clr() { if (this.editor.clr())
         this.m.close(); }
@@ -123,10 +124,10 @@ export class FplToolPage extends MfdPage {
     }
     ent() {
         const r = this.tool.ent(this.s);
-        if (r.patch)
-            this.m.change(r.patch);
         if (r.close)
             this.m.close();
+        if (r.patch)
+            this.m.change(r.patch);
     }
     // Pilot's Guide: the FMS knob or CLR cancels (CLR first cancels an identifier being spelled).
     clr() {

@@ -18,6 +18,7 @@ import type { MenuOption } from "./page-menu.js";
 import type { Cylinder } from "./lean.js";
 import type { CdiSource } from "./pfd-controller.js";
 import { CLASSIC_MFD } from "./profiles/classic.js";
+import { planLimit } from "./fpl-tools.js";
 import { MfdPage, type Checklist, type Mfd, type MfdUi, type MfdWindows } from "./mfd/page.js";
 import { MapSetupPage, NavigationMapPage, TrafficPage } from "./mfd/map.js";
 import { AirportInfoPage, NavInfoPage, UserWptPage } from "./mfd/wpt.js";
@@ -139,6 +140,7 @@ export interface PageGroup { group: string; label: string; pages: readonly strin
  * The page models are the controller's, by name (`MfdPageModels`); a name it has no model for is a page with no data.
  */
 export interface MfdProfile {
+  /** Limit on pilot-entered waypoints, including procedures. Omit for no limit. */ maxWaypoints?: number;
   groups: readonly PageGroup[];
   /** Softkey menus shared by the pages, by `ui.menu` ("engine", "lean", "system", "galrem", "map"); "top" is the page's own. */
   menus: Record<string, (c: MfdController) => Key[]>;
@@ -400,7 +402,13 @@ export class MfdController implements Mfd {
   }
 
   /** Apply a change the pilot made and report it. */
-  change(patch: Partial<MfdState>) {
+  change(patch: Partial<MfdState>, accepted?: () => void) {
+    const warning = planLimit(this.profile.maxWaypoints, this.state.route, patch.route);
+    if (warning) {
+      this.open(this.windows.fplTool.ask(warning));
+      return this.set({});
+    }
+    accepted?.();
     this.set(patch);
     this.host.onChange?.(patch);
   }

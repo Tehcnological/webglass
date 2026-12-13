@@ -31,6 +31,7 @@ function engine(c: PfdController): Key[] {
 }
 
 export const CLASSIC: PfdProfile = {
+  maxWaypoints: 99,
   windows: ["TMR/REF", "NRST", "ALERTS", "DME", "SETUP", "MENU", "DTO", "PROC", "TOOL", "ENTRY"],
   // Pilot's Guide p.201: the flight plan window's cursor, drawn by glass-pfd.ts.
   fplCursor: true,
@@ -125,6 +126,7 @@ function mfdEngine(c: MfdController): Key[] {
 }
 
 export const CLASSIC_MFD: MfdProfile = {
+  maxWaypoints: 99,
   groups: [
     { group: "MapPageGroup", label: "MapPageGroupLabel", pages: ["NavigationMap", "TrafficMap", "Stormscope", "WeatherDataLink", "TAWSB"] },
     { group: "WPTPageGroup", label: "WPTGroupLabel", pages: ["AirportInfo", "IntersectionInfo", "NDBInfo", "VORInfo", "UserWPTInfo"] },

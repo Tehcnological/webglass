@@ -16,7 +16,7 @@ import { XPDR_ENTRY_MS, XPDR_HOLD_MS, XPDR_IDLE_MS, identWorks, vfr, xpdrKey, xp
 import { IdSpeller, type Key } from "./ui-model.js";
 import { WaypointEntry, insertionAt, remember } from "./waypoint-entry.js";
 import { firstOption, fplMenu, removeProcConfirm, stepMenu } from "./page-menu.js";
-import { FPL_TOOLS, FplTool, activateLegConfirm, holdLabel, holdRow, MENU_QUESTIONS, removeConfirm, toolEnabled, type Confirm, type FplToolName, type ToolEnt, type ToolRow } from "./fpl-tools.js";
+import { FPL_TOOLS, FplTool, activateLegConfirm, holdLabel, holdRow, MENU_QUESTIONS, planLimit, removeConfirm, toolEnabled, type Confirm, type FplToolName, type ToolEnt, type ToolRow } from "./fpl-tools.js";
 import { uaIgnores, unusualAttitude } from "./unusual-attitude.js";
 import { EngineCalc } from "./eis.js";
 import { CLASSIC } from "./profiles/classic.js";
@@ -230,6 +230,7 @@ export type WindowView =
  * "xpdr" and "code"; ENGINE's menus are "engine", "lean", "system" and "galrem".
  */
 export interface PfdProfile {
+  /** Limit on pilot-entered waypoints, including procedures. Omit for no limit. */ maxWaypoints?: number;
   /** The softkey menus by name: twelve keys each, left to right, built for every redraw and every press. */
   menus: Record<string, (c: PfdController) => Key[]>;
   /** The windows the skin has; the controller opens no other. */
@@ -463,9 +464,10 @@ export class PfdController {
           this.insert = undefined;
           u.window = null;
           if (!result) return this.set({});
-          remember(u, point.id);
-          this.fplRow = planRow(result.patch.route, result.next);
-          return this.change(result.patch);
+          return this.change(result.patch, () => {
+            remember(u, point.id);
+            this.fplRow = planRow(result.patch.route, result.next);
+          });
         }
         // ADF/DME window: ENT on the ADF swaps its active and standby.
         if (u.window === "DME" && u.dmeField === "adf" && this.adf()) {
@@ -561,7 +563,13 @@ export class PfdController {
   }
 
   /** Apply a change the pilot made and report it. */
-  change(patch: PfdChange) {
+  change(patch: PfdChange, accepted?: () => void) {
+    const warning = planLimit(this.profile.maxWaypoints, this.state.route, patch.route);
+    if (warning) {
+      this.ask(warning);
+      return this.set({});
+    }
+    accepted?.();
     this.set(patch);
     this.host.onChange?.(patch);
   }

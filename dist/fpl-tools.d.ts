@@ -48,6 +48,10 @@ export interface Confirm {
     no?: string;
     patch: (s: ToolState) => ToolEnt["patch"] | null;
 }
+/** Nav III p.200. Reject the entire edit, including any minimums or guidance that go with it.
+ * Count all procedure waypoints. A hold leg at an existing fix uses that fix's slot (our convention).
+ * A host can supply a larger plan. Still let the pilot shorten it and make changes that add no fixes. */
+export declare function planLimit(max: number | undefined, route: Route, next?: Route): Confirm | null;
 /** The trainer's questions for the PAGE MENU's Delete Flight Plan and Invert Flight Plan (lines split to fit). */
 export declare const MENU_QUESTIONS: Record<string, string[]>;
 /** CLR on the flight plan entry `at` (the trainer asks first): Remove <IDENT>?, or Remove Holding Pattern? on a hold. */
