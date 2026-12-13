@@ -11,6 +11,7 @@
     "./radio": "./dist/radio.js",
     "./navigation": "./dist/navigation.js",
     "./afcs": "./dist/afcs.js",
+    "./afcs-audio": "./dist/afcs-audio.js",
     "./navdata": "./dist/navdata.js",
     "./nxi": "./dist/nxi/index.js",
     "./vue/*": "./vue/*"

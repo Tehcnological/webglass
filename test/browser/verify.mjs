@@ -31,6 +31,80 @@ function mapClip(svg, name) {
 }
 
 const cases = {
+  async "a muted and immediately restored continuous warning can still be silenced"() {
+    const { AfcsAudio } = await import("../../dist/afcs-audio.js");
+    const ctx = new OfflineAudioContext(1, 48000, 48000);
+    const player = new AfcsAudio(ctx);
+    const warning = { kind: "automatic", start: 0, end: null };
+    player.update(warning, 0);
+    const pause = ctx.suspend(.15), ack = ctx.suspend(.5);
+    const rendering = ctx.startRendering();
+    await pause;
+    player.update(null, 150);
+    player.update(warning, 150);
+    await ctx.resume();
+    await ack;
+    await new Promise(done => setTimeout(done, 0)); // the first source has ended
+    player.update(null, 500);
+    await ctx.resume();
+    const samples = (await rendering).getChannelData(0);
+    check(samples.slice(10000, 20000).some(x => x > .05), "mute carried into restored warning");
+    check(samples.slice(25000).every(x => x === 0), "old source prevented cancellation of restored warning");
+  },
+  async "AFCS sound fades at a deadline and a manual acknowledgement without a waveform step"() {
+    const { AfcsAudio } = await import("../../dist/afcs-audio.js");
+    const rate = 48000;
+    const endsCleanly = samples => {
+      // A 350 Hz sine at level .12 moves at most .0055 per sample at 48 kHz. Leave room for the 3 ms taper.
+      check(samples.every((v, i) => !i || Math.abs(v - samples[i - 1]) < .007), "audio click at a tone edge");
+    };
+    const ctx = new OfflineAudioContext(1, rate * 3, rate);
+    const player = new AfcsAudio(ctx);
+    player.update({ kind: "manual", start: 0, end: 2000 }, 0);
+    const suspended = ctx.suspend(.315);
+    const rendering = ctx.startRendering();
+    await suspended;
+    const release = ctx.currentTime;
+    player.update(null, release * 1000);
+    await ctx.resume();
+    const data = (await rendering).getChannelData(0);
+    endsCleanly(data);
+    check(data.some(a => a > .05) && data.slice(Math.ceil((release + .004) * rate)).every(x => x === 0), "acknowledgement did not silence");
+    const timed = new OfflineAudioContext(1, rate * 3, rate);
+    new AfcsAudio(timed).update({ kind: "manual", start: 0, end: 2000 }, 513);
+    const manual = (await timed.startRendering()).getChannelData(0);
+    endsCleanly(manual);
+    check(manual.slice(71376).every(x => x === 0), "fade extended the 2 s sound");
+  },
+  async "AFCS sound uses the two measured pitches, with a fixed deadline and late entry into the cycle"() {
+    const { AfcsAudio } = await import("../../dist/afcs-audio.js");
+    const render = async (tone, now, rate = 24000) => {
+      const ctx = new OfflineAudioContext(1, rate * 3, rate);
+      const player = new AfcsAudio(ctx);
+      player.update(tone, now);
+      player.update(tone, now + 10);
+      const samples = (await ctx.startRendering()).getChannelData(0);
+      player.destroy();
+      return (a, b) => samples.slice(Math.round(a * rate), Math.round(b * rate));
+    };
+    const hz = clip => clip.reduce((n, x, i) => n + (x > 0 && clip[i - 1] <= 0 ? 1 : 0), 0) / .3;
+    const pitch = (clip, expected) => {
+      check(Math.abs(hz(clip) - expected) <= 1 / .3 + .01, "unexpected frequency " + hz(clip)); // one crossing
+      const rms = Math.sqrt(clip.reduce((v, a) => v + a * a, 0) / clip.length);
+      check(rms > .02 && rms < .18, "muted or overlaid tone");
+    };
+    const manual = { kind: "manual", start: 100, end: 2100 };
+    const all = await render(manual, 100);
+    pitch(all(.05, .35), 350);
+    pitch(all(.46, .76), 250);
+    pitch(all(.90, 1.20), 350);
+    check(all(1.91, 1.99).some(x => x > .01) && all(2, 3).every(x => x === 0), "manual sound duration");
+    const late = await render(manual, 600, 44100);
+    pitch(late(.01, .31), 250);
+    check(late(1.5, 3).every(x => x === 0), "late unmute restarted the sound");
+    const auto = await render({ kind: "automatic", start: 0, end: null }, 0);
+    pitch(auto(2.57, 2.87), 350);
+  },
   "Classic PFD scrolls the cursor separately from the active arrow and targets the selected occurrence"(mount) {
     const changes = [];
     const unit = new GlassPfd(mount, { startup: 0, bezel: true, onChange: p => changes.push(p) });

@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- The demo has optional AFCS sound, MET ARM, and CWS with keyboard, cancellation and focus handling. The `afcs-audio` subpath exports a Web Audio player for hosts.
+
 - GFC 700 disconnects now expose a timed `tone` and require AP DISC or MET to acknowledge an automatic disconnect. Preflight tests default to 10 seconds, notify failures and require `cycleServos()` after a failed test. `press` accepts an optional event timestamp.
 
 - Classic PFD flight plan selection now drives DIRECT TO, removal, Activate Leg, Hold At Waypoint and ATK offsets. Profiles can enable the cursor with `fplCursor` and read `fplView().sel`.

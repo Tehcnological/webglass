@@ -9,11 +9,20 @@
   .units svg { display: block; width: 100%; height: auto; }
   form { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 16px; margin-top: 12px; }
   label { display: grid; grid-template-columns: 90px 1fr 48px; gap: 8px; align-items: center; }
-  #yoke { margin-top: 12px; display: flex; gap: 8px; align-items: center; }
+  #yoke { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #yoke label { display: flex; gap: 4px; }
+  #cws { touch-action: none; user-select: none; }
 </style>
 <div class="units"><div id="pfd"></div><div id="backup"></div><div id="mfd"></div></div>
 <form id="f"></form>
-<div id="yoke">Yoke and panel: <button id="disc">AP DISC</button> <button id="cws">CWS (hold)</button> <button id="ga">GA</button></div>
+<div id="yoke">
+  <button id="disc">AP DISC</button>
+  <button id="cws">CWS (hold)</button>
+  <button id="ga">GA</button>
+  <button id="met">MET ARM</button>
+  <label><input type="checkbox" id="sound"> AFCS sound</label>
+  <output id="audioStatus" role="status"></output>
+</div>
 <script type="module">
   import { GlassPfd as ClassicPfd, GlassMfd as ClassicMfd, Startup, AHRS_ALIGN_S } from "./dist/glass-pfd.js";
   import { NxiPfd, NxiMfd } from "./dist/nxi/index.js";
@@ -22,16 +31,46 @@
   const [GlassPfd, GlassMfd] = nxi ? [NxiPfd, NxiMfd] : [ClassicPfd, ClassicMfd];
   import { DisplayBackup, displayModes } from "./dist/display-backup.js";
   import { Afcs, AFCS_KEYS, toyFly } from "./dist/afcs.js";
+  import { AfcsAudio } from "./dist/afcs-audio.js";
   import { RADIOS } from "./dist/surround.js";
   import { courseReadout, legReadout } from "./dist/navigation.js";
   import { suspended } from "./dist/nav.js";
   import { tuneNav } from "./dist/radio.js";
   // The GFC 700: its keys are on the MFD (and on the second PFD in its place), its annunciations on the PFDs. With the
   // autopilot engaged, the loop below flies the sliders toward the command bars (`toyFly`, a toy model, not flight dynamics). Once
-  // the AHRS has aligned it runs its preflight test (PFT above the airspeed tape); a host would sound a tone when it passes.
-  const afcs = new Afcs({ maxSpeed: 140, onPreflightPass: () => console.log("GFC 700 preflight test passed") });
+  // the AHRS has aligned it runs its preflight test (PFT above the airspeed tape).
+  const afcs = new Afcs({ maxSpeed: 140 });
   let out = null;
-  const afcsKey = (i) => { if (AFCS_KEYS.includes(i.control)) afcs.press(i.control), update(); };
+  const press = key => { afcs.press(key, performance.now()); update(); };
+  const afcsKey = i => { if (AFCS_KEYS.includes(i.control)) press(i.control); };
+
+  // Sound is opt-in. Dropping the player stops a continuous warning even if the simulation is paused.
+  const sound = document.getElementById("sound"), audioStatus = document.getElementById("audioStatus");
+  let audio = null, player = null;
+  const mute = () => {
+    player?.destroy();
+    player = null;
+    audio?.close().catch(() => {});
+    audio = null;
+    sound.checked = false;
+  };
+  sound.onchange = async () => {
+    audioStatus.textContent = "";
+    if (!sound.checked) return mute();
+    let ctx = null;
+    try {
+      ctx = audio = new AudioContext();
+      await ctx.resume();
+      if (ctx !== audio) return;
+      player = new AfcsAudio(ctx);
+      update();
+    } catch {
+      if (ctx !== audio) return;
+      mute();
+      audioStatus.textContent = "AFCS sound unavailable";
+    }
+  };
+  window.addEventListener("pagehide", mute);
   // DISPLAY BACKUP, or a failed display, puts the MFD's place in reversionary mode: a second PFD, laid over the MFD so it
   // keeps its pages for when the button is pushed again.
   let backup = false, rev = null;
@@ -150,7 +189,9 @@
     const common = { ...plan, ...nav, comMic: Number(f.comMic.value) || null, heading: s.heading, headingBug: s.headingBug, course: s.course, selectedAlt: s.selectedAlt,
       alt: s.alt, track: s.heading, groundspeed: s.ias, engine };
     const sensors = { ...failed, ...modes.pfd.failed, ...modes.mfd.failed, attitude: failed.attitude || pfd.aligning, heading: failed.heading || pfd.aligning };
-    out = afcs.update({ ...s, ...common, cdiValid, gpsMode: "ENR", failed: sensors }, performance.now());
+    const now = performance.now();
+    out = afcs.update({ ...s, ...common, cdiValid, gpsMode: "ENR", failed: sensors }, now);
+    player?.update(out.tone, now);
     const ps = { ...s, ...common, ...indications, fd: out.fd, afcs: out.display, alerts: [...(f.alert.checked ? ["DEMO - A sample message."] : []), ...scheduled],
       leg, cdiValid, gpsMode: "ENR", xtk: s.cdiDots, tas: s.ias + 6, altTrend: s.vsi / 10,
       bearings: { ...nav.bearings, ADF: { id: "", bearing: 200 }, ...(leg && { GPS: { id: leg.to, bearing: leg.brg, distance: leg.dis } }) },
@@ -168,11 +209,30 @@
     }
   };
   f.addEventListener("input", (e) => { if (e.target.type === "range") ac[e.target.name] = Number(e.target.value); update(); });
-  const disc = document.getElementById("disc"), cws = document.getElementById("cws"), ga = document.getElementById("ga");
-  disc.onclick = () => (afcs.press("AP_DISC"), update());
-  ga.onclick = () => (afcs.press("GA"), update());
-  cws.onpointerdown = () => (afcs.cws(true), update());
-  cws.onpointerup = cws.onpointerleave = () => (afcs.cws(false), update());
+  const cws = document.getElementById("cws");
+  for (const [id, key] of [["disc", "AP_DISC"], ["ga", "GA"], ["met", "MET"]]) {
+    const button = document.getElementById(id);
+    button.onclick = () => press(key);
+    button.onkeydown = e => { if (e.repeat && e.key === "Enter") e.preventDefault(); };
+  }
+  // Only the initiating finger or key releases CWS. A cancel or a lost window must let go as well.
+  let held = null;
+  const hold = (owner, down) => {
+    if (down ? held !== null : held === null || owner !== held) return;
+    held = down ? owner : null;
+    afcs.cws(down);
+    update();
+  };
+  cws.onpointerdown = e => { if (e.button === 0) hold(e.pointerId, true); };
+  cws.onpointerup = cws.onpointerleave = cws.onpointercancel = e => hold(e.pointerId, false);
+  cws.onkeydown = cws.onkeyup = e => {
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      if (!e.repeat) hold(e.key, e.type === "keydown");
+    }
+  };
+  cws.onblur = () => { if (typeof held === "string") hold(held, false); };
+  for (const event of ["blur", "pagehide"]) window.addEventListener(event, () => hold(held, false));
   // Every frame while the autopilot flies: move toward the command bars. Otherwise, while the AFCS shows anything, redraw
   // 10 times a second (annunciations flash); once it shows nothing, one last full redraw. The sliders follow 10 times a second.
   let last = performance.now(), drawnAt = 0, formAt = 0, shown = false, moved = false;
@@ -187,7 +247,7 @@
     const moving = !!(out?.ap && out.fd);
     if (moved && !moving) syncForm(); // the autopilot let go: the sliders show where it left the aircraft
     moved = moving;
-    if (!out || (!out.fd && !out.display.status.text && !out.display.alert.text)) return void (shown && ((shown = false), update()));
+    if (!out || (!out.fd && !out.tone && !out.display.status.text && !out.display.alert.text)) return void (shown && ((shown = false), update()));
     shown = true;
     if (!moving && now - drawnAt < 100) return;
     drawnAt = now;
