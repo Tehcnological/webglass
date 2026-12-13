@@ -372,7 +372,7 @@ npm test        # tsc, then the unit tests in test/
 npm run build   # regenerates src/svg/ from src/fg1000/, then compiles to dist/
 ```
 
-To check rendered SVG geometry and keyboard entry after a build, serve the checkout over HTTP and open [test/browser/](test/browser/). Each scenario runs on a fresh display and reports its result on that page.
+To check rendered SVG geometry and keyboard entry after a build, serve the checkout over HTTP and open [test/browser/](test/browser/). Each scenario runs on a fresh display and reports its result on that page. The Classic map check tracks SVG changes, text measurements and label fit through speed updates, map motion, waypoint edits and a hidden display. It checks the work done per update independently of processor speed.
 
 `dist/` and the generated `src/svg/` are committed so the package can be installed straight from GitHub. Run `npm run build` and commit the result with every source change; CI fails if they are stale. There is no `prepare` script on purpose.
 

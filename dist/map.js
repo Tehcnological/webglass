@@ -116,6 +116,7 @@ export function mapGroup(screen, before, m) {
     outer.setAttribute("clip-path", `url(#${clipRect(outer, m.x, m.y, m.w, m.h)})`);
     return outer.appendChild(document.createElementNS(NS, "g"));
 }
+const lastDrawing = new WeakMap();
 /** Draws the map into `g`, which must be in screen coordinates (see `mapGroup`). */
 export function drawMap(g, s, m, declutter = 0) {
     const up = mapUp(s);
@@ -189,12 +190,14 @@ export function drawMap(g, s, m, declutter = 0) {
         const [[x1, y1], [x2, y2]] = [xy(s), xy(s.nearestLine)];
         out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-width="2" stroke-dasharray="8 6"/>`;
     }
+    const below = out;
+    out = "";
+    const marks = [];
     for (const p of symbolPoints(s, declutter, plan)) {
         const [x, y] = xy(p);
         if (x < m.x - 150 || x > m.x + m.w + 150 || y < m.y - 150 || y > m.y + m.h + 150)
             continue;
-        const active = sameFix(plan.active, p);
-        out += `<g transform="translate(${x} ${y}) rotate(${TEXT_GLIDE})">${SYMBOLS[p.type](p.id, active)}</g>`; // labels glide as the map moves
+        marks.push({ id: p.id, type: p.type, active: sameFix(plan.active, p), transform: `translate(${x} ${y}) rotate(${TEXT_GLIDE})` });
     }
     // Track vector: a light blue line to where the aircraft will be (Pilot's Guide). shortcut: always straight; the real
     // one bends through up to 90 degrees of a turn at 30 and 60 s. Bend it when the MFD gets a turn rate.
@@ -218,15 +221,44 @@ export function drawMap(g, s, m, declutter = 0) {
     }
     // APS_FG1000: the ownship icon at 30%, pointing along the heading relative to the map.
     out += `<g transform="translate(${ax} ${ay}) rotate(${s.heading + (s.magVar ?? 0) - up}) scale(0.3) translate(-43.92 -76)">${APS}</g>`;
-    g.innerHTML = out;
-    // Labels on a white box (text_mode FILLEDBOUNDINGBOX, text_padding 2).
-    for (const t of g.querySelectorAll("text[data-box]")) {
-        const b = t.getBBox();
+    paintMap(g, { below, marks, above: out });
+}
+function paintMap(g, drawing) {
+    const { below, marks, above } = drawing;
+    const prev = lastDrawing.get(g);
+    if (prev && g.isConnected && g.ownerDocument.fonts.status === "loaded" && g.childElementCount === 3 &&
+        marks.length === prev.marks.length && marks.every(({ id, type, active }, i) => {
+        const old = prev.marks[i];
+        return id === old.id && type === old.type && active === old.active;
+    })) {
+        const [base, symbols, foreground] = g.children;
+        if (prev.below !== below)
+            base.innerHTML = below;
+        if (prev.above !== above)
+            foreground.innerHTML = above;
+        marks.forEach(({ transform }, i) => {
+            if (transform !== prev.marks[i].transform)
+                symbols.children[i].setAttribute("transform", transform);
+        });
+        lastDrawing.set(g, drawing);
+        return;
+    }
+    const symbols = marks.map(({ id, type, active, transform }) => `<g transform="${transform}">${SYMBOLS[type](id, active)}</g>`).join("");
+    g.innerHTML = `<g>${below}</g><g>${symbols}</g><g>${above}</g>`;
+    // Read every label before inserting its white box (FILLEDBOUNDINGBOX, text_padding 2).
+    // Alternating getBBox and before forced layout once per visible label.
+    const labels = Array.from(g.querySelectorAll("text[data-box]"), t => ({ t, b: t.getBBox() }));
+    for (const { t, b } of labels) {
         const r = document.createElementNS(NS, "rect");
         for (const [k, v] of Object.entries({ x: b.x - 2, y: b.y - 2, width: b.width + 4, height: b.height + 4, fill: "#ffffff" }))
             r.setAttribute(k, String(v));
         t.before(r);
     }
+    // Font loading and hidden backup displays can give temporary or empty text measurements.
+    if (g.isConnected && g.ownerDocument.fonts.status === "loaded" && labels.every(({ b }) => b.width > 0))
+        lastDrawing.set(g, drawing);
+    else
+        lastDrawing.delete(g);
 }
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 // A label centered above the symbol, black on a white box (FG1000 VOR/NDB/FIX styles: text_offset [0, -12], center-bottom).

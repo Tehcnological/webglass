@@ -31,6 +31,58 @@ function mapClip(svg, name) {
 }
 
 const cases = {
+  async "Classic map batches label measurements and leaves unchanged layers intact"(mount) {
+    const m = new GlassMfd(mount, { bezel: true });
+    const proto = SVGGraphicsElement.prototype, read = proto.getBBox;
+    const obs = new MutationObserver(() => {});
+    try {
+      const points = Array.from({ length: 24 }, (_, i) => ({ id: "S" + i, lat: 33 + (i % 4) * .012, lon: -112 + (i % 6) * .012, type: "FIX" }));
+      m.set({ points, lat: 33, lon: -112, range: 10, heading: 10 });
+      await document.fonts.ready;
+      m.set({});
+      const labels = () => [...m.svg.querySelectorAll("text[data-box]")];
+      const g = labels()[0].parentNode.parentNode;
+      const first = labels()[0];
+      check(labels().length === points.length, "fixture incomplete");
+      obs.observe(g, { childList: true, subtree: true });
+      let reads = 0, interleaved = 0;
+      proto.getBBox = function (...args) {
+        if (this.hasAttribute("data-box")) {
+          if (obs.takeRecords().length && reads > 0) interleaved++;
+          reads++;
+        }
+        return read.apply(this, args);
+      };
+      for (let i = 0; i < 10; i++) m.set({ groundspeed: i + 1 });
+      check(!reads && !obs.takeRecords().length, "rebuilt a stationary map for a speed-only update");
+      const old = g.innerHTML;
+      m.set({ lat: 33.01, heading: 25 });
+      check(g.innerHTML !== old && reads === 0 && first === labels()[0], "movement rebuilt or failed to move symbols");
+      for (const t of labels()) {
+        const b = read.call(t), rect = t.previousElementSibling;
+        check(b.width > 0 && Math.abs(rect.width.baseVal.value - b.width - 4) < .01, "label background no longer fits");
+      }
+      m.set({ lat: 33, heading: 10 });
+      check(g.innerHTML === old, "return to original position did not restore map");
+      // A host may mutate the points array in place between updates.
+      obs.takeRecords();
+      points[1].id = "NEW";
+      m.set({ points });
+      check(labels().some(t => t.textContent === "NEW"), "in-place data update missed");
+      check(reads === points.length && !interleaved, "label reads interleaved with writes");
+      mount.style.display = "none";
+      points[2].id = "HIDE";
+      m.set({ range: 8 });
+      mount.style.display = "";
+      m.set({});
+      check(labels().every(t => t.previousElementSibling.width.baseVal.value > 4), "cached hidden text measurements");
+    } finally {
+      obs.disconnect();
+      mount.style.display = "";
+      proto.getBBox = read;
+      m.destroy();
+    }
+  },
   "Long waypoint names fit the Classic PFD entry frame without covering its border"(mount) {
     const p = new GlassPfd(mount, { startup: 0, bezel: true });
     try {
