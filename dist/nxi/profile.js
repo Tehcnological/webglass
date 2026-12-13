@@ -1,6 +1,9 @@
 // The G1000 NXi PFD's softkeys and windows (G1000 NXi Pilot's Guide 190-03296-00, Table 1-4 and sections 2 and 4). Mixed
 // case labels; on/off keys carry a bar. Where the guide lists a level's keys without positions, they are placed left to
 // right with Back on key 11 and Alerts on key 12. Not FG1000's: this skin's own.
+// System behavior is checked against the DA40NG NXi guide (190-02257-00), the one at hand: the plan limit, Back, Alerts and
+// the transponder levels. Its softkey trees differ by airframe (no More Opts, Tmr/Ref), so the levels stay 190-03296-00's.
+// Inferences, not in 190-02257-00: TIMER EXPIRD and the 10 s code entry timeout are the classic trainer's, shared here.
 import { alertsKey } from "../alerts.js";
 import { engineBack, engineKeys } from "../eis.js";
 import { TABS_GAL } from "../lean.js";
