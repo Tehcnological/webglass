@@ -1,12 +1,12 @@
 // The FPL page group's pages, DOM-free: FG1000 Nasal/MFDPages/ActiveFlightPlanNarrow and WaypointEntry (Copyright 2018
 // Stuart Buchanan), ported to TypeScript under GPL-2.0-or-later, and the flight plan's tool window (v13 trainer and
 // Pilot's Guide; FG1000 has none).
-import { bearingDistance, findPoint, followRow, insertWaypoint, planRow } from "../nav.js";
+import { bearingDistance } from "../nav.js";
 import { FplTool, activateLegConfirm, removeConfirm, type Confirm, type FplToolName } from "../fpl-tools.js";
 import { IdSpeller, ListCursor } from "../ui-model.js";
 import type { MapPoint } from "../map.js";
-import { MfdPage, clampSel, resolve, spellerView } from "./page.js";
-import { WaypointSubmenu, remember } from "./windows.js";
+import { MfdPage, clampSel, resolve } from "./page.js";
+import { WaypointEntry, insertionAt, remember } from "../waypoint-entry.js";
 
 // ActiveFlightPlanNarrow: the legs with desired track, distance and altitude; the arrow marks the active leg. With the
 // cursor on, the outer knob moves it and the inner knob opens WAYPOINT ENTRY before the selected waypoint (Guide p.201).
@@ -38,19 +38,14 @@ export class FlightPlanPage extends MfdPage {
     if (outer) this.rows.move(d, this.s.route.length + 1);
     else {
       const at = Math.min(this.rows.sel, this.s.route.length);
-      const before = at > 0 ? planRow(this.s.route, at - 1) : null;
-      const after = at < this.s.route.length ? planRow(this.s.route, at) : null;
+      const insert = insertionAt(this.s.route, at);
       const entry = this.m.windows.waypointEntry;
       this.m.open(entry);
       entry.open((p) => {
-        // The other unit can edit the plan while the pilot spells the identifier.
-        const s = this.s;
-        const left = before ? followRow(before, s.route) : -1;
-        const right = after ? followRow(after, s.route) : s.route.length;
-        if (left === null || right !== left + 1) return;
-        const { patch, next } = insertWaypoint(s, right, p);
-        this.rows.sel = next;
-        this.m.change(patch);
+        const result = insert(this.s, p);
+        if (!result) return;
+        this.rows.sel = result.next;
+        this.m.change(result.patch);
       }, d);
     }
     return true;
@@ -86,63 +81,32 @@ export class FlightPlanPage extends MfdPage {
 // WaypointEntry: the window FPL opens over itself to add a waypoint. The FMS knobs type an identifier (or the submenu
 // picks one). Preview the matching fix as it is entered. ENT accepts it, CLR cancels (Guide p.202).
 export class WaypointEntryPage extends MfdPage {
-  private entry = new IdSpeller(6); // user waypoints can have six characters
-  private sub = new WaypointSubmenu(this.m);
+  private editor = new WaypointEntry(() => this.s, this.m.ui);
   private done: (p: MapPoint) => void = () => {};
 
-  /** Clockwise opens a blank entry, counterclockwise opens the waypoint lists. */
   open(done: (p: MapPoint) => void, d: number) {
     [this.done, this.crsr] = [done, true];
-    this.entry.cancel();
-    this.sub.close();
-    if (d < 0 || IdSpeller.typed !== null) this.fms(false, d);
+    this.editor.open(d);
   }
 
-  center() {
-    const id = this.sub.open ? this.sub.value() : this.entry.value.replaceAll("_", "");
-    return id ? findPoint(this.s, id) ?? null : null;
-  }
-
+  center() { return this.editor.point(); }
   toggleCrsr() {} // handleCRSR: no effect
-
   fms(outer: boolean, d: number) {
-    if (this.sub.open) this.sub.fms(outer, d);
-    else if (this.entry.editing) {
-      if (outer) this.entry.outer(d);
-      else this.entry.inner(d);
-    } else if (!outer && d < 0) this.sub.show();
-    else if (!outer) this.entry.inner(d);
+    this.editor.fms(outer, d);
     return true;
   }
-
-  typing() {
-    return !this.sub.open;
-  }
+  typing() { return this.editor.typing(); }
 
   ent() {
     const p = this.center();
-    if (!p) return; // keep an unknown identifier editable
+    if (!p) return;
     this.done(p);
-    remember(this.m, p.id);
+    remember(this.m.ui, p.id);
     this.m.close();
   }
 
-  clr() {
-    if (this.sub.open) this.sub.close();
-    else if (this.entry.editing) this.entry.cancel();
-    else this.m.close();
-  }
-
-  /** The waypoint (null: none yet), its airport, true bearing and distance (nm) from the aircraft, the speller and the submenu. */
-  view() {
-    const p = this.center();
-    const s = this.s;
-    return {
-      point: p, entry: spellerView(this.entry), crsr: this.crsr, sub: this.sub.view(),
-      airport: p?.type === "APT" ? s.airports.find((a) => a.id === p.id) : undefined,
-      leg: p ? bearingDistance(s.lat, s.lon, p.lat, p.lon) : null,
-    };
-  }
+  clr() { if (this.editor.clr()) this.m.close(); }
+  view() { return { ...this.editor.view(), crsr: this.crsr }; }
 }
 
 /** The window Closest Point of FPL, Parallel Track and Create ATK Offset Waypoint open over the flight plan; its rows

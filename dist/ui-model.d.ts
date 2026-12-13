@@ -8,6 +8,19 @@ export type Key = {
 export declare const key: (label: string, act?: () => void, lit?: boolean) => Key;
 export declare const dimKey: (label: string) => Key;
 export declare const BLANK: Key;
+/** An identifier field as shown by the display. */
+export interface SpellerView {
+    editing: boolean;
+    value: string;
+    cursor: number;
+    size: number;
+}
+/** The page's speller as the drawing shows it. */
+export declare const spellerView: (e: SpellerView) => SpellerView;
+/** Clamps a list cursor to `len` rows, as the list's drawing did; returns the row. */
+export declare function clampSel(c: {
+    sel: number;
+}, len: number): number;
 /** GroupElement's selection: the selected row, moved one at a time. */
 export declare class ListCursor {
     sel: number;

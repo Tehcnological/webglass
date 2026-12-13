@@ -9,6 +9,18 @@ export const key = (label: string, act?: () => void, lit = false): Key => ({ lab
 export const dimKey = (label: string): Key => ({ label, dim: true });
 export const BLANK = key("");
 
+/** An identifier field as shown by the display. */
+export interface SpellerView { editing: boolean; value: string; cursor: number; size: number }
+
+/** The page's speller as the drawing shows it. */
+export const spellerView = (e: SpellerView): SpellerView => ({ editing: e.editing, value: e.value, cursor: e.cursor, size: e.size });
+
+/** Clamps a list cursor to `len` rows, as the list's drawing did; returns the row. */
+export function clampSel(c: { sel: number }, len: number) {
+  c.sel = Math.min(Math.max(c.sel, 0), Math.max(0, len - 1));
+  return c.sel;
+}
+
 /** GroupElement's selection: the selected row, moved one at a time. */
 export class ListCursor {
   sel = 0;

@@ -15,6 +15,22 @@ function plan(route = [], activeLeg = 1, extra = {}) {
   return { m, key, type };
 }
 
+test("FPL shortcut preview and insertion preserve the selected procedure fix despite a duplicate database ID", () => {
+  const other = { id: "ABC", type: "FIX", lat: 36, lon: -113, approach: "RNAV 22", role: "IF" };
+  const { m, key } = plan(["KAAA", other], 0);
+  key("FMS_INNER", -1);
+  key("FMS_OUTER"); key("FMS_OUTER");
+  const v = m.current.view();
+  assert.equal(v.sub.sel, 1);
+  assert.equal(v.point.lat, 36);
+  key("ENT");
+  const added = m.state.route[0];
+  assert.equal(added.lat, 36);
+  assert.equal(added.approach, undefined);
+  assert.equal(m.state.route[2], other);
+  m.destroy();
+});
+
 test("MFD FPL: build a plan starting on the blank row, then append without moving the cursor", () => {
   const { m, key, type } = plan();
   for (const [i, id] of ["ABC", "FIXEE", "USER01", "KAAA"].entries()) {

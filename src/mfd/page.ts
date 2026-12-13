@@ -72,8 +72,7 @@ const TITLES: Record<string, string> = {
   FplTool: "FPL - ACTIVE FLIGHT PLAN", // over the flight plan page
 };
 
-/** The cursor of a model's list, as ListCursor's `sel`, and the speller's state the drawing shows. */
-export interface SpellerView { editing: boolean; value: string; cursor: number; size: number }
+export { clampSel, spellerView, type SpellerView } from "../ui-model.js";
 
 /** A page: its state and how it takes the knobs. The base is a page with no data (title, NO DATA). */
 export class MfdPage {
@@ -140,9 +139,6 @@ export class MfdPage {
   }
 }
 
-/** The page's speller as the drawing shows it. */
-export const spellerView = (e: SpellerView): SpellerView => ({ editing: e.editing, value: e.value, cursor: e.cursor, size: e.size });
-
 // NearestAirports and AirportInfo list an airport's frequencies sorted by label (ILS frequencies are labeled "ILS <rwy>").
 export const freqList = (a: Airport | undefined) =>
   [...(a?.freqs ?? [])].sort((x, y) => x.use.localeCompare(y.use)).map((f) => ({ FreqLabel: f.use, Freq: f.freq }));
@@ -162,9 +158,3 @@ export function nearAirport(s: MfdState, p: LatLon) {
 
 /** A flight plan entry resolved to a point. */
 export const resolve = (s: MfdState, r: string | MapPoint) => routePoint(r, s.points, s.airports);
-
-/** Clamps a list cursor to `len` rows, as the list's drawing did; returns the row. */
-export function clampSel(c: { sel: number }, len: number) {
-  c.sel = Math.min(Math.max(c.sel, 0), Math.max(0, len - 1));
-  return c.sel;
-}

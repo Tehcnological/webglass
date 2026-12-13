@@ -1,67 +1,14 @@
 // The MFD's windows over its pages, DOM-free: FG1000 Nasal/MFDPages/DirectTo and its WaypointSubmenuGroup (Copyright
 // 2018 Stuart Buchanan), ported to TypeScript under GPL-2.0-or-later; the PAGE MENU and PROC as the v13 trainer has them
 // (FG1000 has neither).
-import { bearingDistance, directPoint, directToPatch, findPoint, followRow, nearest, planRow } from "../nav.js";
-import { clamp, mod } from "../page.js";
-import { IdSpeller, ListCursor } from "../ui-model.js";
+import { bearingDistance, directPoint, directToPatch, findPoint, followRow, planRow } from "../nav.js";
+import { mod } from "../page.js";
+import { IdSpeller } from "../ui-model.js";
 import { firstOption, stepMenu } from "../page-menu.js";
 import { PROC_MENU, ProcFlow } from "../procedures.js";
-import { userWaypoints } from "../user-wpt.js";
-import { MfdPage, clampSel, spellerView } from "./page.js";
-/** Adds a waypoint to the RECENT list. */
-export const remember = (m, id) => (m.ui.recent = [id, ...m.ui.recent.filter((r) => r !== id)].slice(0, 20));
-export const SHORTCUTS = ["FPL", "NRST", "RECENT", "USER", "AIRWAY"];
-// The waypoint submenu of DIRECT TO and WAYPOINT ENTRY (WaypointSubmenuGroup), opened by turning the inner knob left on
-// the identifier before typing. The inner knob picks the list, the outer moves into it and scrolls, ENT takes the
-// waypoint, CLR closes it. USER lists the user waypoints (`points` of type WPT); AIRWAY is empty (not ported).
-export class WaypointSubmenu {
-    m;
-    open = false;
-    type = 0;
-    onList = false;
-    list = new ListCursor();
-    constructor(m) {
-        this.m = m;
-    }
-    show() {
-        [this.open, this.onList, this.list.sel] = [true, false, 0];
-    }
-    close() {
-        this.open = false;
-    }
-    items() {
-        const s = this.m.s;
-        switch (SHORTCUTS[this.type]) {
-            case "FPL": return s.route.map((r) => (typeof r === "string" ? r : r.id));
-            case "NRST": return nearest(s.airports, s.lat, s.lon, 0).map((n) => n.item.id);
-            case "RECENT": return this.m.ui.recent;
-            case "USER": return userWaypoints(s.points).map((p) => p.id);
-        }
-        return [];
-    }
-    fms(outer, d) {
-        if (!outer)
-            [this.type, this.onList, this.list.sel] = [clamp(this.type + d, 0, SHORTCUTS.length - 1), false, 0];
-        else if (this.onList)
-            this.list.move(d, this.items().length);
-        else
-            this.onList = true;
-    }
-    /** The waypoint under the cursor (the first in the list until the outer knob moves into it). */
-    value() {
-        return this.items()[this.list.sel] ?? null;
-    }
-    planRow() {
-        return SHORTCUTS[this.type] === "FPL" ? this.list.sel : undefined;
-    }
-    /** Open or not; the list (index into SHORTCUTS), its waypoints, whether the cursor is in them and on which. */
-    view() {
-        if (!this.open)
-            return { open: false };
-        const items = this.items();
-        return { open: true, type: this.type, onList: this.onList, items, sel: clampSel(this.list, items.length) };
-    }
-}
+import { WaypointSubmenu, remember } from "../waypoint-entry.js";
+import { MfdPage, spellerView } from "./page.js";
+export { SHORTCUTS, WaypointSubmenu } from "../waypoint-entry.js";
 // DirectTo: the waypoint (the one selected on the page it was opened from, or the active one), its bearing and
 // distance, then ACTIVATE?. ENT on ACTIVATE? flies direct from present position. The inner knob turned left before
 // typing opens the waypoint submenu.
@@ -71,7 +18,7 @@ export class DirectToPage extends MfdPage {
     row;
     onActivate = false;
     entry = new IdSpeller(5);
-    sub = new WaypointSubmenu(this.m);
+    sub = new WaypointSubmenu(() => this.s, this.m.ui);
     open(id, row) {
         [this.id, this.row, this.crsr] = [id, row === undefined ? undefined : planRow(this.s.route, row), true];
         this.entry.cancel();
@@ -119,7 +66,7 @@ export class DirectToPage extends MfdPage {
         if (!id || !directPoint(this.s, id, row))
             return;
         [this.id, this.row, this.onActivate] = [id, row === undefined ? undefined : planRow(this.s.route, row), true];
-        remember(this.m, id);
+        remember(this.m.ui, id);
     }
     ent() {
         if (this.sub.open) {

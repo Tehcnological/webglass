@@ -32,10 +32,8 @@ export declare class FlightPlanPage extends MfdPage {
     };
 }
 export declare class WaypointEntryPage extends MfdPage {
-    private entry;
-    private sub;
+    private editor;
     private done;
-    /** Clockwise opens a blank entry, counterclockwise opens the waypoint lists. */
     open(done: (p: MapPoint) => void, d: number): void;
     center(): MapPoint | null;
     toggleCrsr(): void;
@@ -43,11 +41,10 @@ export declare class WaypointEntryPage extends MfdPage {
     typing(): boolean;
     ent(): void;
     clr(): void;
-    /** The waypoint (null: none yet), its airport, true bearing and distance (nm) from the aircraft, the speller and the submenu. */
     view(): {
+        crsr: boolean;
         point: MapPoint | null;
         entry: import("./page.js").SpellerView;
-        crsr: boolean;
         sub: {
             open: false;
             type?: undefined;

@@ -18,6 +18,7 @@ const TITLES = {
     MapSetup: "MAP - NAVIGATION MAP", // likewise over the navigation map
     FplTool: "FPL - ACTIVE FLIGHT PLAN", // over the flight plan page
 };
+export { clampSel, spellerView } from "../ui-model.js";
 /** A page: its state and how it takes the knobs. The base is a page with no data (title, NO DATA). */
 export class MfdPage {
     m;
@@ -76,8 +77,6 @@ export class MfdPage {
         return null;
     }
 }
-/** The page's speller as the drawing shows it. */
-export const spellerView = (e) => ({ editing: e.editing, value: e.value, cursor: e.cursor, size: e.size });
 // NearestAirports and AirportInfo list an airport's frequencies sorted by label (ILS frequencies are labeled "ILS <rwy>").
 export const freqList = (a) => [...(a?.freqs ?? [])].sort((x, y) => x.use.localeCompare(y.use)).map((f) => ({ FreqLabel: f.use, Freq: f.freq }));
 /** The VOR nearest `p`, with `p`'s magnetic bearing and distance from it. */
@@ -94,8 +93,3 @@ export function nearAirport(s, p) {
 }
 /** A flight plan entry resolved to a point. */
 export const resolve = (s, r) => routePoint(r, s.points, s.airports);
-/** Clamps a list cursor to `len` rows, as the list's drawing did; returns the row. */
-export function clampSel(c, len) {
-    c.sel = Math.min(Math.max(c.sel, 0), Math.max(0, len - 1));
-    return c.sel;
-}
