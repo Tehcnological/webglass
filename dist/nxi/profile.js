@@ -52,6 +52,8 @@ function setLayout(c, layout) {
         c.ui.pan = null;
 }
 export const NXI = {
+    // 100 waypoints, airways and procedures included (NXi Pilot's Guide 190-02257-00 p.192, PDF 208); the classic unit has 99.
+    maxWaypoints: 100,
     adf: true,
     windows: ["TMR/REF", "NRST", "ALERTS", "DME", "SETUP", "MENU", "DTO", "PROC", "TOOL"],
     menus: {

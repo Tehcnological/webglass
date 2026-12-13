@@ -62,6 +62,7 @@ function engine(c: MfdController): Key[] {
 }
 
 export const NXI_MFD: MfdProfile = {
+  maxWaypoints: 100, // as the PFD (profile.ts)
   groups: [
     // Table 1-6. Group names are the controller's (FPL, CLR held and pan mode find their pages by them); labels are the NXi's tabs.
     { group: "MapPageGroup", label: "Map", pages: ["NavigationMap", "ChartsVFR", "TrafficMap", "WeatherDataLink", "TAWSB"] },

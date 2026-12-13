@@ -98,7 +98,7 @@ Past +30° or -20° pitch, or 65° bank, the PFD declutters as the Pilot's Guide
 
 ### G1000 NXi skin (preview)
 
-`NxiPfd` (`glass-cockpit-web/nxi`) is the PFD drawn as a Garmin G1000 NXi: the same options, `set()` state and bezel inputs as `GlassPfd`, so a host can swap one for the other. It runs the same behavior (`PfdController`) with the NXi's softkeys (`src/nxi/profile.ts`: Map/HSI, Layout, PFD Opt, More Opts, SVT, Wind, ALT Units, XPDR, Code) and its own art (`src/nxi/`), from the G1000 NXi Pilot's Guide (190-03296-00). Where the NXi works differently from the classic unit it follows the guide: mixed-case labels with on/off bars, the inset or HSI map from Map/HSI > Layout, bearings and wind under PFD Opt, and softkeys going back a level after 45 s. The art is this package's own SVG, not Garmin's.
+`NxiPfd` (`glass-cockpit-web/nxi`) is the PFD drawn as a Garmin G1000 NXi: the same options, `set()` state and bezel inputs as `GlassPfd`, so a host can swap one for the other. It runs the same behavior (`PfdController`) with the NXi's softkeys (`src/nxi/profile.ts`: Map/HSI, Layout, PFD Opt, More Opts, SVT, Wind, ALT Units, XPDR, Code) and its own art (`src/nxi/`), from the G1000 NXi Pilot's Guide (190-03296-00). Where the NXi works differently from the classic unit it follows the guide: mixed-case labels with on/off bars, the inset or HSI map from Map/HSI > Layout, bearings and wind under PFD Opt, and softkeys going back a level after 45 s. Flight plans hold 100 waypoints on both NXi displays, airways and procedures included (NXi Pilot's Guide 190-02257-00 p.192; the classic unit holds 99). The art is this package's own SVG, not Garmin's.
 
 ```js
 import { NxiPfd } from "glass-cockpit-web/nxi";
