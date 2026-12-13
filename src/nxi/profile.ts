@@ -47,10 +47,13 @@ export const PARENTS: Record<string, string> = {
   maphsi: "top", layout: "maphsi", pfdopt: "top", svt: "pfdopt", svtopts: "svt", instr: "svt", moreopts: "pfdopt", wind: "moreopts", altunits: "moreopts", xpdr: "top", code: "xpdr",
 };
 
-// Alerts on key 12 of every level (the guide keeps it working).
+// Alerts on key 12 of every level. NXi Pilot's Guide 190-02257-00: a new system message makes it Message until pressed
+// (p.23, p.42, p.447); messages still posted after that leave Alerts in inverse video (p.21, p.446). The host's `alerts`
+// are system messages (scheduler, GPS), so Warning, Caution and Advisory (CAS, p.446) do not apply.
 function alerts(c: PfdController): Key {
-  const a = alertsKey(c.alertList(), c.ui.alertsSeen);
-  return k(a.unread ? "Advisory" : "Alerts", () => c.openWindow("ALERTS"), c.ui.window === "ALERTS" || a.unread);
+  const list = c.alertList();
+  const a = alertsKey(list, c.ui.alertsSeen);
+  return k(a.unread ? "Message" : "Alerts", () => c.openWindow("ALERTS"), c.ui.window === "ALERTS" || list.length > 0);
 }
 const back = (c: PfdController, menu: string) => k("Back", () => c.go(PARENTS[menu] ?? "top"));
 /** Keys left to right, blanks to key 10, then Back and Alerts. */

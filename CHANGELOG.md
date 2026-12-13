@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- The NXi PFD's Alerts key reads Message (was Advisory) for an unread message and stays lit while messages remain after acknowledgement, per the NXi Pilot's Guide.
+
 - NXi enforces its 100-waypoint flight plan limit on the PFD and MFD (`NXI.maxWaypoints`, `NXI_MFD.maxWaypoints`); it had none.
 
 - Classic maps preserve symbol and label nodes during movement, measure labels together when they change, and skip redraws of unchanged layers.
