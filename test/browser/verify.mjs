@@ -331,6 +331,10 @@ const cases = {
       unit.set({ lat: 33.38, lon: -112, route: [{ type: "VOR", id: "ABC", lat: 33.5, lon: -111.85 }, ...final], activeLeg: 2 });
       const { click, turn } = controls(unit.svg);
       click(15); click(20);
+      // From ABC the large knob stops on the approach's header row first (Nav III PDF 231): CLR there removes the whole
+      // approach, which is allowed. Step past it to the fixes.
+      turn(62);
+      check(unit.svg.textContent.includes("Approach - RNAV (GPS) RWY 36"), "no approach header row");
       for (const id of ["TWOFA", "RW36"]) {
         turn(62); click(16);
         const dialog = unit.svg.querySelector('[id="Page-FplTool"]');
