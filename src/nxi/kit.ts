@@ -152,7 +152,7 @@ export interface ComBarDraw {
   act: string[]; stby: string[]; tune?: number; w?: number; /** Radios crossed out. */ failed?: boolean[]; /** The PFD's layout. */ pfd?: boolean;
   /** The COM MIC transceiver (1, 2), its active green (Pilot's Guide PDF 118); null for neither (PA). Omitted: all white. */ mic?: number | null;
 }
-/** COM bar, top right, mirrored: active toward the center, standby toward the edge. */
+/** COM bar, top right, mirrored: active toward the center, standby toward the edge; the standby outside the tuning box gray. */
 export const comBar = ({ act, stby, tune = 1, w = 249, failed = [], pfd = false, mic }: ComBarDraw) => {
   const L = pfd ? RADIO.comPfd : RADIO.com;
   return g("com-bar",
@@ -163,7 +163,8 @@ export const comBar = ({ act, stby, tune = 1, w = 249, failed = [], pfd = false,
       const y = L.y0 + i * L.dy;
       if (failed[i]) return failX(W - w + 6, L.box[1] + i * L.dy, w - 44, L.box[3]);
       return t(L.ac, y, act[i], L.fs, mic === i + 1 ? GREEN : "#ffffff", "end") + (tune === i + 1 ? swap(L.sw, y + L.swy) + tuneRect(L.box, i, L.dy) : "") +
-        t(L.sb, y, stby[i], L.fs, "#ffffff", "end");
+        // Pilot's Guide PDF 118: the standby in the tuning box white, the other gray (about #7c7e82 in Figure 4-3).
+        t(L.sb, y, stby[i], L.fs, tune === i + 1 ? "#ffffff" : LINE_GRAY, "end");
     }).join(""));
 };
 

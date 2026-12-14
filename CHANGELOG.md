@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- NXi COM box (MFD and PFD, through `comBar`): the standby frequency outside the tuning box is gray, the one inside it white, as the NXi Pilot's Guide's Figure 4-3 shows (PDF 118). Both were white. The Classic profile is unchanged.
+
 - MFD flight plan page, both profiles: the large FMS knob stops on each procedure's header row, and CLR there asks "Remove <procedure name> from flight plan?" (OK or CANCEL) and removes the whole departure, arrival or approach, as the Pilot's Guides describe. The Classic page now draws those header rows (white, in FG1000's Header column). On a header, Activate Leg, Hold At Waypoint and Create ATK Offset Waypoint are dim. CLR on a waypoint row still removes only that waypoint.
 
 - A failed heading now removes the deviation bar and TO/FROM on both PFDs, leaving the course pointer straight up over the dots, as IFH Figures 7-73 and 7-74 show. Both drew the deviation on the upright pointer.

@@ -71,7 +71,7 @@ export interface ComBarDraw {
     pfd?: boolean;
     /** The COM MIC transceiver (1, 2), its active green (Pilot's Guide PDF 118); null for neither (PA). Omitted: all white. */ mic?: number | null;
 }
-/** COM bar, top right, mirrored: active toward the center, standby toward the edge. */
+/** COM bar, top right, mirrored: active toward the center, standby toward the edge; the standby outside the tuning box gray. */
 export declare const comBar: ({ act, stby, tune, w, failed, pfd, mic }: ComBarDraw) => string;
 export interface StatusDraw {
     /** The active leg's waypoints: `from` null for a direct-to; `to` null with no active leg. */ from: string | null;

@@ -123,7 +123,7 @@ export const navBar = ({ stby, act, ident = ["", ""], cdi = 0, tune = 1, w = 249
                 t(L.ac, y, act[i], L.fs, ink) + (ident[i] ? t(L.id, y, ident[i], 16, ink) : "");
         }).join(""));
 };
-/** COM bar, top right, mirrored: active toward the center, standby toward the edge. */
+/** COM bar, top right, mirrored: active toward the center, standby toward the edge; the standby outside the tuning box gray. */
 export const comBar = ({ act, stby, tune = 1, w = 249, failed = [], pfd = false, mic }) => {
     const L = pfd ? RADIO.comPfd : RADIO.com;
     return g("com-bar", `<path d="M${W - w} 0V45A10 10 0 0 0 ${W - w + 10} 55H${W}V0Z" fill="url(#nxi-bar)"/><path d="M${W - w} 0V45A10 10 0 0 0 ${W - w + 10} 55H${W}" fill="none" stroke="#808080"/>` +
@@ -134,7 +134,8 @@ export const comBar = ({ act, stby, tune = 1, w = 249, failed = [], pfd = false,
             if (failed[i])
                 return failX(W - w + 6, L.box[1] + i * L.dy, w - 44, L.box[3]);
             return t(L.ac, y, act[i], L.fs, mic === i + 1 ? GREEN : "#ffffff", "end") + (tune === i + 1 ? swap(L.sw, y + L.swy) + tuneRect(L.box, i, L.dy) : "") +
-                t(L.sb, y, stby[i], L.fs, "#ffffff", "end");
+                // Pilot's Guide PDF 118: the standby in the tuning box white, the other gray (about #7c7e82 in Figure 4-3).
+                t(L.sb, y, stby[i], L.fs, tune === i + 1 ? "#ffffff" : LINE_GRAY, "end");
         }).join(""));
 };
 /** Class for markup that flashes once a second; the display keeps every flash in step with the clock. */
