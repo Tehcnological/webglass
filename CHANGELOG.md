@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- MFD flight plan page, both profiles: the large FMS knob stops on each procedure's header row, and CLR there asks "Remove <procedure name> from flight plan?" (OK or CANCEL) and removes the whole departure, arrival or approach, as the Pilot's Guides describe. The Classic page now draws those header rows (white, in FG1000's Header column). On a header, Activate Leg, Hold At Waypoint and Create ATK Offset Waypoint are dim. CLR on a waypoint row still removes only that waypoint.
+
 - A failed heading now removes the deviation bar and TO/FROM on both PFDs, leaving the course pointer straight up over the dots, as IFH Figures 7-73 and 7-74 show. Both drew the deviation on the upright pointer.
 
 - The NXi PFD now blanks failed air data, attitude and heading cues the Classic PFD already blanked: TAS, the speed reference, MAXSPD and the VSI bugs on an air data failure; a level roll scale and no declutter on an attitude failure; an unturned rose, course pointer and HSI map on a heading failure. The CDI hides with invalid deviation or a failed receiver. Bearings follow the guide (none on an ILS frequency, NO DATA without a station). Vertical deviation distinguishes magenta GP, green GS, NO GS and NO GP. The airspeed pointer turns red at VNE, the trend vector stays on the tape, and XTK shows past two dots.

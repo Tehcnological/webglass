@@ -4,8 +4,11 @@ import { MfdPage } from "./page.js";
 export declare class FlightPlanPage extends MfdPage {
     pans: boolean;
     private rows;
+    /** The cursor is on the header row above leg `rows.sel` (where there is one). */
+    private head;
     private legs;
-    /** The row under the cursor, null with the cursor off. */
+    private onHead;
+    /** The row under the cursor, null with the cursor off or on a procedure's header. */
     get sel(): number | null;
     selected(): string | null;
     typing(): boolean;
@@ -28,9 +31,14 @@ export declare class FlightPlanPage extends MfdPage {
         points: (MapPoint | undefined)[];
         activeLeg: number;
         sel: number;
+        head: boolean;
         crsr: boolean;
     };
 }
+/** The header row over a procedure's fixes, "Approach - <name>" (Nav III Pilot's Guide Figure 5-76), or null off one. */
+export declare function procHeader(p?: MapPoint): string | null;
+/** A header row sits above leg `i`: a procedure's first fix, or its first after a waypoint entered among its fixes. */
+export declare const headAbove: (points: (MapPoint | undefined)[], i: number) => boolean;
 export declare class WaypointEntryPage extends MfdPage {
     private editor;
     private done;

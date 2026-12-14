@@ -20,13 +20,13 @@ const PLAN = ["KPSP", "ABC", "DEF", "GBN", "ALT1", "ABC", "KTUS"];
 const base = { points, airports, lat: 33.83, lon: -116.51, heading: 90, track: 90, groundspeed: 120, magVar: 0, directFrom: null, vtf: false, susp: false, alt: 8000 };
 const ids = (route) => route.map((r) => (typeof r === "string" ? r : r.id + (r.hold ? "(H)" : "")));
 
-/** An MFD on its flight plan page, the cursor on row `row`. */
+/** An MFD on its flight plan page, the cursor on row `row` (the knob also stops on a procedure's header row). */
 function mfdAt(state, row) {
   const mfd = new MfdController({});
   mfd.set({ ...base, ...state });
   const k = (control, value = 1) => mfd.input({ control, value });
   k("FPL"); k("FMS_CRSR");
-  for (let i = 0; i < row; i++) k("FMS_OUTER", 1);
+  for (let i = 0; i < 2 * row && mfd.current.sel !== row; i++) k("FMS_OUTER", 1);
   assert.equal(mfd.current.sel, row);
   return { mfd, k };
 }

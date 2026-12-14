@@ -1,6 +1,6 @@
 import { type MapGeometry } from "../../map.js";
 import { MapPageDraw, type MfdDraw } from "./page.js";
-import type { FlightPlanPage, WaypointEntryPage } from "../fpl.js";
+import { type FlightPlanPage, type WaypointEntryPage } from "../fpl.js";
 export declare const FPL_MAP: MapGeometry;
 export declare class FlightPlanDraw extends MapPageDraw<FlightPlanPage> {
     private rows;

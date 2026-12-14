@@ -4,32 +4,52 @@
 import { bearingDistance } from "../nav.js";
 import { FplTool, activateLegConfirm, removeConfirm } from "../fpl-tools.js";
 import { IdSpeller, ListCursor } from "../ui-model.js";
+import { clamp } from "../page.js";
+import { removeProcConfirm } from "../page-menu.js";
 import { MfdPage, clampSel, resolve } from "./page.js";
 import { WaypointEntry, insertionAt, remember } from "../waypoint-entry.js";
 // ActiveFlightPlanNarrow: the legs with desired track, distance and altitude; the arrow marks the active leg. With the
 // cursor on, the outer knob moves it and the inner knob opens WAYPOINT ENTRY before the selected waypoint (Guide p.201).
 // The trainer asks first: Activate Leg (PAGE MENU, and ENT on a leg here, our shortcut; FG1000's ENT does nothing) opens
-// ACTIVATE LEG, and CLR asks Remove <IDENT>? (Remove Holding Pattern? on a hold).
+// ACTIVATE LEG, and CLR asks Remove <IDENT>? (Remove Holding Pattern? on a hold). The large knob also stops on each
+// procedure's header row, and CLR there asks Remove <procedure name> from flight plan? (Nav III Pilot's Guide PDF 231,
+// 254, 257, 261; NXi pp.220, 244, 246, 251).
 export class FlightPlanPage extends MfdPage {
     // Pilot's Guide: the joystick pans this page's map too, with the navigation map's pointer and info bar.
     pans = true;
     rows = new ListCursor();
+    /** The cursor is on the header row above leg `rows.sel` (where there is one). */
+    head = false;
     legs() {
         return this.s.route.map((r) => resolve(this.s, r));
     }
-    /** The row under the cursor, null with the cursor off. */
+    onHead() {
+        return this.crsr && this.head && headAbove(this.legs(), this.rows.sel);
+    }
+    /** The row under the cursor, null with the cursor off or on a procedure's header. */
     get sel() {
-        return this.crsr ? this.rows.sel : null;
+        return this.crsr && !this.onHead() ? this.rows.sel : null;
     }
     selected() {
-        return this.crsr ? this.legs()[this.rows.sel]?.id ?? null : null;
+        const i = this.sel;
+        return i === null ? null : this.legs()[i]?.id ?? null;
     }
     typing() {
         return this.crsr;
     }
     fms(outer, d) {
-        if (outer)
-            this.rows.move(d, this.s.route.length + 1);
+        if (outer) {
+            // Each leg's row, the empty row after the last, and a header row above each procedure's first fix.
+            const pts = this.legs(), stops = [];
+            for (let i = 0; i <= pts.length; i++) {
+                if (headAbove(pts, i))
+                    stops.push([i, true]);
+                stops.push([i, false]);
+            }
+            const sel = clamp(this.rows.sel, 0, pts.length), head = this.head && headAbove(pts, sel);
+            const at = stops.findIndex(([i, h]) => i === sel && h === head);
+            [this.rows.sel, this.head] = stops[clamp(at + (d > 0 ? 1 : -1), 0, stops.length - 1)];
+        }
         else {
             const at = Math.min(this.rows.sel, this.s.route.length);
             const insert = insertionAt(this.s.route, at);
@@ -40,7 +60,7 @@ export class FlightPlanPage extends MfdPage {
                 if (!result)
                     return;
                 this.m.change(result.patch, () => {
-                    this.rows.sel = result.next;
+                    [this.rows.sel, this.head] = [result.next, false];
                     remember(this.m.ui, p.id);
                 });
             }, d);
@@ -53,13 +73,15 @@ export class FlightPlanPage extends MfdPage {
             this.m.open(this.m.windows.fplTool.ask(c));
     }
     ent() {
-        if (this.crsr)
-            this.ask(activateLegConfirm(this.s, this.rows.sel));
+        if (this.sel !== null)
+            this.ask(activateLegConfirm(this.s, this.sel));
     }
-    // A fix's hold goes with it (deleteEntry).
+    // A fix's hold goes with it (deleteEntry). On a header, the whole procedure, as the PAGE MENU's Remove option.
     clr() {
-        if (this.crsr)
-            this.ask(removeConfirm(this.s, this.rows.sel));
+        if (!this.crsr)
+            return;
+        const k = this.onHead() && procOf(this.legs()[this.rows.sel]);
+        this.ask(k ? removeProcConfirm(`Remove ${TITLE[k]}`, this.s) : removeConfirm(this.s, this.rows.sel));
     }
     /** Each leg: its point (undefined: not found) and the leg into it from the one before (true bearing, nm); the active
      * leg, the row under the cursor (the empty row after the last is one) and the cursor. */
@@ -70,9 +92,18 @@ export class FlightPlanPage extends MfdPage {
             const prev = points[i - 1];
             return { point: p, entry: s.route[i], leg: prev && p ? bearingDistance(prev.lat, prev.lon, p.lat, p.lon) : null };
         });
-        return { legs, points, activeLeg: s.activeLeg, sel: clampSel(this.rows, legs.length + 1), crsr: this.crsr };
+        return { legs, points, activeLeg: s.activeLeg, sel: clampSel(this.rows, legs.length + 1), head: this.onHead(), crsr: this.crsr };
     }
 }
+const TITLE = { departure: "Departure", arrival: "Arrival", approach: "Approach" };
+const procOf = (p) => ["departure", "arrival", "approach"].find((k) => p?.[k] !== undefined);
+/** The header row over a procedure's fixes, "Approach - <name>" (Nav III Pilot's Guide Figure 5-76), or null off one. */
+export function procHeader(p) {
+    const k = procOf(p);
+    return k ? `${TITLE[k]} - ${p[k]}` : null;
+}
+/** A header row sits above leg `i`: a procedure's first fix, or its first after a waypoint entered among its fixes. */
+export const headAbove = (points, i) => !!procHeader(points[i]) && procHeader(points[i]) !== procHeader(points[i - 1]);
 // WaypointEntry: the window FPL opens over itself to add a waypoint. The FMS knobs type an identifier (or the submenu
 // picks one). Preview the matching fix as it is entered. ENT accepts it, CLR cancels (Guide p.202).
 export class WaypointEntryPage extends MfdPage {
