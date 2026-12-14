@@ -3,6 +3,8 @@
 // right with Back on key 11 and Alerts on key 12. Not FG1000's: this skin's own.
 // System behavior is checked against the DA40NG NXi guide (190-02257-00), the one at hand: the plan limit, Back, Alerts and
 // the transponder levels. Its softkey trees differ by airframe (no More Opts, Tmr/Ref), so the levels stay 190-03296-00's.
+// The Cessna Nav III NXi guide (190-02177-00 Rev A, 2017) agrees on the plan limit (p.177) and the flashing Message key
+// (pp.41, 418); its older softkey tree (DME, no CAS, More Opts or SVT modes) is not followed. 190-03296-00 is not public.
 // Inferences, not in 190-02257-00: TIMER EXPIRD and the 10 s code entry timeout are the classic trainer's, shared here.
 import { alertsKey } from "../alerts.js";
 import { engineBack, engineKeys } from "../eis.js";
@@ -59,7 +61,8 @@ function setLayout(c, layout) {
         c.ui.pan = null;
 }
 export const NXI = {
-    // 100 waypoints, airways and procedures included (NXi Pilot's Guide 190-02257-00 p.192, PDF 208); the classic unit has 99.
+    // 100 waypoints, airways and procedures included (NXi Pilot's Guide 190-02257-00 p.192, PDF 208;
+    // Nav III NXi 190-02177-00 p.177); the classic unit has 99.
     maxWaypoints: 100,
     adf: true,
     // The PFD Flight Plan window's cursor is on as it opens, and the small FMS knob opens Waypoint Information (pp.203, 209-210).
