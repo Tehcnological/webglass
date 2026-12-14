@@ -172,7 +172,9 @@ export class NxiPfd {
         stby: [radios.nav1.standby.toFixed(2), radios.nav2.standby.toFixed(2)], act: [radios.nav1.active.toFixed(2), radios.nav2.active.toFixed(2)],
         ident: [esc(radios.nav1.id), esc(radios.nav2.id)], cdi: s.cdiSource === "NAV1" ? 1 : s.cdiSource === "NAV2" ? 2 : 0, tune: u.sel.nav,
       },
-      com: { failed: [!!failed.com1, !!failed.com2], act: [radios.com1.active.toFixed(3), radios.com2.active.toFixed(3)], stby: [radios.com1.standby.toFixed(3), radios.com2.standby.toFixed(3)], tune: u.sel.com },
+      com: { failed: [!!failed.com1, !!failed.com2], act: [radios.com1.active.toFixed(3), radios.com2.active.toFixed(3)], stby: [radios.com1.standby.toFixed(3), radios.com2.standby.toFixed(3)], tune: u.sel.com,
+        // The COM MIC transceiver's active is green (PDF 21, 118), COM1 when unset, as on the NXi MFD.
+        mic: s.comMic === undefined ? 1 : s.comMic },
       status: {
         // The active leg, and the distance and bearing to its waypoint (Pilot's Guide p.139).
         from: leg?.from ? esc(leg.from) : null, to: leg ? esc(leg.to) : null, dis: leg ? leg.dis.toFixed(1) : "__._", brg: leg ? deg3(leg.brg) : "___°",
