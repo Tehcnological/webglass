@@ -311,13 +311,14 @@ export function drawPfd(s: PfdDraw): string {
 
     // Course pointer, deviation bar, TO/FROM, dots; NAV2's needle hollow (the TO/FROM triangle stays solid). Figure 2-1:
     // the head 19.5 long and 29 wide, the needle 4 wide, the deviation bar 109 long, the tail from 61.5 out to 128.
-    const cdiInk = gpsInk(s.cdi.src), tf = s.cdi.toFrom, hollow = isNav2(s.cdi.src);
-    // A failed heading leaves the course pointer upright, the deviation still readable (IFH Fig. 7-73; inferred for the NXi).
+    // A failed heading leaves the course pointer upright with no deviation bar or TO/FROM, the dots kept (IFH Figs. 7-73,
+    // 7-74; the Classic unit, inferred for the NXi).
+    const cdiInk = gpsInk(s.cdi.src), tf = F.hdg ? null : s.cdi.toFrom, hollow = isNav2(s.cdi.src);
     m += g("course-pointer",
       `<g ${rot(F.hdg ? HDG : CRS)}>` +
       needle(`M${RX} ${HY - 131}L${RX + 14.5} ${HY - 111.5}H${RX + 2}V${HY - 67}A2 2 0 0 1 ${RX - 2} ${HY - 67}V${HY - 111.5}H${RX - 14.5}Z`, cdiInk, hollow) +
       (tf === "TO" ? `<path d="M${RX} ${HY - 71}L${RX + 10} ${HY - 60}H${RX - 10}Z" fill="${cdiInk}" stroke="#000000"/>` : tf === "FROM" ? `<path d="M${RX} ${HY + 71}L${RX + 10} ${HY + 60}H${RX - 10}Z" fill="${cdiInk}" stroke="#000000"/>` : "") +
-      (DEV === null ? "" : g("cdi", needle(bar(RX - 2 + DEV, HY - 53.5, 4, 109), s.cdi.devInk ?? cdiInk, hollow))) +
+      (DEV === null || F.hdg ? "" : g("cdi", needle(bar(RX - 2 + DEV, HY - 53.5, 4, 109), s.cdi.devInk ?? cdiInk, hollow))) +
       needle(bar(RX - 2, HY + 61.5, 4, 66.5), cdiInk, hollow) +
       [-64, -32, 32, 64].map((d) => `<circle cx="${RX + d}" cy="${HY}" r="4" fill="none" stroke="#ffffff"/>`).join("") + `</g>`);
 

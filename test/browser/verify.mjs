@@ -520,6 +520,8 @@ const cases = {
       pfd.set({ failed: { heading: true }, heading: 270 });
       check(rot("CDI") === "0" && rot("Rose") === "0" && shown("NAV1-pointer"), "HSI follows invalid heading");
       check(!shown("BRG1-pointer") && !shown("Heading-bug"), "heading-dependent markers still visible");
+      // IFH Figs. 7-73, 7-74: the course straight up, the dots kept, no deviation bar or TO/FROM.
+      check(!shown("NAV1-CDI") && !shown("NAV1-TO") && !shown("NAV1-FROM"), "deviation drawn under a failed heading");
       pfd.set({ failed: {}, cdiValid: false, bearings: {} });
       check(rot("CDI") === "-76" && shown("NAV1-pointer"), "lost the selected course with signal");
       check(!shown("NAV1-CDI") && !shown("NAV1-TO") && !shown("NAV1-FROM") && !shown("CDI-GPS-ANN-text"), "invalid bar or flag");

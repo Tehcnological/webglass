@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- A failed heading now removes the deviation bar and TO/FROM on both PFDs, leaving the course pointer straight up over the dots, as IFH Figures 7-73 and 7-74 show. Both drew the deviation on the upright pointer.
+
 - The NXi PFD now blanks failed air data, attitude and heading cues the Classic PFD already blanked: TAS, the speed reference, MAXSPD and the VSI bugs on an air data failure; a level roll scale and no declutter on an attitude failure; an unturned rose, course pointer and HSI map on a heading failure. The CDI hides with invalid deviation or a failed receiver. Bearings follow the guide (none on an ILS frequency, NO DATA without a station). Vertical deviation distinguishes magenta GP, green GS, NO GS and NO GP. The airspeed pointer turns red at VNE, the trend vector stays on the tape, and XTK shows past two dots.
 
 - The NXi PFD's Flight Plan window has its cursor and Waypoint Information window (`NXI.fplCursor`, `ENTRY`), per the NXi Pilot's Guide.

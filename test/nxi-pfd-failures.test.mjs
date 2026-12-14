@@ -90,6 +90,13 @@ test("a failed heading leaves the rose, course pointer and map unturned, and dro
   const m = drawPfd(p.view());
   assert.match(part(m, "rose"), /rotate\(0 /);
   assert.match(part(m, "course-pointer"), /rotate\(0 /);
+  // IFH Figs. 7-73, 7-74: no deviation bar or TO/FROM, the dots kept.
+  assert.equal(part(m, "cdi"), "");
+  assert.equal((part(m, "course-pointer").match(/<path/g) ?? []).length, 2, "head and tail only");
+  assert.equal((part(m, "course-pointer").match(/<circle/g) ?? []).length, 4);
+  const ok = drawPfd(nxi({ ...patch, failed: {} }).view());
+  assert.notEqual(part(ok, "cdi"), "");
+  assert.equal((part(ok, "course-pointer").match(/<path/g) ?? []).length, 4, "with the deviation bar and TO/FROM");
   assert.doesNotMatch(part(m, "turn-rate"), /#ff00ff/);
   assert.equal(part(m, "wind"), "");
   assert.match(m, /NO WIND DATA/);

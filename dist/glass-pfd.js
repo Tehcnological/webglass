@@ -926,7 +926,7 @@ export class GlassPfd {
         const badRadio = src === "NAV1" ? s.failed.nav1 : src === "NAV2" ? s.failed.nav2 : false;
         const course = src !== "OFF" && Number.isFinite(s.course);
         const valid = course && s.cdiValid && !badRadio && Number.isFinite(s.cdiDots);
-        // Heading failure leaves the course straight up (IFH Fig. 7-73). Signal loss alone leaves the
+        // Heading failure leaves the course straight up with no deviation bar or TO/FROM (IFH Figs. 7-73, 7-74). Signal loss alone leaves the
         // selected VOR/LOC course in place, with no deviation or TO/FROM (Pilot's Guide pp.57, 62).
         this.p.tf("CDI", { rot: course && !noHeading ? s.course - s.heading : 0 });
         this.p.show("CDI-failure", !!badRadio);
@@ -941,9 +941,10 @@ export class GlassPfd {
         if (src === "OFF")
             return;
         this.p.show(`${src}-pointer`, course && (!gps || valid));
-        this.p.show(`${src}-CDI`, valid);
-        this.p.show(`${src}-TO`, valid && !s.from);
-        this.p.show(`${src}-FROM`, valid && s.from);
+        const dev = valid && !noHeading;
+        this.p.show(`${src}-CDI`, dev);
+        this.p.show(`${src}-TO`, dev && !s.from);
+        this.p.show(`${src}-FROM`, dev && s.from);
         if (valid)
             this.p.tf(`${src}-CDI`, { tx: (80 * clamp(s.cdiDots, -2.4, 2.4)) / 2.4 });
     }
