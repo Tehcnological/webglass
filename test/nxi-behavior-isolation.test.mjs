@@ -21,9 +21,7 @@ test("NXi settings are per controller and share no objects", () => {
   const a = new PfdController({ startup: 0 }, NXI), b = new PfdController({ startup: 0 }, NXI);
   const ua = nxiUi(a), ub = nxiUi(b);
   ua.layout = "hsi";
-  ua.svtOpts.Pathways = true;
   assert.equal(ub.layout, "off");
-  assert.equal(ub.svtOpts.Pathways, false);
   for (const key of Object.keys(ua)) if (typeof ua[key] === "object") assert.notEqual(ua[key], ub[key], key);
   a.destroy(); b.destroy();
 });
@@ -36,7 +34,7 @@ test("a Classic and an NXi PFD keep their own menus and windows", () => {
   assert.equal(classic.ui.menu, "pfd");
   classic.input({ control: "FPL", value: 1 });
   assert.equal(nxi.ui.fpl, false);
-  assert.deepEqual(nxi.softkeys().map((k) => k.label).slice(0, 2), ["SVT", "DME"]);
+  assert.deepEqual(nxi.softkeys().map((k) => k.label).slice(0, 2), ["SVT", "Wind"]);
   classic.destroy(); nxi.destroy();
 });
 

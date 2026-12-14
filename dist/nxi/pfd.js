@@ -149,10 +149,9 @@ export class NxiPfd {
             vdev: glide ? { letter: "G", ink: glide.kind === "GP" ? MAG : GREEN, ...(glide.dev === null ? { mark: "nogp" } : { dev: glide.dev * 2 }) } : null,
             marker: s.marker || null,
             vs: s.vsi, selVs: vsRef,
-            // HSI Track (Layout): the rose follows GPS track in place of heading (PDF 158). With no track, the bug sits under the lubber line.
-            // A failed heading turns nothing: the rose stays put (labels off, pfd-draw), the turn trend goes. Inferred from the
+            // With no track, the track bug sits under the lubber line. A failed heading turns nothing: the rose stays put (labels off, pfd-draw), the turn trend goes. Inferred from the
             // classic unit (IFH Fig. 7-73); the NXi guide only says heading is flagged.
-            hdg: !hdgOk ? 0 : n.hsiTrack && s.track !== undefined ? s.track : s.heading, selHdg: s.headingBug, trk: s.track ?? (hdgOk ? s.heading : 0),
+            hdg: hdgOk ? s.heading : 0, selHdg: s.headingBug, trk: s.track ?? (hdgOk ? s.heading : 0),
             turn: hdgOk && Number.isFinite(s.turnRate) ? s.turnRate * 6 : 0,
             cdi: {
                 src: s.cdiSource === "OFF" ? "" : cdiLabel(s.cdiSource, radios), mode: s.cdiSource === "GPS" ? (s.obs ? "OBS" : s.gpsMode) : "",

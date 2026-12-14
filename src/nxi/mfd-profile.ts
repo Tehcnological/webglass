@@ -1,6 +1,8 @@
 // The G1000 NXi MFD's page groups, softkeys and page menus (G1000 NXi Pilot's Guide 190-03296-00, Table 1-5, Table 1-6
 // and sections 3 to 7). Mixed-case labels with on/off bars; the page models are MfdController's, so a page the classic
 // MFD has no model for (Nearest Glide, Databases and the like) shows its title with no data. Not FG1000's.
+// The Navigation Map and engine softkeys follow the 172's guide, the Cessna Nav III NXi Pilot's Guide (190-02177-00),
+// Table 1-4. The other pages' softkeys are still 190-03296-00's, which is not public.
 import { engineBack, type EngineMenu } from "../eis.js";
 import { DCLTR } from "../map.js";
 import { BLANK as blank, dimKey, key as k, type Key } from "../ui-model.js";
@@ -90,15 +92,13 @@ export const NXI_MFD: MfdProfile = {
   ],
   menus: {
     engine, lean: engine, system: engine, galrem: engine,
-    // Map Opt (Table 1-5, in its order): Traffic, Up (TRK, HDG, North), Inset, Terrain, AWY (Off, On, LO, HI), NXRD,
-    // DL LTNG, METAR, Legend; no data for the dim ones. Up shows DTK while MAP SETUP has DTK up, and steps on to TRK.
+    // Map Opt (Cessna Nav III Pilot's Guide 190-02177-00 Table 1-4, in its order): Traffic, Inset, TER, AWY (Off, On, LO,
+    // HI), STRMSCP, NEXRAD, XM LTNG, METAR, Legend; no data for the dim ones. Orientation is set on MAP SETUP.
     map(c) {
-      const u = c.ui, o = c.state.orientation, ups = ["TRACK UP", "HDG UP", "NORTH UP"] as const;
-      const up = { "TRACK UP": "TRK", "HDG UP": "HDG", "NORTH UP": "North", "DTK UP": "DTK" }[o];
-      return [on("Traffic", () => (u.layers.TRAFFIC = !u.layers.TRAFFIC), !!u.layers.TRAFFIC),
-        val("Up", up, () => c.change({ orientation: ups[(ups.indexOf(o as (typeof ups)[number]) + 1) % 3] })), k("Inset", () => (u.menu = "inset")), dimKey("Terrain"),
-        val("AWY", ["Off", "On", "LO", "HI"][u.airways], () => (u.airways = (u.airways + 1) % 4)), dimKey("NXRD"),
-        dimKey("DL LTNG"), dimKey("METAR"), dimKey("Legend"), blank, k("Back", () => (u.menu = "top")), blank];
+      const u = c.ui;
+      return [on("Traffic", () => (u.layers.TRAFFIC = !u.layers.TRAFFIC), !!u.layers.TRAFFIC), k("Inset", () => (u.menu = "inset")), dimKey("TER"),
+        val("AWY", ["Off", "On", "LO", "HI"][u.airways], () => (u.airways = (u.airways + 1) % 4)), dimKey("STRMSCP"), dimKey("NEXRAD"),
+        dimKey("XM LTNG"), dimKey("METAR"), dimKey("Legend"), blank, k("Back", () => (u.menu = "top")), blank];
     },
     // Map Opt > Inset (PDF 44): Off hides the VSD, VSD shows it, each lit while it holds; the mode key reads the VSD's mode.
     // shortcut: Track mode only (no flight plan vertical profile here), so the mode key is dim.

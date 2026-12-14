@@ -1,42 +1,33 @@
-// The G1000 NXi PFD's softkeys and windows (G1000 NXi Pilot's Guide 190-03296-00, Table 1-4 and sections 2 and 4). Mixed
-// case labels; on/off keys carry a bar. Where the guide lists a level's keys without positions, they are placed left to
-// right with Back on key 11 and Alerts on key 12. Not FG1000's: this skin's own.
-// System behavior is checked against the DA40NG NXi guide (190-02257-00), the one at hand: the plan limit, Back, Alerts and
-// the transponder levels. Its softkey trees differ by airframe (no More Opts, Tmr/Ref), so the levels stay 190-03296-00's.
-// The Cessna Nav III NXi guide (190-02177-00 Rev A, 2017) agrees on the plan limit (p.177) and the flashing Message key
-// (pp.41, 418); its older softkey tree (DME, no CAS, More Opts or SVT modes) is not followed. 190-03296-00 is not public.
-// Inferences, not in 190-02257-00: TIMER EXPIRD and the 10 s code entry timeout are the classic trainer's, shared here.
+// The G1000 NXi PFD's softkeys and windows, as the 172's guide has them: G1000 NXi Pilot's Guide for the Cessna Nav III
+// (190-02177-00 Rev A), Figure 1-9 and Table 1-3 (pp.22-24), with the transponder levels of Figure 4-14 (p.108) and the SVT
+// level of Figure 8-2 (p.375). Mixed case labels; on/off keys carry a bar. Where the guide lists a level's keys without
+// positions, they are placed left to right with Back on key 11 and Alerts on key 12. Not FG1000's: this skin's own.
+// The DA40NG NXi guide (190-02257-00) backs system behavior that does not vary by airframe: Back, Alerts, the 45 s timeout.
+// Inferences, not in either guide: TIMER EXPIRD and the 10 s code entry timeout are the classic trainer's, shared here.
 import { alertsKey } from "../alerts.js";
 import { engineBack, engineKeys } from "../eis.js";
-import { TABS_GAL } from "../lean.js";
 import { resumePatch } from "../nav.js";
 import { nextBrg } from "../radio.js";
 import { BLANK as blank, dimKey, key as k } from "../ui-model.js";
 const on = (label, act, lit) => ({ ...k(label, act, lit), pill: true });
 const val = (label, value, act) => ({ ...k(label, act), value });
-/** The shared engine softkeys in the NXi's mixed case (Engine, Lean, System, Cyl Slct, Assist, RST Fuel, GAL REM keep their capitals). */
+/** The shared engine softkeys in the NXi's case (Nav III Table 1-4): Engine, Lean, System, Assist, RST Fuel; CYL SLCT and GAL REM stay capitals. */
 export const nxiCase = (key) => ({ ...key, label: /^(ENGINE|LEAN|SYSTEM|ASSIST)$/.test(key.label) ? key.label[0] + key.label.slice(1).toLowerCase()
-        : key.label === "CYL SLCT" ? "Cyl Slct" : key.label === "RST FUEL" ? "RST Fuel" : key.label });
-/**
- * The engine softkeys, in the NXi's case. The Engine level adds the guide's fuel keys (Pilot's Guide p.115): Tabs (fuel
- * remaining to the tabs, fuel used to zero), DEC Fuel and INC Fuel (one gallon), RST Fuel (full, used to zero).
- */
+        : key.label === "RST FUEL" ? "RST Fuel" : key.label });
+/** The engine softkeys, in the NXi's case: the shared levels, as Nav III Table 1-4 lists them. */
 export function nxiEngineKeys(m, to, calc) {
-    const keys = engineKeys(m, to, calc).map(nxiCase), f = calc.fuel;
-    if (m === "engine")
-        keys.splice(3, 4, k("Tabs", () => { f.used = 0; f.remaining = TABS_GAL; }), k("DEC Fuel", () => f.adjust(-1)), k("INC Fuel", () => f.adjust(1)), k("RST Fuel", () => f.reset()));
-    return keys;
+    return engineKeys(m, to, calc).map(nxiCase);
 }
 const nxiUis = new WeakMap();
 export function nxiUi(c) {
     let u = nxiUis.get(c);
     if (!u)
-        nxiUis.set(c, (u = { layout: "off", hsiTrack: false, svt: "Off", svtOpts: { Pathways: false, "RWY LOC": false, "APT Sign": false, Wire: false } }));
+        nxiUis.set(c, (u = { layout: "off" }));
     return u;
 }
 /** Where Back (and the 45 s timeout) goes from each level. */
 export const PARENTS = {
-    maphsi: "top", layout: "maphsi", pfdopt: "top", svt: "pfdopt", svtopts: "svt", instr: "svt", moreopts: "pfdopt", wind: "moreopts", altunits: "moreopts", xpdr: "top", code: "xpdr",
+    maphsi: "top", layout: "maphsi", pfdopt: "top", svt: "pfdopt", wind: "pfdopt", altunits: "pfdopt", xpdr: "top", code: "xpdr",
 };
 // Alerts on key 12 of every level. NXi Pilot's Guide 190-02257-00: a new system message makes it Message until pressed
 // (p.23, p.42, p.447); messages still posted after that leave Alerts in inverse video (p.21, p.446). The host's `alerts`
@@ -69,27 +60,27 @@ export const NXI = {
     windows: ["TMR/REF", "NRST", "ALERTS", "DME", "SETUP", "MENU", "DTO", "PROC", "TOOL", "ENTRY"],
     fplCursor: true,
     menus: {
-        // PDF 40 figure: CAS (subdued), Map/HSI, TFC Map, PFD Opt, OBS, CDI, ADF/DME, XPDR, Ident, TMR/REF, Nearest, Alerts.
+        // Figure 1-9: (blank), Map/HSI, TFC Map, PFD Opt, OBS, CDI, DME, XPDR, Ident, Tmr/Ref, Nearest, Alerts.
         top(c) {
             const s = c.state;
             const u = c.ui;
             const cdi = ["GPS", "NAV1", "NAV2"];
             const off = (key) => (c.ua ? dimKey(key.label) : key);
             return [
-                s.reversionary ? k("Engine", () => c.go("engine")) : dimKey("CAS"),
+                s.reversionary ? k("Engine", () => c.go("engine")) : blank,
                 off(k("Map/HSI", () => c.go("maphsi"))), dimKey("TFC Map"), off(k("PFD Opt", () => c.go("pfdopt"))),
                 // OBS needs a GPS leg; SUSP resumes sequencing (PDF 89).
                 s.susp ? on("SUSP", () => { const p = resumePatch(s); if (p)
                     c.change(p); }, true)
                     : s.route.length || s.obs ? on("OBS", () => c.change({ obs: !s.obs }), s.obs) : dimKey("OBS"),
                 k("CDI", () => c.change({ cdiSource: cdi[(cdi.indexOf(s.cdiSource) + 1) % 3] })),
-                k("ADF/DME", () => c.openWindow("DME"), u.window === "DME"),
+                k("DME", () => c.openWindow("DME"), u.window === "DME"),
                 off(k("XPDR", () => c.go("xpdr"))), off(k("Ident", () => c.ident())),
-                off(k("TMR/REF", () => c.openWindow("TMR/REF"), u.window === "TMR/REF")),
+                off(k("Tmr/Ref", () => c.openWindow("TMR/REF"), u.window === "TMR/REF")),
                 off(k("Nearest", () => c.openWindow("NRST"), u.window === "NRST")), alerts(c),
             ];
         },
-        // Map/HSI: Layout, Detail, Traffic, Terrain, WX LGND, NEXRAD, METAR, DL LTNG (PDF 40, 41). Keys with no data source are dim.
+        // Map/HSI: Layout, Detail, Traffic, Topo, Rel Ter, NEXRAD, METAR, Lightning (Table 1-3). Keys with no data source are dim.
         maphsi(c) {
             const u = c.ui, map = nxiUi(c).layout !== "off";
             const detail = ["All", "3", "2", "1"][u.dcltr];
@@ -97,67 +88,52 @@ export const NXI = {
                 k("Layout", () => c.go("layout")),
                 map ? val("Detail", detail, () => (u.dcltr = (u.dcltr + 1) % 4)) : { ...dimKey("Detail"), value: detail },
                 map ? on("Traffic", () => (u.layers.TRAFFIC = !u.layers.TRAFFIC), u.layers.TRAFFIC) : dimKey("Traffic"),
-                dimKey("Terrain"), dimKey("WX LGND"), dimKey("NEXRAD"), dimKey("METAR"), dimKey("DL LTNG"),
+                dimKey("Topo"), dimKey("Rel Ter"), dimKey("NEXRAD"), dimKey("METAR"), dimKey("Lightning"),
             ]);
         },
-        // Layout: Map Off, Inset Map, HSI Map, Inset Trfc, HSI Trfc; HSI Track on key 8 (PDF 40, 158). One layout key is lit.
+        // Layout: Map Off, Inset Map, HSI Map, TFC Map, Wx LGND (Table 1-3). One layout key is lit; no traffic or weather source.
         layout(c) {
             const n = nxiUi(c);
             const pick = (label, layout) => on(label, () => setLayout(c, layout), n.layout === layout);
-            return level(c, "layout", [
-                pick("Map Off", "off"), pick("Inset Map", "inset"), pick("HSI Map", "hsi"), dimKey("Inset Trfc"), dimKey("HSI Trfc"), blank, blank,
-                on("HSI Track", () => (n.hsiTrack = !n.hsiTrack), n.hsiTrack),
-            ]);
+            return level(c, "layout", [pick("Map Off", "off"), pick("Inset Map", "inset"), pick("HSI Map", "hsi"), dimKey("TFC Map"), dimKey("Wx LGND")]);
         },
-        // PFD Opt: SVT, DME, Bearing 1, Bearing 2, STD Baro, More Opts (PDF 41, 42).
+        // PFD Opt: SVT, Wind, DME, Bearing 1, Bearing 2, ALT Units, STD Baro (Table 1-3).
         pfdopt(c) {
             const s = c.state;
             const u = c.ui;
             return level(c, "pfdopt", [
-                k("SVT", () => c.go("svt")), on("DME", () => (u.dme = !u.dme), u.dme),
+                k("SVT", () => c.go("svt")), k("Wind", () => c.go("wind")), on("DME", () => (u.dme = !u.dme), u.dme),
                 val("Bearing 1", s.brg1 === "OFF" ? "Off" : s.brg1, () => c.change({ brg1: nextBrg(1, s.brg1) })),
                 val("Bearing 2", s.brg2 === "OFF" ? "Off" : s.brg2, () => c.change({ brg2: nextBrg(2, s.brg2) })),
-                on("STD Baro", () => c.change({ baro: 29.92 }), s.baro === 29.92), k("More Opts", () => c.go("moreopts")),
+                k("ALT Units", () => c.go("altunits")), on("STD Baro", () => c.change({ baro: 29.92 }), s.baro === 29.92),
             ]);
         },
-        // SVT: Auto, Flight, Off (one lit), SVT Opts, INSTR (PDF 41). shortcut: no terrain source, so SVT only switches settings.
+        // SVT (Figure 8-2, p.373): Terrain turns synthetic vision on; Pathways, HDG LBL and APT Sign are subdued without it.
+        // shortcut: no terrain source, so SVT only switches settings.
         svt(c) {
-            const n = nxiUi(c);
-            const mode = (m) => on(m, () => (n.svt = m), n.svt === m);
-            return level(c, "svt", [mode("Auto"), mode("Flight"), mode("Off"), k("SVT Opts", () => c.go("svtopts")), k("INSTR", () => c.go("instr"))]);
+            const sv = c.ui.synvis, terr = sv["SYN TERR"];
+            const opt = (label, name) => (terr ? on(label, () => (sv[name] = !sv[name]), sv[name]) : dimKey(label));
+            return level(c, "svt", [opt("Pathways", "PATHWAY"), on("Terrain", () => (sv["SYN TERR"] = !terr), terr), opt("HDG LBL", "HRZN HDG"), opt("APT Sign", "APTSIGNS")]);
         },
-        svtopts(c) {
-            const o = nxiUi(c).svtOpts;
-            return level(c, "svtopts", Object.keys(o).map((name) => on(name, () => (o[name] = !o[name]), o[name])));
-        },
-        instr(c) {
-            const sv = c.ui.synvis;
-            return level(c, "instr", [on("HRZN HDG", () => (sv["HRZN HDG"] = !sv["HRZN HDG"]), sv["HRZN HDG"])]);
-        },
-        // More Opts: Wind, ALT Units, STD Baro (PDF 42).
-        moreopts(c) {
-            const s = c.state;
-            return level(c, "moreopts", [k("Wind", () => c.go("wind")), k("ALT Units", () => c.go("altunits")), on("STD Baro", () => c.change({ baro: 29.92 }), s.baro === 29.92)]);
-        },
-        // Wind: Off, Option 1, Option 2, Option 3, one lit (PDF 42).
+        // Wind: Off, Option 1, Option 2, Option 3, one lit (Figure 2-29).
         wind(c) {
             const u = c.ui;
             const opt = (label, n) => on(label, () => (u.wind = n), u.wind === n);
             return level(c, "wind", [blank, opt("Off", 0), opt("Option 1", 1), opt("Option 2", 2), opt("Option 3", 3)]);
         },
-        // ALT Units: Meters, IN, HPA (PDF 42).
+        // ALT Units: Meters, IN, HPA (Table 1-3; positions as the classic unit's).
         altunits(c) {
             const u = c.ui;
             return level(c, "altunits", [blank, blank, blank, blank, blank, on("Meters", () => (u.meters = !u.meters), u.meters), blank,
                 on("IN", () => (u.hpa = false), !u.hpa), on("HPA", () => (u.hpa = true), u.hpa)]);
         },
-        // XPDR: Standby, On, ALT, VFR, Code, Ident, Back (PDF 142).
+        // XPDR: Standby, On, ALT, VFR, Code, Ident, Back (Figure 4-14).
         xpdr(c) {
             const mode = (label, m) => on(label, () => c.xpdrSet({ mode: m }), c.state.xpdr.mode === m);
             return [blank, blank, mode("Standby", "STBY"), mode("On", "ON"), mode("ALT", "ALT"), blank,
                 on("VFR", () => c.xpdrVfr(), c.state.xpdr.code === "1200"), k("Code", () => c.xpdrCode()), k("Ident", () => c.ident()), blank, back(c, "xpdr"), alerts(c)];
         },
-        // Code: 0 to 7, Ident, BKSP, Back (PDF 142).
+        // Code: 0 to 7, Ident, BKSP, Back (Figure 4-14).
         code: (c) => [...[0, 1, 2, 3, 4, 5, 6, 7].map((d) => k(String(d), () => c.xpdrDigit(String(d)))),
             k("Ident", () => c.ident()), k("BKSP", () => c.xpdrDigit("BKSP")), k("Back", () => c.xpdrCancel()), alerts(c)],
         engine, lean: engine, system: engine, galrem: engine,
