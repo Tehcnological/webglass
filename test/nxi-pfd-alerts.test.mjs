@@ -12,7 +12,11 @@ function el() {
     querySelectorAll() { return []; },
     insertAdjacentHTML() {},
   };
-  e.lastElementChild = { innerHTML: "", querySelectorAll: () => [] };
+  // The screen layer: one group per drawing layer.
+  e.lastElementChild = {
+    children: [], get childElementCount() { return this.children.length; }, querySelectorAll: () => [],
+    set innerHTML(v) { this.children = (v.match(/<g><\/g>/g) ?? []).map(() => ({ innerHTML: "", querySelectorAll: () => [] })); },
+  };
   return e;
 }
 globalThis.document = { createElementNS: () => el() };

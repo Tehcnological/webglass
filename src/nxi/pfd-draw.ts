@@ -70,8 +70,8 @@ export const selAltRuns = <T>(ft: number, f: (big: string, small: string) => T):
   return f(`${ft < 0 ? "-" : ""}${h || ""}`, h ? String(last).padStart(2, "0") : String(last));
 };
 
-/** The PFD's screen markup (the caller supplies the <svg> and DEFS). */
-export function drawPfd(s: PfdDraw): string {
+/** The PFD's screen markup in layers, bottom first, so a frame can replace only the layers that changed (as mfdLayers). */
+export function pfdLayers(s: PfdDraw): string[] {
   const F = s.fail ?? {};
   // Attitude center (460, 285); rose center (460, 581.5), rim 143.5 (Figure 2-1). The readouts sit on y 285; the altitude
   // and VSI scales center on 284.5.
@@ -87,7 +87,9 @@ export function drawPfd(s: PfdDraw): string {
   // Roll turns the sky, ladder and roll scale about the attitude center (sky pointer).
   const bank = (body: string) => s.roll ? `<g transform="rotate(${-s.roll} ${CX} ${AY})">${body}</g>` : body;
 
+  // Each cut() ends a layer; the cuts are unconditional so a layer keeps its index from frame to frame.
   let m = "";
+  const layers: string[] = [], cut = () => { layers.push(m); m = ""; };
 
   if (s.att) m += g("attitude-off", `<rect width="${W}" height="768" fill="#000000"/>`);
   else m += g("attitude", s.roll
@@ -143,6 +145,7 @@ export function drawPfd(s: PfdDraw): string {
   if (s.att === "align") m += g("att-align",
     `<text x="${CX}" y="${AY - 40}" font-size="25" text-anchor="middle" style="fill:#ffffff;stroke:#000000;stroke-width:3;paint-order:stroke">${s.attMsg ?? "AHRS ALIGN: Keep Wings Level"}</text>`);
 
+  cut();
   // Airspeed column (Figure 2-1): tape x 155 to 240, y 115 to 480 (the inset map's top) with its own rounded top; with a
   // reference speed (or MAXSPD) the reference box sits on top of it and the two read as one frame. Failed airspeed blanks
   // both: MAXSPD comes from the airspeed and the reference's bug from the tape.
@@ -195,6 +198,7 @@ export function drawPfd(s: PfdDraw): string {
     // TAS comes from the air data computer too: blank while airspeed is failed (it would read live through the flag).
     (s.tas == null || F.ias || !Number.isFinite(s.tas) ? "" : t(155.5, 472, "TAS", 13.5) + valUnit(239.5, 475, Math.round(s.tas), 20.5, "KT", 15, "#ffffff", "end")));
 
+  cut();
   // Altitude column: selected altitude box, tape, baro box.
   // Altitude column (Figure 2-1): x 703.5 to 808.5, the selected altitude box from y 83.5, the tape from 115, the units box
   // and the baro box at the bottom (to 481.5).
@@ -256,6 +260,7 @@ export function drawPfd(s: PfdDraw): string {
     m += g("marker", `<rect x="678" y="124" width="25" height="23" rx="5" fill="${c}" class="nxi-mk${s.marker}b"/>` +
       `<text x="690.5" y="143" font-size="22" font-weight="bold" text-anchor="middle" fill="#000000" class="nxi-mk${s.marker}t">${s.marker}</text>`); }
 
+  cut();
   // VSI (Figure 2-1): x 808.5 to 862.5, y 131.5 to 437; the frame funnels in to the zero mark; the pointer box overhangs
   // to the right.
   const vsiFill = `<path d="M808.5 131.5H852.5A10 10 0 0 1 862.5 141.5V427A10 10 0 0 1 852.5 437H808.5Z" fill="url(#nxi-vsi)"/>`;
@@ -281,6 +286,7 @@ export function drawPfd(s: PfdDraw): string {
     m += g("sel-vs", `<rect x="809" y="107" width="80" height="24" rx="5" fill="#001341"/>` + t(849, 126, s.selVs, 20, CYAN, "middle"));
   }
 
+  cut();
   if (s.hsiMap) m += hsiMapLayout(s);
   else {
     // HSI, 360 layout. Everything on the rose is drawn upright, then turned.
@@ -353,6 +359,7 @@ export function drawPfd(s: PfdDraw): string {
     if (!s.ua) m += g("hdg-crs", dataBox(275.5, 424, "HDG", deg3(s.selHdg)) + dataBox(552.5, 424, s.cdi.crsLabel ?? "CRS", deg3(CRS), gpsInk(s.cdi.src)));
   }
 
+  cut();
   // Minimums (Figure 2-2): x 589.5 to 696.5, y 455 to 481.5; BARO 13 over MIN 17, the altitude 21.5 with FT 15.
   if (s.mins) m += g("minimums",
     `<rect x="589.5" y="455" width="107" height="26.5" rx="5" fill="#000000" fill-opacity=".5"/>` +
@@ -385,8 +392,10 @@ export function drawPfd(s: PfdDraw): string {
     (s.meters.sel !== null ? `<rect x="727.5" y="118" width="80" height="23" fill="#000000"/>` + valUnit(803.5, 136, s.meters.sel, 20, "M", 14, CYAN) : "") +
     `<rect x="726.5" y="225" width="79" height="23" rx="4" fill="#000000"/>` + valUnit(801.5, 243, s.meters.alt, 20, "M", 14, "#ffffff"));
 
+  cut();
   // Bottom strip, y 682.5 to 738, straight across in the HSI map layout (PDF 79).
   m += s.hsiMap ? g("strip", `<path d="M0 682.5H${W}V738H0Z" fill="url(#nxi-strip)"/>`) : strip();
+  cut();
   // Inset map, lower left (Figure 5-1): x 0 to 242, from the TAS box's bottom (481) down over the top of the strip (707).
   if (s.inset) {
     const { x = 0, y = 481, w = 242, h = 226, body = "" } = s.inset;
@@ -396,6 +405,7 @@ export function drawPfd(s: PfdDraw): string {
       `<rect x="${x + 0.5}" y="${y + 0.5}" width="${w - 1}" height="${h - 1}" fill="none" stroke="#646464"/>`);
   }
 
+  cut();
   // Bearing info on the strip (Figure 2-2): distance above (21.5, NM 15.5), bearing and ident (21.5) and source (17.5)
   // below, beside the rose.
   const dist = (x: number, b: BearingDraw, anchor: string) => b.noData ? t(x, 707, "NO DATA", 17.5, "#ffffff", anchor) : b.dis ? valUnit(x, 707, b.dis, 21.5, "NM", 15.5, MAG, anchor) : "";
@@ -413,15 +423,22 @@ export function drawPfd(s: PfdDraw): string {
   if (!s.ua) m += F.oat ? g("oat", t(2, 733, "OAT", 17.5) + failX(36, 713, 56, 24, false)) : s.oatX ? `<g transform="translate(${s.oatX} 0)">${oatBox(s.oat)}</g>` : oatBox(s.oat);
   if (!s.ua) m += F.xpdr ? g("xpdr", t(723, 733, "XPDR FAIL", 20, YELLOW) + failX(720, 713, 112, 24, false))
     : s.xpdr.entry != null ? xpdrEntry(s.xpdr.entry, s.xpdr.mode, s.xpdr.fill, s.xpdr.fms) : xpdrBox(s.xpdr.code, s.xpdr.mode, s.xpdr.fill);
+  cut();
   if (!s.ua) m += timeBox(s.tmr, s.lcl);
+  cut();
   m += s.popups.map(pfdPopup).join("");
   if (s.extra) m += s.extra;
+  cut();
   m += navBar({ ...s.nav, pfd: true }) + comBar({ ...s.com, pfd: true }) +
     statusBar({ vertRef: s.selVs != null ? [String(Math.abs(s.selVs)), "FPM"] : null, vertDir: Math.sign(s.selVs ?? 0), ...s.status });
+  cut();
   if (s.top) m += s.top;
   m += softkeyBar(s.softkeys, true);
-  return m;
+  cut();
+  return layers;
 }
+/** The PFD's screen markup (the caller supplies the <svg> and DEFS). */
+export const drawPfd = (s: PfdDraw): string => pfdLayers(s).join("");
 
 // HSI map layout (PDF 79, 158): a larger rose with the map inside and its ring shaded at the rim, a slim course needle,
 // a deviation strip with the source and sensitivity above the heading box. shortcut: no bearing pointers in this layout.

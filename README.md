@@ -374,7 +374,7 @@ npm test        # tsc, then the unit tests in test/
 npm run build   # regenerates src/svg/ from src/fg1000/, then compiles to dist/
 ```
 
-To check rendered SVG geometry and keyboard entry after a build, serve the checkout over HTTP and open [test/browser/](test/browser/). Each scenario runs on a fresh display and reports its result on that page. The Classic map check tracks SVG changes, text measurements and label fit through speed updates, map motion, waypoint edits and a hidden display. It checks the work done per update independently of processor speed. The NXi MFD check confirms that a speed-only update replaces the data bar alone and leaves the map's nodes in place.
+To check rendered SVG geometry and keyboard entry after a build, serve the checkout over HTTP and open [test/browser/](test/browser/). Each scenario runs on a fresh display and reports its result on that page. The Classic map check tracks SVG changes, text measurements and label fit through speed updates, map motion, waypoint edits and a hidden display. It checks the work done per update independently of processor speed. The NXi MFD check confirms that a speed-only update replaces the data bar alone and leaves the map's nodes in place. The NXi PFD check does the same for an airspeed-only update (the airspeed layer alone) and confirms the Message flash keeps running through it.
 
 `dist/` and the generated `src/svg/` are committed so the package can be installed straight from GitHub. Run `npm run build` and commit the result with every source change; CI fails if they are stale. There is no `prepare` script on purpose.
 

@@ -728,6 +728,26 @@ const cases = {
       pfd.destroy();
     }
   },
+
+  async "NXi PFD replaces only the layers a change touches; Message keeps flashing through it"(mount) {
+    const { NxiPfd } = await import("../../dist/nxi/pfd.js");
+    const pfd = new NxiPfd(mount, { startup: 0 });
+    const obs = new MutationObserver(() => {});
+    try {
+      pfd.set({ time: 43200, ias: 100, alerts: ["GPS fail"] });
+      const flash = [...pfd.svg.querySelectorAll('[data-nxi="softkeys"] text')].find(t => t.textContent === "Message");
+      const anim = flash?.getAnimations()[0];
+      check(anim, "Message does not flash");
+      obs.observe(pfd.svg, { childList: true, subtree: true });
+      for (let i = 1; i <= 10; i++) pfd.set({ ias: 100 + i });
+      const records = obs.takeRecords();
+      check(records.length === 10 && records.every(r => r.target.querySelector('[data-nxi="ias-tape"]')), "an airspeed-only update rebuilt more than the airspeed layer");
+      check(flash.isConnected && flash.getAnimations()[0] === anim, "the Message flash restarted");
+    } finally {
+      obs.disconnect();
+      pfd.destroy();
+    }
+  },
 };
 
 export async function verify(root) {

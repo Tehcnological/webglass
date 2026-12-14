@@ -132,6 +132,8 @@ export interface PfdDraw {
 type N = number | string;
 /** An altitude as hundreds (with its sign) and the last two digits, padded when hundreds lead: 4037 "40" "37", -50 "-" "50". */
 export declare const selAltRuns: <T>(ft: number, f: (big: string, small: string) => T) => T;
+/** The PFD's screen markup in layers, bottom first, so a frame can replace only the layers that changed (as mfdLayers). */
+export declare function pfdLayers(s: PfdDraw): string[];
 /** The PFD's screen markup (the caller supplies the <svg> and DEFS). */
-export declare function drawPfd(s: PfdDraw): string;
+export declare const drawPfd: (s: PfdDraw) => string;
 export {};

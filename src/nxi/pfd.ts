@@ -1,6 +1,6 @@
 // The G1000 NXi PFD: the PFD's behavior (PfdController) with the NXi softkeys (profile.ts) and drawing (pfd-draw.ts), from
 // the G1000 NXi Pilot's Guide (190-03296-00). Same options, inputs and state as GlassPfd, so a host can swap one for the
-// other. The whole screen is redrawn as markup on every change.
+// other. Each change redraws the screen as markup; only the layers whose markup changed are replaced.
 import { buildDisplay } from "../display.js";
 import { bezelInput, type Input } from "../bezel.js";
 import { PfdController, type PfdState, type VSpeed, type WindowView, type PfdChange } from "../pfd-controller.js";
@@ -10,7 +10,7 @@ import { firstRow } from "../ui-model.js";
 import { latLon } from "../nav.js";
 import { rangeLabel, stepRange, type LatLon } from "../map.js";
 import { panMarkup } from "../pan.js";
-import { drawPfd, type PfdDraw, type BearingDraw } from "./pfd-draw.js";
+import { pfdLayers, type PfdDraw, type BearingDraw } from "./pfd-draw.js";
 import { drawNxiMap } from "./map-draw.js";
 import { eisStrip, engineDraw } from "./mfd-draw.js";
 import { NXI, PARENTS, nxiUi, type NxiKey } from "./profile.js";
@@ -41,7 +41,7 @@ export class NxiPfd {
   private c: PfdController;
   private layer: SVGGElement;
   private tag: string;
-  private shown = "";
+  private shown: string[] = [];
   private clock: ReturnType<typeof setInterval>;
   private idle: ReturnType<typeof setTimeout> | undefined;
   private unbezel = () => {};
@@ -105,11 +105,16 @@ export class NxiPfd {
   }
 
   private draw() {
-    const markup = this.scope(drawPfd(this.view()));
-    if (markup === this.shown) return;
-    this.shown = markup;
-    this.layer.innerHTML = markup;
-    syncFlash(this.layer);
+    // An airspeed-only update changes the airspeed layer, not the bars, softkeys or map: leave unchanged layers in place
+    // (their flashing text keeps its phase).
+    const layers = pfdLayers(this.view()).map((m) => this.scope(m));
+    if (this.layer.childElementCount !== layers.length) this.layer.innerHTML = layers.map(() => "<g></g>").join("");
+    layers.forEach((m, i) => {
+      if (m === this.shown[i]) return;
+      this.layer.children[i].innerHTML = m;
+      syncFlash(this.layer.children[i]);
+    });
+    this.shown = layers;
   }
 
   /** The draw state, from the controller's state and views. */
