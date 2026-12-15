@@ -368,6 +368,44 @@ export const cases = {
       pfd.set({ failed: {} });
       check(labels().filter(n => onRose(mid(n))).length === 12, "rose labels not restored when heading recovers");
     } finally { pfd.destroy(); }
+  },
+
+  // Structural oracle, magnetic variation (verification/defects/STRUCTURAL-WEAKNESSES.md): the Classic MFD's active flight
+  // plan page, drawn by the DOM code test/magvar-surfaces.test.mjs cannot reach. PHAK chapter 16: magnetic = true minus
+  // east variation; Nav III p.190: the DTK column is each leg's magnetic desired track. Expected values come from the
+  // spherical initial course computed here. Every unflown leg (the active one included) shows its DTK, and no leg shows
+  // the course with the variation added.
+  async "Structural: Classic MFD flight plan page draws each unflown leg's DTK as true minus east variation"(mount) {
+    const wrap = d => ((d % 360) + 360) % 360;
+    const course = (a, b) => {
+      const r = Math.PI / 180, [p1, p2, dl] = [a.lat * r, b.lat * r, (b.lon - a.lon) * r];
+      return wrap(Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) / r);
+    };
+    const shownDeg = d => String(Math.round(wrap(d)) % 360 || 360).padStart(3, "0") + "°";
+    const P = (id, lat, lon) => ({ id, type: "FIX", lat, lon });
+    const points = [P("AAAAA", 33.0, -112.0), P("BBBBB", 33.62, -111.71), P("CCCCC", 33.31, -110.95), P("DDDDD", 32.55, -111.33), P("EEEEE", 32.71, -112.57), P("FFFFF", 33.40, -112.43)];
+    const m = new GlassMfd(mount, { bezel: true });
+    const { click } = controls(m.svg);
+    try {
+      let opened = false;
+      for (const magVar of [12.2, -9.3, 17.2]) {
+        m.set({ points, airports: [], lat: 33.5, lon: -111.3, magVar, route: points.map(p => p.id), activeLeg: 2, directFrom: null, vtf: false });
+        if (!opened) { click(SPOTS.findIndex(s => s.click === "FPL")); opened = true; }
+        // A leg's row: the visible texts level with its waypoint's identifier (the plan's table, wherever it is drawn).
+        const visible = [...m.svg.querySelectorAll("text")].filter(n => n.getBoundingClientRect().width > 0);
+        const row = id => {
+          const name = visible.find(n => n.textContent.trim() === id);
+          check(name, `${id} not in the flight plan`);
+          const r = name.getBoundingClientRect(), y = r.y + r.height / 2;
+          return visible.filter(n => { const q = n.getBoundingClientRect(); return Math.abs(q.y + q.height / 2 - y) < r.height / 2 && q.x > r.x; }).map(n => n.textContent.trim());
+        };
+        for (let i = 2; i < points.length; i++) {
+          const c = course(points[i - 1], points[i]), want = shownDeg(c - magVar), wrong = shownDeg(c + magVar), texts = row(points[i].id);
+          check(texts.includes(want), `${points[i].id} row ${texts} lacks DTK ${want} with variation ${magVar}`);
+          check(!texts.includes(wrong), `${points[i].id} row shows ${wrong}, the variation added, with variation ${magVar}`);
+        }
+      }
+    } finally { m.destroy(); }
   }
 };
 
