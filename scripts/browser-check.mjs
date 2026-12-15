@@ -11,6 +11,8 @@ const policy = JSON.parse(await readFile(opt("policy") ?? "verification/policy.j
 const server = await serve();
 const browser = await pw[name].launch();
 const page = await browser.newPage({ viewport: { width: 1700, height: 1000 } });
+// As verification/harden.mjs does for node: core globals the checks compute with cannot be rewritten by page code.
+await page.addInitScript(() => { for (const o of [Math, JSON, Reflect]) Object.freeze(o); });
 const errors = [];
 page.on("pageerror", e => errors.push(String(e)));
 page.on("console", m => m.type() === "error" && errors.push(m.text()));

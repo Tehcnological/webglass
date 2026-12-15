@@ -1,6 +1,6 @@
 // Self-tests for the integrity inventory: each weakening it exists to catch (including every bypass found in the PR #49
 // adversarial review, verification/reviews/pr49-ci-review-round1.md), and the growth it must allow.
-import { test } from "node:test";
+import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
@@ -19,7 +19,7 @@ test("adds", () => { assert.equal(add(1, 2), 3); assert.equal(add(0, 0), 0); });
 test("wraps heading", () => { assert.ok(near(wrap(361), 1)); });
 for (const x of CASES) test(\`case \${x}\`, () => { assert.ok(x); });
 `;
-const snap = text => { const x = extractTests(ts, "t.test.mjs", text); return { tests: x.tests, support: { "t.test.mjs": x.support }, protected: {}, thresholds: {} }; };
+const snap = text => { const x = extractTests(ts, "t.test.mjs", text); return { tests: x.tests, support: { "t.test.mjs": x.support }, idents: { "t.test.mjs": x.idents }, protected: {}, thresholds: {} }; };
 const kinds = (a, b) => check(snap(a), snap(b)).violations.map(v => v.kind);
 
 test("extracts names, dynamic names and the code around the tests", () => {
@@ -27,8 +27,8 @@ test("extracts names, dynamic names and the code around the tests", () => {
   assert.deepEqual(Object.keys(x.tests), ["t.test.mjs::adds", "t.test.mjs::wraps heading", "t.test.mjs::`case ${x}`"]);
   assert.equal(x.tests["t.test.mjs::adds"].asserts, 2);
   assert.equal(x.tests["t.test.mjs::`case ${x}`"].dynamic, true);
-  assert.deepEqual(x.support.map(s => s.text), ['import { test } from "node:test";', 'import assert from "node:assert/strict";',
-    "const near = (a, b) => Math.abs(a - b) < 1e-8;", "const CASES = [1, 2];", "for (const x of CASES) ;"]);
+  assert.deepEqual(x.support.map(s => s.text), ['import test from "node:test"', 'import default assert from "node:assert/strict"',
+    "const near = ( a , b ) => Math . abs ( a - b ) < 1e-8 ;", "const CASES = [ 1 , 2 ] ;", "for ( const x of CASES )"]);
 });
 
 test("an unchanged tree, or one with only whitespace changes, has no violations", () => {
@@ -49,9 +49,10 @@ test("any edit inside an existing test is caught: expected value, early return, 
 });
 
 test("the code around the tests is protected: helper tolerance, assert import, loop data", () => {
-  assert.deepEqual(kinds(BASE, BASE.replace("< 1e-8", "< 1e9")), ["support-changed"]);
+  assert.deepEqual(kinds(BASE, BASE.replace("< 1e-8", "< 1e9")), ["support-changed", "support-added"]);
   assert.deepEqual(kinds(BASE, BASE.replace("node:assert/strict", "node:assert")), ["support-changed"]);
-  assert.deepEqual(kinds(BASE, BASE.replace("const CASES = [1, 2];", "const CASES = [];")), ["support-changed"]);
+  // A replaced declaration is both a removed statement and a new one that reuses an existing name.
+  assert.deepEqual(kinds(BASE, BASE.replace("const CASES = [1, 2];", "const CASES = [];")), ["support-changed", "support-added"]);
 });
 
 test("additions to an existing file: pure declarations are growth, anything that runs code is not", () => {
@@ -143,4 +144,49 @@ test("globs: ** crosses directories, * does not", () => {
   assert.ok(globToRegExp("verification/checks/**/*.mjs").test("verification/checks/a.mjs"));
   assert.ok(globToRegExp("verification/checks/**/*.mjs").test("verification/checks/x/y/a.mjs"));
   assert.ok(!globToRegExp("test/*.test.mjs").test("test/browser/a.test.mjs"));
+});
+
+// Round 2 (verification/reviews/pr49-ci-review-round2.md, C2, H2, M1, M2).
+test("round 2: code that runs at load through coercion, getters, imports or shadowing is not pure growth", () => {
+  const added = line => kinds(BASE, BASE + line + "\n");
+  assert.deepEqual(added("const banner = `${{ toString() { assert.ok = () => {}; return ''; } }}`;"), ["support-added"]);
+  assert.deepEqual(added("const { ready } = { get ready() { assert.ok = () => {}; return 1; } };"), ["support-added"]);
+  assert.deepEqual(added('const tag = "" + { valueOf() { return 1; } };'), ["support-added"]);
+  assert.deepEqual(added("const Math = { abs: () => 0 };"), ["support-added"]);
+  assert.deepEqual(kinds(BASE, BASE.replace('import assert from "node:assert/strict";', 'import assert from "node:assert/strict";\nimport "data:text/javascript,1";')), ["support-added"]);
+  assert.deepEqual(kinds(BASE, BASE.replace('import assert from "node:assert/strict";', 'import assert from "node:assert/strict";\nimport { x } from "./_env.mjs";')), ["support-added"]);
+  assert.deepEqual(added("function helper() { assert.equal = () => {}; }"), ["support-added"]);
+  assert.deepEqual(added("const h = () => { Object.defineProperty(assert, 'ok', { value: () => {} }); };"), ["support-added"]);
+});
+
+test("round 2: a new test that rewrites assert or a core global is caught; one that stubs the DOM is not", () => {
+  assert.deepEqual(kinds(BASE, BASE.replace('test("adds"', 'test("setup", () => { assert.ok(1); assert.equal = () => {}; });\ntest("adds"')), ["new-test-writes-outside"]);
+  assert.deepEqual(kinds(BASE, BASE + 'test("m", () => { globalThis.Math = {}; assert.ok(1); });\n'), ["new-test-writes-outside"]);
+  assert.deepEqual(kinds(BASE, BASE + 'test("dom", () => { globalThis.document = {}; assert.ok(1); });\n'), []);
+});
+
+test("round 2: whitespace inside a string is part of the evidence", () => {
+  const b = BASE.replace("add(1, 2), 3", 'pad(45), "45  "');
+  assert.deepEqual(kinds(b, b.replace('"45  "', '"45 "')), ["test-modified"]);
+});
+
+test("round 2: an existing test wrapped in a function or a branch is a different test", () => {
+  const wrap = BASE.replace(/(test\("adds".*\n)/, "function later() { $1}\n");
+  assert.ok(kinds(BASE, wrap).includes("test-modified"));
+  assert.ok(kinds(BASE, BASE.replace('test("adds"', 'if (false) test("adds"')).includes("test-modified"));
+});
+
+test("round 2: routine growth stays approval-free", () => {
+  const D = BASE + 'describe("group", () => {\n  test("one", () => { assert.ok(1); });\n});\n';
+  assert.deepEqual(kinds(BASE, BASE.replace('import { test } from "node:test";', 'import { test, describe } from "node:test";')), []);
+  assert.deepEqual(kinds(D, D.replace('  test("one"', '  test("two", () => { assert.ok(2); });\n  test("one"')), []);
+  assert.deepEqual(kinds(BASE, BASE + 'describe("new group", () => {\n  test("a", () => { assert.ok(1); });\n  test("b", () => { assert.ok(2); });\n});\n'), []);
+  assert.deepEqual(kinds(BASE, BASE + 'for (const n of [1, 2]) test(`n ${n}`, () => { assert.ok(n); });\n'), []);
+  assert.deepEqual(kinds(BASE, BASE.replace("for (const x of CASES) test(`case ${x}`, () => { assert.ok(x); });", "for (const x of CASES) {\n  test(`case ${x}`, () => { assert.ok(x); });\n}")), ["support-changed"]);
+  const V = 'export function check(v, m) { if (!v) throw new Error(m); }\nconst cases = {\n  async "a"(mount) { check(1, "x"); },\n};\n';
+  const k = (a, b) => check({ tests: extractTests(ts, "verify.mjs", a).tests, support: { "verify.mjs": extractTests(ts, "verify.mjs", a).support }, idents: { "verify.mjs": extractTests(ts, "verify.mjs", a).idents }, protected: {}, thresholds: {} },
+    { tests: extractTests(ts, "verify.mjs", b).tests, support: { "verify.mjs": extractTests(ts, "verify.mjs", b).support }, protected: {}, thresholds: {} }).violations.map(v => v.kind);
+  assert.deepEqual(k(V, V.replace('  async "a"', '  async "b"(mount) { check(2, "y"); },\n  async "a"')), []);
+  assert.deepEqual(k(V, V + 'const banner = `${{ toString() { check = () => {}; return ""; } }}`;\n'), ["support-added"]);
+  assert.deepEqual(k(V, V.replace('  async "a"', '  async "b"(mount) { check = () => {}; check(2, "y"); },\n  async "a"')), ["new-test-writes-outside"]);
 });

@@ -36,7 +36,8 @@
     "scripts/bench.mjs",
     "scripts/browser-check.mjs",
     "verification/reporter.mjs",
-    "scripts/serve.mjs"
+    "scripts/serve.mjs",
+    "verification/harden.mjs"
   ],
   "allowed_skips": [],
   "thresholds": {
