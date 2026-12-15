@@ -10,7 +10,7 @@ Baseline: commit `8948fb012c0f30c8c4f8289b4727938f87ce1900`. Measurements, known
 |---|---|
 | Fail-closed runner (`run.mjs`, `reporter.mjs`) | Done, with self-tests. In PR CI. |
 | Integrity inventory, base-revision policy (`integrity/`, `integrity.yml`) | Done, with self-tests. Runs from the base revision on `pull_request_target` and posts `verification/integrity`. |
-| Browser checks in CI (`scripts/browser-check.mjs`) | Chromium in PR CI. Firefox and WebKit nightly, with known baseline failures listed in the policy. |
+| Browser checks in CI (`scripts/browser-check.mjs`) | Chromium in PR CI. Firefox and WebKit nightly. A missing platform feature reports UNSUPPORTED, accepted only where the policy lists it with evidence ([BROWSERS.md](BROWSERS.md)). |
 | Benchmark and structural performance gate (`bench/`, `scripts/bench.mjs`) | Done. Idle-mutation gate in PR CI. Timings recorded, not gated. |
 | Requirements registry and traceability | [requirements.json](requirements.json) (337 requirements, both profiles) and [TRACEABILITY.md](TRACEABILITY.md), checked by `checks/requirements.test.mjs`. Every product test maps to a requirement; 28 critical requirements have no check (`gaps`). |
 | Sources and oracles, independent checks | Started: [sources.json](sources.json); attitude and VSI oracle in [oracles/attitude-vsi/](oracles/attitude-vsi/) (17 behaviors, 32 browser rows via `browser-check.mjs --page=oracle.html`, not yet in CI; failures in its FINDINGS.md); [checks/oracle-independence.test.mjs](checks/oracle-independence.test.mjs) keeps oracles off the code under test. |

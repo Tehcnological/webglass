@@ -14,6 +14,7 @@
   import { verify } from "./verify.mjs";
   const results = document.querySelector("#results");
   const rows = await verify(document.querySelector("#units"));
-  results.textContent = rows.map(({ test, error }) => (error ? "FAIL " : "PASS ") + test + (error ? "\n" + error : "")).join("\n");
+  results.textContent = rows.map(({ test, error, unsupported }) =>
+    unsupported ? "UNSUPPORTED " + test + " :: " + unsupported : (error ? "FAIL " : "PASS ") + test + (error ? "\n" + error : "")).join("\n");
   results.dataset.status = rows.some(r => r.error) ? "failed" : "passed";
 </script>

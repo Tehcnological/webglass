@@ -71,20 +71,13 @@
     "input_latency_ms_p95": 33,
     "idle_mutation_records_per_frame": 0
   },
-  "known_browser_failures": {
-    "_comment": "Baseline failures at 8948fb0, not yet adjudicated (see verification/BASELINE.md). A check listed here may fail in that browser; any other failure fails the run, and a listed check that passes is reported so the list can shrink.",
+  "approval_command": "/approve-verification <head-sha>",
+  "unsupported_capabilities": {
+    "_comment": "Platform features an engine lacks, so the browser checks that need them report UNSUPPORTED there instead of PASS. Each entry cites its evidence in verification/BROWSERS.md. Failures are never listed here.",
     "chromium": [],
     "firefox": [
-      "a muted and immediately restored continuous warning can still be silenced",
-      "AFCS sound fades at a deadline and a manual acknowledgement without a waveform step",
-      "Classic tapes: six-second trends, limits, rolling ink and negative altitude"
+      "OfflineAudioContext.suspend"
     ],
-    "webkit": [
-      "a muted and immediately restored continuous warning can still be silenced",
-      "AFCS sound fades at a deadline and a manual acknowledgement without a waveform step",
-      "AFCS sound uses the two measured pitches, with a fixed deadline and late entry into the cycle",
-      "Classic ADC: invalid tapes stay blank through updates and recover independently"
-    ]
-  },
-  "approval_command": "/approve-verification <head-sha>"
+    "webkit": []
+  }
 }

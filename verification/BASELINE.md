@@ -20,7 +20,7 @@ These checks existed but never ran in CI. At baseline, under Playwright:
 | Firefox (Playwright 1.66) | 20/23 | two AFCS audio checks; "Classic tapes: six-second trends, limits, rolling ink and negative altitude" (line 487, trend length vs tick spacing, tolerance 0.001) |
 | WebKit 27.2 | 19/23 | three AFCS audio checks; "Classic ADC: invalid tapes stay blank through updates and recover independently" (line 566, element visibility) |
 
-None of these is adjudicated yet. The audio checks use `OfflineAudioContext.suspend()` scheduling, which Firefox and WebKit implement differently, so they may be test portability problems rather than product defects. The tape and ADC checks measure rendered geometry and visibility, so they may be real cross-engine defects. They are listed under `known_browser_failures` in the policy. Any other failure fails the run.
+None of these is adjudicated yet. The audio checks use `OfflineAudioContext.suspend()` scheduling, which Firefox and WebKit implement differently, so they may be test portability problems rather than product defects. The tape and ADC checks measure rendered geometry and visibility, so they may be real cross-engine defects. Their investigation and classification are in [BROWSERS.md](BROWSERS.md).
 
 The harness found one problem of its own: the cockpit checks load the demo at `/` and need a server that serves `index.html` for a directory. `scripts/serve.mjs` does.
 

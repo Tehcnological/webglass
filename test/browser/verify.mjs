@@ -7,6 +7,13 @@ export function check(value, message) {
   if (!value) throw new Error(message);
 }
 
+// A check that needs a platform feature this engine lacks reports UNSUPPORTED with the feature's name, never PASS.
+// scripts/browser-check.mjs accepts that only where verification/policy.json lists the feature for that engine.
+export class Unsupported extends Error {}
+function requires(feature, present) {
+  if (!present) throw new Unsupported(feature);
+}
+
 export function controls(svg) {
   const spot = i => svg.querySelector(`[data-spot="${i}"]`);
   const click = i => spot(i).dispatchEvent(new MouseEvent("click", { bubbles: true, button: 0 }));
@@ -133,6 +140,7 @@ const cases = {
     }
   },
   async "a muted and immediately restored continuous warning can still be silenced"() {
+    requires("OfflineAudioContext.suspend", typeof OfflineAudioContext === "function" && "suspend" in OfflineAudioContext.prototype);
     const { AfcsAudio } = await import("../../dist/afcs-audio.js");
     const ctx = new OfflineAudioContext(1, 48000, 48000);
     const player = new AfcsAudio(ctx);
@@ -153,6 +161,7 @@ const cases = {
     check(samples.slice(25000).every(x => x === 0), "old source prevented cancellation of restored warning");
   },
   async "AFCS sound fades at a deadline and a manual acknowledgement without a waveform step"() {
+    requires("OfflineAudioContext.suspend", typeof OfflineAudioContext === "function" && "suspend" in OfflineAudioContext.prototype);
     const { AfcsAudio } = await import("../../dist/afcs-audio.js");
     const rate = 48000;
     const endsCleanly = samples => {
@@ -178,6 +187,7 @@ const cases = {
     check(manual.slice(71376).every(x => x === 0), "fade extended the 2 s sound");
   },
   async "AFCS sound uses the two measured pitches, with a fixed deadline and late entry into the cycle"() {
+    requires("OfflineAudioContext", typeof OfflineAudioContext === "function");
     const { AfcsAudio } = await import("../../dist/afcs-audio.js");
     const render = async (tone, now, rate = 24000) => {
       const ctx = new OfflineAudioContext(1, rate * 3, rate);
@@ -479,13 +489,19 @@ const cases = {
       const ink = id => getComputedStyle(el(id).querySelector("tspan") ?? el(id)).fill;
       const visible = id => el(id).getBoundingClientRect().height > 0;
       check(![...el("SpeedTape").querySelectorAll("rect")].some(r => Number(r.getAttribute("height")) < 0), "strip below IAS floor");
-      const gap = (a, b) => Math.abs(el(a).getBoundingClientRect().top - el(b).getBoundingClientRect().top);
+      // The element's own geometry through its screen CTM: Firefox rounds getBoundingClientRect outward to 1/60 px.
+      const box = id => {
+        const b = el(id).getBBox(), m = el(id).getScreenCTM();
+        const p = new DOMPoint(b.x, b.y).matrixTransform(m), q = new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(m);
+        return { top: Math.min(p.y, q.y), bottom: Math.max(p.y, q.y), height: Math.abs(q.y - p.y) };
+      };
+      const gap = (a, b) => Math.abs(box(a).top - box(b).top);
       for (const feet of [40, -40, 5, 100]) {
         pfd.set({ alt: 3010, altTrend: feet, ias: 158, iasTrend: 10 });
-        const rect = el("Altitude-Trend-Indicator").getBoundingClientRect();
+        const rect = box("Altitude-Trend-Indicator");
         const mark = gap("AltBigU1", "AltBigU2");
         check(mark > 0 && Math.abs(rect.height / mark - Math.abs(feet / 100)) < 0.001, "trend length disagrees with altitude ticks");
-        const y = (el("IA-bg").getBoundingClientRect().top + el("IA-bg").getBoundingClientRect().bottom) / 2;
+        const y = (box("IA-bg").top + box("IA-bg").bottom) / 2;
         check(Math.abs((feet > 0 ? rect.bottom : rect.top) - y) < 0.55, "trend does not start at the indicated altitude");
       }
       check(ink("Speed110") === "rgb(255, 255, 0)" && ink("SpeedLint1") === ink("Speed110"), "predicted overspeed ink");
@@ -549,7 +565,8 @@ const cases = {
     const pfd = new GlassPfd(mount, { startup: 0, vspeeds: { Vy: 100 } });
     try {
       const e = id => pfd.svg.querySelector('[id="PFDInstruments' + id + '"]');
-      const visible = id => e(id).getBoundingClientRect().height > 0;
+      // WebKit gives an emptied <text> a line-box height, so empty text counts as blank.
+      const visible = id => e(id).getBoundingClientRect().height > 0 && (e(id).tagName !== "text" || e(id).textContent.trim() !== "");
       const flags = { airspeed: "NoASI", altitude: "NoAlt", vsi: "NoVS" };
       const groups = {
         airspeed: ["SpeedTape", "SpeedLint1", "IAS-bg", "Speed110", "IAS-Vy", "Airspeed-Trend-Indicator", "TAS-text"],
@@ -763,7 +780,9 @@ export async function verify(root) {
       await fn(mount);
       results.push({ test });
     } catch (error) {
-      results.push({ test, error: error.stack ?? String(error) });
+      // Firefox and WebKit stacks omit the message, so name it first.
+      if (error instanceof Unsupported) results.push({ test, unsupported: error.message });
+      else results.push({ test, error: String(error) + "\n" + (error?.stack ?? "") });
     }
   }
   return results;
