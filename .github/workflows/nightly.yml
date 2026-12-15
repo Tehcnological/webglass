@@ -33,6 +33,8 @@ jobs:
       - run: npm ci --ignore-scripts && npx playwright install --with-deps ${{ matrix.browser }}
       - name: Browser checks (${{ matrix.browser }})
         run: node scripts/browser-check.mjs --browser=${{ matrix.browser }}
+      - name: Classic unchanged-state checks (${{ matrix.browser }})
+        run: node scripts/browser-check.mjs --browser=${{ matrix.browser }} --page=classic-state.html
 
   bench:
     runs-on: ubuntu-latest

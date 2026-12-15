@@ -101,6 +101,10 @@ jobs:
       - name: Browser checks (Chromium)
         run: node scripts/browser-check.mjs --browser=chromium
 
+      # Regression pins, history independence and the zero-mutation count for an unchanged Classic state.
+      - name: Classic unchanged-state checks (Chromium)
+        run: node scripts/browser-check.mjs --browser=chromium --page=classic-state.html
+
       # Structural gate only (DOM mutations with unchanged state); timings are recorded, not gated, on shared runners.
       - name: Benchmark and structural performance gate
         run: node scripts/bench.mjs ci --gate=verification/policy.json
