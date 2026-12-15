@@ -101,6 +101,10 @@ jobs:
       - name: Browser checks (Chromium)
         run: node scripts/browser-check.mjs --browser=chromium
 
+      # Checks that close gaps found by seeded behavioral defects (verification/defects/GAPS.md).
+      - name: Gap checks (Chromium)
+        run: node scripts/browser-check.mjs --browser=chromium --page=gaps.html
+
       # Structural gate only (DOM mutations with unchanged state); timings are recorded, not gated, on shared runners.
       - name: Benchmark and structural performance gate
         run: node scripts/bench.mjs ci --gate=verification/policy.json
