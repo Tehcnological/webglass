@@ -1,0 +1,41 @@
+// Runs the in-browser integration checks (test/browser/) in Playwright and fails closed: any FAIL row, page error,
+// console error, missing result, or fewer checks than the policy floor fails the run.
+//   node scripts/browser-check.mjs [--browser=chromium|firefox|webkit] [--policy=verification/policy.json]
+import { readFile } from "node:fs/promises";
+import * as pw from "@playwright/test";
+import { serve } from "./serve.mjs";
+
+const args = process.argv.slice(2), opt = n => args.find(a => a.startsWith(`--${n}=`))?.split("=")[1];
+const name = opt("browser") ?? "chromium";
+const policy = JSON.parse(await readFile(opt("policy") ?? "verification/policy.json", "utf8"));
+const server = await serve();
+const browser = await pw[name].launch();
+const page = await browser.newPage({ viewport: { width: 1700, height: 1000 } });
+const errors = [];
+page.on("pageerror", e => errors.push(String(e)));
+page.on("console", m => m.type() === "error" && errors.push(m.text()));
+let text = "", status = "";
+try {
+  await page.goto(`${server.url}/test/browser/index.html`);
+  await page.waitForFunction(() => document.querySelector("#results")?.dataset.status, null, { timeout: 120000 });
+  text = await page.textContent("#results");
+  status = await page.getAttribute("#results", "data-status");
+} catch (e) { errors.push(String(e)); }
+await browser.close();
+server.close();
+
+const rows = text.split("\n").filter(l => /^(PASS|FAIL) /.test(l));
+const problems = [...errors.map(e => "browser:error: " + e)];
+const known = new Set(policy.known_browser_failures?.[name] ?? []);
+for (const l of rows) {
+  const check = l.slice(5);
+  if (l.startsWith("FAIL ") && !known.has(check)) problems.push("browser:failed: " + check);
+  if (l.startsWith("FAIL ") && known.has(check)) console.log("known baseline failure: " + check);
+  if (l.startsWith("PASS ") && known.has(check)) console.log("::notice::listed as a known failure but passed, remove it from the policy: " + check);
+}
+if (status !== "passed" && status !== "failed") problems.push(`browser:status: ${status || "none"}`);
+if (rows.length < policy.thresholds.browser_checks.min) problems.push(`browser:count: ${rows.length} checks ran, policy floor ${policy.thresholds.browser_checks.min}`);
+console.log(text);
+console.log(`${name}: ${rows.filter(l => l.startsWith("PASS")).length}/${rows.length} passed`);
+for (const p of problems) console.log(p);
+process.exitCode = problems.length ? 1 : 0;

@@ -398,12 +398,13 @@ Layout:
 
 ## CI
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs one job, `build-and-test`, on every pull request to main and every push to main. It uses a standard GitHub-hosted runner, which is free for public repos, and no secrets. It stops at the first failure, which shows as a failed check on the PR with the step named:
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request to main, every push to main, and by hand. It uses standard GitHub-hosted runners, which are free for public repos, and no secrets. Actions are pinned to commit SHAs. The `ci` job fails unless every other job succeeded, so it is the one check to require:
 
-1. `npm ci`
-2. `npm test`: `tsc`, then the unit tests in `test/`
-3. Deletes `dist/` and the generated `src/svg/`, runs `npm run build` and fails if the result differs from what is committed
-4. Installs the commit from git, as a site does, then imports `GlassPfd`, `GlassMfd`, `tuneNav` and the four `navdata` functions, fails if the main entry references `navdata`, and checks for the files in `vue/`
+- `build-and-test`: `npm ci`, `npm test`, the fail-closed run (`verification/run.mjs`: no skips, no todos, a test count floor, every named test ran), then a rebuild of `dist/` and `src/svg/` that must match what is committed, and an install from git as a site does (imports `GlassPfd`, `GlassMfd`, `tuneNav` and the four `navdata` functions, fails if the main entry references `navdata`, checks the files in `vue/`).
+- `browser`: the in-browser checks in `test/browser/` in Chromium (Playwright), and the benchmark with its structural gate: DOM mutations while the state is unchanged.
+- `integrity`: measures the PR against its base revision, with the base's tool and policy. It fails on removed tests, fewer or changed assertions, new skips, weakened thresholds, or edits to protected files (workflows, policy, fixtures, benchmark workload), unless the owner approved. See [verification/README.md](verification/README.md).
+
+[`.github/workflows/nightly.yml`](.github/workflows/nightly.yml) runs the browser checks in Chromium, Firefox and WebKit, and the benchmark unthrottled and at 4x CPU throttling.
 
 A new push to a PR cancels that PR's older run. There are no path filters on purpose: a required check whose workflow is filtered out never reports, and its PR waits forever.
 
@@ -413,16 +414,14 @@ Not covered:
 
 - Linting: no linter is configured, so strict `tsc` is the only static check.
 - `vue/`: the components are not compiled or type checked here, because `vue` is not a dependency of this package. Only their presence is checked.
-- A browser: most of `src/` runs only in the DOM and the unit tests cover the bezel and radio logic, so rendering is not exercised.
 - Node versions other than 22.
 - instrumentready.com's own build, which is in a private repo.
-- New major versions of the two actions: `@v7` picks up fixes on its own, and a new major is a manual bump.
 
 A red check blocks merging only if branch protection requires it. These settings do that, and `enforce_admins: false` lets admins still push to main directly, in which case CI reports after the push:
 
 ```sh
 gh api -X PUT repos/Tehcnological/glass-cockpit-web/branches/main/protection --input - <<'EOF'
-{"required_status_checks":{"strict":false,"contexts":["build-and-test"]},"enforce_admins":false,"required_pull_request_reviews":null,"restrictions":null}
+{"required_status_checks":{"strict":false,"contexts":["ci"]},"enforce_admins":false,"required_pull_request_reviews":null,"restrictions":null}
 EOF
 ```
 

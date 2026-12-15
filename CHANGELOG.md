@@ -4,6 +4,8 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- Verification: a fail-closed test runner, an integrity check that measures each pull request against its base revision with the base's own tool and policy (removed tests, fewer or changed assertions, skips, weakened thresholds, protected files), the browser checks in CI under Playwright (Chromium per PR, Firefox and WebKit nightly), and a deterministic benchmark with a structural gate on DOM mutations while the state is unchanged. CI actions are pinned to commit SHAs, and a `ci` job aggregates the others. See `verification/README.md` and `verification/BASELINE.md`. No library code changed.
+
 - NXi softkeys now follow the 172's guide (Cessna Nav III NXi Pilot's Guide 190-02177-00, Figure 1-9, Tables 1-3 and 1-4). PFD: the first key is blank (was CAS), DME (was ADF/DME) and Tmr/Ref (was TMR/REF); Map/HSI has Topo, Rel Ter and Lightning (was Terrain, WX LGND, DL LTNG); Layout has TFC Map and Wx LGND (Inset Trfc, HSI Trfc and HSI Track removed); PFD Opt holds Wind and ALT Units (More Opts removed); SVT is Pathways, Terrain, HDG LBL and APT Sign on `ui.synvis` (the Auto/Flight/Off modes, SVT Opts and INSTR removed). MFD: Map Opt is Traffic, Inset, TER, AWY, STRMSCP, NEXRAD, XM LTNG, METAR, Legend (Up removed: set orientation on MAP SETUP), and the Engine level no longer adds Tabs, DEC Fuel and INC Fuel (fuel is set from System and GAL REM, CYL SLCT in capitals).
 
 - NXi COM box (MFD and PFD, through `comBar`): the standby frequency outside the tuning box is gray, the one inside it white, as the NXi Pilot's Guide's Figure 4-3 shows (PDF 118). Both were white. The Classic profile is unchanged.

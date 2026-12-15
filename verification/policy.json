@@ -1,0 +1,83 @@
+{
+  "_comment": "Protected verification policy. CI reads the BASE revision's copy of this file to judge a pull request. Any change to it, or to a protected path, needs the owner's approval (see verification/README.md, Integrity). Thresholds under a 'min' key may only rise and under a 'max' key may only fall.",
+  "version": 1,
+  "baseline_commit": "8948fb012c0f30c8c4f8289b4727938f87ce1900",
+  "reference": {
+    "repo": "Tehcnological/sentry-bridge",
+    "pr": 42,
+    "commit": "a9cf0804db421da99307f2c026e99de704bb3ced"
+  },
+  "owner": "Tehcnological",
+  "approval_label": "verification-change-approved",
+  "node_test_files": [
+    "test/*.test.mjs",
+    "verification/checks/**/*.test.mjs"
+  ],
+  "test_files": [
+    "test/*.test.mjs",
+    "test/browser/verify.mjs",
+    "verification/checks/**/*.mjs"
+  ],
+  "protected_paths": [
+    ".github/**",
+    "verification/policy.json",
+    "verification/run.mjs",
+    "verification/integrity/**",
+    "verification/defects/**",
+    "verification/mutation/**",
+    "verification/oracles/**",
+    "verification/vectors/**",
+    "verification/sources.json",
+    "verification/requirements.json",
+    "verification/adjudications.json",
+    "test/fixtures/**",
+    "test/browser/index.html",
+    "bench/bench.mjs",
+    "bench/index.html",
+    "scripts/bench.mjs",
+    "scripts/browser-check.mjs"
+  ],
+  "allowed_skips": [],
+  "thresholds": {
+    "tests": {
+      "min": 671
+    },
+    "browser_checks": {
+      "min": 23
+    },
+    "performance": {
+      "max": {
+        "idle_mutation_records_per_frame_p50": {
+          "classic": 25,
+          "nxi": 0
+        }
+      }
+    }
+  },
+  "targets": {
+    "_comment": "Engineering objectives from the directive. Reported, not yet enforced; they become thresholds only with the owner's approval.",
+    "mutation_score": {
+      "critical": 0.95,
+      "overall": 0.9
+    },
+    "frame_ms_p95": 16.7,
+    "render_cpu_ms_p95_dual": 8,
+    "input_latency_ms_p95": 33,
+    "idle_mutation_records_per_frame": 0
+  },
+  "known_browser_failures": {
+    "_comment": "Baseline failures at 8948fb0, not yet adjudicated (see verification/BASELINE.md). A check listed here may fail in that browser; any other failure fails the run, and a listed check that passes is reported so the list can shrink.",
+    "chromium": [],
+    "firefox": [
+      "a muted and immediately restored continuous warning can still be silenced",
+      "AFCS sound fades at a deadline and a manual acknowledgement without a waveform step",
+      "Classic tapes: six-second trends, limits, rolling ink and negative altitude"
+    ],
+    "webkit": [
+      "a muted and immediately restored continuous warning can still be silenced",
+      "AFCS sound fades at a deadline and a manual acknowledgement without a waveform step",
+      "AFCS sound uses the two measured pitches, with a fixed deadline and late entry into the cycle",
+      "Classic ADC: invalid tapes stay blank through updates and recover independently"
+    ]
+  }
+}
