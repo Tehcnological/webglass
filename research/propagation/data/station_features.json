@@ -1,0 +1,302 @@
+{
+ "BOI": {
+  "rough10_m": 446.0,
+  "rough40_m": 983.0,
+  "n_cochannel_600km": 0
+ },
+ "CCR": {
+  "rough10_m": 216.0,
+  "rough40_m": 345.0,
+  "n_cochannel_600km": 0
+ },
+ "CIM": {
+  "rough10_m": 453.8000000000002,
+  "rough40_m": 1145.800000000001,
+  "n_cochannel_600km": 0
+ },
+ "DSD": {
+  "rough10_m": 207.0,
+  "rough40_m": 839.0,
+  "n_cochannel_600km": 0
+ },
+ "EHK": {
+  "rough10_m": 729.1999999999996,
+  "rough40_m": 973.2000000000007,
+  "n_cochannel_600km": 0
+ },
+ "FHU": {
+  "rough10_m": 528.5000000000002,
+  "rough40_m": 537.0,
+  "n_cochannel_600km": 0
+ },
+ "FQF": {
+  "rough10_m": 191.20000000000005,
+  "rough40_m": 784.0,
+  "n_cochannel_600km": 0
+ },
+ "IMB": {
+  "rough10_m": 730.2000000000002,
+  "rough40_m": 771.0,
+  "n_cochannel_600km": 0
+ },
+ "LAR": {
+  "rough10_m": 80.0,
+  "rough40_m": 813.0,
+  "n_cochannel_600km": 0
+ },
+ "LCU": {
+  "rough10_m": 348.89999999999986,
+  "rough40_m": 717.0,
+  "n_cochannel_600km": 0
+ },
+ "LHS": {
+  "rough10_m": 542.4000000000001,
+  "rough40_m": 1323.0,
+  "n_cochannel_600km": 0
+ },
+ "MZB": {
+  "rough10_m": 131.0,
+  "rough40_m": 836.0,
+  "n_cochannel_600km": 0
+ },
+ "PVU": {
+  "rough10_m": 908.7000000000007,
+  "rough40_m": 1247.0,
+  "n_cochannel_600km": 0
+ },
+ "SGD": {
+  "rough10_m": 171.0,
+  "rough40_m": 356.0,
+  "n_cochannel_600km": 0
+ },
+ "TRM": {
+  "rough10_m": 625.4999999999998,
+  "rough40_m": 1376.0,
+  "n_cochannel_600km": 0
+ },
+ "ANW": {
+  "rough10_m": 82.60000000000014,
+  "rough40_m": 215.0,
+  "n_cochannel_600km": 0
+ },
+ "BJB": {
+  "rough10_m": 77.0,
+  "rough40_m": 129.0,
+  "n_cochannel_600km": 3
+ },
+ "BUM": {
+  "rough10_m": 38.0,
+  "rough40_m": 77.29999999999973,
+  "n_cochannel_600km": 0
+ },
+ "ECS": {
+  "rough10_m": 354.0,
+  "rough40_m": 624.0,
+  "n_cochannel_600km": 1
+ },
+ "EMG": {
+  "rough10_m": 19.0,
+  "rough40_m": 50.0,
+  "n_cochannel_600km": 0
+ },
+ "EWO": {
+  "rough10_m": 112.0,
+  "rough40_m": 101.0,
+  "n_cochannel_600km": 0
+ },
+ "LMN": {
+  "rough10_m": 62.0,
+  "rough40_m": 101.0,
+  "n_cochannel_600km": 0
+ },
+ "LOA": {
+  "rough10_m": 58.69999999999999,
+  "rough40_m": 75.0,
+  "n_cochannel_600km": 1
+ },
+ "MAF": {
+  "rough10_m": 54.0,
+  "rough40_m": 175.0,
+  "n_cochannel_600km": 0
+ },
+ "MCI": {
+  "rough10_m": 69.0,
+  "rough40_m": 79.0,
+  "n_cochannel_600km": 0
+ },
+ "MMB": {
+  "rough10_m": 78.0,
+  "rough40_m": 236.0,
+  "n_cochannel_600km": 0
+ },
+ "ONL": {
+  "rough10_m": 44.0,
+  "rough40_m": 247.0,
+  "n_cochannel_600km": 0
+ },
+ "PVW": {
+  "rough10_m": 48.0,
+  "rough40_m": 184.0,
+  "n_cochannel_600km": 0
+ },
+ "SBI": {
+  "rough10_m": 2.0,
+  "rough40_m": 9.0,
+  "n_cochannel_600km": 0
+ },
+ "SPW": {
+  "rough10_m": 33.0,
+  "rough40_m": 90.0,
+  "n_cochannel_600km": 1
+ },
+ "BZM": {
+  "rough10_m": 157.10000000000014,
+  "rough40_m": 693.0,
+  "n_cochannel_600km": 0
+ },
+ "CAE": {
+  "rough10_m": 97.0,
+  "rough40_m": 106.10000000000218,
+  "n_cochannel_600km": 0
+ },
+ "DHP": {
+  "rough10_m": 2.0,
+  "rough40_m": 3.0,
+  "n_cochannel_600km": 0
+ },
+ "EWN": {
+  "rough10_m": 11.0,
+  "rough40_m": 21.0,
+  "n_cochannel_600km": 0
+ },
+ "GZG": {
+  "rough10_m": 287.40000000000055,
+  "rough40_m": 536.0,
+  "n_cochannel_600km": 0
+ },
+ "HPW": {
+  "rough10_m": 35.0,
+  "rough40_m": 74.0,
+  "n_cochannel_600km": 0
+ },
+ "LFT": {
+  "rough10_m": 8.0,
+  "rough40_m": 13.0,
+  "n_cochannel_600km": 1
+ },
+ "LSU": {
+  "rough10_m": 16.0,
+  "rough40_m": 67.0,
+  "n_cochannel_600km": 0
+ },
+ "MCB": {
+  "rough10_m": 35.0,
+  "rough40_m": 82.0,
+  "n_cochannel_600km": 0
+ },
+ "MLB": {
+  "rough10_m": 8.0,
+  "rough40_m": 20.0,
+  "n_cochannel_600km": 0
+ },
+ "ODF": {
+  "rough10_m": 298.10000000000014,
+  "rough40_m": 746.0,
+  "n_cochannel_600km": 0
+ },
+ "OKW": {
+  "rough10_m": 72.0,
+  "rough40_m": 116.0,
+  "n_cochannel_600km": 0
+ },
+ "RQZ": {
+  "rough10_m": 69.0,
+  "rough40_m": 161.0,
+  "n_cochannel_600km": 1
+ },
+ "SOT": {
+  "rough10_m": 762.0,
+  "rough40_m": 859.6999999999998,
+  "n_cochannel_600km": 1
+ },
+ "SUG": {
+  "rough10_m": 564.0,
+  "rough40_m": 785.0,
+  "n_cochannel_600km": 1
+ },
+ "ART": {
+  "rough10_m": 151.70000000000005,
+  "rough40_m": 324.0,
+  "n_cochannel_600km": 1
+ },
+ "BOS": {
+  "rough10_m": 45.0,
+  "rough40_m": 111.0,
+  "n_cochannel_600km": 0
+ },
+ "CRI": {
+  "rough10_m": 20.0,
+  "rough40_m": 134.0,
+  "n_cochannel_600km": 0
+ },
+ "ENE": {
+  "rough10_m": 111.0,
+  "rough40_m": 208.0,
+  "n_cochannel_600km": 0
+ },
+ "ETG": {
+  "rough10_m": 268.80000000000007,
+  "rough40_m": 290.0,
+  "n_cochannel_600km": 0
+ },
+ "FBC": {
+  "rough10_m": 44.0,
+  "rough40_m": 105.0,
+  "n_cochannel_600km": 2
+ },
+ "FJC": {
+  "rough10_m": 156.20000000000005,
+  "rough40_m": 418.0,
+  "n_cochannel_600km": 1
+ },
+ "FNT": {
+  "rough10_m": 43.0,
+  "rough40_m": 103.0,
+  "n_cochannel_600km": 0
+ },
+ "HTO": {
+  "rough10_m": 15.0,
+  "rough40_m": 71.0,
+  "n_cochannel_600km": 0
+ },
+ "HVQ": {
+  "rough10_m": 105.0,
+  "rough40_m": 306.0,
+  "n_cochannel_600km": 0
+ },
+ "MGW": {
+  "rough10_m": 301.0,
+  "rough40_m": 475.0,
+  "n_cochannel_600km": 1
+ },
+ "MOL": {
+  "rough10_m": 523.5999999999999,
+  "rough40_m": 642.0,
+  "n_cochannel_600km": 0
+ },
+ "PUT": {
+  "rough10_m": 104.39999999999998,
+  "rough40_m": 225.0,
+  "n_cochannel_600km": 0
+ },
+ "SEG": {
+  "rough10_m": 118.60000000000014,
+  "rough40_m": 334.0,
+  "n_cochannel_600km": 2
+ },
+ "SLT": {
+  "rough10_m": 205.60000000000002,
+  "rough40_m": 275.0,
+  "n_cochannel_600km": 0
+ }
+}

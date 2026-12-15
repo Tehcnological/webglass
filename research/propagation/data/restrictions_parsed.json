@@ -1,0 +1,3063 @@
+{
+ "BOI": [
+  {
+   "a": 1.0,
+   "b": 44.0,
+   "byd": 22.0,
+   "wi": null,
+   "blw": 11000.0,
+   "true": false,
+   "text": "001-044 BYD 22 NM BLW 11000 FT"
+  },
+  {
+   "a": 1.0,
+   "b": 44.0,
+   "byd": 32.0,
+   "wi": null,
+   "blw": 14500.0,
+   "true": false,
+   "text": "001-044 BYD 32 NM BLW 14500 FT"
+  },
+  {
+   "a": 23.0,
+   "b": 33.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 15500.0,
+   "true": false,
+   "text": "023-033 BYD 40 NM BLW 15500 FT"
+  },
+  {
+   "a": 23.0,
+   "b": 33.0,
+   "byd": 50.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "023-033 BYD 50 NM BLW 18000 FT"
+  },
+  {
+   "a": 34.0,
+   "b": 81.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "034-081 BYD 40 NM"
+  },
+  {
+   "a": 45.0,
+   "b": 71.0,
+   "byd": 32.0,
+   "wi": null,
+   "blw": 12500.0,
+   "true": false,
+   "text": "045-071 BYD 32 NM BLW 12500 FT"
+  },
+  {
+   "a": 72.0,
+   "b": 84.0,
+   "byd": 32.0,
+   "wi": null,
+   "blw": 10500.0,
+   "true": false,
+   "text": "072-084 BYD 32 NM BLW 10500 FT"
+  },
+  {
+   "a": 82.0,
+   "b": 92.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 11500.0,
+   "true": false,
+   "text": "082-092 BYD 40 NM BLW 11500 FT"
+  },
+  {
+   "a": 82.0,
+   "b": 92.0,
+   "byd": 53.0,
+   "wi": null,
+   "blw": 14000.0,
+   "true": false,
+   "text": "082-092 BYD 53 NM BLW 14000 FT"
+  },
+  {
+   "a": 82.0,
+   "b": 92.0,
+   "byd": 71.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "082-092 BYD 71 NM BLW 18000 FT"
+  },
+  {
+   "a": 93.0,
+   "b": 107.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "093-107 BYD 40 NM"
+  },
+  {
+   "a": 108.0,
+   "b": 118.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 9500.0,
+   "true": false,
+   "text": "108-118 BYD 40 NM BLW 9500 FT"
+  },
+  {
+   "a": 108.0,
+   "b": 118.0,
+   "byd": 56.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "108-118 BYD 56 NM"
+  },
+  {
+   "a": 119.0,
+   "b": 210.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "119-210 BYD 40 NM"
+  },
+  {
+   "a": 211.0,
+   "b": 221.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 9400.0,
+   "true": false,
+   "text": "211-221 BYD 40 NM BLW 9400 FT"
+  },
+  {
+   "a": 211.0,
+   "b": 221.0,
+   "byd": 52.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "211-221 BYD 52 NM"
+  },
+  {
+   "a": 222.0,
+   "b": 233.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "222-233 BYD 40 NM"
+  },
+  {
+   "a": 273.0,
+   "b": 283.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 6000.0,
+   "true": false,
+   "text": "273-283 BYD 40 NM BLW 6000 FT"
+  },
+  {
+   "a": 273.0,
+   "b": 283.0,
+   "byd": 69.0,
+   "wi": null,
+   "blw": 9000.0,
+   "true": false,
+   "text": "273-283 BYD 69 NM BLW 9000 FT"
+  },
+  {
+   "a": 273.0,
+   "b": 283.0,
+   "byd": 88.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "273-283 BYD 88 NM"
+  },
+  {
+   "a": 284.0,
+   "b": 295.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "284-295 BYD 40 NM"
+  },
+  {
+   "a": 296.0,
+   "b": 309.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 5500.0,
+   "true": false,
+   "text": "296-309 BYD 40 NM BLW 5500 FT"
+  },
+  {
+   "a": 296.0,
+   "b": 309.0,
+   "byd": 46.0,
+   "wi": null,
+   "blw": 9000.0,
+   "true": false,
+   "text": "296-309 BYD 46 NM BLW 9000 FT"
+  },
+  {
+   "a": 296.0,
+   "b": 309.0,
+   "byd": 84.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "296-309 BYD 84 NM BLW 18000 FT"
+  },
+  {
+   "a": 315.0,
+   "b": 22.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "315-022 BYD 40 NM"
+  }
+ ],
+ "CCR": [
+  {
+   "a": 90.0,
+   "b": 115.0,
+   "byd": 10.0,
+   "wi": null,
+   "blw": 3500.0,
+   "true": false,
+   "text": "090-115 BYD 10 NM BLW 3500 FT"
+  }
+ ],
+ "CIM": [
+  {
+   "a": 10.0,
+   "b": 20.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "010-020 BYD 40 NM"
+  },
+  {
+   "a": 45.0,
+   "b": 55.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "045-055 BYD 40 NM"
+  },
+  {
+   "a": 140.0,
+   "b": 150.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "140-150 BYD 40 NM"
+  },
+  {
+   "a": 165.0,
+   "b": 175.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "165-175 BYD 40 NM"
+  },
+  {
+   "a": 185.0,
+   "b": 195.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "185-195 BYD 40 NM"
+  },
+  {
+   "a": 215.0,
+   "b": 225.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "215-225 BYD 40 NM"
+  },
+  {
+   "a": 230.0,
+   "b": 290.0,
+   "byd": 20.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "230-290 BYD 20 NM BLW 18000 FT"
+  },
+  {
+   "a": 250.0,
+   "b": 260.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "250-260 BYD 40 NM"
+  },
+  {
+   "a": 285.0,
+   "b": 295.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "285-295 BYD 40 NM"
+  },
+  {
+   "a": 305.0,
+   "b": 315.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "305-315 BYD 40 NM"
+  },
+  {
+   "a": 313.0,
+   "b": 323.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "313-323"
+  },
+  {
+   "a": 325.0,
+   "b": 335.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "325-335 BYD 40 NM"
+  },
+  {
+   "a": 330.0,
+   "b": 345.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "330-345"
+  },
+  {
+   "a": 340.0,
+   "b": 10.0,
+   "byd": 34.0,
+   "wi": null,
+   "blw": 11000.0,
+   "true": false,
+   "text": "340-010 BYD 34 NM BLW 11000 FT"
+  },
+  {
+   "a": 350.0,
+   "b": 0.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "350-360 BYD 40 NM"
+  }
+ ],
+ "DSD": [
+  {
+   "a": 13.0,
+   "b": 23.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "013-023 BYD 40 NM"
+  },
+  {
+   "a": 34.0,
+   "b": 39.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "034-039 BYD 40 NM"
+  },
+  {
+   "a": 108.0,
+   "b": 119.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "108-119 BYD 40 NM"
+  },
+  {
+   "a": 125.0,
+   "b": 135.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "125-135 BYD 40 NM"
+  },
+  {
+   "a": 150.0,
+   "b": 163.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "150-163 BYD 40 NM"
+  },
+  {
+   "a": 188.0,
+   "b": 201.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 10500.0,
+   "true": false,
+   "text": "188-201 BYD 40 NM BLW 10500 FT"
+  },
+  {
+   "a": 188.0,
+   "b": 201.0,
+   "byd": 69.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "188-201 BYD 69 NM"
+  },
+  {
+   "a": 202.0,
+   "b": 219.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "202-219 BYD 40 NM"
+  },
+  {
+   "a": 220.0,
+   "b": 240.0,
+   "byd": 30.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "220-240 BYD 30 NM"
+  },
+  {
+   "a": 241.0,
+   "b": 252.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 13000.0,
+   "true": false,
+   "text": "241-252 BYD 40 NM BLW 13000 FT"
+  },
+  {
+   "a": 241.0,
+   "b": 252.0,
+   "byd": 47.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "241-252 BYD 47 NM"
+  },
+  {
+   "a": 253.0,
+   "b": 257.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "253-257 BYD 40 NM"
+  },
+  {
+   "a": 258.0,
+   "b": 268.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 10000.0,
+   "true": false,
+   "text": "258-268 BYD 40 NM BLW 10000 FT"
+  },
+  {
+   "a": 258.0,
+   "b": 268.0,
+   "byd": 48.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "258-268 BYD 48 NM"
+  },
+  {
+   "a": 280.0,
+   "b": 286.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "280-286 BYD 40 NM"
+  },
+  {
+   "a": 289.0,
+   "b": 305.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 12500.0,
+   "true": false,
+   "text": "289-305 BYD 40 NM BLW 12500 FT"
+  },
+  {
+   "a": 289.0,
+   "b": 305.0,
+   "byd": 48.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "289-305 BYD 48 NM"
+  },
+  {
+   "a": 326.0,
+   "b": 338.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "326-338 BYD 40 NM"
+  }
+ ],
+ "EHK": [
+  {
+   "a": 55.0,
+   "b": 88.0,
+   "byd": 20.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "055-088 BYD 20 NM"
+  },
+  {
+   "a": 88.0,
+   "b": 135.0,
+   "byd": 10.0,
+   "wi": null,
+   "blw": 13500.0,
+   "true": false,
+   "text": "088-135 BYD 10 NM BLW 13500 FT"
+  },
+  {
+   "a": 88.0,
+   "b": 135.0,
+   "byd": 15.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "088-135 BYD 15 NM"
+  },
+  {
+   "a": 135.0,
+   "b": 175.0,
+   "byd": 20.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "135-175 BYD 20 NM"
+  },
+  {
+   "a": 176.0,
+   "b": 180.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "176-180 BYD 40 NM"
+  },
+  {
+   "a": 181.0,
+   "b": 191.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 19000.0,
+   "true": false,
+   "text": "181-191 BYD 40 NM BLW 19000"
+  },
+  {
+   "a": 181.0,
+   "b": 191.0,
+   "byd": 62.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "181-191 BYD 62 NM"
+  },
+  {
+   "a": 192.0,
+   "b": 292.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "192-292 BYD 40 NM"
+  },
+  {
+   "a": 215.0,
+   "b": 255.0,
+   "byd": 35.0,
+   "wi": null,
+   "blw": 10500.0,
+   "true": false,
+   "text": "215-255 BYD 35 NM BLW 10500 FT"
+  },
+  {
+   "a": 297.0,
+   "b": 315.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "297-315 BYD 40 NM"
+  },
+  {
+   "a": 324.0,
+   "b": 333.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "324-333 BYD 40 NM"
+  },
+  {
+   "a": 342.0,
+   "b": 54.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "342-054 BYD 40 NM"
+  }
+ ],
+ "FHU": [
+  {
+   "a": 110.0,
+   "b": 235.0,
+   "byd": 10.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "110-235 BYD 10 NM"
+  }
+ ],
+ "FQF": [
+  {
+   "a": 132.0,
+   "b": 157.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "132-157 BYD 40 NM"
+  },
+  {
+   "a": 158.0,
+   "b": 168.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "158-168 BYD 40 NM BLW 18000 FT"
+  },
+  {
+   "a": 169.0,
+   "b": 191.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "169-191 BYD 40 NM"
+  },
+  {
+   "a": 192.0,
+   "b": 203.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 12000.0,
+   "true": false,
+   "text": "192-203 BYD 40 NM BLW 12000 FT"
+  },
+  {
+   "a": 192.0,
+   "b": 230.0,
+   "byd": 49.0,
+   "wi": null,
+   "blw": 16200.0,
+   "true": false,
+   "text": "192-230 BYD 49 NM BLW 16200 FT"
+  },
+  {
+   "a": 192.0,
+   "b": 203.0,
+   "byd": 76.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "192-203 BYD 76 NM BLW 18000 FT"
+  },
+  {
+   "a": 204.0,
+   "b": 212.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "204-212 BYD 40 NM"
+  },
+  {
+   "a": 215.0,
+   "b": 231.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 13800.0,
+   "true": false,
+   "text": "215-231 BYD 40 NM BLW 13800 FT"
+  },
+  {
+   "a": 215.0,
+   "b": 231.0,
+   "byd": 47.0,
+   "wi": null,
+   "blw": 15000.0,
+   "true": false,
+   "text": "215-231 BYD 47 NM BLW 15000 FT"
+  },
+  {
+   "a": 215.0,
+   "b": 231.0,
+   "byd": 58.0,
+   "wi": null,
+   "blw": 16400.0,
+   "true": false,
+   "text": "215-231 BYD 58 NM BLW 16400 FT"
+  },
+  {
+   "a": 215.0,
+   "b": 231.0,
+   "byd": 81.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "215-231 BYD 81 NM BLW 18000 FT"
+  },
+  {
+   "a": 232.0,
+   "b": 236.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "232-236 BYD 40 NM"
+  },
+  {
+   "a": 247.0,
+   "b": 259.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 16500.0,
+   "true": false,
+   "text": "247-259 BYD 40 NM BLW 16500 FT"
+  },
+  {
+   "a": 247.0,
+   "b": 259.0,
+   "byd": 73.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "247-259 BYD 73 NM BLW 18000 FT"
+  },
+  {
+   "a": 281.0,
+   "b": 285.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "281-285 BYD 40 NM"
+  },
+  {
+   "a": 301.0,
+   "b": 311.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 13500.0,
+   "true": false,
+   "text": "301-311 BYD 40 NM BLW 13500 FT"
+  },
+  {
+   "a": 301.0,
+   "b": 311.0,
+   "byd": 60.0,
+   "wi": null,
+   "blw": 16000.0,
+   "true": false,
+   "text": "301-311 BYD 60 NM BLW 16000 FT"
+  },
+  {
+   "a": 301.0,
+   "b": 311.0,
+   "byd": 74.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "301-311 BYD 74 NM"
+  }
+ ],
+ "IMB": [
+  {
+   "a": 110.0,
+   "b": 115.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "110-115 BYD 40 NM"
+  },
+  {
+   "a": 121.0,
+   "b": 131.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "121-131 BYD 40 NM BLW 18000 FT"
+  },
+  {
+   "a": 160.0,
+   "b": 169.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "160-169 BYD 40 NM"
+  },
+  {
+   "a": 170.0,
+   "b": 180.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "170-180 BYD 40 NM BLW 18000 FT"
+  },
+  {
+   "a": 187.0,
+   "b": 194.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "187-194 BYD 40 NM"
+  },
+  {
+   "a": 207.0,
+   "b": 219.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "207-219 BYD 40 NM"
+  },
+  {
+   "a": 220.0,
+   "b": 230.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "220-230 BYD 40 NM BLW 18000 FT"
+  },
+  {
+   "a": 250.0,
+   "b": 257.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "250-257 BYD 40 NM"
+  }
+ ],
+ "LAR": [
+  {
+   "a": 15.0,
+   "b": 49.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "015-049 BYD 40 NM"
+  },
+  {
+   "a": 50.0,
+   "b": 62.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 12000.0,
+   "true": false,
+   "text": "050-062 BYD 40 NM BLW 12000 FT"
+  },
+  {
+   "a": 50.0,
+   "b": 62.0,
+   "byd": 53.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "050-062 BYD 53 NM BLW 18000 FT"
+  },
+  {
+   "a": 63.0,
+   "b": 80.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "063-080 BYD 40 NM"
+  },
+  {
+   "a": 81.0,
+   "b": 91.0,
+   "byd": 22.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "081-091 BYD 22 NM BLW 18000 FT"
+  },
+  {
+   "a": 92.0,
+   "b": 119.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "092-119 BYD 40 NM"
+  },
+  {
+   "a": 120.0,
+   "b": 130.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 11000.0,
+   "true": false,
+   "text": "120-130 BYD 40 NM BLW 11000 FT"
+  },
+  {
+   "a": 120.0,
+   "b": 130.0,
+   "byd": 51.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "120-130 BYD 51 NM"
+  },
+  {
+   "a": 170.0,
+   "b": 180.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 15600.0,
+   "true": false,
+   "text": "170-180 BYD 40 NM BLW 15600 FT"
+  },
+  {
+   "a": 170.0,
+   "b": 180.0,
+   "byd": 55.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "170-180 BYD 55 NM"
+  },
+  {
+   "a": 181.0,
+   "b": 216.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "181-216 BYD 40 NM"
+  },
+  {
+   "a": 217.0,
+   "b": 227.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 13300.0,
+   "true": false,
+   "text": "217-227 BYD 40 NM BLW 13300 FT"
+  },
+  {
+   "a": 217.0,
+   "b": 227.0,
+   "byd": 49.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "217-227 BYD 49 NM"
+  },
+  {
+   "a": 228.0,
+   "b": 232.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "228-232 BYD 40 NM"
+  },
+  {
+   "a": 233.0,
+   "b": 243.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 23000.0,
+   "true": false,
+   "text": "233-243 BYD 40 NM BLW 23000 FT"
+  },
+  {
+   "a": 244.0,
+   "b": 267.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "244-267 BYD 40 NM"
+  },
+  {
+   "a": 268.0,
+   "b": 278.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 12200.0,
+   "true": false,
+   "text": "268-278 BYD 40 NM BLW 12200 FT"
+  },
+  {
+   "a": 268.0,
+   "b": 278.0,
+   "byd": 49.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "268-278 BYD 49 NM"
+  },
+  {
+   "a": 279.0,
+   "b": 285.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "279-285 BYD 40 NM"
+  }
+ ],
+ "LCU": [
+  {
+   "a": 57.0,
+   "b": 73.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 13000.0,
+   "true": false,
+   "text": "057-073 BYD 40 NM BLW 13000 FT"
+  },
+  {
+   "a": 57.0,
+   "b": 73.0,
+   "byd": 80.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "057-073 BYD 80 NM BLW 18000 FT"
+  },
+  {
+   "a": 74.0,
+   "b": 103.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "074-103 BYD 40 NM"
+  },
+  {
+   "a": 155.0,
+   "b": 165.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "155-165 BYD 40 NM"
+  },
+  {
+   "a": 180.0,
+   "b": 240.0,
+   "byd": 35.0,
+   "wi": null,
+   "blw": 12000.0,
+   "true": false,
+   "text": "180-240 BYD 35 NM BLW 12000 FT"
+  },
+  {
+   "a": 185.0,
+   "b": 207.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "185-207 BYD 40 NM"
+  },
+  {
+   "a": 208.0,
+   "b": 218.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 23000.0,
+   "true": false,
+   "text": "208-218 BYD 40 NM BLW 23000 FT"
+  },
+  {
+   "a": 219.0,
+   "b": 229.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "219-229 BYD 40 NM"
+  },
+  {
+   "a": 230.0,
+   "b": 240.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "230-240 BYD 40 NM BLW 18000 FT"
+  }
+ ],
+ "LHS": [],
+ "MZB": [
+  {
+   "a": 26.0,
+   "b": 88.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "026-088 BYD 40 NM"
+  },
+  {
+   "a": 90.0,
+   "b": 100.0,
+   "byd": 28.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "090-100 BYD 28 NM"
+  },
+  {
+   "a": 100.0,
+   "b": 130.0,
+   "byd": 17.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "100-130 BYD 17 NM"
+  },
+  {
+   "a": 130.0,
+   "b": 190.0,
+   "byd": 14.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "130-190 BYD 14 NM"
+  },
+  {
+   "a": 190.0,
+   "b": 219.0,
+   "byd": 20.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "190-219 BYD 20 NM"
+  },
+  {
+   "a": 215.0,
+   "b": 241.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "215-241 BYD 40 NM"
+  },
+  {
+   "a": 242.0,
+   "b": 252.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 8000.0,
+   "true": false,
+   "text": "242-252 BYD 40 NM BLW 8000 FT"
+  },
+  {
+   "a": 242.0,
+   "b": 252.0,
+   "byd": 55.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "242-252 BYD 55 NM BLW 18000 FT"
+  },
+  {
+   "a": 253.0,
+   "b": 288.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "253-288 BYD 40 NM"
+  },
+  {
+   "a": 265.0,
+   "b": 307.0,
+   "byd": 19.0,
+   "wi": null,
+   "blw": 8000.0,
+   "true": false,
+   "text": "265-307 BYD 19 NM BLW 8000 FT"
+  },
+  {
+   "a": 289.0,
+   "b": 299.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 4500.0,
+   "true": false,
+   "text": "289-299 BYD 40 NM BLW 4500 FT"
+  },
+  {
+   "a": 289.0,
+   "b": 299.0,
+   "byd": 49.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "289-299 BYD 49 NM"
+  },
+  {
+   "a": 300.0,
+   "b": 333.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "300-333 BYD 40 NM"
+  },
+  {
+   "a": 308.0,
+   "b": 350.0,
+   "byd": 20.0,
+   "wi": null,
+   "blw": 8000.0,
+   "true": false,
+   "text": "308-350 BYD 20 NM BLW 8000 FT"
+  },
+  {
+   "a": 347.0,
+   "b": 351.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "347-351 BYD 40 NM"
+  },
+  {
+   "a": 352.0,
+   "b": 2.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 7000.0,
+   "true": false,
+   "text": "352-002 BYD 40 NM BLW 7000 FT"
+  },
+  {
+   "a": 352.0,
+   "b": 2.0,
+   "byd": 52.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "352-002 BYD 52 NM"
+  }
+ ],
+ "PVU": [
+  {
+   "a": 350.0,
+   "b": 80.0,
+   "byd": 10.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "350-080 BYD 10 NM"
+  }
+ ],
+ "SGD": [
+  {
+   "a": 64.0,
+   "b": 68.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "064-068 BYD 40 NM"
+  },
+  {
+   "a": 82.0,
+   "b": 87.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "082-087 BYD 40 NM"
+  },
+  {
+   "a": 98.0,
+   "b": 112.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 8000.0,
+   "true": false,
+   "text": "098-112 BYD 40 NM BLW 8000 FT"
+  },
+  {
+   "a": 98.0,
+   "b": 112.0,
+   "byd": 74.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "098-112 BYD 74 NM"
+  },
+  {
+   "a": 190.0,
+   "b": 239.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "190-239 BYD 40 NM"
+  },
+  {
+   "a": 244.0,
+   "b": 257.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "244-257 BYD 40 NM"
+  },
+  {
+   "a": 285.0,
+   "b": 303.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "285-303 BYD 40 NM"
+  },
+  {
+   "a": 310.0,
+   "b": 331.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "310-331 BYD 40 NM"
+  },
+  {
+   "a": 336.0,
+   "b": 45.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "336-045 BYD 40 NM"
+  }
+ ],
+ "TRM": [
+  {
+   "a": 45.0,
+   "b": 60.0,
+   "byd": 30.0,
+   "wi": null,
+   "blw": 12000.0,
+   "true": false,
+   "text": "045-060 BYD 30 NM BLW 12000 FT"
+  },
+  {
+   "a": 45.0,
+   "b": 60.0,
+   "byd": 35.0,
+   "wi": null,
+   "blw": 13500.0,
+   "true": false,
+   "text": "045-060 BYD 35 NM BLW 13500 FT"
+  },
+  {
+   "a": 60.0,
+   "b": 90.0,
+   "byd": 35.0,
+   "wi": null,
+   "blw": 9000.0,
+   "true": false,
+   "text": "060-090 BYD 35 NM BLW 9000 FT"
+  },
+  {
+   "a": 149.0,
+   "b": 200.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "149-200 BYD 40 NM"
+  },
+  {
+   "a": 160.0,
+   "b": 185.0,
+   "byd": 20.0,
+   "wi": null,
+   "blw": 12000.0,
+   "true": false,
+   "text": "160-185 BYD 20 NM BLW 12000 FT"
+  },
+  {
+   "a": 160.0,
+   "b": 185.0,
+   "byd": 30.0,
+   "wi": null,
+   "blw": 14000.0,
+   "true": false,
+   "text": "160-185 BYD 30 NM BLW 14000 FT"
+  },
+  {
+   "a": 185.0,
+   "b": 260.0,
+   "byd": 20.0,
+   "wi": null,
+   "blw": 18500.0,
+   "true": false,
+   "text": "185-260 BYD 20 NM BLW 18500 FT"
+  },
+  {
+   "a": 204.0,
+   "b": 242.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "204-242 BYD 40 NM"
+  },
+  {
+   "a": 253.0,
+   "b": 310.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "253-310 BYD 40 NM"
+  },
+  {
+   "a": 260.0,
+   "b": 265.0,
+   "byd": 35.0,
+   "wi": null,
+   "blw": 11000.0,
+   "true": false,
+   "text": "260-265 BYD 35 NM BLW 11000 FT"
+  },
+  {
+   "a": 260.0,
+   "b": 265.0,
+   "byd": 36.0,
+   "wi": null,
+   "blw": 12000.0,
+   "true": false,
+   "text": "260-265 BYD 36 NM BLW 12000 FT"
+  },
+  {
+   "a": 265.0,
+   "b": 285.0,
+   "byd": 35.0,
+   "wi": null,
+   "blw": 13500.0,
+   "true": false,
+   "text": "265-285 BYD 35 NM BLW 13500 FT"
+  },
+  {
+   "a": 325.0,
+   "b": 45.0,
+   "byd": 20.0,
+   "wi": null,
+   "blw": 12000.0,
+   "true": false,
+   "text": "325-045 BYD 20 NM BLW 12000 FT"
+  },
+  {
+   "a": 325.0,
+   "b": 45.0,
+   "byd": 35.0,
+   "wi": null,
+   "blw": 13500.0,
+   "true": false,
+   "text": "325-045 BYD 35 NM BLW 13500 FT"
+  },
+  {
+   "a": 325.0,
+   "b": 98.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "325-098 BYD 40 NM"
+  }
+ ],
+ "ANW": [],
+ "BJB": [],
+ "BUM": [
+  {
+   "a": 249.0,
+   "b": 259.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "249-259 BYD 40 NM BLW 18000 FT"
+  },
+  {
+   "a": 305.0,
+   "b": 315.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "305-315 BYD 40 NM"
+  }
+ ],
+ "ECS": [
+  {
+   "a": 3.0,
+   "b": 23.0,
+   "byd": 25.0,
+   "wi": null,
+   "blw": 10500.0,
+   "true": false,
+   "text": "003-023 BYD 25 NM BLW 10500 FT"
+  },
+  {
+   "a": 23.0,
+   "b": 43.0,
+   "byd": 25.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "023-043 BYD 25 NM"
+  },
+  {
+   "a": 43.0,
+   "b": 63.0,
+   "byd": 25.0,
+   "wi": null,
+   "blw": 12000.0,
+   "true": false,
+   "text": "043-063 BYD 25 NM BLW 12000 FT"
+  },
+  {
+   "a": 63.0,
+   "b": 93.0,
+   "byd": 30.0,
+   "wi": null,
+   "blw": 11000.0,
+   "true": false,
+   "text": "063-093 BYD 30 NM BLW 11000 FT"
+  },
+  {
+   "a": 93.0,
+   "b": 113.0,
+   "byd": 30.0,
+   "wi": null,
+   "blw": 10500.0,
+   "true": false,
+   "text": "093-113 BYD 30 NM BLW 10500 FT"
+  },
+  {
+   "a": 321.0,
+   "b": 114.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "321-114 BYD 40 NM"
+  },
+  {
+   "a": 328.0,
+   "b": 3.0,
+   "byd": 25.0,
+   "wi": null,
+   "blw": 9000.0,
+   "true": false,
+   "text": "328-003 BYD 25 NM BLW 9000 FT"
+  }
+ ],
+ "EMG": [
+  {
+   "a": 57.0,
+   "b": 62.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "057-062 BYD 40 NM"
+  },
+  {
+   "a": 210.0,
+   "b": 216.0,
+   "byd": 47.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "210-216 BYD 47 NM"
+  },
+  {
+   "a": 217.0,
+   "b": 220.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "217-220 BYD 40 NM"
+  },
+  {
+   "a": 347.0,
+   "b": 3.0,
+   "byd": 34.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "347-003 BYD 34 NM"
+  },
+  {
+   "a": 302.0,
+   "b": 307.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "302-307 BYD 40 NM"
+  }
+ ],
+ "EWO": [
+  {
+   "a": 125.0,
+   "b": 135.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": 3000.0,
+   "true": false,
+   "text": "125-135 BLW 3000 FT"
+  }
+ ],
+ "LMN": [
+  {
+   "a": 120.0,
+   "b": 122.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "120-122 BYD 40 NM"
+  },
+  {
+   "a": 123.0,
+   "b": 130.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "123-130"
+  },
+  {
+   "a": 257.0,
+   "b": 290.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": 3000.0,
+   "true": false,
+   "text": "257-290 BLW 3000 FT"
+  },
+  {
+   "a": 280.0,
+   "b": 290.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 3000.0,
+   "true": false,
+   "text": "280-290 BYD 40 NM BLW 3000 FT"
+  },
+  {
+   "a": 280.0,
+   "b": 290.0,
+   "byd": 49.0,
+   "wi": null,
+   "blw": 18000.0,
+   "true": false,
+   "text": "280-290 BYD 49 NM BLW 18000 FT"
+  },
+  {
+   "a": 291.0,
+   "b": 319.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "291-319"
+  },
+  {
+   "a": 320.0,
+   "b": 54.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": 3000.0,
+   "true": false,
+   "text": "320-054 BLW 3000 FT"
+  }
+ ],
+ "LOA": [],
+ "MAF": [
+  {
+   "a": 10.0,
+   "b": 20.0,
+   "byd": 8.0,
+   "wi": null,
+   "blw": 8000.0,
+   "true": false,
+   "text": "010-020 BYD 8 NM BLW 8000 FT"
+  },
+  {
+   "a": 207.0,
+   "b": 262.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "207-262 BYD 40 NM"
+  },
+  {
+   "a": 263.0,
+   "b": 273.0,
+   "byd": 53.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "263-273 BYD 53 NM"
+  },
+  {
+   "a": 274.0,
+   "b": 322.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "274-322 BYD 40 NM"
+  },
+  {
+   "a": 343.0,
+   "b": 349.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "343-349 BYD 40 NM"
+  }
+ ],
+ "MCI": [],
+ "MMB": [],
+ "ONL": [],
+ "PVW": [],
+ "SBI": [],
+ "SPW": [],
+ "BZM": [
+  {
+   "a": 20.0,
+   "b": 25.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "020-025 BYD 40 NM"
+  },
+  {
+   "a": 30.0,
+   "b": 40.0,
+   "byd": 15.0,
+   "wi": null,
+   "blw": 8500.0,
+   "true": false,
+   "text": "030-040 BYD 15 NM BLW 8500 FT"
+  },
+  {
+   "a": 107.0,
+   "b": 117.0,
+   "byd": 30.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "107-117 BYD 30 NM"
+  },
+  {
+   "a": 300.0,
+   "b": 305.0,
+   "byd": 54.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "300-305 BYD 54 NM"
+  },
+  {
+   "a": 335.0,
+   "b": 340.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "335-340 BYD 40 NM"
+  }
+ ],
+ "CAE": [
+  {
+   "a": 0.0,
+   "b": 73.0,
+   "byd": 35.0,
+   "wi": null,
+   "blw": 6000.0,
+   "true": false,
+   "text": "000-073 BYD 35 NM BLW 6000 FT"
+  },
+  {
+   "a": 200.0,
+   "b": 234.0,
+   "byd": 12.0,
+   "wi": null,
+   "blw": 3000.0,
+   "true": false,
+   "text": "200-234 BYD 12 NM BLW 3000 FT"
+  },
+  {
+   "a": 235.0,
+   "b": 245.0,
+   "byd": 12.0,
+   "wi": null,
+   "blw": 6000.0,
+   "true": false,
+   "text": "235-245 BYD 12 NM BLW 6000 FT"
+  },
+  {
+   "a": 246.0,
+   "b": 289.0,
+   "byd": 12.0,
+   "wi": null,
+   "blw": 3000.0,
+   "true": false,
+   "text": "246-289 BYD 12 NM BLW 3000 FT"
+  },
+  {
+   "a": 290.0,
+   "b": 305.0,
+   "byd": 12.0,
+   "wi": null,
+   "blw": 2400.0,
+   "true": false,
+   "text": "290-305 BYD 12 NM BLW 2400 FT"
+  },
+  {
+   "a": 306.0,
+   "b": 344.0,
+   "byd": 30.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "306-344 BYD 30 NM"
+  },
+  {
+   "a": 345.0,
+   "b": 359.0,
+   "byd": 10.0,
+   "wi": null,
+   "blw": 5000.0,
+   "true": false,
+   "text": "345-359 BYD 10 NM BLW 5000 FT"
+  }
+ ],
+ "DHP": [
+  {
+   "a": 34.0,
+   "b": 37.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "034-037 BYD 40 NM"
+  },
+  {
+   "a": 90.0,
+   "b": 101.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 5500.0,
+   "true": false,
+   "text": "090-101 BYD 40 NM BLW 5500 FT"
+  },
+  {
+   "a": 90.0,
+   "b": 101.0,
+   "byd": 54.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "090-101 BYD 54 NM"
+  },
+  {
+   "a": 102.0,
+   "b": 111.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "102-111 BYD 40 NM"
+  }
+ ],
+ "EWN": [
+  {
+   "a": 0.0,
+   "b": 8.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "000-008 BYD 40 NM"
+  },
+  {
+   "a": 9.0,
+   "b": 19.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 4000.0,
+   "true": false,
+   "text": "009-019 BYD 40 NM BLW 4000 FT"
+  },
+  {
+   "a": 9.0,
+   "b": 19.0,
+   "byd": 48.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "009-019 BYD 48 NM"
+  },
+  {
+   "a": 20.0,
+   "b": 44.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "020-044 BYD 40 NM"
+  },
+  {
+   "a": 45.0,
+   "b": 55.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 4000.0,
+   "true": false,
+   "text": "045-055 BYD 40 NM BLW 4000 FT"
+  },
+  {
+   "a": 45.0,
+   "b": 55.0,
+   "byd": 49.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "045-055 BYD 49 NM"
+  },
+  {
+   "a": 56.0,
+   "b": 104.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "056-104 BYD 40 NM"
+  },
+  {
+   "a": 105.0,
+   "b": 160.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": 5000.0,
+   "true": false,
+   "text": "105-160 BLW 5000 FT"
+  },
+  {
+   "a": 161.0,
+   "b": 167.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "161-167 BYD 40 NM"
+  },
+  {
+   "a": 168.0,
+   "b": 187.0,
+   "byd": 30.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "168-187 BYD 30 NM"
+  },
+  {
+   "a": 188.0,
+   "b": 226.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "188-226 BYD 40 NM"
+  },
+  {
+   "a": 221.0,
+   "b": 260.0,
+   "byd": 30.0,
+   "wi": null,
+   "blw": 6000.0,
+   "true": false,
+   "text": "221-260 BYD 30 NM BLW 6000 FT"
+  },
+  {
+   "a": 227.0,
+   "b": 237.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 6000.0,
+   "true": false,
+   "text": "227-237 BYD 40 NM BLW 6000 FT"
+  },
+  {
+   "a": 227.0,
+   "b": 237.0,
+   "byd": 65.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "227-237 BYD 65 NM"
+  },
+  {
+   "a": 238.0,
+   "b": 271.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "238-271 BYD 40 NM"
+  },
+  {
+   "a": 261.0,
+   "b": 271.0,
+   "byd": 30.0,
+   "wi": null,
+   "blw": 3000.0,
+   "true": false,
+   "text": "261-271 BYD 30NM BLW 3000 FT"
+  },
+  {
+   "a": 272.0,
+   "b": 290.0,
+   "byd": 30.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "272-290 BYD 30 NM"
+  },
+  {
+   "a": 291.0,
+   "b": 292.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "291-292 BYD 40 NM"
+  },
+  {
+   "a": 293.0,
+   "b": 306.0,
+   "byd": 30.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "293-306 BYD 30 NM"
+  },
+  {
+   "a": 308.0,
+   "b": 318.0,
+   "byd": 22.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "308-318 BYD 22 NM"
+  },
+  {
+   "a": 307.0,
+   "b": 332.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "307-332 BYD 40 NM"
+  },
+  {
+   "a": 333.0,
+   "b": 351.0,
+   "byd": 30.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "333-351 BYD 30 NM"
+  },
+  {
+   "a": 352.0,
+   "b": 359.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "352-359 BYD 40 NM"
+  }
+ ],
+ "GZG": [
+  {
+   "a": 10.0,
+   "b": 95.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "010-095"
+  },
+  {
+   "a": 115.0,
+   "b": 120.0,
+   "byd": 20.0,
+   "wi": null,
+   "blw": 10000.0,
+   "true": false,
+   "text": "115-120 BYD 20 NM BLW 10000 FT"
+  },
+  {
+   "a": 351.0,
+   "b": 4.0,
+   "byd": 15.0,
+   "wi": null,
+   "blw": 8000.0,
+   "true": false,
+   "text": "351-004 BYD 15 NM BLW 8000 FT"
+  }
+ ],
+ "HPW": [
+  {
+   "a": 52.0,
+   "b": 60.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "052-060 BYD 40 NM"
+  },
+  {
+   "a": 100.0,
+   "b": 105.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "100-105 BYD 40 NM"
+  },
+  {
+   "a": 150.0,
+   "b": 160.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "150-160 BYD 40 NM"
+  },
+  {
+   "a": 205.0,
+   "b": 220.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": 4500.0,
+   "true": false,
+   "text": "205-220 BLW 4500 FT"
+  },
+  {
+   "a": 225.0,
+   "b": 242.0,
+   "byd": 30.0,
+   "wi": null,
+   "blw": 6000.0,
+   "true": false,
+   "text": "225-242 BYD 30 NM BLW 6000 FT"
+  },
+  {
+   "a": 295.0,
+   "b": 305.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "295-305 BYD 40 NM"
+  },
+  {
+   "a": 330.0,
+   "b": 345.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "330-345 BYD 40 NM"
+  }
+ ],
+ "LFT": [],
+ "LSU": [],
+ "MCB": [
+  {
+   "a": 1.0,
+   "b": 9.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 3000.0,
+   "true": false,
+   "text": "001-009 BYD 40 NM BLW 3000 FT"
+  },
+  {
+   "a": 1.0,
+   "b": 9.0,
+   "byd": 53.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "001-009 BYD 53 NM"
+  },
+  {
+   "a": 10.0,
+   "b": 16.0,
+   "byd": 71.0,
+   "wi": null,
+   "blw": 5000.0,
+   "true": false,
+   "text": "010-016 BYD 71 NM BLW 5000 FT"
+  },
+  {
+   "a": 25.0,
+   "b": 46.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "025-046 BYD 40 NM"
+  },
+  {
+   "a": 64.0,
+   "b": 169.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "064-169 BYD 40 NM"
+  },
+  {
+   "a": 174.0,
+   "b": 230.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "174-230 BYD 40 NM"
+  },
+  {
+   "a": 248.0,
+   "b": 262.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "248-262 BYD 40 NM"
+  },
+  {
+   "a": 263.0,
+   "b": 272.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 3000.0,
+   "true": false,
+   "text": "263-272 BYD 40 NM BLW 3000 FT"
+  },
+  {
+   "a": 263.0,
+   "b": 272.0,
+   "byd": 51.0,
+   "wi": null,
+   "blw": 4000.0,
+   "true": false,
+   "text": "263-272 BYD 51 NM BLW 4000 FT"
+  },
+  {
+   "a": 263.0,
+   "b": 272.0,
+   "byd": 63.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "263-272 BYD 63 NM"
+  },
+  {
+   "a": 273.0,
+   "b": 0.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "273-360 BYD 40 NM"
+  }
+ ],
+ "MLB": [
+  {
+   "a": 10.0,
+   "b": 20.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "010-020"
+  },
+  {
+   "a": 21.0,
+   "b": 65.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "021-065 BYD 40 NM"
+  },
+  {
+   "a": 235.0,
+   "b": 240.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "235-240 BYD 40 NM"
+  }
+ ],
+ "ODF": [
+  {
+   "a": 75.0,
+   "b": 85.0,
+   "byd": 28.0,
+   "wi": null,
+   "blw": 5300.0,
+   "true": false,
+   "text": "075-085 BYD 28 NM BLW 5300 FT"
+  },
+  {
+   "a": 199.0,
+   "b": 213.0,
+   "byd": 15.0,
+   "wi": null,
+   "blw": 7800.0,
+   "true": false,
+   "text": "199-213 BYD 15 NM BLW 7800 FT"
+  },
+  {
+   "a": 234.0,
+   "b": 244.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": 6700.0,
+   "true": false,
+   "text": "234-244 BLW 6700 FT"
+  },
+  {
+   "a": 234.0,
+   "b": 279.0,
+   "byd": 38.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "234-279 BYD 38.0 NM"
+  },
+  {
+   "a": 280.0,
+   "b": 300.0,
+   "byd": 15.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "280-300 BYD 15.0 NM"
+  },
+  {
+   "a": 301.0,
+   "b": 311.0,
+   "byd": 20.0,
+   "wi": null,
+   "blw": 11000.0,
+   "true": false,
+   "text": "301-311 BYD 20 NM BLW 11000 FT"
+  },
+  {
+   "a": 350.0,
+   "b": 0.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": 12000.0,
+   "true": false,
+   "text": "350-000 BLW 12000"
+  },
+  {
+   "a": 350.0,
+   "b": 0.0,
+   "byd": 15.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "350-000 BYD 15.0 NM"
+  }
+ ],
+ "OKW": [
+  {
+   "a": 15.0,
+   "b": 35.0,
+   "byd": 5.0,
+   "wi": null,
+   "blw": 4900.0,
+   "true": false,
+   "text": "015-035 BYD 5 NM BLW 4900 FT"
+  },
+  {
+   "a": 35.0,
+   "b": 70.0,
+   "byd": 5.0,
+   "wi": null,
+   "blw": 3400.0,
+   "true": false,
+   "text": "035-070 BYD 5 NM BLW 3400 FT"
+  },
+  {
+   "a": 155.0,
+   "b": 165.0,
+   "byd": 20.0,
+   "wi": null,
+   "blw": 4900.0,
+   "true": false,
+   "text": "155-165 BYD 20 NM BLW 4900 FT"
+  },
+  {
+   "a": 195.0,
+   "b": 205.0,
+   "byd": 5.0,
+   "wi": null,
+   "blw": 4900.0,
+   "true": false,
+   "text": "195-205 BYD 5 NM BLW 4900 FT"
+  },
+  {
+   "a": 195.0,
+   "b": 205.0,
+   "byd": 15.0,
+   "wi": null,
+   "blw": 9900.0,
+   "true": false,
+   "text": "195-205 BYD 15 NM BLW 9900 FT"
+  },
+  {
+   "a": 270.0,
+   "b": 320.0,
+   "byd": 30.0,
+   "wi": null,
+   "blw": 4900.0,
+   "true": false,
+   "text": "270-320 BYD 30 NM BLW 4900 FT"
+  },
+  {
+   "a": 320.0,
+   "b": 15.0,
+   "byd": 20.0,
+   "wi": null,
+   "blw": 4900.0,
+   "true": false,
+   "text": "320-015 BYD 20 NM BLW 4900 FT"
+  }
+ ],
+ "RQZ": [
+  {
+   "a": 34.0,
+   "b": 39.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "034-039 BYD 40 NM"
+  },
+  {
+   "a": 38.0,
+   "b": 116.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "038-116 BYD 40 NM"
+  },
+  {
+   "a": 186.0,
+   "b": 189.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "186-189 BYD 40 NM"
+  },
+  {
+   "a": 190.0,
+   "b": 215.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "190-215"
+  }
+ ],
+ "SOT": [],
+ "SUG": [],
+ "ART": [
+  {
+   "a": 90.0,
+   "b": 111.0,
+   "byd": 15.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "090-111 BYD 15 NM"
+  },
+  {
+   "a": 112.0,
+   "b": 150.0,
+   "byd": 20.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "112-150",
+   "inherited": true
+  },
+  {
+   "a": 151.0,
+   "b": 175.0,
+   "byd": 20.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "151-175 BYD 20 NM"
+  }
+ ],
+ "BOS": [
+  {
+   "a": 43.0,
+   "b": 53.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 5000.0,
+   "true": false,
+   "text": "043-053 BYD 40 NM BLW 5000 FT"
+  },
+  {
+   "a": 43.0,
+   "b": 53.0,
+   "byd": 74.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "043-053 BYD 74 NM"
+  },
+  {
+   "a": 55.0,
+   "b": 65.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 5000.0,
+   "true": false,
+   "text": "055-065 BYD 40 NM BLW 5000 FT"
+  },
+  {
+   "a": 55.0,
+   "b": 65.0,
+   "byd": 47.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "055-065 BYD 47 NM"
+  },
+  {
+   "a": 61.0,
+   "b": 104.0,
+   "byd": 18.0,
+   "wi": null,
+   "blw": 2000.0,
+   "true": false,
+   "text": "061-104 BYD 18 NM BLW 2000 FT"
+  },
+  {
+   "a": 70.0,
+   "b": 108.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "070-108 BYD 40 NM"
+  },
+  {
+   "a": 109.0,
+   "b": 119.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 6000.0,
+   "true": false,
+   "text": "109-119 BYD 40 NM BLW 6000 FT"
+  },
+  {
+   "a": 109.0,
+   "b": 119.0,
+   "byd": 58.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "109-119 BYD 58 NM"
+  },
+  {
+   "a": 120.0,
+   "b": 148.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "120-148 BYD 40 NM"
+  },
+  {
+   "a": 149.0,
+   "b": 167.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 2100.0,
+   "true": false,
+   "text": "149-167 BYD 40 NM BLW 2100 FT"
+  },
+  {
+   "a": 149.0,
+   "b": 167.0,
+   "byd": 83.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "149-167 BYD 83 NM"
+  },
+  {
+   "a": 168.0,
+   "b": 177.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "168-177 BYD 40 NM"
+  },
+  {
+   "a": 178.0,
+   "b": 188.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 11000.0,
+   "true": false,
+   "text": "178-188 BYD 40 NM BLW 11000 FT"
+  },
+  {
+   "a": 178.0,
+   "b": 188.0,
+   "byd": 50.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "178-188 BYD 50 NM"
+  },
+  {
+   "a": 204.0,
+   "b": 262.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "204-262 BYD 40 NM"
+  },
+  {
+   "a": 263.0,
+   "b": 273.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 4000.0,
+   "true": false,
+   "text": "263-273 BYD 40 NM BLW 4000 FT"
+  },
+  {
+   "a": 263.0,
+   "b": 273.0,
+   "byd": 54.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "263-273 BYD 54 NM"
+  },
+  {
+   "a": 271.0,
+   "b": 60.0,
+   "byd": 25.0,
+   "wi": null,
+   "blw": 3500.0,
+   "true": false,
+   "text": "271-060 BYD 25 NM BLW 3500 FT"
+  },
+  {
+   "a": 274.0,
+   "b": 337.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "274-337 BYD 40 NM"
+  },
+  {
+   "a": 350.0,
+   "b": 42.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "350-042 BYD 40 NM"
+  }
+ ],
+ "CRI": [],
+ "ENE": [
+  {
+   "a": 17.0,
+   "b": 40.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "017-040 BYD 40 NM"
+  },
+  {
+   "a": 130.0,
+   "b": 133.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "130-133 BYD 40 NM"
+  },
+  {
+   "a": 192.0,
+   "b": 202.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 2500.0,
+   "true": false,
+   "text": "192-202 BYD 40 NM BLW 2500 FT"
+  },
+  {
+   "a": 192.0,
+   "b": 202.0,
+   "byd": 48.0,
+   "wi": null,
+   "blw": 5000.0,
+   "true": false,
+   "text": "192-202 BYD 48 NM BLW 5000 FT"
+  },
+  {
+   "a": 192.0,
+   "b": 202.0,
+   "byd": 69.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "192-202 BYD 69 NM"
+  },
+  {
+   "a": 203.0,
+   "b": 294.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "203-294 BYD 40 NM"
+  },
+  {
+   "a": 295.0,
+   "b": 305.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": 5000.0,
+   "true": false,
+   "text": "295-305 BYD 40 NM BLW 5000 FT"
+  },
+  {
+   "a": 295.0,
+   "b": 305.0,
+   "byd": 52.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "295-305 BYD 52 NM"
+  },
+  {
+   "a": 306.0,
+   "b": 359.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "306-359 BYD 40 NM"
+  }
+ ],
+ "ETG": [],
+ "FBC": [],
+ "FJC": [
+  {
+   "a": 21.0,
+   "b": 189.0,
+   "byd": 10.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "021-189 BYD 10 NM"
+  },
+  {
+   "a": 190.0,
+   "b": 260.0,
+   "byd": 24.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "190-260 BYD 24 NM"
+  },
+  {
+   "a": 190.0,
+   "b": 260.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": 9000.0,
+   "true": false,
+   "text": "190-260 BLW 9000 FT"
+  },
+  {
+   "a": 261.0,
+   "b": 306.0,
+   "byd": 9.0,
+   "wi": null,
+   "blw": 4000.0,
+   "true": false,
+   "text": "261-306 BYD 9 NM BLW 4000 FT"
+  },
+  {
+   "a": 307.0,
+   "b": 349.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "307-349"
+  },
+  {
+   "a": 350.0,
+   "b": 20.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": 3500.0,
+   "true": false,
+   "text": "350-020 BLW 3500 FT"
+  },
+  {
+   "a": 350.0,
+   "b": 20.0,
+   "byd": 33.0,
+   "wi": null,
+   "blw": 4000.0,
+   "true": false,
+   "text": "350-020 BYD 33 NM BLW 4000 FT"
+  }
+ ],
+ "FNT": [
+  {
+   "a": null,
+   "b": null,
+   "byd": 30.0,
+   "wi": null,
+   "blw": 3000.0,
+   "true": false,
+   "text": "BYD 30 NM BLW 3000 FT"
+  },
+  {
+   "a": 100.0,
+   "b": 125.0,
+   "byd": 60.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "100-125 BYD 60 NM"
+  },
+  {
+   "a": 145.0,
+   "b": 150.0,
+   "byd": 50.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "145-150 BYD 50 NM"
+  },
+  {
+   "a": 151.0,
+   "b": 199.0,
+   "byd": 40.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "151-199 BYD 40 NM"
+  }
+ ],
+ "HTO": [
+  {
+   "a": 10.0,
+   "b": 240.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "010-240"
+  },
+  {
+   "a": 270.0,
+   "b": 332.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "270-332"
+  }
+ ],
+ "HVQ": [
+  {
+   "a": 185.0,
+   "b": 190.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "185-190"
+  },
+  {
+   "a": 240.0,
+   "b": 250.0,
+   "byd": 0.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "240-250"
+  }
+ ],
+ "MGW": [],
+ "MOL": [],
+ "PUT": [],
+ "SEG": [
+  {
+   "a": 98.0,
+   "b": 150.0,
+   "byd": 20.0,
+   "wi": null,
+   "blw": 5000.0,
+   "true": false,
+   "text": "098-150 BYD 20 NM BLW 5000 FT"
+  },
+  {
+   "a": 106.0,
+   "b": 116.0,
+   "byd": 20.0,
+   "wi": null,
+   "blw": 10000.0,
+   "true": false,
+   "text": "106-116 BYD 20 NM BLW 10000 FT"
+  },
+  {
+   "a": 151.0,
+   "b": 185.0,
+   "byd": 19.0,
+   "wi": null,
+   "blw": null,
+   "true": false,
+   "text": "151-185 BYD 19 NM"
+  },
+  {
+   "a": 250.0,
+   "b": 285.0,
+   "byd": 10.0,
+   "wi": null,
+   "blw": 14000.0,
+   "true": false,
+   "text": "250-285 BYD 10 NM BLW 14000 FT"
+  },
+  {
+   "a": 295.0,
+   "b": 300.0,
+   "byd": 25.0,
+   "wi": null,
+   "blw": 4500.0,
+   "true": false,
+   "text": "295-300 BYD 25 NM BLW 4500 FT"
+  }
+ ],
+ "SLT": []
+}

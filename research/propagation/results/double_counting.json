@@ -1,0 +1,61 @@
+{
+ "p528_diffraction_mode": {
+  "n": 14,
+  "p528_excess_db": [
+   34.8,
+   41.5,
+   50.7
+  ],
+  "itm_smooth_Aref_db": [
+   33.3,
+   39.2,
+   47.4
+  ],
+  "corr": 0.9951849162171956
+ },
+ "p528_los_mode": {
+  "n": 3510,
+  "p528_excess_db": [
+   2.5,
+   10.2,
+   26.3
+  ],
+  "itm_smooth_Aref_db": [
+   0.0,
+   3.9,
+   26.6
+  ],
+  "corr": 0.9501987375539817
+ },
+ "naive_minus_hybrid_db": {
+  "all": [
+   0.0,
+   4.1,
+   26.9
+  ],
+  "diffraction_mode": [
+   34.4,
+   39.6,
+   48.6
+  ]
+ },
+ "ke_vs_itm_excess": {
+  "n": 3527,
+  "corr": 0.7289891371119397,
+  "rms_db": 7.8514736171394555,
+  "itm_excess": [
+   -13.7,
+   -0.1,
+   5.8
+  ],
+  "ke_excess": [
+   -2.6,
+   -0.1,
+   1.2
+  ]
+ },
+ "itm_height_cap": {
+  "points": 4491,
+  "above_3000m_agl": 964
+ }
+}
