@@ -22,7 +22,11 @@
     "build": "node scripts/build-svg.mjs && tsc -p tsconfig.json",
     "verify": "node verification/run.mjs",
     "browser-check": "node scripts/browser-check.mjs",
-    "bench": "node scripts/bench.mjs"
+    "bench": "node scripts/bench.mjs",
+    "mutation": "stryker run",
+    "mutation:incremental": "stryker run --incremental",
+    "mutation:generator": "stryker run stryker.generator.config.mjs",
+    "mutation:sample": "node verification/mutation/sample.mjs"
   },
   "peerDependencies": {
     "vue": "^3.0.0"
@@ -32,6 +36,9 @@
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/instrumenter": "10.1.1",
+    "@stryker-mutator/tap-runner": "10.1.1",
     "typescript": "^5.6.0"
   }
 }
