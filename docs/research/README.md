@@ -5,7 +5,7 @@ Research for WebGlass's future avionics simulation (navigation environment, GPS 
 | Deliverable | Status |
 |---|---|
 | [A. Existing implementation audit](A-implementation-audit.md): FlightGear, Working Title, RTKLIB, GNSS-SDR, NTIA ITM | First pass done (2026-12-15) |
-| B. Terrestrial navigation modeling | Not started |
+| [B. Terrestrial navigation: available evidence](B-terrestrial-evidence.md): NASR remarks, MRAs, airway altitudes, AC 00-31A, ITU-R P.528, terrain | First pass done (2026-12-15) |
 | C. GPS and WAAS | Not started |
 | D. ILS and DME | Not started |
 | E. Aircraft systems and failures | Not started |
