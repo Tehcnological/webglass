@@ -1,0 +1,75 @@
+{
+  "_comment": "Authoritative sources for the independent oracles under verification/oracles/. The PDFs are not redistributable and are not in this repository: fetch each from its URL and compare the SHA-256. Page numbers in the oracles are the printed page numbers (PDF page in parentheses where they differ). Short quotes only.",
+  "sources": [
+    {
+      "id": "garmin-190-00498-08A",
+      "title": "G1000 Pilot's Guide for Cessna Nav III",
+      "document": "190-00498-08",
+      "revision": "Rev. A (copyright 2004-2011, 2013; System Software 0563.30 or later)",
+      "url": "https://static.garmin.com/pumac/190-00498-08_0A_Web.pdf",
+      "retrieved": "2026-12-15",
+      "sha256": "4c0e6bdb875f6fad766e14871d4472e818c4dc4ad81b17d57ef3325a36cb65b4",
+      "bytes": 55697406,
+      "authority": "Manufacturer's pilot's guide for the installation the Classic profile models (G1000, Cessna 172R/172S/182/206 Nav III).",
+      "profiles": ["classic"],
+      "pages_used": ["17 (PDF 33) Figure 1-13", "52 (PDF 68) Attitude Indicator, Figures 2-6 and 2-7", "55-56 (PDF 71-72) VSI, Figure 2-11", "79 (PDF 95) Unusual Attitudes, Figure 2-41", "448 (PDF 464) Vertical Speed Mode"],
+      "limitations": "Covers software 0563.30; the guide says behavior can differ in other versions. Figures are illustrations, not dimensioned drawings: they fix sense and arrangement, not geometry. Says nothing about restoring decluttered items, VSI readout rounding, or the scale spacing of the pitch ladder."
+    },
+    {
+      "id": "garmin-190-02177-00A",
+      "title": "G1000 NXi Pilot's Guide for the Cessna Nav III",
+      "document": "190-02177-00",
+      "revision": "Rev. A (January 2017; System Software 2501.00 or later)",
+      "url": "https://static.garmin.com/pumac/190-02177-00_A.pdf",
+      "retrieved": "2026-12-15",
+      "sha256": "e9c3cab8b46e65511b1b8d6808594c5d54393fcc8db184691c93fa3846c34fc7",
+      "bytes": 29308535,
+      "authority": "Manufacturer's pilot's guide for the G1000 NXi in the Cessna Nav III aircraft, the guide the README names for the NXi profile's softkeys.",
+      "profiles": ["nxi"],
+      "pages_used": ["12 (PDF 26) Table 1-1", "48 (PDF 62) Attitude Indicator, Figures 2-7 and 2-8", "51 (PDF 65) VSI", "70 (PDF 84) Unusual Attitudes, Figure 2-37", "348 (PDF 362) Vertical Speed Mode, Figure 7-8"],
+      "limitations": "Covers software 2501.00. Figures are illustrations. Same silences as the Nav III guide. The README cites a different NXi guide (190-02257-00) for some failure behavior; where the two differ this oracle follows 190-02177-00, the Cessna Nav III one."
+    },
+    {
+      "id": "garmin-190-02257-00A",
+      "title": "G1000 NXi Pilot's Guide for the Diamond DA40NG",
+      "document": "190-02257-00",
+      "revision": "Rev. A (2017; System Software 1929.00 or later)",
+      "url": "https://static.garmin.com/pumac/190-02257-00_A.pdf",
+      "retrieved": "2026-12-15",
+      "sha256": "b61a59af2850613aa6d02858ca62db71ce5c0801f918139a79a3f1358f8baaf6",
+      "bytes": 28873393,
+      "authority": "Manufacturer's pilot's guide for the G1000 NXi in another aircraft (Diamond DA40NG). Cited by the README for NXi failure presentation.",
+      "profiles": [],
+      "pages_used": ["12 (PDF 28) Table 1-1", "51 (PDF 67) pitch scale text", "54 (PDF 70) VSI", "87 (PDF 103) Unusual Attitudes"],
+      "limitations": "Corroboration only: a different aircraft. Its VSI is a 4000 fpm scale (labels 2000 and 4000) and its pitch labels stop at 80, unlike the Cessna NXi guide; its Table 1-1 shows the vertical speed failure X in amber where 190-02177-00 shows red. Not used to set any expected value."
+    },
+    {
+      "id": "faa-h-8083-15b",
+      "title": "Instrument Flying Handbook",
+      "document": "FAA-H-8083-15B",
+      "revision": "B (2012)",
+      "url": "https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/FAA-H-8083-15B.pdf",
+      "retrieved": "2026-12-15",
+      "sha256": "15cbf13fef6bf9810ad38d1f5bbff318133554a6ca118c4474bc1760ad9059d5",
+      "bytes": 68414993,
+      "authority": "FAA handbook; its electronic flight display sections (chapters 6 and 7) describe and illustrate the G1000 PFD.",
+      "profiles": ["classic", "nxi"],
+      "pages_used": ["6-20 (PDF 153) pitch and bank control", "6-23 (PDF 156) Figures 6-31 and 6-32", "6-24 (PDF 157) roll pointer and slip/skid", "7-55 (PDF 216) sky and ground retained", "7-56 (PDF 217) chevrons, declutter and restore, AHRS failure", "7-58 (PDF 219) Figure 7-73", "7-59 (PDF 220) Figure 7-74"],
+      "limitations": "Training text about one G1000 installation, older than both guides. Its 6-24 text says the bank scale stays stationary while its Figure 6-32 shows the scale zero displaced in a bank; the figure is followed. Its restore thresholds (25, 15, 60 deg) and the sky-and-ground rule appear in no Garmin guide used here."
+    },
+    {
+      "id": "faa-h-8083-25c",
+      "title": "Pilot's Handbook of Aeronautical Knowledge",
+      "document": "FAA-H-8083-25C",
+      "revision": "C (2023)",
+      "url": "https://www.faa.gov/sites/faa.gov/files/FAA-H-8083-25C.pdf",
+      "retrieved": "2026-12-15",
+      "sha256": "247929cace0ab56b376e683eba540cc4c8f39f199ab35414e8b604e24f395cb7",
+      "bytes": 77598564,
+      "authority": "FAA handbook: general instrument conventions (attitude indicator and inclinometer).",
+      "profiles": ["classic", "nxi"],
+      "pages_used": ["8-18 (PDF 220) inclinometer and attitude indicator"],
+      "limitations": "Describes conventional instruments, not the G1000. Used only for sense conventions: the symbol's relation to the horizon bar is the aircraft's to the real horizon; the ball moves inside the turn in a slip and outside in a skid."
+    }
+  ]
+}

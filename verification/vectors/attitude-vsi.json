@@ -1,0 +1,95 @@
+{
+  "_comment": "Test vectors for verification/oracles/attitude-vsi. Expected values come from oracle.mjs (verification/checks/oracle-independence.test.mjs recomputes them). Non-finite inputs are strings: \"NaN\", \"Infinity\", \"-Infinity\". Angles in degrees; screen angles are SVG y-down, positive clockwise.",
+  "attitude": {
+    "pitchReading": {
+      "classic": [-80, -60, -30, -20, -10, -5, 0, 2.5, 5, 10, 17.5, 20, 30, 45, 60, 80],
+      "nxi": [-90, -80, -60, -30, -20, -10, -5, 0, 2.5, 5, 10, 17.5, 20, 30, 45, 60, 80, 90]
+    },
+    "pitchMarkStates": [-90, -85, -80, -75, -70, -65, -60, -55, -50, -45, -40, -35, -30, -25, -20, -15, -10, -5, 0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90],
+    "horizonRotation": [
+      { "pitch": 0, "roll": 10, "angle": -10 },
+      { "pitch": 0, "roll": 30, "angle": -30 },
+      { "pitch": 0, "roll": -30, "angle": 30 },
+      { "pitch": 0, "roll": 60, "angle": -60 },
+      { "pitch": 0, "roll": -60, "angle": 60 },
+      { "pitch": 0, "roll": 90, "angle": -90 },
+      { "pitch": 0, "roll": 135, "angle": -135 },
+      { "pitch": 0, "roll": 180, "angle": -180 },
+      { "pitch": 0, "roll": -179, "angle": 179 },
+      { "pitch": 0, "roll": 350, "angle": 10 },
+      { "pitch": 0, "roll": -350, "angle": -10 },
+      { "pitch": 0, "roll": 370, "angle": -10 },
+      { "pitch": 0, "roll": 720, "angle": 0 },
+      { "pitch": 10, "roll": 30, "angle": -30 },
+      { "pitch": -10, "roll": -45, "angle": 45 },
+      { "pitch": 5, "roll": 350, "angle": 10 }
+    ],
+    "rollScale": [
+      { "roll": 20, "angle": -20 },
+      { "roll": -20, "angle": 20 },
+      { "roll": 45, "angle": -45 },
+      { "roll": -60, "angle": 60 },
+      { "roll": 350, "angle": 10 }
+    ],
+    "declutter": [
+      { "seq": [[0, 0]], "expect": false, "basis": "garmin" },
+      { "seq": [[30, 0]], "expect": false, "basis": "garmin" },
+      { "seq": [[30.5, 0]], "expect": true, "basis": "garmin" },
+      { "seq": [[-20, 0]], "expect": false, "basis": "garmin" },
+      { "seq": [[-20.5, 0]], "expect": true, "basis": "garmin" },
+      { "seq": [[0, 65]], "expect": false, "basis": "garmin" },
+      { "seq": [[0, 65.5]], "expect": true, "basis": "garmin" },
+      { "seq": [[0, -65.5]], "expect": true, "basis": "garmin" },
+      { "seq": [[0, 294]], "expect": true, "basis": "garmin" },
+      { "seq": [[0, 296]], "expect": false, "basis": "garmin" },
+      { "seq": [[0, 425.5]], "expect": true, "basis": "garmin" },
+      { "seq": [[0, 180]], "expect": true, "basis": "garmin" },
+      { "seq": [[89, 0]], "expect": true, "basis": "garmin" },
+      { "seq": [[40, 0]], "failed": { "attitude": true }, "expect": false, "basis": "ifh-fail" },
+      { "seq": [["NaN", 0]], "expect": false, "basis": "ifh-fail" },
+      { "seq": [[0, 0], [35, 0], [27, 0]], "expect": true, "basis": "ifh-restore" },
+      { "seq": [[0, 0], [35, 0], [24, 0]], "expect": false, "basis": "ifh-restore" },
+      { "seq": [[0, 0], [-25, 0], [-17, 0]], "expect": true, "basis": "ifh-restore" },
+      { "seq": [[0, 0], [-25, 0], [-14, 0]], "expect": false, "basis": "ifh-restore" },
+      { "seq": [[0, 0], [0, 70], [0, 62]], "expect": true, "basis": "ifh-restore" },
+      { "seq": [[0, 0], [0, 70], [0, 58]], "expect": false, "basis": "ifh-restore" }
+    ],
+    "chevrons": { "noseUpPitch": 60, "noseDownPitch": -40 },
+    "skyGround": [90, -90],
+    "failure": [
+      { "failed": { "attitude": true }, "pitch": 10, "roll": 30 },
+      { "pitch": "NaN", "roll": 30 },
+      { "pitch": 10, "roll": "NaN" },
+      { "pitch": "Infinity", "roll": 0 }
+    ]
+  },
+  "vsi": {
+    "pointer": [2000, 1500, 1000, 500, 0, -500, -1000, -1500, -2000],
+    "peg": [2500, 3000, 6000, -2500, -3000, -6000],
+    "readout": [
+      { "vsi": 0, "shown": false, "value": null },
+      { "vsi": 50, "shown": false, "value": null },
+      { "vsi": 99, "shown": false, "value": null },
+      { "vsi": 100, "shown": false, "value": null },
+      { "vsi": -100, "shown": false, "value": null },
+      { "vsi": 101, "shown": true, "value": null },
+      { "vsi": 150, "shown": true, "value": null },
+      { "vsi": -150, "shown": true, "value": null },
+      { "vsi": 500, "shown": true, "value": 500 },
+      { "vsi": -500, "shown": true, "value": -500 },
+      { "vsi": 1500, "shown": true, "value": 1500 },
+      { "vsi": 2500, "shown": true, "value": 2500 },
+      { "vsi": -3000, "shown": true, "value": -3000 },
+      { "vsi": "NaN", "shown": false, "value": null }
+    ],
+    "failure": [
+      { "failed": { "vsi": true }, "vsi": 1000 },
+      { "vsi": "NaN" },
+      { "vsi": "-Infinity" }
+    ],
+    "vsBug": [
+      { "vsi": 740, "reference": 700 },
+      { "vsi": -1260, "reference": -1300 }
+    ]
+  }
+}
