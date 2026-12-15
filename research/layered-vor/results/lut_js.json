@@ -1,0 +1,66 @@
+{
+ "node": "v26.15.0",
+ "note": "Node timing is a proxy for a browser JIT, not a browser measurement",
+ "js_vs_python_max_abs_db": 1.4210854715202004e-13,
+ "c2_vs_reference_max_abs_db_on_300_fresh_vectors": 2.982485729047525,
+ "A4": {
+  "suite": {
+   "t71": {
+    "d < 0": "silent number 89.4 dB",
+    "d = 500.01 km": "silent number 197.4 dB",
+    "d = 1000 km": "silent number 189.9 dB",
+    "h2 = 1.0 m": "silent number 196.0 dB",
+    "h2 = 0": "silent number 196.0 dB",
+    "h2 negative (aircraft below station)": "silent number 196.0 dB",
+    "h2 = 25 km": "silent number 123.9 dB",
+    "d NaN": "non-finite NaN",
+    "h2 NaN": "non-finite NaN",
+    "d Infinity": "silent number 197.4 dB",
+    "h2 Infinity": "silent number 123.9 dB",
+    "f = 107.9 MHz": "no frequency argument: caller adds 20 log10(f/113) for any f",
+    "f = 118.0 MHz": "no frequency argument: caller adds 20 log10(f/113) for any f",
+    "f = 1087 MHz (DME)": "no frequency argument: caller adds 20 log10(f/113) for any f",
+    "f NaN": "no frequency argument: caller adds 20 log10(f/113) for any f"
+   },
+   "c2": {
+    "d < 0": "NEGATIVE_DISTANCE",
+    "d = 500.01 km": "BEYOND_TABLE_DISTANCE",
+    "d = 1000 km": "BEYOND_TABLE_DISTANCE",
+    "h2 = 1.0 m": "BELOW_MIN_HEIGHT",
+    "h2 = 0": "BELOW_MIN_HEIGHT",
+    "h2 negative (aircraft below station)": "BELOW_MIN_HEIGHT",
+    "h2 = 25 km": "ABOVE_MAX_HEIGHT",
+    "d NaN": "NOT_FINITE",
+    "h2 NaN": "NOT_FINITE",
+    "d Infinity": "NOT_FINITE",
+    "h2 Infinity": "NOT_FINITE",
+    "f = 107.9 MHz": "FREQUENCY_OUT_OF_BAND",
+    "f = 118.0 MHz": "FREQUENCY_OUT_OF_BAND",
+    "f = 1087 MHz (DME)": "FREQUENCY_OUT_OF_BAND",
+    "f NaN": "NOT_FINITE"
+   }
+  },
+  "t71_pass": false,
+  "c2_pass": true
+ },
+ "A5": {
+  "queries": 1000040,
+  "nan_inf_or_refused": 0,
+  "pass": true
+ },
+ "A6": {
+  "c2_raw_bytes": 39330,
+  "c2_gzip_bytes": 15796
+ },
+ "A7": {
+  "c2": {
+   "ns_per_lookup": 101.282425,
+   "checksum": 2022427543.1308243
+  },
+  "t71": {
+   "ns_per_lookup": 47.011375,
+   "checksum": 2022331575.1834638
+  },
+  "pass": true
+ }
+}
