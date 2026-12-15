@@ -306,7 +306,8 @@
         ]
       ],
       "expect": [
-        "afcs.test.mjs :: NAV: captured inside one dot"
+        "afcs.test.mjs :: NAV: captured inside one dot",
+        "afcs-capture-boundary.test.mjs :: NAV between one and two dots"
       ]
     },
     {
