@@ -79,7 +79,8 @@
       ],
       "expect": [
         "browser:failed: Classic tapes",
-        "meters"
+        "meters",
+        "Gaps B05: Classic METERS gives the meters box the selected altitude"
       ]
     },
     {
@@ -112,7 +113,8 @@
         ]
       ],
       "expect": [
-        "map-setup.test.mjs :: the track vector reaches"
+        "map-setup.test.mjs :: the track vector reaches",
+        "gaps-map.test.mjs :: track vector at 45 N and 33.4 S"
       ]
     },
     {
@@ -127,7 +129,9 @@
         ]
       ],
       "expect": [
-        "bezel.test.mjs :: heading, course, baro, altitude"
+        "bezel.test.mjs :: heading, course, baro, altitude",
+        "gaps-heading.test.mjs :: HDG and CRS knobs wrap across north",
+        "gaps-heading.test.mjs :: the heading bug reported to the host after turning left from 000"
       ]
     },
     {
@@ -143,7 +147,9 @@
       ],
       "expect": [
         "afcs.test.mjs :: HDG: turns toward the bug",
-        "afcs.test.mjs :: BC: only on a localizer"
+        "afcs.test.mjs :: BC: only on a localizer",
+        "gaps-heading.test.mjs :: HDG across north",
+        "gaps-heading.test.mjs :: LOC and BC across north"
       ]
     },
     {
@@ -173,7 +179,8 @@
         ]
       ],
       "expect": [
-        "browser:failed: Classic"
+        "browser:failed: Classic",
+        "Gaps B11: Classic horizon turns against the bank"
       ]
     },
     {
@@ -188,7 +195,8 @@
         ]
       ],
       "expect": [
-        "browser:failed: Classic HSI"
+        "browser:failed: Classic HSI",
+        "Gaps B12: Classic CDI bar deflects toward the course"
       ]
     },
     {
@@ -219,7 +227,8 @@
         ]
       ],
       "expect": [
-        "vsi.test.mjs :: the pointer reaches the 2000 fpm mark"
+        "vsi.test.mjs :: the pointer reaches the 2000 fpm mark",
+        "gaps-nav.test.mjs :: VSI pointer: a climb moves it up"
       ]
     },
     {
@@ -281,7 +290,8 @@
       ],
       "expect": [
         "radio.test.mjs :: bearing windows distinguish",
-        "nxi-pfd-failures.test.mjs :: bearing pointers follow the guide"
+        "nxi-pfd-failures.test.mjs :: bearing pointers follow the guide",
+        "gaps-nav.test.mjs :: a NAV2 bearing follows NAV2"
       ]
     },
     {
@@ -483,7 +493,8 @@
       ],
       "expect": [
         "mfd-controller.test.mjs :: ",
-        "map-range.test.mjs :: RANGE steps"
+        "map-range.test.mjs :: RANGE steps",
+        "gaps-map.test.mjs :: MFD RANGE: clockwise steps the map range out"
       ]
     },
     {
@@ -501,7 +512,8 @@
         "declutter",
         "DCLTR",
         "nxi-mfd-map.test.mjs :: ",
-        "browser:failed: Classic map"
+        "browser:failed: Classic map",
+        "gaps-map.test.mjs :: declutter: each layer stays through its own level"
       ]
     },
     {
@@ -516,7 +528,8 @@
         ]
       ],
       "expect": [
-        "pfd-controller.test.mjs :: softkeys: the top menu, PFD and back"
+        "pfd-controller.test.mjs :: softkeys: the top menu, PFD and back",
+        "gaps-pfd.test.mjs :: Classic PFD > STD BARO sets the baro to 29.92"
       ]
     },
     {
@@ -596,7 +609,8 @@
       ],
       "expect": [
         "browser:failed: Classic",
-        "marker"
+        "marker",
+        "Gaps B38: Classic marker beacon annunciator"
       ]
     },
     {
@@ -645,7 +659,8 @@
       "expect": [
         "destroy",
         "teardown",
-        "browser:failed: NXi PFD"
+        "browser:failed: NXi PFD",
+        "gaps-pfd.test.mjs :: NXi PFD destroyed after a keypress"
       ]
     },
     {
@@ -702,7 +717,9 @@
       "expect": [
         "HPA",
         "hPa",
-        "baro"
+        "baro",
+        "gaps-pfd.test.mjs :: NXi PFD: HPA shows 29.92 IN as 1013",
+        "Gaps B44: Classic HPA shows 29.92 IN as 1013HPA"
       ]
     }
   ]
