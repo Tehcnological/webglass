@@ -1,17 +1,16 @@
 // The G1000 NXi PFD: the PFD's behavior (PfdController) with the NXi softkeys (profile.ts) and drawing (pfd-draw.ts), from
 // the G1000 NXi Pilot's Guide (190-03296-00). Same options, inputs and state as GlassPfd, so a host can swap one for the
-// other. The whole screen is redrawn as markup on every change.
+// other. Each change redraws the screen as markup; only the layers whose markup changed are replaced.
 import { buildDisplay } from "../display.js";
 import { bezelInput } from "../bezel.js";
 import { PfdController } from "../pfd-controller.js";
 import { SPEEDS_172S } from "../glass-pfd.js";
-import { cdiLabel, dmeText } from "../radio.js";
-import { unusualAttitude } from "../unusual-attitude.js";
+import { bearingInfo, cdiLabel, dmeText } from "../radio.js";
 import { firstRow } from "../ui-model.js";
 import { latLon } from "../nav.js";
 import { rangeLabel, stepRange } from "../map.js";
 import { panMarkup } from "../pan.js";
-import { drawPfd } from "./pfd-draw.js";
+import { pfdLayers } from "./pfd-draw.js";
 import { drawNxiMap } from "./map-draw.js";
 import { eisStrip, engineDraw } from "./mfd-draw.js";
 import { NXI, PARENTS, nxiUi } from "./profile.js";
@@ -38,7 +37,7 @@ export class NxiPfd {
     c;
     layer;
     tag;
-    shown = "";
+    shown = [];
     clock;
     idle;
     unbezel = () => { };
@@ -53,6 +52,9 @@ export class NxiPfd {
         this.layer = screen.lastElementChild;
         this.c = new PfdController({
             draw: () => this.draw(), onChange: (p) => this.options.onChange?.(p), onInput: (i) => this.options.onInput?.(i),
+            onAlertsClosed: (m) => this.options.onAlertsClosed?.(m),
+            // Alerts wrap to the popup's text width (x 717 to 1011), whole words, at the window's 16.
+            alertFits: (line) => fontW(line, 16) <= R - L,
             // The inset as drawn (242 x 226, range at half its height). shortcut: reversionary's wider inset pans at this width too.
             startup: options.startup, inset: { w: 242, h: 226, px: 113, bar: 32 },
         }, NXI);
@@ -95,12 +97,18 @@ export class NxiPfd {
         return markup.replace(/(url\(#|id=")nxi-/g, `$1${this.tag}`);
     }
     draw() {
-        const markup = this.scope(drawPfd(this.view()));
-        if (markup === this.shown)
-            return;
-        this.shown = markup;
-        this.layer.innerHTML = markup;
-        syncFlash(this.layer);
+        // An airspeed-only update changes the airspeed layer, not the bars, softkeys or map: leave unchanged layers in place
+        // (their flashing text keeps its phase).
+        const layers = pfdLayers(this.view()).map((m) => this.scope(m));
+        if (this.layer.childElementCount !== layers.length)
+            this.layer.innerHTML = layers.map(() => "<g></g>").join("");
+        layers.forEach((m, i) => {
+            if (m === this.shown[i])
+                return;
+            this.layer.children[i].innerHTML = m;
+            syncFlash(this.layer.children[i]);
+        });
+        this.shown = layers;
     }
     /** The draw state, from the controller's state and views. */
     view() {
@@ -111,42 +119,55 @@ export class NxiPfd {
         const vsRef = afcs?.verticalActive.text === "VS" ? Number(afcs.verticalReference.text.replace(/[^\d-]/g, "")) || null : null;
         const minFill = s.minimums === null ? CYAN : s.alt <= s.minimums ? YELLOW : s.alt - s.minimums <= 100 ? "#ffffff" : CYAN;
         const brg = (src) => {
-            if (src === "OFF")
+            // PDF 75: an ILS frequency removes the pointer and its window; a NAV radio not receiving a VOR (or failed), or GPS with
+            // no active waypoint, shows NO DATA and no needle, a NAV radio its frequency until the station is in range.
+            const b = bearingInfo({ ...s, failed }, src);
+            if (!b)
                 return null;
-            const p = s.bearings[src];
-            // A selected source with nothing to point at keeps its label with dashes and no needle.
-            return p ? { src, ident: esc(p.id), brg: p.bearing, dis: p.distance?.toFixed(1) } : { src, ident: "----", brg: null, dis: src === "ADF" ? undefined : "--.-" };
+            return { src, ident: esc(b.ident || "----"), brg: b.bearing, dis: b.distance?.toFixed(1), noData: b.bearing === null && src !== "ADF" };
         };
         const radios = s.radios;
         const x = c.xpdrView();
         const leg = s.leg;
         const field = (f) => esc(f?.text ?? "");
-        const ua = unusualAttitude(s.pitch, s.roll);
+        // The controller's test: a failed attitude is not an unusual one, and cannot declutter the display.
+        const ua = c.ua, att = !failed.attitude, hdgOk = !failed.heading;
+        const glide = c.glide();
+        const cdiOk = s.cdiValid && Number.isFinite(s.cdiDots) && !(s.cdiSource === "NAV1" ? failed.nav1 : s.cdiSource === "NAV2" ? failed.nav2 : false);
         const draw = {
-            pitch: s.pitch, roll: s.roll, slip: s.slip * 12,
-            fd: s.fd && !ua ? { pitch: s.fd.pitch - s.pitch, roll: s.fd.roll - s.roll } : null,
-            ias: s.ias, iasTrend: s.iasTrend, refIas: afcs?.airspeedRef ?? null, maxspd: !!afcs?.maxspd, tas: s.tas,
+            // A failed attitude holds the roll scale level (the last attitude is not shown).
+            pitch: att ? s.pitch : 0, roll: att ? s.roll : 0, slip: att ? s.slip * 12 : 0,
+            fd: s.fd && att && !ua ? { pitch: s.fd.pitch - s.pitch, roll: s.fd.roll - s.roll } : null,
+            ias: s.ias, iasTrend: s.iasTrend, overspeed: s.ias >= (o.vne ?? sr.vne), refIas: afcs?.airspeedRef ?? null, maxspd: !!afcs?.maxspd, tas: s.tas,
             vspeeds: VSPEED_TAGS.filter(([v]) => s.vspeedsOn[v] && o.vspeeds?.[v] !== undefined).map(([v, tag]) => [tag, o.vspeeds[v]]).sort((a, b) => a[1] - b[1]),
             bands: [[20, sr.vso, "#ff0000"], [sr.vso, sr.vfe, "#ffffff"], [sr.vs1, sr.vfe, "#008000", true], [sr.vfe, sr.vno, "#008000"], [sr.vno, sr.vne, YELLOW], [sr.vne, 400, "url(#nxi-barber)"]],
             alt: s.alt, altTrend: s.altTrend, ua, selAlt: s.selectedAlt === null || ua ? null : Math.round(s.selectedAlt),
             baro: ua ? null : u.hpa ? String(Math.round(s.baro * 33.8639)) : s.baro.toFixed(2), baroUnit: u.hpa ? "HPA" : "IN",
             mins: s.minimums === null ? null : { src: "BARO", alt: s.minimums, fill: minFill },
-            vdev: s.gs === null || ua ? null : { letter: "G", ink: GREEN, dev: s.gs * 2 },
+            // PDF 54-55: a green glideslope diamond on a localizer (NO GS without one), a magenta glidepath diamond on a GPS approach
+            // with vertical guidance (NO GP after a downgrade past the FAF), none otherwise. The controller decides (glide()).
+            vdev: glide ? { letter: "G", ink: glide.kind === "GP" ? MAG : GREEN, ...(glide.dev === null ? { mark: "nogp" } : { dev: glide.dev * 2 }) } : null,
             marker: s.marker || null,
             vs: s.vsi, selVs: vsRef,
-            // HSI Track (Layout): the rose follows GPS track in place of heading (PDF 158). With no track, the bug sits under the lubber line.
-            hdg: n.hsiTrack && s.track !== undefined ? s.track : s.heading, selHdg: s.headingBug, trk: s.track ?? s.heading, turn: s.turnRate * 6,
+            // With no track, the track bug sits under the lubber line. A failed heading turns nothing: the rose stays put (labels off, pfd-draw), the turn trend goes. Inferred from the
+            // classic unit (IFH Fig. 7-73); the NXi guide only says heading is flagged.
+            hdg: hdgOk ? s.heading : 0, selHdg: s.headingBug, trk: s.track ?? (hdgOk ? s.heading : 0),
+            turn: hdgOk && Number.isFinite(s.turnRate) ? s.turnRate * 6 : 0,
             cdi: {
                 src: s.cdiSource === "OFF" ? "" : cdiLabel(s.cdiSource, radios), mode: s.cdiSource === "GPS" ? (s.obs ? "OBS" : s.gpsMode) : "",
-                crs: s.course, dev: s.cdiValid ? (32 * Math.max(-2.4, Math.min(2.4, s.cdiDots))) : 0, toFrom: s.cdiValid ? (s.from ? "FROM" : "TO") : null,
-                flag: s.susp ? "SUSP" : s.cdiValid ? undefined : "NO DATA", crsLabel: s.cdiSource === "GPS" ? "DTK" : "CRS",
+                // Invalid deviation, or a failed receiver driving it, takes the CDI off (PDF 76); the course pointer stays.
+                crs: s.course, dev: cdiOk ? (32 * Math.max(-2.4, Math.min(2.4, s.cdiDots))) : null, toFrom: cdiOk ? (s.from ? "FROM" : "TO") : null,
+                flag: s.susp ? "SUSP" : cdiOk ? undefined : "NO DATA", crsLabel: s.cdiSource === "GPS" ? "DTK" : "CRS",
+                xtk: s.cdiSource === "GPS" && cdiOk && Math.abs(s.cdiDots) > 2 && Number.isFinite(s.xtk) ? Math.abs(s.xtk).toFixed(2) : undefined,
             },
             brg1: brg(s.brg1), brg2: brg(s.brg2),
             nav: { failed: [!!failed.nav1, !!failed.nav2],
                 stby: [radios.nav1.standby.toFixed(2), radios.nav2.standby.toFixed(2)], act: [radios.nav1.active.toFixed(2), radios.nav2.active.toFixed(2)],
                 ident: [esc(radios.nav1.id), esc(radios.nav2.id)], cdi: s.cdiSource === "NAV1" ? 1 : s.cdiSource === "NAV2" ? 2 : 0, tune: u.sel.nav,
             },
-            com: { failed: [!!failed.com1, !!failed.com2], act: [radios.com1.active.toFixed(3), radios.com2.active.toFixed(3)], stby: [radios.com1.standby.toFixed(3), radios.com2.standby.toFixed(3)], tune: u.sel.com },
+            com: { failed: [!!failed.com1, !!failed.com2], act: [radios.com1.active.toFixed(3), radios.com2.active.toFixed(3)], stby: [radios.com1.standby.toFixed(3), radios.com2.standby.toFixed(3)], tune: u.sel.com,
+                // The COM MIC transceiver's active is green (PDF 21, 118), COM1 when unset, as on the NXi MFD.
+                mic: s.comMic === undefined ? 1 : s.comMic },
             status: {
                 // The active leg, and the distance and bearing to its waypoint (Pilot's Guide p.139).
                 from: leg?.from ? esc(leg.from) : null, to: leg ? esc(leg.to) : null, dis: leg ? leg.dis.toFixed(1) : "__._", brg: leg ? deg3(leg.brg) : "___°",
@@ -164,13 +185,16 @@ export class NxiPfd {
             tmr: hms(c.timerValue()), lcl: hms(c.clock() % 86400, true),
             softkeys: c.softkeys().map((k) => {
                 const key = k;
-                return { label: esc(key.label), value: key.value, state: key.dim ? "disabled" : key.lit && !key.pill ? "lit" : undefined, pill: key.pill ? (key.lit ? (key.dim ? "dim" : "on") : "off") : undefined };
+                return { label: esc(key.label), value: key.value, state: key.dim ? "disabled" : key.lit && !key.pill ? "lit" : undefined, pill: key.pill ? (key.lit ? (key.dim ? "dim" : "on") : "off") : undefined,
+                    // A new message: the Alerts key reads Message and flashes until pressed (pp.39, 58, 447).
+                    flash: key.label === "Message" || undefined };
             }),
             att: failed.attitude ? (c.aligning ? "align" : "fail") : null,
             fail: { ias: failed.airspeed, alt: failed.altitude, vsi: failed.vsi, hdg: failed.heading },
-            dme: u.dme ? { src: u.dmeSource, freq: radios[u.dmeSource === "NAV1" ? "nav1" : "nav2"].active.toFixed(2), dis: dmeText(s.bearings[u.dmeSource]).replace("NM", "") } : null,
+            dme: u.dme ? { src: u.dmeSource, freq: radios[u.dmeSource === "NAV1" ? "nav1" : "nav2"].active.toFixed(2), dis: dmeText(failed[u.dmeSource === "NAV1" ? "nav1" : "nav2"] ? undefined : s.bearings[u.dmeSource]).replace("NM", "") } : null,
             // Option 1 (PDF 91): the arrow points where the wind blows, relative to the nose.
-            wind: u.wind && s.wind && !ua ? windDraw(u.wind, s.wind, s.heading + s.magVar) : null,
+            // Wind relative to the nose needs the heading: NO WIND DATA without it (PDF 84).
+            wind: u.wind && s.wind && hdgOk && !ua ? windDraw(u.wind, s.wind, s.heading + s.magVar) : null,
             meters: u.meters && !ua ? { alt: Math.round(s.alt * 0.3048), sel: s.selectedAlt === null ? null : Math.round(s.selectedAlt * 0.3048) } : null,
             popups: [],
         };
@@ -188,13 +212,14 @@ export class NxiPfd {
             const geo = { ...slot, cx: slot.x + slot.w / 2, cy: slot.y + slot.h / 2, px: slot.h / 2 };
             draw.inset = { ...slot, body: this.map(s, v.range, v.dcltr, geo, "NORTH UP", v.pan?.center) + (v.pan && v.info ? panMarkup(v.pan, v.info, geo, 12) : "") };
         }
+        // A heading-up map without a heading would be turned wrong: blank inside the rose (inferred, as the rose above).
         if (n.layout === "hsi" && !ua)
-            draw.hsiMap = { body: this.map({ ...s, heading: draw.hdg }, v.range, v.dcltr, { x: 284.5, y: 466, w: 351, h: 351, cx: 460, cy: 641.5, px: 175.5 }, "HDG UP"), range: rangeParts(v.range) };
+            draw.hsiMap = { body: !hdgOk ? "" : this.map({ ...s, heading: draw.hdg }, v.range, v.dcltr, { x: 284.5, y: 466, w: 351, h: 351, cx: 460, cy: 641.5, px: 175.5 }, "HDG UP"), range: rangeParts(v.range) };
         const w = c.windowView(), f = c.fplView();
         const popup = w ? this.windowPopup(w) : f ? this.fplPopup(f) : null;
         if (popup)
             draw.popups.push(popup);
-        if (s.wind === null && u.wind && !ua)
+        if ((s.wind === null || !hdgOk) && u.wind && !ua)
             draw.extra = (draw.extra ?? "") + t(289, 489, "NO WIND DATA", 14, "#ffffff", "middle");
         if (afcs?.alert.text)
             draw.top = `<rect x="155" y="58" width="85" height="20" rx="3" fill="#000000" stroke="#ffffff"/>` + t(197.5, 74, esc(afcs.alert.text), 16, AFCS_INK[afcs.alert.color], "middle", afcs.alert.flash ? FLASH : "");
@@ -209,12 +234,13 @@ export class NxiPfd {
         return drawNxiMap(md, m, dcltr) + mapBox(m.x + 3, m.y + 3, "NORTH UP", "", 13) + mapBox(m.x + 3, m.y + 22, r, u, 13) + northArrow(m.x + 16, m.y + 56, 26);
     }
     fplPopup(f) {
-        // The plan's origin and destination with the DTK and DIS headers, a rule, then five rows 29 tall.
-        const top = firstRow(f.active, f.rows.length, 5);
+        // The plan's origin and destination with the DTK and DIS headers, a rule, then five rows 29 tall. The cursor (on as the
+        // window opens, pp.203, 210) highlights the selected identifier and the list follows it; the arrow marks the active leg.
+        const top = firstRow(f.sel ?? f.active, f.rows.length, 5);
         const body = t(753, 540, esc(f.name), 20, CYAN) + t(881, 540, "DTK", 14) + t(961, 540, "DIS", 14) + popDivider(X + 4, R - 4, 548) +
             f.rows.slice(top, top + 5).map((r, i) => {
                 const y = 573 + i * 29, act = top + i === f.active, ink = act ? MAG : CYAN, flown = top + i < f.active, val = act ? MAG : flown ? LGRAY : NEAR_WHITE;
-                return t(736, y, esc(r.ID), 20, ink) + t(931, y, blanks(r.DTK || ""), 20, val, "end") + t(1011, y, blanks((r.DIS || "").toUpperCase()), 20, val, "end") +
+                return (top + i === f.sel ? hiText(736, y, blanks(esc(r.ID)), 20, "start", fontW(r.ID, 20)) : t(736, y, blanks(esc(r.ID)), 20, ink)) + t(931, y, blanks(r.DTK || ""), 20, val, "end") + t(1011, y, blanks((r.DIS || "").toUpperCase()), 20, val, "end") +
                     (act ? `<path d="M733 ${y - 7}l-9 -6v12Z" fill="${MAG}"/>` : "");
             }).join("") + (f.rows.length > 5 ? scrollBar(1014, 552, 704, top / f.rows.length, Math.min(1, (top + 5) / f.rows.length)) : "");
         return { title: "Flight Plan", body };
@@ -223,6 +249,25 @@ export class NxiPfd {
     windowPopup(w) {
         const s = this.c.state;
         switch (w.kind) {
+            case "ENTRY": {
+                // Waypoint Information (pp.209-210): the identifier being spelled, its name and city, bearing and distance from the
+                // aircraft, its position; turned left first, the waypoint list in its place. The NXi MFD's window, in the PFD's slot.
+                if (w.sub.open) {
+                    const top = firstRow(w.sub.sel, w.sub.items.length, 5), title = ["Flight Plan", "Nearest", "Recent", "User", "Airway"][w.sub.type] ?? "";
+                    return { title: "Waypoint Information", body: (w.sub.onList ? t(864, 542, title, 18, NEAR_WHITE, "middle") : hiText(864, 542, title, 18, "middle")) + popDivider(X + 4, R - 4, 552) +
+                            (w.sub.items.length ? w.sub.items.slice(top, top + 5).map((id, i) => w.sub.onList && top + i === w.sub.sel ? hiText(L, 576 + i * 24, esc(id), 18) : t(L, 576 + i * 24, esc(id), 18, CYAN)).join("")
+                                : t(L, 576, "NONE", 18, NEAR_WHITE)) };
+                }
+                const e = w.entry, p = w.point, ch = e.value[e.cursor] ?? "_", before = e.value.slice(0, e.cursor);
+                const id = e.editing ? t(L, 542, esc(before), 20, CYAN) + hiText(L + fontW(before, 20), 542, esc(ch), 20) + t(L + fontW(before + ch, 20) + 2, 542, blanks(esc(e.value.slice(e.cursor + 1))), 20, CYAN)
+                    : hiText(L, 542, blanks(esc(p?.id ?? "_____")), 20, "start", fontW(p?.id ?? "_____", 20));
+                const leg = w.leg;
+                return { title: "Waypoint Information", body: id + t(L, 566, esc(p ? w.airport?.name ?? p.name ?? p.id : ""), 16, CYAN) + t(L, 588, esc(p ? w.airport?.city ?? p.city ?? "" : ""), 16, CYAN) +
+                        popDivider(X + 4, R - 4, 598) + t(L, 622, "BRG", 14, LGRAY) + t(L + 40, 622, leg ? deg3(leg.brg - s.magVar) : blanks("___°"), 18, NEAR_WHITE) +
+                        t(880, 622, "DIS", 14, LGRAY) + valUnit(1005, 622, leg ? leg.dist.toFixed(1) : blanks("__._"), 18, "NM", 13, NEAR_WHITE) +
+                        (p ? t(L, 646, latLon(p.lat, "N", "S"), 16, NEAR_WHITE) + t(1005, 646, latLon(p.lon, "E", "W"), 16, NEAR_WHITE, "end") : "") +
+                        t(864, 690, 'Press "ENT" to accept', 16, NEAR_WHITE, "middle") };
+            }
             case "NRST": {
                 const sel = w.list[w.cursor]?.a;
                 // ENT on an airport (PDF 59): its details, with Back to return to the list.
@@ -341,13 +386,16 @@ export class NxiPfd {
                     }
                     y += 22;
                     const ink = r.dim ? DIS_GRAY : NEAR_WHITE;
-                    body += r.value === undefined ? (r.cur ? hiText(L, y, esc(r.label), 16) : t(L, y, esc(r.label), 16, ink))
+                    // The model's YES and NO answers read OK and Cancel on the NXi (pp.203-206), as the NXi MFD's questions.
+                    const label = esc({ YES: "OK", NO: "Cancel" }[r.label] ?? r.label);
+                    body += r.value === undefined ? (r.cur ? hiText(L, y, label, 16) : t(L, y, label, 16, ink))
                         : t(L, y, esc(r.label), 16, LGRAY) + (r.cur ? hiText(1005, y, esc(r.value), 16, "end") : t(1005, y, esc(r.value), 16, CYAN, "end"));
                 }
                 return { title: title || "Page Menu", body };
             }
             case "ALERTS":
-                return { title: "Alerts", body: w.alerts.length ? w.alerts.slice(0, 8).map((a, i) => t(L, 540 + i * 21, esc(a.slice(0, 38)), 16, NEAR_WHITE)).join("")
+                // The controller's wrapped lines, eight from the large FMS knob's scroll position.
+                return { title: "Alerts", body: w.alerts.length ? w.alerts.map((a, i) => t(L, 540 + i * 21, esc(a), 16, NEAR_WHITE)).join("")
                         : t(X + 155, 600, "No Alerts", 16, NEAR_WHITE, "middle") };
         }
     }

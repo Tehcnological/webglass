@@ -1,6 +1,6 @@
 import { type RadioFailure } from "./surround.js";
 import { type Input, type Knobs } from "./bezel.js";
-import { type Airspace, type Airway, type LatLon, type MapPoint, type Orientation } from "./map.js";
+import { type Airspace, type Airway, type DirectFrom, type MapPoint, type Orientation } from "./map.js";
 import { type PanView } from "./pan.js";
 import { type Airport, type Procedure, type Station } from "./nav.js";
 import { type Key } from "./ui-model.js";
@@ -36,7 +36,8 @@ export interface Engine {
 }
 /** The knob values (`Knobs`) are not drawn on the MFD; its knobs change them, so a host can share them with a PFD. */
 export interface MfdState extends Knobs {
-    /** NAV and COM radios that have failed: the NXi MFD crosses them out (FG1000's MFD art has no mark for it). */ failed: Partial<Record<RadioFailure, boolean>>;
+    /** Audio panel COM MIC selection. Defaults to COM1, null when neither transceiver is selected. */ comMic?: 1 | 2 | null;
+    /** Failed radio fields and heading validity for HDG sync. */ failed: Partial<Record<RadioFailure | "heading", boolean>>;
     /** Ground track, degrees. */ track: number;
     /** Knots. */ groundspeed: number;
     /** Desired track, degrees; null shows dashes. */ dtk: number | null;
@@ -55,8 +56,8 @@ export interface MfdState extends Knobs {
     /** Approaches, departures and arrivals PROC can load, for the airports in `airports`. */ procedures: Procedure[];
     /** Flight plan in order: ids of `points` or `airports`, or points of its own (approach fixes). FPL, DIRECT TO and PROC change it. */
     route: (string | MapPoint)[];
-    /** Index into `route` of the active waypoint; the leg into it is magenta. */ activeLeg: number;
-    /** Set by DIRECT TO: where the direct leg to the active waypoint starts. */ directFrom: LatLon | null;
+    /** Index into `route` of the active waypoint, or -1 for a loaded plan without an active leg. */ activeLeg: number;
+    /** A direct leg's origin, with its own target when diverting off the plan. */ directFrom: DirectFrom | null;
     /** Vector-to-final is active (PROC): the active waypoint is the final approach fix, on the final course. */ vtf: boolean;
     /** Waypoint sequencing is suspended (the PFD's SUSP): set as the aircraft passes the approach's missed approach point, or while a hold is active. */ susp: boolean;
     /** AUX - SYSTEM SETUP's GPS CDI selection, reported through `onChange`: pass it to `GpsCdi` as `selected`. 0 AUTO, 1 2.0 nm, 2 1.0 nm, 3 0.3 nm. */ gpsCdi: number;
@@ -117,6 +118,7 @@ export interface PageGroup {
  * The page models are the controller's, by name (`MfdPageModels`); a name it has no model for is a page with no data.
  */
 export interface MfdProfile {
+    /** Limit on pilot-entered waypoints, including procedures. Omit for no limit. */ maxWaypoints?: number;
     groups: readonly PageGroup[];
     /** Softkey menus shared by the pages, by `ui.menu` ("engine", "lean", "system", "galrem", "map"); "top" is the page's own. */
     menus: Record<string, (c: MfdController) => Key[]>;
@@ -180,7 +182,7 @@ export declare class MfdController implements Mfd {
     destroy(): void;
     input(i: Input): void;
     /** Apply a change the pilot made and report it. */
-    change(patch: Partial<MfdState>): void;
+    change(patch: Partial<MfdState>, accepted?: () => void): void;
     /** Merge new values into the state and redraw. */
     set(patch: Partial<MfdState>): void;
     /** Call once a second: the Utility page's trip statistics and scheduler, and a redraw of a page with a clock. */
@@ -195,6 +197,7 @@ export declare class MfdController implements Mfd {
     private hideMenu;
     /** Surround.goToPage: by group and page name. */
     go(group: string, page: string): void;
+    private cancelLoad;
     private loadPage;
     /** The softkeys: a shared menu (ENGINE's, MAP's), or the page's own; always twelve. */
     softkeys(): Key[];

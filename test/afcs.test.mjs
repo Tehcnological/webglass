@@ -23,6 +23,182 @@ const setup = (s = {}, options = { pft: 0 }) => {
 };
 const modes = (o) => [o.display.lateralArmed.text, o.display.lateralActive.text, o.display.status.text, o.display.verticalActive.text, o.display.verticalReference.text, o.display.verticalArmed.text];
 
+test("PFT cannot report a pass while attitude is unavailable", () => {
+  let passes = 0;
+  const u = setup({}, { pft: 1, onPreflightPass: () => passes++ });
+  u.fly({ failed: { attitude: true } }, 1200);
+  assert.equal(passes, 0);
+  assert.equal(u.press("GA").fd, null);
+  u.fly({ failed: {} }, 100);
+  u.fly({}, 1000);
+  assert.equal(passes, 1);
+});
+
+test("an interruption of attitude or PFT cannot leave CWS engaged after recovery", () => {
+  for (const drop of [{ failed: { attitude: true } }, { faults: { pft: true } }]) {
+    const u = setup();
+    u.press("AP");
+    u.a.cws(true);
+    u.fly(drop);
+    assert.equal(u.out.fd, null);
+    u.fly({ failed: {}, faults: {} });
+    const o = u.press("AP_DISC", "AP");
+    assert.equal(o.ap, true);
+    assert.equal(o.display.status.text, "AP");
+  }
+});
+
+test("a failed heading or coupled receiver cannot drive NAV or capture from armed NAV", () => {
+  for (const failed of [{ heading: true }, { nav1: true }]) {
+    const u = setup({ heading: 140 });
+    assert.equal(u.press("NAV").display.lateralActive.text, "VOR");
+    const o = u.fly({ failed });
+    assert.deepEqual(o.display.lateralActive, { text: "ROL", color: "yellow", flash: true });
+    assert.equal(o.fd.roll, 0);
+    assert.equal(u.press("NAV").display.lateralActive.text, "ROL");
+    const a = setup({ cdiDots: 2 });
+    a.press("NAV");
+    assert.equal(a.fly({ cdiDots: 0, failed }).display.lateralActive.text, "ROL");
+  }
+  const u = setup({ failed: { nav2: true } });
+  assert.equal(u.press("NAV").display.lateralActive.text, "VOR", "uncoupled failure is independent");
+});
+
+test("flagged IAS cannot set MAXSPD, command pitch or scale bank", () => {
+  const cmds = [0, 80, 300, NaN].map(ias => {
+    const u = setup({ ias, failed: { airspeed: true }, headingBug: 170 });
+    const o = u.press("HDG");
+    assert.equal(o.display.maxspd, false);
+    assert.equal(o.fd.pitch, 2);
+    assert.ok(o.fd.roll > 0 && o.fd.roll <= 22);
+    return o.fd.roll;
+  });
+  assert.equal(new Set(cmds).size, 1, "the control law must not read a flagged input");
+});
+
+test("GS and GP cannot capture or keep flying on failed vertical speed or airspeed", () => {
+  for (const source of [{ cdiSource: "NAV2" }, { cdiSource: "GPS", gpsMode: "LPV" }]) {
+    for (const failed of [{ airspeed: true }, { vsi: true }]) {
+      const u = setup({ ...source, gs: 0.5 });
+      u.press("APR");
+      assert.equal(u.fly({ gs: 0, failed }).display.verticalActive.text, "PIT");
+      assert.equal(u.fly({ failed: {} }).display.verticalActive.text, source.cdiSource === "GPS" ? "GP" : "GS");
+      const o = u.fly({ failed, vsi: 9000, ias: failed.airspeed ? 210 : 100 });
+      assert.deepEqual(o.display.verticalActive, { text: "PIT", color: "yellow", flash: true });
+      assert.equal(o.fd.pitch, 2);
+    }
+  }
+});
+
+const ils = { cdiSource: "NAV2", gs: 0.5 };
+const lpv = { cdiSource: "GPS", gpsMode: "LPV", gs: 0.5 };
+const fixes = ["IAF", "FAF", "MAP", "MISSED"].map(role => ({ id: role, approach: "RNAV 18", role }));
+
+test("HDG keeps an armed intercept, but leaving a captured approach disarms its vertical mode", () => {
+  for (const [src, lateral, vertical] of [[ils, "LOC", "GS"], [lpv, "GPS", "GP"]]) {
+    const u = setup({ ...src, cdiDots: 1.4 });
+    const d = u.press("ALT", "APR", "HDG").display;
+    assert.equal(d.lateralArmed.text, lateral);
+    assert.equal(d.verticalArmed.text, vertical);
+    assert.equal(u.fly({ cdiDots: 0 }).display.lateralActive.text, lateral);
+    const after = u.press("HDG").display;
+    assert.equal(after.verticalArmed.text, "");
+    assert.equal(after.verticalActive.text, "ALT");
+    assert.equal(u.fly({ gs: 0 }).display.verticalActive.text, "ALT");
+  }
+});
+
+test("selecting a different lateral mode cannot leave a coupled descent behind", () => {
+  for (const src of [ils, lpv]) for (const key of ["HDG", "NAV", "APR", ...(src === ils ? ["BC"] : [])]) {
+    const u = setup(src);
+    u.press("ALT", "APR", "AP");
+    assert.equal(u.fly({ gs: 0.02 }).display.verticalActive.text, src === ils ? "GS" : "GP");
+    const o = u.press(key);
+    assert.deepEqual(o.display.verticalActive, { text: "PIT", flash: false, color: "green" }, key);
+    assert.equal(o.fd.pitch, S.pitch);
+    assert.equal(u.fly({ cdiValid: false, gs: -0.8 }).display.verticalActive.text, "PIT");
+  }
+});
+
+test("capture flashes end with their mode on source switch, VOR retune and selected altitude change", () => {
+  for (const src of [ils, lpv, {}]) {
+    const u = setup({ ...src, cdiDots: 1.4 });
+    u.press("APR");
+    const d = u.fly({ cdiDots: 0, gs: 0 }).display;
+    assert.equal(d.lateralActive.flash, true);
+    const switched = u.fly({ cdiSource: "NAV1", radios: { ...RADIOS, nav1: { active: 114.5 } } }).display;
+    assert.deepEqual(switched.lateralActive, { text: "ROL", color: "green", flash: false });
+    assert.deepEqual(switched.verticalActive, { text: "PIT", color: "green", flash: false });
+  }
+  const u = setup({ alt: 4950, vsi: 500 });
+  assert.equal(u.press("FD").display.verticalActive.text, "ALTS");
+  assert.equal(u.fly({ selectedAlt: 6500 }).display.verticalActive.flash, false);
+});
+
+test("the affected mode key acknowledges a yellow loss even with no signal to reselect", () => {
+  for (const [src, key, failure] of [[{}, "NAV", { cdiValid: false }], [ils, "APR", { cdiValid: false }], [{}, "HDG", { failed: { heading: true } }]]) {
+    const u = setup(src);
+    u.press(key);
+    if (key === "APR") u.fly({ gs: 0 });
+    const lost = u.fly(failure).display;
+    assert.equal(lost.lateralActive.color, "yellow");
+    const d = u.press(key).display;
+    assert.deepEqual(d.lateralActive, { text: "ROL", color: "green", flash: false });
+    if (key === "APR") assert.deepEqual(d.verticalActive, { text: "PIT", color: "green", flash: false });
+  }
+});
+
+test("a new localizer frequency cannot silently inherit LOC and GS from the old one", () => {
+  for (const cdiDots of [0, 2]) {
+    const u = setup({ ...ils, gs: 0, cdiDots });
+    u.press("APR", "AP");
+    const r = { ...RADIOS, nav2: { active: 110.1, standby: 109.3 } };
+    const d = u.fly({ radios: r }).display;
+    assert.equal(d.lateralActive.text, "ROL");
+    assert.equal(d.lateralArmed.text, "");
+    assert.equal(d.verticalActive.text, "PIT");
+    assert.equal(d.verticalArmed.text, "ALTS");
+    assert.equal(u.fly({ cdiDots: 0 }).display.lateralActive.text, "ROL");
+  }
+});
+
+test("downgrading an LPV cannot capture or keep GP on stale glide data", () => {
+  for (const gpsMode of ["LNAV", "ENR"]) {
+    const u = setup(lpv);
+    u.press("ALT", "APR");
+    const d = u.fly({ gpsMode, gs: 0 }).display;
+    assert.equal(d.verticalActive.text, "ALT");
+    assert.equal(d.verticalArmed.text, "");
+    const v = setup({ ...lpv, gs: 0 });
+    assert.equal(v.press("APR").display.verticalActive.text, "GP");
+    const lost = v.fly({ gpsMode }).display.verticalActive;
+    assert.deepEqual(lost, { text: "PIT", color: "yellow", flash: true });
+  }
+});
+
+test("GPS APR requires a plan target when the host supplies flight plan state", () => {
+  for (const patch of [{ directFrom: { lat: 33, lon: -112, offRoute: { id: "OTHER" } } }, { activeLeg: -1 },
+    { route: ["OTHER"], activeLeg: 0, directFrom: { lat: 33, lon: -112 } }, { activeLeg: 3 }]) {
+    const u = setup({ ...lpv, route: fixes, activeLeg: 1, ...patch });
+    assert.equal(u.press("APR").fd, null);
+    assert.equal(u.press("NAV").display.lateralActive.text, "GPS");
+  }
+  const u = setup({ ...lpv, route: fixes, activeLeg: 1, gs: 0 });
+  assert.equal(u.press("APR").display.verticalActive.text, "GP");
+  assert.equal(u.fly({ activeLeg: -1, directFrom: { offRoute: { id: "OTHER" } } }).display.verticalActive.text, "PIT");
+});
+
+test("GP capture waits for the FAF, sequencing and less than two dots of lateral deviation", () => {
+  for (const patch of [{ activeLeg: 0 }, { susp: true }, { cdiDots: 2 }, { cdiDots: -2 }]) {
+    const u = setup({ ...lpv, route: fixes, activeLeg: 1 });
+    u.press("ALT", "APR");
+    const d = u.fly({ ...patch, gs: 0 }).display;
+    assert.equal(d.verticalActive.text, "ALT");
+    assert.equal(d.verticalArmed.text, "GP");
+    assert.equal(u.fly({ activeLeg: 1, cdiDots: 1.99, susp: false }).display.verticalActive.text, "GP");
+  }
+});
+
 test("FD key: Roll and Pitch Hold with ALTS armed; again turns it off", () => {
   const u = setup();
   assert.deepEqual(modes(u.press("FD")), ["", "ROL", "", "PIT", "", "ALTS"]);
@@ -309,8 +485,100 @@ test("review: retuning the VOR in VAPP reverts to ROL with VAPP armed", () => {
 // Preflight test and AFCS status alerts (Pilot's Guide, AFCS status alerts).
 const alert = (o) => [o.display.alert.text, o.display.alert.color];
 
-test("PFT: a few seconds by default, starting once attitude is valid; AP, FD and the other keys do nothing meanwhile", () => {
-  assert.ok(PFT_S > 0 && PFT_S <= 10);
+// Nav III Pilot's Guide pp.440, 468, 483 and Line Maintenance Manual pp.2-81, 4-45/46.
+// Simulation timestamps let the aural alert and the visual AP warning have independent lifetimes.
+test("manual disconnect sounds for two seconds and flashes yellow for five, including GA and MET", () => {
+  for (const key of ["AP", "AP_DISC", "GA", "MET"]) {
+    const u = setup();
+    u.press("AP");
+    u.fly({}, 750);
+    const o = u.press(key);
+    assert.equal(o.ap, false);
+    assert.deepEqual(o.tone, { kind: "manual", start: 750, end: 2750 });
+    assert.equal(u.fly({}, 1999).tone, o.tone);
+    assert.equal(u.fly({}, 1).tone, null);
+    assert.equal(u.fly({}, 2999).display.status.color, "yellow");
+    assert.equal(u.fly({}, 1).display.status.text, "");
+  }
+});
+
+test("MET mutes manual AP without clearing yellow, AP DISC silences and clears it", () => {
+  for (const key of ["AP_DISC", "MET"]) {
+    const u = setup();
+    u.press("AP", "GA");
+    u.fly({}, 400);
+    const o = u.press(key);
+    assert.equal(o.tone, null);
+    assert.equal(o.display.status.text, key === "MET" ? "AP" : "");
+    assert.equal(u.fly({}, 4600).display.status.text, "");
+  }
+});
+
+test("red AP and continuous sound require acknowledgement even after the fault disappears", () => {
+  for (const key of ["AP_DISC", "MET"]) {
+    const u = setup();
+    u.press("AP");
+    const warning = u.fly({ faults: { system: true } });
+    assert.deepEqual(warning.tone, { kind: "automatic", start: 100, end: null });
+    u.fly({ faults: {} }, 60000);
+    assert.equal(u.press("AP").ap, false);
+    assert.equal(u.out.tone, warning.tone);
+    assert.equal(u.out.display.status.color, "red");
+    assert.equal(u.press(key).tone, null);
+    assert.equal(u.out.display.status.text, "");
+    assert.equal(u.press("AP").ap, true);
+  }
+});
+
+test("a failed preflight test requires a servo cycle and a full, uninterrupted retest", () => {
+  const events = [];
+  const u = setup({}, { onPreflightPass: () => events.push("pass"), onPreflightFail: () => events.push("fail") });
+  assert.equal(PFT_S, 10);
+  u.fly({ faults: { pft: true } }, 4500);
+  u.fly({}, 9000);
+  u.fly({ faults: {} });
+  assert.deepEqual(events, ["fail"]);
+  assert.deepEqual(alert(u.out), ["PFT", "red"]);
+  assert.equal(u.press("AP").ap, false);
+  u.a.cycleServos();
+  assert.deepEqual(alert(u.fly()), ["PFT", "white"]);
+  assert.equal(u.fly({}, 9999).tone, null);
+  assert.equal(u.press("FD").fd, null);
+  const pass = u.fly({}, 1);
+  assert.deepEqual(events, ["fail", "pass"]);
+  assert.deepEqual(pass.tone, { kind: "preflight", start: 23700, end: 24542 });
+  assert.equal(u.fly({}, 841).tone, pass.tone);
+  assert.equal(u.fly({}, 1).tone, null);
+  assert.equal(u.press("AP").ap, true);
+});
+
+test("a servo cycle disconnects, repeats PFT and cannot mute an unacknowledged automatic warning", () => {
+  const u = setup({}, { pft: 1 });
+  u.fly({}, 1000);
+  u.press("AP");
+  u.a.cws(true);
+  u.a.cycleServos();
+  const o = u.fly({});
+  assert.equal(o.display.status.color, "red");
+  assert.deepEqual(alert(o), ["PFT", "white"]);
+  assert.equal(o.tone.kind, "automatic");
+  assert.equal(u.fly({}, 1000).tone, o.tone);
+  assert.equal(u.press("MET").tone, null);
+  assert.equal(u.press("AP").ap, true);
+});
+
+test("a host may timestamp a key between updates without backdating the disconnect alert", () => {
+  const u = setup();
+  u.press("AP");
+  u.a.press("AP_DISC", 9800);
+  const o = u.fly({}, 10000);
+  assert.equal(o.display.status.color, "yellow");
+  assert.deepEqual(o.tone, { kind: "manual", start: 9800, end: 11800 });
+  assert.equal(u.fly({}, 1800).tone, null);
+});
+
+test("PFT: ten seconds by default, starting once attitude is valid; AP, FD and the other keys do nothing meanwhile", () => {
+  assert.equal(PFT_S, 10);
   let passed = 0;
   const u = setup({ failed: { attitude: true } }, { onPreflightPass: () => passed++ });
   assert.deepEqual(alert(u.out), ["", "white"], "not while the AHRS aligns");
@@ -373,4 +641,113 @@ test("PTRM, RTRM and YTRM: trim failures show in red without disconnecting the a
   const u = setup();
   assert.equal(u.fly({ faults: { pitchTrim: true, roll: true } }).display.alert.text, "ROLL");
   assert.equal(u.fly({ faults: { pitchTrim: true, pitch: true, system: true } }).display.alert.text, "AFCS");
+});
+
+// Mode consistency under faults and retuning (Pilot's Guide pp. 443, 446-469, 483: reversion to the default mode for the
+// axis when the data to compute a mode is lost; automatic disconnect on a system failure).
+const VOR = { ...RADIOS, nav1: { active: 116.8, standby: 110.1 } };
+const LOC = { ...RADIOS, nav1: { active: 109.3, standby: 110.1 } };
+
+test("consistency: a preflight test failure after it passed disconnects the autopilot in red with the flight director; AP DISC acknowledges", () => {
+  const u = setup();
+  u.press("AP");
+  let o = u.fly({ faults: { pft: true } });
+  assert.equal(o.ap, false, "no autopilot without the flight director");
+  assert.equal(o.fd, null);
+  assert.deepEqual(o.display.status, { text: "AP", color: "red", flash: true });
+  assert.deepEqual(alert(o), ["PFT", "red"]);
+  assert.equal(u.press("AP_DISC").display.status.text, "");
+  assert.equal(u.press("AP").ap, false, "still cannot engage");
+});
+
+test("consistency: CWS released during a preflight test failure does not stick", () => {
+  const u = setup();
+  u.press("AP");
+  u.a.cws(true);
+  u.fly({ faults: { pft: true } });
+  u.a.cws(false);
+  u.fly({ faults: {} });
+  assert.equal(u.press("AP").ap, false, "acknowledgement required first (Pilot's Guide p.468)");
+  u.press("AP_DISC");
+  const o = u.press("AP");
+  assert.equal(o.ap, true);
+  assert.equal(o.display.status.text, "AP");
+});
+
+test("consistency: air data lost in ALTS reverts to PIT and stays there, no capture until it returns", () => {
+  const u = setup({ vsi: 1000, alt: 4850 });
+  u.press("VS");
+  assert.equal(u.fly().display.verticalActive.text, "ALTS");
+  for (const failed of [{ altitude: true }, { airspeed: true }, { vsi: true }]) {
+    const v = setup({ vsi: 1000, alt: 4850 });
+    v.press("VS");
+    v.fly();
+    const seen = new Set();
+    for (let i = 0; i < 5; i++) seen.add(v.fly({ failed }).display.verticalActive.text);
+    assert.deepEqual([...seen], ["PIT"], JSON.stringify(failed));
+    assert.equal(v.out.display.verticalActive.color, "yellow");
+    assert.equal(v.out.display.verticalArmed.text, "", "no altitude capture armed without air data");
+    assert.equal(v.fly({ failed: {} }).display.verticalActive.text, "ALTS", "captures again once it returns");
+  }
+});
+
+test("consistency: air data lost does not capture VPTH either", () => {
+  const vnv = { dev: -300, target: 4000, vsr: -500 };
+  const u = setup({ cdiSource: "GPS", alt: 6000, selectedAlt: 3000, vnv });
+  assert.equal(u.press("VS", "VNV").display.verticalArmed.text, "ALTV VPTH", "acknowledged, a minute out");
+  const seen = new Set();
+  for (let i = 0; i < 4; i++) seen.add(u.fly({ failed: { altitude: true }, vnv: { ...vnv, dev: i ? 0 : -300 } }).display.verticalActive.text);
+  assert.deepEqual([...seen], ["PIT"]);
+});
+
+test("consistency: VSI failed on its own reverts VS and refuses the key; HDG needs heading", () => {
+  const u = setup({ vsi: 500 });
+  u.press("VS");
+  assert.deepEqual(u.fly({ failed: { vsi: true } }).display.verticalActive, { text: "PIT", color: "yellow", flash: true });
+  assert.equal(u.press("VS").display.verticalActive.text, "PIT");
+  const h = setup({ roll: 10, headingBug: 180 });
+  h.press("HDG");
+  const o = h.fly({ failed: { heading: true } });
+  assert.deepEqual(o.display.lateralActive, { text: "ROL", color: "yellow", flash: true });
+  assert.equal(o.fd.roll, 0, "wings level");
+  assert.equal(h.press("HDG").display.lateralActive.text, "ROL");
+  assert.equal(h.fly({ failed: {} }).display.lateralActive.text, "ROL", "stays in ROL until HDG is pressed again");
+  assert.equal(h.press("HDG").display.lateralActive.text, "HDG");
+});
+
+test("consistency: a localizer retuned to a VOR cancels LOC and GS, armed or active", () => {
+  const armed = setup({ radios: LOC, cdiDots: 2, gs: 0.8 });
+  armed.press("APR");
+  let o = armed.fly({ radios: VOR });
+  assert.deepEqual(modes(o).slice(0, 2), ["", "ROL"]);
+  assert.equal(o.display.verticalArmed.text, "ALTS");
+  assert.equal(armed.fly({ cdiDots: 0 }).display.lateralActive.text, "ROL");
+  const active = setup({ radios: LOC, gs: 0 });
+  active.press("APR");
+  assert.deepEqual(modes(active.fly()).slice(1, 4), ["LOC", "", "GS"]);
+  o = active.fly({ radios: VOR });
+  assert.deepEqual(modes(o).slice(0, 4), ["", "ROL", "", "PIT"]);
+  assert.equal(o.fd.roll, 0);
+});
+
+test("consistency: a VOR retuned to a localizer cancels VOR and VAPP, armed or active", () => {
+  for (const key of ["NAV", "APR"]) {
+    const active = setup({ radios: VOR });
+    active.press(key);
+    const o = active.fly({ radios: LOC });
+    assert.deepEqual(modes(o).slice(0, 2), ["", "ROL"], key);
+    const armed = setup({ radios: VOR, cdiDots: 2 });
+    armed.press(key);
+    armed.fly({ radios: LOC });
+    assert.deepEqual(modes(armed.fly({ cdiDots: 0 })).slice(0, 2), ["", "ROL"], key);
+  }
+});
+
+test("consistency: an armed VOR retuned to another VOR captures once, without flapping", () => {
+  const u = setup({ cdiDots: 2 });
+  u.press("NAV");
+  u.fly({ radios: VOR });
+  const seen = [];
+  for (let i = 0; i < 4; i++) seen.push(u.fly({ cdiDots: 0 }).display.lateralActive.text);
+  assert.deepEqual(seen, ["VOR", "VOR", "VOR", "VOR"]);
 });

@@ -55,7 +55,7 @@ export class GlassMfd {
   private eis: EisStrip;
   private nav: Page;
   private surround: Surround;
-  /** Removes the bezel's window listener. */ private unbezel = () => {};
+  /** Releases the bezel's input handlers and gestures. */ private unbezel = () => {};
   private raw: Page;
   private map: SVGGElement;
   private mapPartial: SVGGElement;
@@ -140,7 +140,8 @@ export class GlassMfd {
     for (const [m, d] of this.pages) d.show(m === c.groupPage || m === c.window);
     const page = c.current;
     const base = c.base;
-    this.surround.setRadios(s.radios, s.cdiSource === "NAV1" ? 1 : s.cdiSource === "NAV2" ? 2 : null);
+    this.surround.setRadios(s.radios, s.cdiSource === "NAV1" ? 1 : s.cdiSource === "NAV2" ? 2 : null, s.comMic);
+    this.surround.setFailed(s.failed);
     this.surround.setVolume("Nav", s.navVolume);
     this.surround.setVolume("Comm", s.comVolume);
     const keys = c.softkeys();

@@ -1,5 +1,7 @@
+import type { PfdState } from "glass-cockpit-web";
+
 // One aircraft state for the instrument kit. Topic tools set it; Glass.vue draws it.
-export interface FlightState {
+export interface FlightState extends Partial<Pick<PfdState, "xpdr" | "obs" | "brg1" | "brg2" | "vspeedsOn">> {
   /** Degrees, nose up positive. */ pitch: number;
   /** Degrees, right wing down positive. */ roll: number;
   /** Turn rate in standard-rate units: 1 = 3°/s right. */ turnRate: number;

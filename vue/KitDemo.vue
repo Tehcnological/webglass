@@ -7,6 +7,7 @@ import { onMounted, onUnmounted, reactive, ref, shallowRef } from "vue";
 import Cockpit from "./Cockpit.vue";
 import type { MfdState } from "glass-cockpit-web";
 // Not the main entry: that would pull the displays (Glass.vue loads them on its own) into this chunk.
+import { courseReadout } from "glass-cockpit-web/navigation";
 import { Afcs, toyFly, type AfcsKey, type AfcsOutput } from "glass-cockpit-web/afcs";
 import { LEVEL, type FlightState } from "./state";
 
@@ -19,7 +20,7 @@ const shown = ref<"both" | "single" | "none">();
 // Cessna 172S POH speeds, for the PFD's speed references.
 const vspeeds = { Vglide: 68, Vr: 55, Vx: 62, Vy: 74 };
 const mfd = reactive<Partial<MfdState>>({
-  ...props.nav, lat: 33.4, lon: -111.9, range: 10, dtk: 270, ete: 151, route: ["KIWA", "PXR", "KPHX"], activeLeg: 1, directFrom: null, magVar: 10,
+  ...props.nav, lat: 33.4, lon: -111.9, range: 10, cdiSource: "NAV1", route: ["KIWA", "PXR", "KPHX"], activeLeg: 1, directFrom: null, magVar: 10,
   // Shared by both units' ALT knobs.
   selectedAlt: 4000,
   // NAV1 on Phoenix VOR, NAV2 on Stanfield; shared by the PFD and MFD.
@@ -41,12 +42,14 @@ function tick() {
   const dt = Math.min(0.1, (now - last) / 1000); // a background tab pauses frames: no jump after
   last = now;
   // No autopilot until the PFD's AHRS has aligned.
-  // shortcut: NAV1 whatever the PFD's CDI softkey shows (Glass.vue keeps the CDI source in the display); upgrade when it hands it back.
+  const { course, cdiValid } = courseReadout({ ...mfd, course: s.course, obs: s.obs });
   const o = (out.value = afcs.update({
-    ...s, cdiDots: s.cdi * 2, selectedAlt: mfd.selectedAlt ?? null, radios: mfd.radios!, cdiSource: "NAV1", cdiValid: true, gpsMode: "ENR", failed: { attitude: !aligned },
+    ...s, course, cdiDots: s.cdi * 2, selectedAlt: mfd.selectedAlt ?? null, radios: mfd.radios!,
+    cdiSource: mfd.cdiSource ?? "NAV1", cdiValid, gpsMode: "ENR", failed: { ...mfd.failed, attitude: !aligned },
+    route: mfd.route, activeLeg: mfd.activeLeg, directFrom: mfd.directFrom, susp: mfd.susp,
   }, now));
   if (!o.ap || !o.fd) return;
-  const { cdiDots, ...a } = toyFly({ ...s, cdiDots: s.cdi * 2 }, o.fd, dt);
+  const { cdiDots, ...a } = toyFly({ ...s, course: Number.isFinite(course) ? course : s.course, cdiDots: s.cdi * 2 }, o.fd, dt);
   // FlightState's CDI is full scale ±1; its turn rate is in standard-rate units (3°/s), from the bank as the demo's PFD.
   Object.assign(s, a, { cdi: Math.max(-1, Math.min(1, cdiDots / 2)), turnRate: (1091 * Math.tan((a.roll * Math.PI) / 180)) / (a.ias + 6) / 3 });
 }

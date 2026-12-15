@@ -50,20 +50,14 @@ export interface Mfd {
     readonly windows: MfdWindows;
     readonly profile: MfdProfile;
     /** Milliseconds, as Date.now. */ now(): number;
-    change(patch: Partial<MfdState>): void;
+    change(patch: Partial<MfdState>, accepted?: () => void): void;
     go(group: string, page: string): void;
     /** The page by name, if the profile has it. */ page(name: string): MfdPage | undefined;
     /** Puts a frequency in the standby of the selected NAV or COM, by band. */ tune(freq: number): void;
     /** Opens a window over the page (WAYPOINT ENTRY). */ open(p: MfdPage): void;
     /** Closes DIRECT TO, PROC or WAYPOINT ENTRY. */ close(): void;
 }
-/** The cursor of a model's list, as ListCursor's `sel`, and the speller's state the drawing shows. */
-export interface SpellerView {
-    editing: boolean;
-    value: string;
-    cursor: number;
-    size: number;
-}
+export { clampSel, spellerView, type SpellerView } from "../ui-model.js";
 /** A page: its state and how it takes the knobs. The base is a page with no data (title, NO DATA). */
 export declare class MfdPage {
     protected m: Mfd;
@@ -96,8 +90,6 @@ export declare class MfdPage {
     /** Where the navigation map draws the nearest airport line, if this page has one. */
     nearestLine(): LatLon | null;
 }
-/** The page's speller as the drawing shows it. */
-export declare const spellerView: (e: SpellerView) => SpellerView;
 export declare const freqList: (a: Airport | undefined) => {
     FreqLabel: string;
     Freq: string;
@@ -116,7 +108,3 @@ export declare function nearAirport(s: MfdState, p: LatLon): {
 };
 /** A flight plan entry resolved to a point. */
 export declare const resolve: (s: MfdState, r: string | MapPoint) => MapPoint | undefined;
-/** Clamps a list cursor to `len` rows, as the list's drawing did; returns the row. */
-export declare function clampSel(c: {
-    sel: number;
-}, len: number): number;

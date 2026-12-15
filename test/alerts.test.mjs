@@ -1,7 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { TIMER_EXPIRED, alertsKey, seenAlerts } from "../dist/alerts.js";
+import { TIMER_EXPIRED, alertLines, alertsKey, seenAlerts } from "../dist/alerts.js";
+
+test("an alert can span several lines without losing a word or a long identifier", () => {
+  assert.deepEqual(alertLines(["SCHEDULER 1 - OIL CHANGE", "ABCDEFGHIJK", "OIL"], s => s.length <= 10),
+    ["SCHEDULER", "1 - OIL", "CHANGE", "ABCDEFGHIJ", "K", "OIL"]);
+  assert.deepEqual(alertLines([], () => true), []);
+});
 
 test("unread messages turn the key into ADVISORY", () => {
   assert.deepEqual(alertsKey([], []), { label: "ALERTS", unread: false });
@@ -29,4 +35,11 @@ test("the countdown timer reaching zero posts TIMER EXPIRD, which lights ADVISOR
   assert.match(src, /redraw = u\.timerExpired = true/);
   assert.match(src, /up: t\.up \|\| t\.base === 0/, "a countdown started from zero counts up without TIMER EXPIRD");
   assert.match(src, /alertsKey\(c\.alertList\(\), u\.alertsSeen\)/);
+});
+
+test("a text posted again shows twice and is unread; one copy removed is forgotten", () => {
+  assert.deepEqual(alertsKey(["A", "A"], ["A"]), { label: "ADVISORY", unread: true });
+  assert.deepEqual(alertsKey(["A", "A"], ["A", "A"]), { label: "ALERTS", unread: false });
+  assert.deepEqual(seenAlerts(["A"], ["A", "A"], false), ["A"]);
+  assert.deepEqual(seenAlerts(["A", "B"], ["A", "B"], false), ["A", "B"]);
 });

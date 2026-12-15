@@ -4,11 +4,12 @@
 // (Aircraft/Instruments-3d/FG1000/Nasal/MFDPages, Copyright 2018 Stuart Buchanan), GPL-2.0-or-later. The pages are in
 // src/mfd/; FG1000's drawing of all of it is glass-mfd.ts and src/mfd/fg1000/, which read the view this exposes, so
 // another skin can draw the same behavior.
+import { centerBearing } from "./radio.js";
 import { RADIOS, type RadioFailure } from "./surround.js";
 import { adjust, type Input, type Knobs } from "./bezel.js";
-import { AIRWAY_RANGE, DEFAULT_RANGE, mapUp, shownAirways, stepRange, type Airspace, type Airway, type LatLon, type MapPoint, type Orientation } from "./map.js";
+import { AIRWAY_RANGE, DEFAULT_RANGE, mapUp, shownAirways, stepRange, type Airspace, type Airway, type DirectFrom, type MapPoint, type Orientation } from "./map.js";
 import { PAN_WPT_PAGES, PanIdle, panInfo, panMeasureFrom, panMove, panStart, panTarget, panUnder, type PanView } from "./pan.js";
-import { suspended, type Airport, type Procedure, type Station } from "./nav.js";
+import { activeWaypoint, suspended, type Airport, type Procedure, type Station } from "./nav.js";
 import { BLANK, IdSpeller, type Key } from "./ui-model.js";
 import { setupDefaults } from "./aux-pages.js";
 import { EngineCalc } from "./eis.js";
@@ -17,6 +18,7 @@ import type { MenuOption } from "./page-menu.js";
 import type { Cylinder } from "./lean.js";
 import type { CdiSource } from "./pfd-controller.js";
 import { CLASSIC_MFD } from "./profiles/classic.js";
+import { planLimit } from "./fpl-tools.js";
 import { MfdPage, type Checklist, type Mfd, type MfdUi, type MfdWindows } from "./mfd/page.js";
 import { MapSetupPage, NavigationMapPage, TrafficPage } from "./mfd/map.js";
 import { AirportInfoPage, NavInfoPage, UserWptPage } from "./mfd/wpt.js";
@@ -47,7 +49,8 @@ export interface Engine {
 
 /** The knob values (`Knobs`) are not drawn on the MFD; its knobs change them, so a host can share them with a PFD. */
 export interface MfdState extends Knobs {
-  /** NAV and COM radios that have failed: the NXi MFD crosses them out (FG1000's MFD art has no mark for it). */ failed: Partial<Record<RadioFailure, boolean>>;
+  /** Audio panel COM MIC selection. Defaults to COM1, null when neither transceiver is selected. */ comMic?: 1 | 2 | null;
+  /** Failed radio fields and heading validity for HDG sync. */ failed: Partial<Record<RadioFailure | "heading", boolean>>;
   /** Ground track, degrees. */ track: number;
   /** Knots. */ groundspeed: number;
   /** Desired track, degrees; null shows dashes. */ dtk: number | null;
@@ -66,8 +69,8 @@ export interface MfdState extends Knobs {
   /** Approaches, departures and arrivals PROC can load, for the airports in `airports`. */ procedures: Procedure[];
   /** Flight plan in order: ids of `points` or `airports`, or points of its own (approach fixes). FPL, DIRECT TO and PROC change it. */
   route: (string | MapPoint)[];
-  /** Index into `route` of the active waypoint; the leg into it is magenta. */ activeLeg: number;
-  /** Set by DIRECT TO: where the direct leg to the active waypoint starts. */ directFrom: LatLon | null;
+  /** Index into `route` of the active waypoint, or -1 for a loaded plan without an active leg. */ activeLeg: number;
+  /** A direct leg's origin, with its own target when diverting off the plan. */ directFrom: DirectFrom | null;
   /** Vector-to-final is active (PROC): the active waypoint is the final approach fix, on the final course. */ vtf: boolean;
   /** Waypoint sequencing is suspended (the PFD's SUSP): set as the aircraft passes the approach's missed approach point, or while a hold is active. */ susp: boolean;
   /** AUX - SYSTEM SETUP's GPS CDI selection, reported through `onChange`: pass it to `GpsCdi` as `selected`. 0 AUTO, 1 2.0 nm, 2 1.0 nm, 3 0.3 nm. */ gpsCdi: number;
@@ -137,6 +140,7 @@ export interface PageGroup { group: string; label: string; pages: readonly strin
  * The page models are the controller's, by name (`MfdPageModels`); a name it has no model for is a page with no data.
  */
 export interface MfdProfile {
+  /** Limit on pilot-entered waypoints, including procedures. Omit for no limit. */ maxWaypoints?: number;
   groups: readonly PageGroup[];
   /** Softkey menus shared by the pages, by `ui.menu` ("engine", "lean", "system", "galrem", "map"); "top" is the page's own. */
   menus: Record<string, (c: MfdController) => Key[]>;
@@ -271,8 +275,19 @@ export class MfdController implements Mfd {
 
   input(i: Input) {
     this.host.onInput?.(i);
-    const page = this.current;
     const u = this.ui;
+    // FG1000 defers page loads for half a second. Finish navigation before opening a window or taking the cursor,
+    // otherwise the pending load can erase the pilot's next entry. A softkey belongs to the label still on screen.
+    if (this.timers.load) {
+      if (i.control === "SOFTKEY") {
+        this.cancelLoad();
+        [u.group, u.page] = u.shown;
+        this.hideMenu();
+      } else if (["DTO", "MENU", "PROC", "FPL", "FMS_CRSR", "ENT", "JOYSTICK_PRESS"].includes(i.control)) {
+        this.loadPage();
+      }
+    }
+    const page = this.current;
     switch (i.control) {
       case "NAV_TOGGLE":
       case "COM_TOGGLE": {
@@ -336,7 +351,7 @@ export class MfdController implements Mfd {
         // a simulator setting, not ported).
         const menu = this.windows.pageMenu;
         const options = this.pageMenu(page);
-        if (this.overlay === menu) this.close();
+        if (this.overlay === menu) menu.clr(); // back to the window it was opened over (DIRECT TO), as CLR goes
         else if (options) {
           menu.open(options, page.title, this.overlay);
           this.open(menu);
@@ -362,11 +377,12 @@ export class MfdController implements Mfd {
       }
       case "DTO": {
         // The waypoint selected on the page or under the pan pointer, else the active one.
-        const act = this.state.route[this.state.activeLeg];
         const under = u.pan && !this.overlay ? this.panInfo().label : "MAP POINTER";
-        const id = page.selected() ?? (under !== "MAP POINTER" ? under : null) ?? (typeof act === "string" ? act : act?.id ?? null);
+        const picked = page.selected() ?? (under !== "MAP POINTER" ? under : null);
+        const id = picked ?? activeWaypoint(this.state)?.id ?? null;
+        const row = picked ? (page instanceof FlightPlanPage ? page.sel : null) : this.state.activeLeg;
         this.open(this.windows.directTo);
-        this.windows.directTo.open(id);
+        this.windows.directTo.open(id, row !== null && row >= 0 ? row : undefined);
         return this.set({});
       }
       case "PROC":
@@ -379,14 +395,20 @@ export class MfdController implements Mfd {
         this.windows.procedures.open();
         return this.set({});
     }
-    const src = this.state.cdiSource;
-    const toStation = src === `NAV${u.sel.nav}` ? this.state.bearings[src as "NAV1" | "NAV2"]?.bearing : null;
+    if (i.control === "HEADING_PRESS" && (this.state.failed.heading || !Number.isFinite(this.state.heading))) return;
+    const toStation = i.control === "CRS_CENTER" ? centerBearing(this.state, u.sel.nav) : null;
     const patch = adjust(i, this.state, u.sel, toStation);
     if (patch) this.change(patch);
   }
 
   /** Apply a change the pilot made and report it. */
-  change(patch: Partial<MfdState>) {
+  change(patch: Partial<MfdState>, accepted?: () => void) {
+    const warning = planLimit(this.profile.maxWaypoints, this.state.route, patch.route);
+    if (warning) {
+      this.open(this.windows.fplTool.ask(warning));
+      return this.set({});
+    }
+    accepted?.();
     this.set(patch);
     this.host.onChange?.(patch);
   }
@@ -464,6 +486,8 @@ export class MfdController implements Mfd {
 
   private hideMenu() {
     this.ui.menuVisible = false;
+    this.timers.menu?.();
+    this.timers.menu = undefined;
   }
 
   /** Surround.goToPage: by group and page name. */
@@ -476,8 +500,14 @@ export class MfdController implements Mfd {
     this.loadPage();
   }
 
+  private cancelLoad() {
+    this.timers.load?.();
+    this.timers.load = undefined;
+  }
+
   private loadPage() {
     const u = this.ui;
+    this.cancelLoad();
     this.panBack = null;
     this.close();
     this.groupPage.show(false);
@@ -514,8 +544,10 @@ export class MfdController implements Mfd {
   tune(freq: number) {
     const r = this.state.radios;
     const nav = freq >= 108 && freq < 118;
-    if (!nav && (freq < 118 || freq >= 137)) return;
+    if (!Number.isFinite(freq) || (!nav && (freq < 118 || freq >= 137))) return;
     const which = nav ? (`nav${this.ui.sel.nav}` as const) : (`com${this.ui.sel.com}` as const);
+    // v13 COM bar: selecting an already active frequency does not overwrite the standby.
+    if (!nav && freq === r[which].active) return;
     this.change({ radios: { ...r, [which]: { ...r[which], standby: freq } } });
   }
 

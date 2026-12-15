@@ -1,3 +1,8 @@
+// NXi MFD FPL pages: FPL - Active Flight Plan in its narrow view with the map beside it (PDF 208, 210), the Waypoint
+// Information window that adds a waypoint to it (PDF 183, 214) and its tool and question window (PDF 216, 232); PROC -
+// Approach, Arrival and Departure Loading (PDF 252, 255, 264); and CHKLST - Checklist (PDF 488). From the G1000 NXi
+// Pilot's Guide (190-03296-00). Drawn only from the page models' views and the state. DOM-free.
+import { procHeader } from "../../mfd/fpl.js";
 import { bearingDistance, latLon, planName } from "../../nav.js";
 import { holdRow } from "../../fpl-tools.js";
 import { fplView } from "../mfd-profile.js";
@@ -57,11 +62,11 @@ const PX = 730, PW = 289;
 const pbox = (y, h, title, body = "") => groupBox({ x: PX, y, w: PW, h, title, body });
 /** Text cut to about `w` units at `size`. */
 const fit = (s, size, w) => (fontW(s, size) <= w ? s : s.slice(0, Math.max(1, Math.floor(w / (size * 0.56)) - 1)).trimEnd() + "...");
-/** The plan list's display rows (the legs and the empty row, with a header over each procedure's legs), the first one
- * shown with `n` rows, and each row's baseline. */
+/** The plan list's display rows (the legs and the empty row, with a header over each procedure's legs), the row under
+ * the cursor (a header the model's), the first one shown with `n` rows, and each row's baseline. */
 function listLayout(v, n) {
-    const head = (p) => p?.departure ? `Departure - ${p.departure}` : p?.arrival ? `Arrival - ${p.arrival}` : p?.approach ? `Approach - ${p.approach}` : "Enroute";
-    const procs = v.legs.some((l) => l.point?.departure || l.point?.arrival || l.point?.approach);
+    const head = (p) => procHeader(p) ?? "Enroute";
+    const procs = v.legs.some((l) => procHeader(l.point));
     const rows = [];
     let last = "";
     v.legs.forEach((l, i) => {
@@ -73,21 +78,24 @@ function listLayout(v, n) {
     });
     rows.push({ i: v.legs.length });
     const rowOf = (i) => rows.findIndex((r) => "i" in r && r.i === i);
-    const top = firstRow(rowOf(v.sel ?? v.activeLeg), rows.length, n);
-    return { rows, rowOf, top, rowY: (r) => LIST_Y + (r - top) * PITCH + 24 };
+    const cur = rowOf(v.sel ?? v.activeLeg) - (v.head ? 1 : 0);
+    const top = firstRow(cur, rows.length, n);
+    return { rows, rowOf, cur, top, rowY: (r) => LIST_Y + (r - top) * PITCH + 24 };
 }
 /** The message window, as the guide's delete questions ask OK or Cancel (PDF 243): 338 wide at the right, centered top to bottom, its lines centered over a rule and the
  * two choices spread along the bottom with "or" between them. */
 function messageWindow(lines, yes, no, onYes) {
     const h = 9 + lines.length * 22 + 9 + 2 + 36 + 7, H = h + 22, x = 686, y = Math.round(384 - H / 2), px = 697, py = y + 11, by = py + h - 7 - 32;
-    const bw = (s1) => fontW(s1, 18) + 10, gap = (316 - bw(yes) - fontW("or", 18) - bw(no)) / 4;
+    const bw = (s1) => fontW(s1, 18) + 10, gap = no === null ? 0 : (316 - bw(yes) - fontW("or", 18) - bw(no)) / 4;
+    // A message with one answer (Flight plan is full) has its OK centered; the guide shows no such window, so ours.
+    const answers = no === null ? button(+(px + 158 - bw(yes) / 2).toFixed(1), by, +bw(yes).toFixed(1), 28, esc(yes), { cursor: true, size: 18, ink: VAL_WHITE }) :
+        button(+(px + gap).toFixed(1), by, +bw(yes).toFixed(1), 28, esc(yes), { cursor: onYes, size: 18, ink: VAL_WHITE }) +
+            t(+(px + 2 * gap + bw(yes) + fontW("or", 18) / 2).toFixed(1), by + 20, "or", 18, VAL_WHITE, "middle") +
+            button(+(px + 316 - gap - bw(no)).toFixed(1), by, +bw(no).toFixed(1), 28, esc(no), { cursor: !onYes, size: 18, ink: VAL_WHITE });
     return `<rect x="${x + 2}" y="${y + 2}" width="334" height="${H - 4}" rx="10" fill="${MFD_PANEL}" stroke="${WIN_GRAY}" stroke-width="4"/>` +
         `<rect x="695" y="${y + 6}" width="320" height="${h + 10}" rx="10" fill="#1e1e1e"/><rect x="${px}" y="${py}" width="316" height="${h}" rx="10" fill="#000000"/>` +
         lines.map((l, i) => t(px + 158, py + 24 + i * 22, esc(l), 18, VAL_WHITE, "middle")).join("") +
-        `<rect x="${px + 10}" y="${py + 18 + lines.length * 22}" width="296" height="2" fill="#1e1e1e"/>` +
-        button(+(px + gap).toFixed(1), by, +bw(yes).toFixed(1), 28, esc(yes), { cursor: onYes, size: 18, ink: VAL_WHITE }) +
-        t(+(px + 2 * gap + bw(yes) + fontW("or", 18) / 2).toFixed(1), by + 20, "or", 18, VAL_WHITE, "middle") +
-        button(+(px + 316 - gap - bw(no)).toFixed(1), by, +bw(no).toFixed(1), 28, esc(no), { cursor: !onYes, size: 18, ink: VAL_WHITE });
+        `<rect x="${px + 10}" y="${py + 18 + lines.length * 22}" width="296" height="2" fill="#1e1e1e"/>` + answers;
 }
 /** The Along Track Offset window (PDF 232), top left at (x, y): the parent waypoint, ATK, the offset always under the
  * cursor, NM; a line for a message under it. */
@@ -113,7 +121,7 @@ export const FPL_PAGES = {
         // Wide: ALT's cell 300 into the row, 86 wide with 8 of padding before it; the new cells right-aligned.
         const col = { dtk: CL + 220, dis: CL + 300, alt: wide ? CL + 394 : CR - 20 }, wc = { fuel: CL + 540, ete: CL + 640, eta: CL + 760, brg: CL + 835 };
         const N = wide ? WIDE_ROWS : FPL_ROWS;
-        const { rows, rowOf, top, rowY } = listLayout(v, N);
+        const { rows, rowOf, cur: curRow, top, rowY } = listLayout(v, N);
         const multi = v.legs.length > 1;
         // Distance from the aircraft along the plan to each leg not yet flown; time and fuel at the groundspeed and fuel flow.
         const along = [];
@@ -126,7 +134,7 @@ export const FPL_PAGES = {
         for (let r = top; r < Math.min(rows.length, top + N); r++) {
             const y = rowY(r), row = rows[r];
             if ("head" in row) {
-                list += t(CL + 15, y, esc(row.head), 18, CYAN);
+                list += v.crsr && v.head && r === curRow ? hi(CL + 15, y, esc(row.head), 18) : t(CL + 15, y, esc(row.head), 18, CYAN);
                 continue;
             }
             const i = row.i, cur = v.crsr && i === v.sel, leg = v.legs[i];
@@ -317,7 +325,9 @@ export const FPL_WINDOWS = {
     FplTool(c, page) {
         const rows = page.view().rows, x = 730, w = 290, L = x + 18, R = x + w - 18;
         if (rows[0]?.title && !rows[0].label) {
-            return messageWindow(rows.slice(1, -2).map((r) => r.label), "OK", "Cancel", !!rows.at(-2).cur);
+            // The question's lines, then its one or two answers (the rows with a cursor state).
+            const answers = rows.filter((r) => r.cur !== undefined);
+            return messageWindow(rows.slice(1).filter((r) => r.cur === undefined).map((r) => r.label), "OK", answers.length > 1 ? "Cancel" : null, !!answers[0]?.cur);
         }
         if (rows[0]?.label === "ALONG TRACK OFFSET") {
             const v = c.page("ActiveFlightPlanNarrow").view(), wide = fplView(c).wide, n = wide ? WIDE_ROWS : FPL_ROWS, lay = listLayout(v, n), r = lay.rowOf(v.sel ?? -1);

@@ -87,7 +87,7 @@ export const softkeyBar = (keys, pfd = false) => {
         // A value that does not fit beside its label at 17 or 14 goes under it.
         const fits = (n) => textW(k.label, n) + textW(k.value ?? "", n) <= w - 12, vSize = fits(17) ? 17 : 14, vInk = k.state === "disabled" ? "#125f5f" : CYAN;
         return `<path d="${d}" fill="${(k.state && FILL[k.state]) ?? "url(#nxi-key)"}" stroke="url(#nxi-key-edge)"/>` +
-            (!k.value ? t(x + w / 2, base, k.label, 17, ink, "middle")
+            (!k.value ? t(x + w / 2, base, k.label, 17, ink, "middle", k.flash ? FLASH : "")
                 : fits(14) ? t(x + 4, base, k.label, vSize, ink) + t(x + w - 4, base, k.value, vSize, vInk, "end")
                     : t(x + w / 2, y + 14 - lift, k.label, 14, ink, "middle") + t(x + w / 2, y + 28 - lift, k.value, 14, vInk, "middle")) +
             (k.pill ? `<rect x="${x + w / 2 - 15}" y="${y + h - 5}" width="30" height="4" rx="2" fill="url(#nxi-pill-${k.pill})"/>` : "");
@@ -123,8 +123,8 @@ export const navBar = ({ stby, act, ident = ["", ""], cdi = 0, tune = 1, w = 249
                 t(L.ac, y, act[i], L.fs, ink) + (ident[i] ? t(L.id, y, ident[i], 16, ink) : "");
         }).join(""));
 };
-/** COM bar, top right, mirrored: active toward the center, standby toward the edge. */
-export const comBar = ({ act, stby, tune = 1, w = 249, failed = [], pfd = false }) => {
+/** COM bar, top right, mirrored: active toward the center, standby toward the edge; the standby outside the tuning box gray. */
+export const comBar = ({ act, stby, tune = 1, w = 249, failed = [], pfd = false, mic }) => {
     const L = pfd ? RADIO.comPfd : RADIO.com;
     return g("com-bar", `<path d="M${W - w} 0V45A10 10 0 0 0 ${W - w + 10} 55H${W}V0Z" fill="url(#nxi-bar)"/><path d="M${W - w} 0V45A10 10 0 0 0 ${W - w + 10} 55H${W}" fill="none" stroke="#808080"/>` +
         ["C", "O", "M"].map((c, i) => t(L.lx, L.ly[i], c, L.ls, "#ffffff", "middle")).join("") +
@@ -133,8 +133,9 @@ export const comBar = ({ act, stby, tune = 1, w = 249, failed = [], pfd = false 
             const y = L.y0 + i * L.dy;
             if (failed[i])
                 return failX(W - w + 6, L.box[1] + i * L.dy, w - 44, L.box[3]);
-            return t(L.ac, y, act[i], L.fs, "#ffffff", "end") + (tune === i + 1 ? swap(L.sw, y + L.swy) + tuneRect(L.box, i, L.dy) : "") +
-                t(L.sb, y, stby[i], L.fs, "#ffffff", "end");
+            return t(L.ac, y, act[i], L.fs, mic === i + 1 ? GREEN : "#ffffff", "end") + (tune === i + 1 ? swap(L.sw, y + L.swy) + tuneRect(L.box, i, L.dy) : "") +
+                // Pilot's Guide PDF 118: the standby in the tuning box white, the other gray (about #7c7e82 in Figure 4-3).
+                t(L.sb, y, stby[i], L.fs, tune === i + 1 ? "#ffffff" : LINE_GRAY, "end");
         }).join(""));
 };
 /** Class for markup that flashes once a second; the display keeps every flash in step with the clock. */

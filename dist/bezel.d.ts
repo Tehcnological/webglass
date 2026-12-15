@@ -53,12 +53,15 @@ export declare function touchBoxes(spots: Spot[], pad: number): Spot["box"][];
 export declare function wheelStep(control: Control, gap: number): number;
 /**
  * Adds the hotspots to a display drawn with its bezel and reports each input; `afcs` adds the GFC 700 keys. Returns a
- * function that removes the window listener.
+ * function that removes every listener it added, so a display kept after it reports nothing.
  */
 export declare function bezelInput(svg: SVGSVGElement, onInput: (input: Input) => void, afcs?: boolean): () => void;
 /** A key typed on a focused display: a letter or digit (upper case) or Backspace types into the identifier under the
- * cursor, Enter is ENT and Escape is CLR. Not on the real unit (NXi's keypad works the same way). */
-export declare function keyInput(e: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">): Input | null;
+ * cursor, Enter is ENT and Escape is CLR. Not on the real unit (NXi's keypad works the same way). A held Enter or Escape
+ * acts once: its auto-repeat (`repeat`) would answer the next question too, as a key on the bezel acts once a press. */
+export declare function keyInput(e: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey"> & {
+    repeat?: boolean;
+}): Input | null;
 /**
  * The knob and button changes SurroundController makes, as a patch; null when the input does not change these values.
  * `toStation` is the magnetic bearing to the station of the NAV radio the CDI shows, if the host gives one.

@@ -1,4 +1,4 @@
-import type { Airport, Hold } from "./nav.js";
+import { type Airport, type Hold } from "./nav.js";
 import type { Speller } from "./procedures.js";
 import type { LatLon, MapPoint } from "./map.js";
 export declare const FPL_TOOLS: readonly ["Closest Point Of FPL", "Parallel Track", "Create ATK Offset Waypoint", "Hold At Waypoint", "Hold At Present Position"];
@@ -45,9 +45,13 @@ export interface Confirm {
     title: string;
     lines: string[];
     yes: string;
-    no: string;
+    no?: string;
     patch: (s: ToolState) => ToolEnt["patch"] | null;
 }
+/** Nav III p.200. Reject the entire edit, including any minimums or guidance that go with it.
+ * Count all procedure waypoints. A hold leg at an existing fix uses that fix's slot (our convention).
+ * A host can supply a larger plan. Still let the pilot shorten it and make changes that add no fixes. */
+export declare function planLimit(max: number | undefined, route: Route, next?: Route): Confirm | null;
 /** The trainer's questions for the PAGE MENU's Delete Flight Plan and Invert Flight Plan (lines split to fit). */
 export declare const MENU_QUESTIONS: Record<string, string[]>;
 /** CLR on the flight plan entry `at` (the trainer asks first): Remove <IDENT>?, or Remove Holding Pattern? on a hold. */
@@ -74,6 +78,7 @@ export declare class FplTool {
     private side;
     private nm;
     private offset;
+    /** The waypoint row ATK and Hold At Waypoint act on, as the other display's edits move it. */
     private sel;
     private ref;
     private found;
@@ -88,6 +93,8 @@ export declare class FplTool {
     /** The hold's default inbound course, magnetic: the leg into the waypoint (from the aircraft on the first), or for
      * present position the track (the PFD has no track input: its heading). */
     private inbound;
+    /** The waypoint row now, or null once the other display changed or removed it: then the window acts on nothing. */
+    private at;
     private holdOf;
     rows(s: ToolState): ToolRow[];
     /** The FMS knob: the small one picks a value (spells, on Closest Point), the large one moves (ATK: by 10 nm). */

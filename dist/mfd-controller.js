@@ -4,16 +4,18 @@
 // (Aircraft/Instruments-3d/FG1000/Nasal/MFDPages, Copyright 2018 Stuart Buchanan), GPL-2.0-or-later. The pages are in
 // src/mfd/; FG1000's drawing of all of it is glass-mfd.ts and src/mfd/fg1000/, which read the view this exposes, so
 // another skin can draw the same behavior.
+import { centerBearing } from "./radio.js";
 import { RADIOS } from "./surround.js";
 import { adjust } from "./bezel.js";
 import { AIRWAY_RANGE, DEFAULT_RANGE, mapUp, shownAirways, stepRange } from "./map.js";
 import { PAN_WPT_PAGES, PanIdle, panInfo, panMeasureFrom, panMove, panStart, panTarget, panUnder } from "./pan.js";
-import { suspended } from "./nav.js";
+import { activeWaypoint, suspended } from "./nav.js";
 import { BLANK, IdSpeller } from "./ui-model.js";
 import { setupDefaults } from "./aux-pages.js";
 import { EngineCalc } from "./eis.js";
 import { later, mod } from "./page.js";
 import { CLASSIC_MFD } from "./profiles/classic.js";
+import { planLimit } from "./fpl-tools.js";
 import { MfdPage } from "./mfd/page.js";
 import { MapSetupPage, NavigationMapPage, TrafficPage } from "./mfd/map.js";
 import { AirportInfoPage, NavInfoPage, UserWptPage } from "./mfd/wpt.js";
@@ -141,8 +143,20 @@ export class MfdController {
     }
     input(i) {
         this.host.onInput?.(i);
-        const page = this.current;
         const u = this.ui;
+        // FG1000 defers page loads for half a second. Finish navigation before opening a window or taking the cursor,
+        // otherwise the pending load can erase the pilot's next entry. A softkey belongs to the label still on screen.
+        if (this.timers.load) {
+            if (i.control === "SOFTKEY") {
+                this.cancelLoad();
+                [u.group, u.page] = u.shown;
+                this.hideMenu();
+            }
+            else if (["DTO", "MENU", "PROC", "FPL", "FMS_CRSR", "ENT", "JOYSTICK_PRESS"].includes(i.control)) {
+                this.loadPage();
+            }
+        }
+        const page = this.current;
         switch (i.control) {
             case "NAV_TOGGLE":
             case "COM_TOGGLE": {
@@ -216,7 +230,7 @@ export class MfdController {
                 const menu = this.windows.pageMenu;
                 const options = this.pageMenu(page);
                 if (this.overlay === menu)
-                    this.close();
+                    menu.clr(); // back to the window it was opened over (DIRECT TO), as CLR goes
                 else if (options) {
                     menu.open(options, page.title, this.overlay);
                     this.open(menu);
@@ -246,11 +260,12 @@ export class MfdController {
             }
             case "DTO": {
                 // The waypoint selected on the page or under the pan pointer, else the active one.
-                const act = this.state.route[this.state.activeLeg];
                 const under = u.pan && !this.overlay ? this.panInfo().label : "MAP POINTER";
-                const id = page.selected() ?? (under !== "MAP POINTER" ? under : null) ?? (typeof act === "string" ? act : act?.id ?? null);
+                const picked = page.selected() ?? (under !== "MAP POINTER" ? under : null);
+                const id = picked ?? activeWaypoint(this.state)?.id ?? null;
+                const row = picked ? (page instanceof FlightPlanPage ? page.sel : null) : this.state.activeLeg;
                 this.open(this.windows.directTo);
-                this.windows.directTo.open(id);
+                this.windows.directTo.open(id, row !== null && row >= 0 ? row : undefined);
                 return this.set({});
             }
             case "PROC":
@@ -263,14 +278,21 @@ export class MfdController {
                 this.windows.procedures.open();
                 return this.set({});
         }
-        const src = this.state.cdiSource;
-        const toStation = src === `NAV${u.sel.nav}` ? this.state.bearings[src]?.bearing : null;
+        if (i.control === "HEADING_PRESS" && (this.state.failed.heading || !Number.isFinite(this.state.heading)))
+            return;
+        const toStation = i.control === "CRS_CENTER" ? centerBearing(this.state, u.sel.nav) : null;
         const patch = adjust(i, this.state, u.sel, toStation);
         if (patch)
             this.change(patch);
     }
     /** Apply a change the pilot made and report it. */
-    change(patch) {
+    change(patch, accepted) {
+        const warning = planLimit(this.profile.maxWaypoints, this.state.route, patch.route);
+        if (warning) {
+            this.open(this.windows.fplTool.ask(warning));
+            return this.set({});
+        }
+        accepted?.();
         this.set(patch);
         this.host.onChange?.(patch);
     }
@@ -346,6 +368,8 @@ export class MfdController {
     }
     hideMenu() {
         this.ui.menuVisible = false;
+        this.timers.menu?.();
+        this.timers.menu = undefined;
     }
     /** Surround.goToPage: by group and page name. */
     go(group, page) {
@@ -357,8 +381,13 @@ export class MfdController {
         this.hideMenu();
         this.loadPage();
     }
+    cancelLoad() {
+        this.timers.load?.();
+        this.timers.load = undefined;
+    }
     loadPage() {
         const u = this.ui;
+        this.cancelLoad();
         this.panBack = null;
         this.close();
         this.groupPage.show(false);
@@ -393,9 +422,12 @@ export class MfdController {
     tune(freq) {
         const r = this.state.radios;
         const nav = freq >= 108 && freq < 118;
-        if (!nav && (freq < 118 || freq >= 137))
+        if (!Number.isFinite(freq) || (!nav && (freq < 118 || freq >= 137)))
             return;
         const which = nav ? `nav${this.ui.sel.nav}` : `com${this.ui.sel.com}`;
+        // v13 COM bar: selecting an already active frequency does not overwrite the standby.
+        if (!nav && freq === r[which].active)
+            return;
         this.change({ radios: { ...r, [which]: { ...r[which], standby: freq } } });
     }
     /** The airways the AIRWAYS key shows at this range. */

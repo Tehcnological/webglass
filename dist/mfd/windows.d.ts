@@ -1,44 +1,18 @@
 import { type MenuOption } from "../page-menu.js";
 import { ProcFlow } from "../procedures.js";
 import { MfdPage, type Mfd } from "./page.js";
-/** Adds a waypoint to the RECENT list. */
-export declare const remember: (m: Mfd, id: string) => string[];
-export declare const SHORTCUTS: string[];
-export declare class WaypointSubmenu {
-    private m;
-    open: boolean;
-    private type;
-    private onList;
-    private list;
-    constructor(m: Mfd);
-    show(): void;
-    close(): void;
-    private items;
-    fms(outer: boolean, d: number): void;
-    /** The waypoint under the cursor (the first in the list until the outer knob moves into it). */
-    value(): string | null;
-    /** Open or not; the list (index into SHORTCUTS), its waypoints, whether the cursor is in them and on which. */
-    view(): {
-        open: false;
-        type?: undefined;
-        onList?: undefined;
-        items?: undefined;
-        sel?: undefined;
-    } | {
-        open: true;
-        type: number;
-        onList: boolean;
-        items: string[];
-        sel: number;
-    };
-}
+export { SHORTCUTS, WaypointSubmenu } from "../waypoint-entry.js";
 export declare class DirectToPage extends MfdPage {
     private id;
+    /** The flight plan row it came from, as the other display's edits move it. */
+    private row?;
     private onActivate;
     private entry;
     private sub;
-    open(id: string | null): void;
+    open(id: string | null, row?: number): void;
     private point;
+    /** On ACTIVATE?, with a waypoint to activate. */
+    private get act();
     center(): import("../map.js").MapPoint | null;
     toggleCrsr(): void;
     fms(outer: boolean, d: number): boolean;

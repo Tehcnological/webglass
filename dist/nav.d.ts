@@ -1,4 +1,6 @@
-import type { LatLon, MapPoint } from "./map.js";
+import { bearingDistance } from "./radio.js";
+export { bearingDistance };
+import type { DirectFrom, LatLon, MapPoint } from "./map.js";
 export interface Runway {
     id: string; /** Feet. */
     length: number; /** Feet. */
@@ -58,11 +60,10 @@ export interface Procedure {
 /** Which PROC list a procedure is on. */
 export type ProcKind = "APR" | "SID" | "STAR";
 export declare const procKind: (p: Procedure) => ProcKind;
-/** Initial great-circle bearing (true) and distance in nm. */
-export declare function bearingDistance(lat1: number, lon1: number, lat2: number, lon2: number): {
-    brg: number;
-    dist: number;
-};
+/** Normalize a longitude or signed east-west separation without losing precision for nearby points. */
+export declare const wrapLon: (d: number) => number;
+/** A projected segment through the opposite meridian belongs behind the map, never across its center. */
+export declare const behindMap: (center: LatLon, a: LatLon, b: LatLon) => boolean;
 /** Up to `n` of `list` within 200 nm (the NRST pages' limit), nearest first, with magnetic bearing and distance. */
 export declare function nearest<T extends {
     lat: number;
@@ -120,11 +121,21 @@ export declare function loadedApproach(route: Route): {
     pts: Route;
 } | null;
 /** PROC's change to the flight plan: the approach `pts` after the en route waypoints (replacing one loaded before), loaded, activated or vectors-to-final. */
-export declare function approachPatch(route0: Route, pts: MapPoint[], mode: "load" | "activate" | "vectors", here: LatLon): {
+export declare function approachPatch(route0: Route, pts: MapPoint[], mode: "load" | "activate" | "vectors", here: LatLon, active?: number): {
     route: (string | MapPoint)[];
     vtf: boolean;
     susp: boolean;
-    activeLeg?: undefined;
+} | {
+    activeLeg: number;
+    directFrom: null;
+    route: (string | MapPoint)[];
+    vtf: boolean;
+    susp: boolean;
+} | {
+    activeLeg: number;
+    route: (string | MapPoint)[];
+    vtf: boolean;
+    susp: boolean;
     directFrom?: undefined;
 } | {
     route: (string | MapPoint)[];
@@ -132,12 +143,6 @@ export declare function approachPatch(route0: Route, pts: MapPoint[], mode: "loa
     directFrom: LatLon;
     vtf: boolean;
     susp: boolean;
-} | {
-    susp: boolean;
-    activeLeg: number;
-    directFrom: LatLon | null;
-    vtf: true;
-    route: (string | MapPoint)[];
 };
 /** A route entry PROC loaded as part of a departure (SID) or an arrival (STAR). */
 export declare const isDeparture: (r: string | MapPoint) => r is MapPoint;
@@ -146,7 +151,8 @@ export declare const isArrival: (r: string | MapPoint) => r is MapPoint;
  * PROC's change to the flight plan for a departure or arrival `p` (its `pts`), replacing one loaded before: a SID's
  * fixes after its airport (the airport first when the plan does not have it), a STAR's before the approach, else at the
  * end. The active waypoint stays active; before takeoff, flying the leg from the departure airport, the departure's first
- * fix becomes the active one, as it does when the active fix was one of those replaced.
+ * fix becomes the active one, as it does when the active fix was one of the departure's replaced. Loading never makes an
+ * arrival the target (as approachPatch's LOAD): with no target before, or the active fix replaced, guidance stays inactive.
  */
 export declare function procedurePatch(route0: Route, active: number, p: Procedure, pts: MapPoint[]): {
     directFrom?: null | undefined;
@@ -160,13 +166,55 @@ type Plan = {
     route: (string | MapPoint)[];
     airports: Airport[];
 };
-/** How waypoint `p` goes into the flight plan: by id when the host's data has it, an approach fix as a plain
+/** An identifier alone cannot distinguish a facility from a procedure fix elsewhere with the same name. */
+export declare function sameFix(a?: MapPoint, b?: MapPoint): boolean;
+/** How waypoint `p` goes into the flight plan: by id when that resolves to it, an approach fix as a plain
  * waypoint, and a Parallel Track point as the entry it was offset from (an edit cancels Parallel Track). */
 export declare function planEntry(s: Plan, p: MapPoint): string | MapPoint;
+/** Active flight plan entry (Nav III Pilot's Guide pp.201-202). The new waypoint precedes the highlighted one.
+ * Keep a hold attached to its fix and the cursor over the following row, including the blank row for appending. */
+export declare function insertWaypoint(s: Plan & {
+    activeLeg: number;
+    vtf: boolean;
+    directFrom: DirectFrom | null;
+}, row: number, p: MapPoint): {
+    patch: {
+        vtf: boolean;
+        directFrom?: null;
+        route: Route;
+        activeLeg: number;
+    };
+    next: number;
+};
 /** A waypoint by identifier: navigation points, then flight plan points (approach fixes), then airports. */
 export declare const findPoint: (s: Plan, id: string) => MapPoint | undefined;
-/** DIRECT TO's ACTIVATE: the leg to `p` from here, in the flight plan if it is there, else as a plan of its own. */
-export declare function directToPatch(s: Plan & LatLon, p: MapPoint): {
+/** The navigation target can be outside the loaded flight plan. */
+export declare function activeWaypoint(s: Plan & {
+    activeLeg: number;
+    directFrom?: DirectFrom | null;
+}): MapPoint | undefined;
+/** A flight plan row a window remembers while the other display can edit the plan (see followRow). */
+export interface PlanRow {
+    route: Route;
+    at: number;
+}
+export declare const planRow: (route: Route, at: number) => PlanRow;
+export declare function sameEntry(a: unknown, b: unknown): boolean;
+/**
+ * Where `row` is in `route` now, or null once an edit changed or removed it. Each flight plan edit is one contiguous
+ * change (an insertion, deletion or procedure swap), so the entries before and after it are unchanged: a row there
+ * follows them, even past a repeated identifier. Rebases `row` on `route`; a stale row stays stale.
+ */
+export declare function followRow(row: PlanRow, route: Route): number | null;
+/** Preserve a selection from a flight plan row, including repeated identifiers and procedure coordinates. */
+export declare function directPoint(s: Plan & {
+    directFrom?: DirectFrom | null;
+}, id: string | null, row?: number): MapPoint | undefined;
+/** DIRECT TO's ACTIVATE. A route selection, unlike a typed identifier, identifies an occurrence in the plan. */
+export declare function directToPatch(s: Plan & LatLon & {
+    activeLeg?: number;
+    directFrom?: DirectFrom | null;
+}, p: MapPoint, row?: number): {
     activeLeg: number;
     directFrom: {
         lat: number;
@@ -175,10 +223,20 @@ export declare function directToPatch(s: Plan & LatLon, p: MapPoint): {
     vtf: boolean;
     susp: boolean;
     route?: Route | undefined;
+} | {
+    route: Route;
+    activeLeg: number;
+    directFrom: {
+        offRoute: MapPoint;
+        lat: number;
+        lon: number;
+    };
+    vtf: boolean;
+    susp: boolean;
 };
 type Active = Plan & LatLon & {
     activeLeg: number;
-    directFrom?: LatLon | null;
+    directFrom?: DirectFrom | null;
 };
 /** Whether the aircraft has passed the active missed approach point: beyond it along the leg into it. */
 export declare function pastMap(s: Active): boolean;
@@ -207,7 +265,8 @@ export declare function missedPatch(route: Route, from: LatLon | null): {
 export declare function resumePatch(s: {
     route: Route;
     activeLeg: number;
-}): {
+    directFrom?: DirectFrom | null;
+} & Partial<LatLon>): {
     activeLeg: number;
     directFrom: LatLon | null;
     vtf: boolean;
@@ -215,11 +274,11 @@ export declare function resumePatch(s: {
 } | null;
 /**
  * The Direct-to window's Cancel Direct-To NAV (Pilot's Guide): the plan resumes on the leg closest to the aircraft; a
- * direct-to that replaced the plan leaves nothing to fly. Null (dim) with no direct-to, or on vector-to-final.
+ * standalone direct-to leaves nothing to fly. Null (dim) with no direct-to, or on vector-to-final.
  */
 export declare function cancelDirectTo(s: Plan & LatLon & {
     activeLeg: number;
-    directFrom: LatLon | null;
+    directFrom: DirectFrom | null;
     vtf?: boolean;
 }): {
     route: never[];
@@ -301,33 +360,47 @@ export declare function holdAtWaypoint(s: Plan & {
 /** Hold At Present Position: a user waypoint here (to add to `points`), flown direct, with `hold` after it, before the active waypoint. */
 export declare function holdAtPresentPosition(s: Plan & LatLon & {
     activeLeg: number;
+    directFrom?: DirectFrom | null;
 }, hold: Hold): {
     points: MapPoint[];
     route: Route;
     activeLeg: number;
-    directFrom: {
-        lat: number;
-        lon: number;
-    };
+    directFrom: DirectFrom;
     vtf: boolean;
     susp: boolean;
 };
 /**
- * The active leg once the aircraft reaches the active waypoint (the host sequences the plan): the next one, except
- * that a hold stays active until the pilot removes it or activates another leg. Reaching a hold fix makes its hold active.
+ * The next index on reaching a waypoint. Never automatically cross a hold or the MAP (Pilot's Guide, missed
+ * approach). A host may call this just short of the MAP, before the display has detected passage and set SUSP.
  */
 export declare const sequenceLeg: (route: Route, activeLeg: number) => number;
+/** On reaching a waypoint, apply this change to the host and both displays. A direct-to origin and a vectors
+ * intercept belong to one leg only. Null means keep the current leg, including its origin. */
+export declare function sequencePatch(s: {
+    route: Route;
+    activeLeg: number;
+    directFrom?: DirectFrom | null;
+    obs?: boolean;
+    susp?: boolean;
+}): {
+    activeLeg: number;
+    directFrom: null;
+    vtf: boolean;
+} | null;
+/** Nav III p.214 names the FAF and MAP. Procedure removal is a separate operation. */
+export declare const protectedFix: (r: Route[number] | undefined) => boolean;
 /** CLR (or Remove Hold) on the plan's entry `at`: deletes it, and a fix's hold with it. Deleting the active leg resumes on the one after. */
 export declare function deleteEntry(s: {
     route: Route;
     activeLeg: number;
     vtf: boolean;
+    directFrom?: LatLon | null;
 }, at: number): {
-    vtf: boolean;
     directFrom?: null;
+    vtf: boolean;
     route: (string | MapPoint)[];
     activeLeg: number;
-};
+} | null;
 /**
  * A hold's racetrack, our own drawing: the fix, the end of the turn there, the end of the outbound leg and the start of
  * the inbound leg, with the turn radius `r` in nm. Standard rate turns (180 degrees a minute) at `gs` knots; legs of
@@ -337,4 +410,3 @@ export declare function holdTrack(fix: LatLon, h: Hold, magVar: number, gs: numb
     pts: LatLon[];
     r: number;
 };
-export {};

@@ -1,4 +1,4 @@
-import { type Hold } from "./nav.js";
+import { type Airport, type Hold } from "./nav.js";
 export interface MapPoint {
     id: string;
     type: "APT" | "VOR" | "NDB" | "FIX" | "WPT";
@@ -23,6 +23,11 @@ export interface MapPoint {
 export interface LatLon {
     lat: number;
     lon: number;
+}
+/** A direct leg's origin. A diversion outside a retained flight plan carries its own target. */
+export interface DirectFrom extends LatLon {
+    offRoute?: MapPoint;
+    /** Diversion to resume after a present-position hold outside the plan. */ resume?: MapPoint;
 }
 /** A low (Victor) or high (jet route) altitude airway through `points` ids, in order. */
 export interface Airway {
@@ -53,10 +58,11 @@ export interface MapData {
     groundspeed?: number;
     /** Track vector look-ahead, seconds; 0 or absent draws none. */ trackVector?: number;
     points: MapPoint[];
+    airports?: Airport[];
     airspaces: Airspace[];
     /** Flight plan in order: ids of `points`, or points of its own (approach fixes). */ route: (string | MapPoint)[];
     /** Index into `route` of the active waypoint; the leg into it is magenta. */ activeLeg: number;
-    /** After a Direct-To: where it started; the magenta leg runs from here to the active waypoint. */ directFrom?: LatLon | null;
+    /** After a Direct-To: where it started and, for a diversion, the off-route target. */ directFrom?: DirectFrom | null;
     /** Map center when not the aircraft (WPT pages center on the waypoint). */ center?: LatLon;
     /** A procedure previewed on a WPT page: its fixes in order, white, the missed approach dashed. */ preview?: MapPoint[];
     /** The airways to draw (see `shownAirways`), low first. */ airways?: Airway[];
@@ -81,9 +87,21 @@ export declare function profileView(alt: number, range: number): {
     step: number;
     bottom: number;
 } | null;
+/** Keep the original indices even when some identifiers are absent. Never bridge a gap or move the active leg. */
+export declare function mapPlan(s: MapData): {
+    byId: Map<string, MapPoint>;
+    route: (MapPoint | undefined)[];
+    diversion: MapPoint | undefined;
+    active: MapPoint | undefined;
+};
 /** The points drawn as symbols: a layer's by its range and declutter level, airway fixes past their range (still
  * decluttered), and the route's and a previewed procedure's always. A previewed fix already on the map draws once. */
-export declare function symbolPoints(s: MapData, declutter?: number): MapPoint[];
+export declare function symbolPoints(s: MapData, declutter?: number, plan?: {
+    byId: Map<string, MapPoint>;
+    route: (MapPoint | undefined)[];
+    diversion: MapPoint | undefined;
+    active: MapPoint | undefined;
+}): MapPoint[];
 /** Map window in screen pixels: clip box, aircraft position, and pixels per `range`. */
 export interface MapGeometry {
     x: number;

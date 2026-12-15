@@ -126,6 +126,43 @@ test("loading an arrival puts it before the approach, or at the end, replacing o
   assert.equal(p.route[p.activeLeg].id, "TWOFA", "the active approach fix stays active");
 });
 
+// Pilot's Guide p.236 (PDF 252): a procedure needs no waypoints in the plan, and loading is separate from guidance.
+// As approachPatch's LOAD does, an arrival never becomes the target by loading: with no target before, or the active
+// fix replaced, guidance stays inactive until ACTIVATE LEG or DIRECT TO. (Our reading: the guide names no fallback.)
+test("loading an arrival does not activate it: an empty plan, a replaced active fix, a hold at one", () => {
+  const [, star] = data().procedures;
+  const pts = procedurePoints(star, "SSO", "RW12");
+  assert.deepEqual(procedurePatch([], 1, star, pts), { route: pts, activeLeg: -1, directFrom: null }, "not the last fix");
+  assert.deepEqual(procedurePatch([], 0, star, pts), { route: pts, activeLeg: -1, directFrom: null });
+  const old = [W("OLD1", { arrival: "X" }), W("OLD2", { arrival: "X" })];
+  assert.deepEqual(procedurePatch(["KPSP", "BLH", ...old], 3, star, pts), { route: ["KPSP", "BLH", ...pts], activeLeg: -1, directFrom: null });
+  const atOld = holdAtWaypoint({ route: ["KPSP", ...old], points: [], airports: [], activeLeg: 1, vtf: false }, 1, { course: 90, turn: "R", time: 1 });
+  const q = procedurePatch(atOld.route, 2, star, pts); // the hold leg carries `arrival`
+  assert.deepEqual([q.activeLeg, q.directFrom, q.route.some((r) => r.hold)], [-1, null, false]);
+});
+
+// A diversion (activeLeg -1, DIRECT TO off the plan) is independent of the plan, as with approachPatch's LOAD.
+test("loading a procedure during an off-route diversion keeps the diversion and leaves the plan inactive", () => {
+  const [sid, star] = data().procedures;
+  const ar = procedurePoints(star, "SSO", "RW12");
+  const dp = procedurePoints(sid, "TRM", "RW13B");
+  const arrivalOnly = procedurePoints(star, "SSO", undefined);
+  const p = procedurePatch(arrivalOnly, -1, star, ar);
+  assert.deepEqual(p, { route: ar, activeLeg: -1 }, "no directFrom: the diversion's stays");
+  assert.deepEqual(procedurePatch(["KPSP", W("D1", { departure: "X" }), "KTUS"], -1, sid, dp), { route: ["KPSP", ...dp, "KTUS"], activeLeg: -1 });
+});
+
+// A hold at the departure airport stays with it: the departure goes after the hold, and an active hold stays active.
+test("a hold at the departure airport stays attached and active when a departure is loaded", () => {
+  const [sid] = data().procedures;
+  const pts = procedurePoints(sid, "TRM", "RW13B");
+  const held = holdAtWaypoint({ route: ["KPSP", "BLH"], points: [], airports: data().airports, activeLeg: 1, vtf: false }, 0, { course: 90, turn: "R", time: 1 });
+  assert.ok(held, "KPSP resolves");
+  const p = procedurePatch(held.route, 1, sid, pts); // [KPSP, hold, BLH], the hold active
+  assert.deepEqual(p.route, ["KPSP", held.route[1], ...pts, "BLH"]);
+  assert.equal(p.activeLeg, 1, "the hold is still active");
+});
+
 test("Remove Departure and Remove Arrival take out their fixes, as Remove Approach does", () => {
   const route = ["KPSP", W("A", { departure: "D" }), W("B", { departure: "D" }), "BLH", "KTUS", W("C", { arrival: "S" }), W("F", { approach: "X", role: "FAF" })];
   const opt = (label, leg) => fplMenu(route, leg).find((o) => o.label === label).patch;

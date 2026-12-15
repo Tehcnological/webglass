@@ -7,6 +7,8 @@ import type { XpdrMode } from "./glass-pfd.js";
 export const XPDR_ENTRY_MS = 10000;
 /** After a mode key or a new code the readout holds what was chosen this long, whatever the transponder reports. */
 export const XPDR_HOLD_MS = 2000;
+/** The transponder softkeys go back to the top this long after the last press (Nav III Pilot's Guide p.123). */
+export const XPDR_IDLE_MS = 45000;
 export const VFR_CODE = "1200";
 
 /** The status text: OFF and TEST read STBY. White for STBY, OFF and TEST; green for ON, ALT and GND. */
@@ -14,6 +16,9 @@ export function xpdrModeText(mode: XpdrMode): { text: string; white: boolean } {
   const white = mode === "STBY" || mode === "OFF" || mode === "TEST";
   return { text: white ? "STBY" : mode, white };
 }
+
+/** IDENT is inoperative in standby (Pilot's Guide pp.125, 128), and so with the transponder off. */
+export const identWorks = (mode: XpdrMode) => mode !== "STBY" && mode !== "OFF";
 
 /** VFR toggles: to 1200, remembering the code, and back to the remembered code while 1200 is set. */
 export function vfr(code: string, saved: string | null): { code: string; saved: string | null } {

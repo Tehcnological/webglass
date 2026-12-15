@@ -66,7 +66,7 @@ test("Cockpit.vue: PFD and MFD wired as KitDemo had them, the autopilot gating e
   assert.ok(pfd.includes('@aligned="') && !rev.includes("@aligned"), "only the PFD reports alignment");
   for (const t of [pfd, rev]) for (const attr of [':afcs="autopilot ? afcs : null"', ':fd="autopilot ? fd : null"', '@key="']) assert.ok(t.includes(attr), attr);
   assert.ok(pfd.includes(`:afcs-keys="autopilot && resolved === 'single'"`));
-  assert.ok(rev.includes(':afcs-keys="autopilot"') && rev.includes(':startup="0"') && /\sreversionary\s/.test(rev));
+  assert.ok(rev.includes(':afcs-keys="autopilot"') && [pfd, rev].every(t => t.includes(':startup="alignment"')) && /\sreversionary\s/.test(rev));
   assert.ok(mfd[0].includes(':afcs-keys="autopilot"') && mfd[0].includes('@key="'));
   assert.doesNotMatch(src, /v-show/, "a display:none unit cannot measure its text");
   // The bezel art sets visibility:visible inline on its shapes, which would show through a plain visibility: hidden.

@@ -1,9 +1,10 @@
 import { type RadioFailure, type Radios } from "./surround.js";
 import { type Input } from "./bezel.js";
-import { type Airspace, type LatLon, type MapPoint } from "./map.js";
+import { type Airspace, type DirectFrom, type MapPoint } from "./map.js";
 import { type Pan, type PanView } from "./pan.js";
 import { type Airport, type Procedure } from "./nav.js";
 import { type Key } from "./ui-model.js";
+import { WaypointEntry } from "./waypoint-entry.js";
 import { type ToolRow } from "./fpl-tools.js";
 import { EngineCalc } from "./eis.js";
 import { type Later } from "./page.js";
@@ -43,10 +44,10 @@ export interface PfdState {
     /** Selected course, degrees. */ course: number;
     /** CDI deflection in dots, -2.4 to 2.4; positive is course to the right. */ cdiDots: number;
     /** FROM flag instead of TO. */ from: boolean;
-    /** False shows NO DATA instead of the course needle. */ cdiValid: boolean;
+    /** False flags the course deviation as unavailable. A selected VOR/LOC course remains visible. */ cdiValid: boolean;
     /** GPS annunciation, e.g. ENR, TERM, LPV. */ gpsMode: string;
     /** GPS cross-track error, nm; shown beyond 2 dots. */ xtk: number;
-    /** Glideslope, -1 to 1 full scale; null hides it. */ gs: number | null;
+    /** Glideslope or GPS glidepath deviation, +1 two dots above, -1 two dots below. Null for no signal. */ gs: number | null;
     /** Bearing pointer sources, picked with PFD > BRG1 / BRG2. */ brg1: BrgSource;
     brg2: BrgSource;
     /** What each bearing source points at; a source with nothing here shows dashes. */
@@ -59,6 +60,7 @@ export interface PfdState {
     /** The GFC 700's annunciations (`Afcs.update`'s `display`): the AFCS status box and FLC's airspeed reference. Null blanks them. */
     afcs: AfcsDisplay | null;
     radios: Radios;
+    /** Audio panel COM MIC selection. Defaults to COM1, null when neither transceiver is selected. */ comMic?: 1 | 2 | null;
     /** NAV and COM volume, 0 to 1; a change shows on the radios for 2 seconds. */ navVolume: number;
     comVolume: number;
     /** NAV station identifier audio, switched by pushing the NAV volume knob. */ navIdent: boolean;
@@ -75,9 +77,9 @@ export interface PfdState {
     airspaces: Airspace[];
     /** Flight plan, for the inset map and the FPL window: ids of `points` or `airports`, or points of its own. */
     route: (string | MapPoint)[];
-    /** Set by DIRECT TO and PROC: where the direct leg to the active waypoint starts, for the inset map. */ directFrom: LatLon | null;
+    /** A direct leg's origin, with its own target when diverting off the plan. */ directFrom: DirectFrom | null;
     /** Vector-to-final is active (PROC): `directFrom` is its intercept, not a direct-to, so Cancel Direct-To NAV is dim. */ vtf: boolean;
-    /** Index into `route` of the active waypoint. */ activeLeg: number;
+    /** Index into `route` of the active waypoint, or -1 for a loaded plan without an active leg. */ activeLeg: number;
     /** Waypoint sequencing is suspended (SUSP): set as the aircraft passes the approach's missed approach point, or while a hold is active. */ susp: boolean;
     /** Airports the NRST window lists, nearest first after sorting here. */ airports: Airport[];
     /** Approaches, departures and arrivals the PROC window can load, for the airports in `airports`. */ procedures: Procedure[];
@@ -89,7 +91,8 @@ export interface PfdState {
     xpdr: {
         mode: XpdrMode; /** Four digits. */
         code: string;
-        ident: boolean;
+        ident: boolean; /** Shared IDENT expiry, ms on the host clock. */
+        identUntil?: number;
     };
     /** Time of day in seconds for the TIME field; null uses the computer's clock. */ time: number | null;
     /** GPS OBS mode (OBS softkey): course set with the CRS knob instead of the flight plan. */ obs: boolean;
@@ -128,13 +131,16 @@ export declare const ADC_START_S = 5;
 export declare class Startup {
     /** The instruments still invalid, as `PfdState.failed`. */ failed: Partial<Record<Failure, boolean>>;
     private timers;
-    constructor(seconds: number, changed: () => void, after?: Later);
+    private listeners;
+    constructor(seconds: number, changed?: () => void, after?: Later);
     get aligning(): boolean;
+    /** Watch a common ADC and AHRS. A display attached after alignment needs no further events. */
+    subscribe(changed: () => void): () => void;
     stop(): void;
 }
 export declare const DEFAULTS: PfdState;
 /** SETUP: the PFD SETUP MENU; MENU: the flight plan's PAGE MENU. */
-export type PfdWindow = "TMR/REF" | "NRST" | "ALERTS" | "DME" | "SETUP" | "MENU" | "DTO" | "PROC" | "TOOL";
+export type PfdWindow = "TMR/REF" | "NRST" | "ALERTS" | "DME" | "SETUP" | "MENU" | "DTO" | "PROC" | "TOOL" | "ENTRY";
 export declare const TMR_FIELDS: readonly ["time", "dir", "action", "Vglide", "Vr", "Vx", "Vy", "minimums", "minalt"];
 export type TmrField = (typeof TMR_FIELDS)[number];
 /** Display settings the menus change, as FG1000 keeps them in the page and its controller. */
@@ -153,6 +159,8 @@ export declare function pfdUi(): {
     hpa: boolean;
     xpdrEdit: string | null;
     fpl: boolean;
+    /** The flight plan window's cursor (a profile with `fplCursor`): on as the window opens, the FMS push toggles it. */ fplCrsr: boolean;
+    /** This display's recent waypoint entries and direct-to targets. */ recent: string[];
     /** The radios the tuning knobs work on (the cyan box). */ sel: {
         nav: 1 | 2;
         com: 1 | 2;
@@ -165,14 +173,18 @@ export declare function pfdUi(): {
         mode?: XpdrMode;
         code?: string;
     };
+    /** Last softkey press on either transponder menu. */ xpdrKeyAt: number;
+    /** The generic timer; `initial` is the time a countdown resets to; `stopped` reads RESET?. */
     timer: {
         up: boolean;
         running: boolean;
         base: number;
         since: number;
+        initial: number;
+        stopped: boolean;
     };
     timerExpired: boolean;
-    /** The messages the ALERTS window has shown. */ alertsSeen: string[];
+    /** The messages acknowledged: those the ALERTS window opened on, or its key acknowledged. */ alertsSeen: string[];
     /** PFD > DME shows the DME window; DME TUNING picks its NAV radio. */ dme: boolean;
     dmeSource: "NAV1" | "NAV2";
     /** The ADF/DME window's field under the cursor; ADF only with an ADF radio. */ dmeField: "adf" | "dme";
@@ -196,7 +208,9 @@ export type WindowView = {
     list: NrstRow[];
     cursor: number;
     info: boolean;
-} | {
+} | ({
+    kind: "ENTRY";
+} & ReturnType<WaypointEntry["view"]>) | {
     kind: "TMR/REF"; /** Seconds. */
     time: number;
     up: boolean;
@@ -264,18 +278,23 @@ export type WindowView = {
  * "xpdr" and "code"; ENGINE's menus are "engine", "lean", "system" and "galrem".
  */
 export interface PfdProfile {
+    /** Limit on pilot-entered waypoints, including procedures. Omit for no limit. */ maxWaypoints?: number;
     /** The softkey menus by name: twelve keys each, left to right, built for every redraw and every press. */
     menus: Record<string, (c: PfdController) => Key[]>;
     /** The windows the skin has; the controller opens no other. */
     windows: readonly PfdWindow[];
     /** The skin draws the ADF/DME window's ADF field, so the knobs tune `radios.adf` there. */ adf?: boolean;
+    /** The skin draws the flight plan window's cursor: the large FMS knob selects the row DIRECT TO, CLR and the PAGE
+     * MENU's Activate Leg, Hold At Waypoint and Create ATK Offset Waypoint act on. */ fplCursor?: boolean;
 }
 /** What the controller needs from its host. All optional: without them it runs headless on the real clock. */
 export interface PfdHost {
     /** Redraw from the view; set() calls it after every change. */ draw?(): void;
     /** A change the pilot made (see `PfdOptions.onChange`). */ onChange?(patch: PfdChange): void;
+    /** True if a line fits the alert window. Defaults to a 38-character line. */ alertFits?(line: string): boolean;
+    /** Host messages already acknowledged when the pilot closes ALERTS. */ onAlertsClosed?(messages: string[]): void;
     /** Every input, before the controller acts on it. */ onInput?(i: Input): void;
-    /** AHRS alignment at power-up, seconds (default `AHRS_ALIGN_S`). */ startup?: number;
+    /** Seconds (default `AHRS_ALIGN_S`) or the host's shared alignment. */ startup?: number | Startup;
     /** The inset map window pan mode moves over: its size and half width in px, and the height its info bar covers. */
     inset?: {
         w: number;
@@ -294,20 +313,32 @@ export declare class PfdController {
     /** In an unusual attitude as of the last set(). */ ua: boolean;
     /** The engine strip's lean assist and fuel calculator, for reversionary mode. */ readonly engine: EngineCalc;
     private readonly startup;
+    private readonly stopStartup;
+    private alertsOpen;
+    private lostGp;
     private readonly later;
     private readonly now;
-    private timers;
+    /** Cancels the IDNT under way: one 18 s timer, restarted by each IDENT. */ private identStop?;
     /** Pan mode ends after a minute with no joystick input, as on the MFD. */
     private idle;
     /** DIRECT TO's identifier, spelled with the FMS knob. */ private dtoEntry;
+    /** The flight plan row DIRECT TO opened on, as the MFD's edits move it. */ private dtoRow?;
     /** PROC: the same flow as the MFD's PROCEDURES page; its airport identifier is spelled in `procEntry`. */ private proc;
     private procEntry;
     /** The window the flight plan menu's Closest Point of FPL and Parallel Track open. */ private tool;
+    /** The flight plan row under the cursor, as the MFD's edits move it; unset until the cursor first needs it. */ private fplRow?;
+    private waypoint;
+    private insert?;
     constructor(host?: PfdHost, profile?: PfdProfile);
     /** True while the AHRS aligns at power-up. */
     get aligning(): boolean;
     /** The instruments to flag: the host's failures and those still starting up. */
     failed(): Partial<Record<Failure, boolean>>;
+    /** Nav III Fig. 2-11. Null hides the scale. A null deviation calls for NO GS or NO GP. */
+    glide(): {
+        kind: "GS" | "GP";
+        dev: number | null;
+    } | null;
     /** The ADF radio, when the host supplies one and the skin draws its field. */
     private adf;
     /** Stops the timers. */
@@ -316,13 +347,12 @@ export declare class PfdController {
     set(patch: Partial<PfdState>): void;
     input(i: Input): void;
     /** Apply a change the pilot made and report it. */
-    change(patch: PfdChange): void;
+    change(patch: PfdChange, accepted?: () => void): void;
     go(menu: string): void;
     private has;
     /** Opens `w`, or closes it if it is open; nothing where the profile has no such window. */
     openWindow(w: PfdWindow): void;
-    /** The softkeys, from the profile's menu; in an unusual attitude its top level. Notes the alerts the ALERTS window
-     * shows as read, so call it once a redraw. */
+    /** The softkeys, from the profile's menu; in an unusual attitude its top level. */
     softkeys(): Key[];
     xpdrVfr(): void;
     xpdrCode(): void;
@@ -334,22 +364,33 @@ export declare class PfdController {
         code?: string;
     }): void;
     ident(): void;
-    private after;
     defaults(): void;
     private nearest;
     /** The PAGE MENU options, the flight plan's or the DIRECT TO window's; those without `patch` or `tool` are dim. */
     private pageMenu;
+    private legConfirm;
+    /** Asks `c` in the TOOL window (a profile without it does nothing). */
+    private ask;
+    /** The profile draws the flight plan window's cursor, and the window shows. */
+    private fplCursor;
+    /** The flight plan row under the cursor, or null with it off. It follows the other display's edits; where its own row
+     * changed or went, the cursor stays at the same place in the list. */
+    fplSel(): number | null;
     private fms;
     private dtoPoint;
+    /** DIRECT TO's cursor on ACTIVATE?, with a waypoint to activate. */
+    private dtoAct;
     private dtoEnt;
     /** The TMR/REF timer, seconds. */
     timerValue(): number;
+    private timerNow;
     private timerField;
     private timerAction;
     private timerLabel;
+    private messageLines;
     /** The host's messages, then the PFD's own. */
     alertList(): string[];
-    /** Call once a second: the timer counting down to zero, and XPDR code entry timing out. True when it redrew. */
+    /** Call once a second: the timer counting down to zero, XPDR code entry and softkeys timing out. True when it redrew. */
     tick(): boolean;
     /** The transponder readout (updateTransponder): white in OFF, STBY, TEST; green in GND, ON, ALT. A code being entered
      * shows what is typed so far. The trainer: OFF and TEST read STBY, and a mode or code just chosen holds for 2 s. */
@@ -360,11 +401,12 @@ export declare class PfdController {
     };
     /** Time of day for the TIME field, seconds: the host's, else the computer's clock. */
     clock(): number;
-    /** The flight plan window (setFlightPlan / updateFlightPlan), shown by FPL while there is a flight plan: its rows, the
+    /** The flight plan window (setFlightPlan / updateFlightPlan), including a blank entry row for profiles with ENTRY: its rows, the
      * active one, and the plan's name. Legs already flown show blanks. Null while hidden. */
     fplView(): {
         rows: Record<string, string>[];
-        active: number;
+        active: number; /** The row under the cursor; null with none. */
+        sel: number | null;
         name: string;
     } | null;
     /** The inset map (setInsetMapVisible): shown, its range and declutter, and pan mode's pointer with what is under it. */

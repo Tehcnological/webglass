@@ -11,6 +11,7 @@ export const esc = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 export class Highlighter {
     color;
     boxes = new Map();
+    ink = new WeakMap();
     constructor(color = CYAN) {
         this.color = color;
     }
@@ -28,11 +29,16 @@ export class Highlighter {
             this.boxes.set(t, box);
         }
         const target = (t.querySelector("tspan") ?? t);
-        // Off, it clears only its own black: a page that redrew the row in its color keeps that color.
-        if (on)
+        // Remember inline ink as well as inherited ink. Clearing a text's own cyan would inherit black.
+        // A page that redrew the row in its own color keeps that color.
+        const black = /^(#000000|rgb\(0, 0, 0\))$/.test(target.style.fill);
+        if (on) {
+            if (!black)
+                this.ink.set(target, target.style.fill ?? "");
             target.style.fill = "#000000";
-        else if (/^(#000000|rgb\(0, 0, 0\))$/.test(target.style.fill))
-            target.style.fill = "";
+        }
+        else if (black && this.ink.has(target))
+            target.style.fill = this.ink.get(target);
         box.style.display = on && t.style.display !== "none" ? "inline" : "none";
         if (!on)
             return;
@@ -73,6 +79,7 @@ export class ListView extends ListCursor {
     }
     /** `cur` holds the selection when a model keeps it (the MFD's pages); by default this list's own. */
     draw(rows, crsr, hl, cur = this) {
+        const selected = cur.sel >= 0; // -1 means no active leg. Scroll to the top without pointing at row zero.
         cur.sel = clamp(cur.sel, 0, Math.max(0, rows.length - 1));
         const sel = cur.sel;
         const top = firstRow(sel, rows.length, this.size);
@@ -81,7 +88,7 @@ export class ListView extends ListCursor {
             for (const c of this.cols) {
                 const name = `${c}${i}`;
                 if (c === "Arrow") {
-                    this.p.show(name, !!row && top + i === sel);
+                    this.p.show(name, selected && !!row && top + i === sel);
                     continue;
                 }
                 this.p.show(name, !!row);

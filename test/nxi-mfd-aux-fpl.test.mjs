@@ -114,22 +114,22 @@ test("the flight plan's View level: Wide adds fuel, time and bearing columns, CU
 
 });
 
-test("the Engine level's fuel keys: Tabs, DEC Fuel, INC Fuel, RST Fuel", () => {
+test("the engine levels are the Cessna Nav III guide's Table 1-4: fuel is set from System and GAL REM", () => {
   const c = make({});
   c.ui.menu = "engine";
+  const labels = () => c.softkeys().map((k) => k.label);
+  assert.deepEqual(labels().slice(0, 7), ["Engine", "Lean", "System", "", "", "", ""]);
   const press = (label) => c.softkeys().find((k) => k.label === label).act();
   const f = c.engine.fuel;
-  f.used = 5;
-  press("Tabs");
+  press("System");
+  assert.deepEqual(labels().slice(0, 5), ["Engine", "Lean", "System", "", ""]);
+  assert.deepEqual(labels().slice(6, 8), ["RST Fuel", "GAL REM"]);
+  press("GAL REM");
+  assert.deepEqual(labels().slice(3, 9), ["-10 GAL", "-1 GAL", "+1 GAL", "+10 GAL", "35 GAL", "53 GAL"]);
+  press("35 GAL");
   assert.equal(f.remaining, 35);
-  assert.equal(f.used, 0);
-  press("DEC Fuel");
+  press("-1 GAL");
   assert.equal(f.remaining, 34);
-  press("INC Fuel");
-  press("INC Fuel");
-  assert.equal(f.remaining, 36);
-  press("RST Fuel");
-  assert.equal(f.remaining, 53);
 });
 
 test("Wide view: pan mode ends and stays off, the page redraws with the clock; a direct-to's single waypoint has its ETE", async () => {

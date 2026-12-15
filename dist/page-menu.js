@@ -1,6 +1,6 @@
 // PAGE MENU: the MENU key's options for a page, as the v13 trainer lists them. Options this package cannot carry out
 // are dim, as the softkeys are; the cursor skips them. DOM-free, so it can be tested on its own.
-import { cancelParallel, isApproach, isArrival, isDeparture, isHold, userName } from "./nav.js";
+import { cancelParallel, isApproach, isArrival, isDeparture, isHold, sameEntry, userName } from "./nav.js";
 /** The next option the cursor can stop on in direction `d`, or `at` at either end. */
 export function stepMenu(enabled, at, d) {
     for (let i = at + d; i >= 0 && i < enabled.length; i += d)
@@ -28,7 +28,7 @@ export function fplMenu(route, activeLeg) {
         if (kept.length === plain.length)
             return;
         const before = plain.slice(0, activeLeg).filter((r) => !gone(r)).length;
-        const patch = { route: kept, activeLeg: Math.min(before, Math.max(0, kept.length - 1)) };
+        const patch = { route: kept, activeLeg: activeLeg < 0 ? -1 : Math.min(before, Math.max(0, kept.length - 1)) };
         // Removing the approach ends vector-to-final (its active leg is the FAF).
         if (label === "Remove Approach")
             patch.vtf = false;
@@ -48,6 +48,26 @@ export function fplMenu(route, activeLeg) {
     remove("Remove Arrival", isArrival);
     remove("Remove Approach", isApproach);
     return FPL_OPTIONS.map((label) => ({ label, patch: patches[label] }));
+}
+const PROC_KEY = { "Remove Departure": "departure", "Remove Arrival": "arrival", "Remove Approach": "approach" };
+/**
+ * Remove Departure, Arrival or Approach's question (Nav III Pilot's Guide, Remove <procedure name> from flight plan?):
+ * OK removes it from the plan as it is then, wherever the other display moved it; nothing once that display removed it
+ * or loaded another in its place. Null where `label` is not one of them or none is loaded.
+ */
+export function removeProcConfirm(label, s) {
+    const key = PROC_KEY[label];
+    if (!key)
+        return null;
+    // The same approach name can designate different fixes at different airports. Intervening manual waypoints
+    // may move the procedure, but the fixes to remove must still match the confirmation.
+    const fixes = (route) => cancelParallel(route).filter((r) => typeof r !== "string" && r[key] !== undefined);
+    const seen = fixes(s.route);
+    if (!seen.length)
+        return null;
+    // shortcut: the question's line break is ours, to fit the window, as MENU_QUESTIONS splits Delete and Invert.
+    return { title: "", lines: [`Remove ${seen[0][key]}`, "from flight plan?"], yes: "OK", no: "CANCEL",
+        patch: (now) => (sameEntry(fixes(now.route), seen) && fplMenu(now.route, now.activeLeg).find((o) => o.label === label)?.patch) || null };
 }
 /** The flight plan's destination: its last airport, or undefined with none. */
 export const destination = (route, airports) => [...route].reverse().find((r) => typeof r === "string" && airports.some((a) => a.id === r));

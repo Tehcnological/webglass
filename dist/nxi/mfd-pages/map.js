@@ -1,6 +1,6 @@
-import { TRAFFIC_RANGES, rangeLabel, mapUp } from "../../map.js";
+import { TRAFFIC_RANGES, rangeLabel, mapPlan, mapUp } from "../../map.js";
 import { panProject } from "../../pan.js";
-import { latLon } from "../../nav.js";
+import { latLon, sameFix } from "../../nav.js";
 import { CYAN, VAL_WHITE, AMBER, YELLOW, t, mapBox, northArrow, pol, fontW } from "../kit.js";
 import { drawNxiMap, mapIndicators, oriented } from "../map-draw.js";
 import { AREA } from "./page.js";
@@ -110,8 +110,8 @@ export const MAP_PAGES = {
     // arrow at the top left, the mode and altitude band at the top right, and STANDBY across the middle while standing by.
     // shortcut: no traffic source, so no targets are drawn.
     TrafficMap(c, page) {
-        const v = page.view(), m = MAP_FULL, outer = TRAFFIC_RANGES[v.ri], R = +(m.h * 0.45).toFixed(1), s = c.state;
-        const md = { ...s, orientation: "HDG UP", range: outer, points: s.points.filter((p) => s.route.includes(p.id)), airspaces: [], airways: [], trackVector: 0 };
+        const v = page.view(), m = MAP_FULL, outer = TRAFFIC_RANGES[v.ri], R = +(m.h * 0.45).toFixed(1), s = c.state, plan = mapPlan(s);
+        const md = { ...s, orientation: "HDG UP", range: outer, points: s.points.filter((p) => plan.route.some((r) => sameFix(r, p))), airspaces: [], airways: [], trackVector: 0 };
         let out = clip("traffic", m, drawNxiMap(md, { ...m, px: R }));
         const ring = (r) => `<circle cx="${m.cx}" cy="${m.cy}" r="${r}" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="4 4"/>`;
         const mark = (r, a, k) => { const [x, y] = pol(m.cx, m.cy, r, a).split(" ").map(Number); return `<rect x="${x - k / 2}" y="${y - k / 2}" width="${k}" height="${k}" fill="#ffffff"/>`; };

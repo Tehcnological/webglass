@@ -1,7 +1,7 @@
 // The navigation map shared by the MFD map page and the PFD inset: FG1000's map layers (Nasal/canvas/map/*.symbol.nas,
 // NavigationMapStyles.nas, ConfigStore.nas; Copyright 2018 Stuart Buchanan, GPL-2.0-or-later) drawn from the points given.
 import { clipRect, TEXT_GLIDE } from "./page.js";
-import { holdTrack } from "./nav.js";
+import { behindMap, holdTrack, routePoint, sameFix, wrapLon } from "./nav.js";
 /** Map orientations in MAP SETUP's order, as the map annunciates them (the trainer); FG1000 has north up and heading up. */
 export const ORIENTATIONS = ["NORTH UP", "TRACK UP", "DTK UP", "HDG UP"];
 /** MAP SETUP's track vector look-ahead times, seconds; 0 is off (Pilot's Guide: 30 s to 20 min, 60 s the default). */
@@ -23,17 +23,45 @@ export function profileView(alt, range) {
     const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => ({ nm: nm * f, label: Number.isInteger(nm * f) ? String(nm * f) : (nm * f).toFixed(1) }));
     return { nm, ticks, step, bottom: Math.max(0, Math.floor(alt / step) * step - step) };
 }
+/** Keep the original indices even when some identifiers are absent. Never bridge a gap or move the active leg. */
+export function mapPlan(s) {
+    // Match routePoint and findPoint, which use the first database occurrence of a bare identifier.
+    const byId = new Map();
+    for (const p of s.points)
+        if (!byId.has(p.id))
+            byId.set(p.id, p);
+    const route = s.route.map((r) => typeof r === "string" ? byId.get(r) ?? routePoint(r, [], s.airports ?? []) : r);
+    const diversion = s.directFrom?.offRoute;
+    return { byId, route, diversion, active: diversion ?? route[s.activeLeg] };
+}
 /** The points drawn as symbols: a layer's by its range and declutter level, airway fixes past their range (still
  * decluttered), and the route's and a previewed procedure's always. A previewed fix already on the map draws once. */
-export function symbolPoints(s, declutter = 0) {
-    const byId = new Map(s.points.map((p) => [p.id, p]));
-    const route = s.route.map((r) => (typeof r === "string" ? byId.get(r) : r)).filter((p) => !!p);
-    const preview = s.preview ?? [];
-    const pinned = new Set([...route, ...preview].map((p) => p.id));
+export function symbolPoints(s, declutter = 0, plan = mapPlan(s)) {
+    // Retain the database artwork when the preview and facility coincide. An ident alone would pin
+    // unrelated facilities and could suppress the actual endpoint of a diversion or procedure leg.
+    const extra = new Map();
+    for (const p of [...plan.route, plan.diversion, ...(s.preview ?? [])]) {
+        if (!p || p.hold)
+            continue;
+        const group = extra.get(p.id);
+        if (!group)
+            extra.set(p.id, [p]);
+        else if (!group.some(q => sameFix(p, q)))
+            group.push(p);
+    }
     const onAirway = new Set((s.airways ?? []).flatMap((a) => a.points));
-    const extra = route.filter((r) => !byId.has(r.id) && !r.hold); // a hold leg draws as its fix
-    const drawn = new Set([...byId.keys(), ...extra.map((p) => p.id)]);
-    return [...s.points, ...extra, ...preview.filter((p) => !drawn.has(p.id))].filter((p) => pinned.has(p.id) || (declutter <= DECLUTTER[p.type] && (s.range <= LAYER_RANGE[p.type] || onAirway.has(p.id))));
+    const shown = s.points.filter(p => {
+        const group = extra.get(p.id);
+        const i = group?.findIndex(q => sameFix(p, q)) ?? -1;
+        if (group && i >= 0) {
+            group.splice(i, 1);
+            return true;
+        }
+        return declutter <= DECLUTTER[p.type] && (s.range <= LAYER_RANGE[p.type] || onAirway.has(p.id));
+    });
+    for (const group of extra.values())
+        shown.push(...group);
+    return shown;
 }
 // The trainer's 28 map ranges, nm, 500 ft to 2000 nm; the RANGE knob steps through them. Departs from FG1000's
 // Constants.nas RANGES (750 ft, 0.75, 4, 6, 12, 25, 40 and 75 nm, and none of 800 ft, 1.5, 5, 80, 150, 300 or 800 nm).
@@ -86,7 +114,7 @@ export function mapUp(s) {
 export function trackVectorEnd(s, secs) {
     const nm = (s.groundspeed * secs) / 3600;
     const r = ((s.track + (s.magVar ?? 0)) * Math.PI) / 180; // the track is magnetic
-    return { lat: s.lat + (nm * Math.cos(r)) / NM_PER_DEG, lon: s.lon + (nm * Math.sin(r)) / (NM_PER_DEG * Math.cos((s.lat * Math.PI) / 180)) };
+    return { lat: s.lat + (nm * Math.cos(r)) / NM_PER_DEG, lon: wrapLon(s.lon + (nm * Math.sin(r)) / (NM_PER_DEG * Math.cos((s.lat * Math.PI) / 180))) };
 }
 /** A group in screen coordinates, clipped to the map window, inserted before `before` (in whatever group holds it). */
 export function mapGroup(screen, before, m) {
@@ -98,6 +126,7 @@ export function mapGroup(screen, before, m) {
     outer.setAttribute("clip-path", `url(#${clipRect(outer, m.x, m.y, m.w, m.h)})`);
     return outer.appendChild(document.createElementNS(NS, "g"));
 }
+const lastDrawing = new WeakMap();
 /** Draws the map into `g`, which must be in screen coordinates (see `mapGroup`). */
 export function drawMap(g, s, m, declutter = 0) {
     const up = mapUp(s);
@@ -106,41 +135,49 @@ export function drawMap(g, s, m, declutter = 0) {
     const cos = Math.cos((s.lat * Math.PI) / 180);
     const rad = (up * Math.PI) / 180;
     const c = s.center ?? s;
-    const xy = (p) => {
-        const e = (p.lon - c.lon) * NM_PER_DEG * cos * scale;
+    const xy = (p, anchor = c.lon) => {
+        const delta = anchor === c.lon ? wrapLon(p.lon - c.lon) : wrapLon(anchor - c.lon) + wrapLon(p.lon - anchor);
+        const e = delta * NM_PER_DEG * cos * scale;
         const n = (p.lat - c.lat) * NM_PER_DEG * scale;
         return [m.cx + e * Math.cos(rad) - n * Math.sin(rad), m.cy - (e * Math.sin(rad) + n * Math.cos(rad))];
     };
-    const byId = new Map(s.points.map((p) => [p.id, p]));
-    const route = s.route.map((r) => (typeof r === "string" ? byId.get(r) : r)).filter((p) => !!p);
+    const plan = mapPlan(s);
+    const { byId, route, diversion } = plan;
     let out = "";
     if (shown("APT")) {
         for (const a of s.airspaces) {
-            const d = a.rings.map((r) => "M" + r.map(([lat, lon]) => xy({ lat, lon }).map((v) => v.toFixed(1)).join(" ")).join("L") + "Z").join("");
+            // Keep the whole ring on the same side of the far seam, even when the first vertex is at 180°.
+            const d = a.rings.map((r) => "M" + r.map(([lat, lon]) => xy({ lat, lon }, r[0][1]).map((v) => v.toFixed(1)).join(" ")).join("L") + "Z").join("");
             out += `<path d="${d}" fill="none" stroke-width="1.5" ${AIRSPACE[a.cls]}/>`;
         }
     }
     // RTE: the active leg magenta, the rest white.
     for (let i = 1; i < route.length; i++) {
-        const [x1, y1] = xy(i === s.activeLeg && s.directFrom ? s.directFrom : route[i - 1]);
-        const [x2, y2] = xy(route[i]);
+        const from = i === s.activeLeg && s.directFrom ? s.directFrom : route[i - 1], to = route[i];
+        if (!from || !to || behindMap(c, from, to))
+            continue;
+        const [x1, y1] = xy(from);
+        const [x2, y2] = xy(to);
         out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${i === s.activeLeg ? "#ff00ff" : "#ffffff"}" stroke-width="2"/>`;
     }
     // Holds: a racetrack of our own drawing, in the leg's color. Under 30 kt (on the ground, or no groundspeed, as on the
     // PFD inset) it is sized for 90 kt.
-    route.forEach((p, i) => {
-        if (!p.hold)
+    const drawHold = (p, i) => {
+        if (!p?.hold)
             return;
         const { pts, r } = holdTrack(p, p.hold, s.magVar ?? 0, (s.groundspeed ?? 0) < 30 ? 90 : s.groundspeed);
         const [a, b, c, d] = pts.map((q) => xy(q).join(" "));
         const arc = `A${r * scale} ${r * scale} 0 0 ${p.hold.turn === "R" ? 1 : 0}`; // right turns clockwise on the screen
         out += `<path d="M${a}${arc} ${b}L${c}${arc} ${d}Z" fill="none" stroke="${i === s.activeLeg ? "#ff00ff" : "#ffffff"}" stroke-width="2"/>`;
-    });
+    };
+    route.forEach(drawHold);
+    if (diversion?.hold)
+        drawHold(diversion, -1);
     // Airways: low grey (the roads' shade), high green (Pilot's Guide); their fixes show at any range.
     for (const a of s.airways ?? []) {
         for (let i = 1; i < a.points.length; i++) {
             const [p, q] = [byId.get(a.points[i - 1]), byId.get(a.points[i])];
-            if (!p || !q)
+            if (!p || !q || behindMap(c, p, q))
                 continue;
             const [[x1, y1], [x2, y2]] = [xy(p), xy(q)];
             out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${a.type === "LO" ? "#808080" : "#00c000"}" stroke-width="2"/>`;
@@ -148,24 +185,29 @@ export function drawMap(g, s, m, declutter = 0) {
     }
     const preview = s.preview ?? [];
     for (let i = 1; i < preview.length; i++) {
+        if (behindMap(c, preview[i - 1], preview[i]))
+            continue;
         const [[x1, y1], [x2, y2]] = [xy(preview[i - 1]), xy(preview[i])];
         const dash = preview[i].role === "MISSED" ? ` stroke-dasharray="8 6"` : "";
         out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-width="${dash ? 2 : 3}"${dash}/>`;
     }
-    if (s.activeLeg === 0 && s.directFrom && route[0]) {
-        const [[x1, y1], [x2, y2]] = [xy(s.directFrom), xy(route[0])];
+    const direct = diversion ?? (s.activeLeg === 0 ? route[0] : undefined);
+    if (s.directFrom && direct && !direct.hold && !behindMap(c, s.directFrom, direct)) {
+        const [[x1, y1], [x2, y2]] = [xy(s.directFrom), xy(direct)];
         out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ff00ff" stroke-width="2"/>`;
     }
-    if (s.nearestLine) {
+    if (s.nearestLine && !behindMap(c, s, s.nearestLine)) {
         const [[x1, y1], [x2, y2]] = [xy(s), xy(s.nearestLine)];
         out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-width="2" stroke-dasharray="8 6"/>`;
     }
-    for (const p of symbolPoints(s, declutter)) {
+    const below = out;
+    out = "";
+    const marks = [];
+    for (const p of symbolPoints(s, declutter, plan)) {
         const [x, y] = xy(p);
         if (x < m.x - 150 || x > m.x + m.w + 150 || y < m.y - 150 || y > m.y + m.h + 150)
             continue;
-        const active = route[s.activeLeg]?.id === p.id;
-        out += `<g transform="translate(${x} ${y}) rotate(${TEXT_GLIDE})">${SYMBOLS[p.type](p.id, active)}</g>`; // labels glide as the map moves
+        marks.push({ id: p.id, type: p.type, active: sameFix(plan.active, p), transform: `translate(${x} ${y}) rotate(${TEXT_GLIDE})` });
     }
     // Track vector: a light blue line to where the aircraft will be (Pilot's Guide). shortcut: always straight; the real
     // one bends through up to 90 degrees of a turn at 30 and 60 s. Bend it when the MFD gets a turn rate.
@@ -189,15 +231,44 @@ export function drawMap(g, s, m, declutter = 0) {
     }
     // APS_FG1000: the ownship icon at 30%, pointing along the heading relative to the map.
     out += `<g transform="translate(${ax} ${ay}) rotate(${s.heading + (s.magVar ?? 0) - up}) scale(0.3) translate(-43.92 -76)">${APS}</g>`;
-    g.innerHTML = out;
-    // Labels on a white box (text_mode FILLEDBOUNDINGBOX, text_padding 2).
-    for (const t of g.querySelectorAll("text[data-box]")) {
-        const b = t.getBBox();
+    paintMap(g, { below, marks, above: out });
+}
+function paintMap(g, drawing) {
+    const { below, marks, above } = drawing;
+    const prev = lastDrawing.get(g);
+    if (prev && g.isConnected && g.ownerDocument.fonts.status === "loaded" && g.childElementCount === 3 &&
+        marks.length === prev.marks.length && marks.every(({ id, type, active }, i) => {
+        const old = prev.marks[i];
+        return id === old.id && type === old.type && active === old.active;
+    })) {
+        const [base, symbols, foreground] = g.children;
+        if (prev.below !== below)
+            base.innerHTML = below;
+        if (prev.above !== above)
+            foreground.innerHTML = above;
+        marks.forEach(({ transform }, i) => {
+            if (transform !== prev.marks[i].transform)
+                symbols.children[i].setAttribute("transform", transform);
+        });
+        lastDrawing.set(g, drawing);
+        return;
+    }
+    const symbols = marks.map(({ id, type, active, transform }) => `<g transform="${transform}">${SYMBOLS[type](id, active)}</g>`).join("");
+    g.innerHTML = `<g>${below}</g><g>${symbols}</g><g>${above}</g>`;
+    // Read every label before inserting its white box (FILLEDBOUNDINGBOX, text_padding 2).
+    // Alternating getBBox and before forced layout once per visible label.
+    const labels = Array.from(g.querySelectorAll("text[data-box]"), t => ({ t, b: t.getBBox() }));
+    for (const { t, b } of labels) {
         const r = document.createElementNS(NS, "rect");
         for (const [k, v] of Object.entries({ x: b.x - 2, y: b.y - 2, width: b.width + 4, height: b.height + 4, fill: "#ffffff" }))
             r.setAttribute(k, String(v));
         t.before(r);
     }
+    // Font loading and hidden backup displays can give temporary or empty text measurements.
+    if (g.isConnected && g.ownerDocument.fonts.status === "loaded" && labels.every(({ b }) => b.width > 0))
+        lastDrawing.set(g, drawing);
+    else
+        lastDrawing.delete(g);
 }
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 // A label centered above the symbol, black on a white box (FG1000 VOR/NDB/FIX styles: text_offset [0, -12], center-bottom).

@@ -32,6 +32,16 @@ test("a row left black by the cursor goes back to its template color", () => {
   assert.equal(row.style.fill, "");
 });
 
+test("an identifier drawn with its own inline ink stays visible after moving the cursor", () => {
+  const hl = new Highlighter();
+  const cell = el();
+  cell.style.fill = "rgb(128, 255, 255)";
+  hl.set(cell, true);
+  hl.set(cell, true); // another draw under the stationary cursor
+  hl.set(cell, false);
+  assert.equal(cell.style.fill, "rgb(128, 255, 255)");
+});
+
 test("a span runs the cursor box across the row instead of hugging the text", () => {
   const boxes = [];
   globalThis.document = { createElementNS: () => { const b = el(); boxes.push(b); return b; } };

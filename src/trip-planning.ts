@@ -73,6 +73,7 @@ export function tripLeg(s: TripState, leg: number | "REM"): { dis: number | null
     const bd = one(leg);
     return bd ? { dis: bd.dist, dtk: mod(bd.brg - s.magVar, 360) } : { dis: null, dtk: null };
   }
+  if (s.activeLeg < 0) return { dis: null, dtk: null };
   let dis: number | null = null;
   for (let i = s.activeLeg; i < s.route.length; i++) {
     const bd = one(i);

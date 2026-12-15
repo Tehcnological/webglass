@@ -1,5 +1,6 @@
 import { type Airport } from "./nav.js";
 import type { LatLon, MapPoint } from "./map.js";
+import type { Confirm } from "./fpl-tools.js";
 /** One option: no `act` (or `patch`) means dim. */
 export interface MenuOption {
     label: string;
@@ -23,6 +24,14 @@ export declare function fplMenu(route: Route, activeLeg: number): {
     label: string;
     patch?: FplPatch;
 }[];
+/**
+ * Remove Departure, Arrival or Approach's question (Nav III Pilot's Guide, Remove <procedure name> from flight plan?):
+ * OK removes it from the plan as it is then, wherever the other display moved it; nothing once that display removed it
+ * or loaded another in its place. Null where `label` is not one of them or none is loaded.
+ */
+export declare function removeProcConfirm(label: string, s: {
+    route: Route;
+}): Confirm | null;
 /** The flight plan's destination: its last airport, or undefined with none. */
 export declare const destination: (route: Route, airports: Pick<Airport, "id">[]) => string | undefined;
 /** WPT - AIRPORT INFORMATION's menu: `airport` shows an airport on the page, `approach` the approach view, `departure`

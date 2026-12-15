@@ -1,7 +1,7 @@
 // FG1000's drawing of the MFD's windows: Nasal/MFDPages/DirectTo and its WaypointSubmenuGroup (Copyright 2018 Stuart
 // Buchanan), ported to TypeScript under GPL-2.0-or-later, redrawn as the v13 trainer's windows; and the PAGE MENU, PROC,
 // MAP SETUP and the flight plan's tool window in the trainer's style (FG1000 has no art for them).
-import { deg3 } from "../../page.js";
+import { deg3, ownMatrix } from "../../page.js";
 import { mapGroup, type MapGeometry } from "../../map.js";
 import { SETUP_GROUPS } from "../../map-setup.js";
 import { PROC_MENU } from "../../procedures.js";
@@ -15,7 +15,15 @@ import { SHORTCUTS, type DirectToPage, type PageMenuPage, type ProceduresPage, t
 import type { MapSetupPage } from "../map.js";
 import type { FplToolPage } from "../fpl.js";
 
-export const DTO_MAP: MapGeometry = { x: 705, y: 278, w: 315, h: 325, cx: 862.5, cy: 440.5, px: 162.5 };
+// The two windows use the same background rect, but WaypointEntry translates its map up by 64.7 px.
+// Read the drawing's own transform even when the window is hidden and its layout box is empty.
+export function waypointMap(screen: SVGGElement, name: string): MapGeometry {
+  const bg = screen.querySelector<SVGRectElement>(`[id="${name}Map-bg"]`)!;
+  const m = ownMatrix(bg.parentNode as SVGGElement);
+  const x = bg.x.baseVal.value + m.e, y = bg.y.baseVal.value + m.f;
+  const w = bg.width.baseVal.value, h = bg.height.baseVal.value;
+  return { x, y, w, h, cx: x + w / 2, cy: y + h / 2, px: h / 2 };
+}
 
 // DefaultStyle SCROLL_AVAILABLE / SCROLL_UNAVAILABLE: the arrows beside the list name.
 const SCROLL_AVAILABLE = "#80ffff";
@@ -50,7 +58,7 @@ export class DirectToDraw extends MapPageDraw<DirectToPage> {
   private sub = new SubmenuDraw(this.p);
 
   constructor(d: MfdDraw, model: DirectToPage, screen: SVGGElement) {
-    super(d, model, screen, DTO_MAP);
+    super(d, model, screen, waypointMap(screen, model.name));
     trainerWindow(this.root);
   }
 

@@ -423,3 +423,28 @@ test("each held popout key keeps its own repeat; closing the popout stops them a
   t.mock.timers.tick(1000);
   assert.deepEqual(inputs, [], "and its repeat stopped with it");
 });
+
+test("leaving the window stops a held popout key and ends a slide; the popout then closes when idle", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { inputs, knob, pop, key, ev, tap } = bezel();
+  const blur = () => { for (const f of winOn.blur ?? []) f({}); };
+  tap(knob("ALT_PRESS"));
+  ev(key("▶"), "pointerdown", 0, 0, GUARD_MS);
+  t.mock.timers.tick(350);
+  blur();
+  t.mock.timers.tick(1000);
+  assert.deepEqual(inputs, ["ALT_INNER 1", "ALT_INNER 1"], "the repeat stopped");
+  assert.equal(key("▶").attrs.fill, "rgba(0,0,0,.45)", "the key no longer lit");
+  ev(key("▶"), "pointerdown", 0, 0, 10, "touch", { pointerId: 2 });
+  assert.equal(inputs.length, 3, "and it takes a new press");
+  ev(key("▶"), "pointerup", 0, 0, 0, "touch", { pointerId: 2 });
+  t.mock.timers.tick(IDLE_MS);
+  assert.equal(pop(), undefined, "the repeat no longer keeps it open");
+  inputs.length = 0;
+  const hdg = knob("HEADING_PRESS");
+  ev(hdg, "pointerdown", 0, 0, 1000, "touch", { pointerId: 3 });
+  blur();
+  ev(hdg, "pointermove", 0, -200, 200, "touch", { pointerId: 3 });
+  ev(hdg, "pointerup", 0, 0, 10, "touch", { pointerId: 3 });
+  assert.deepEqual(inputs, [], "no turn and no push after the window lost the press");
+});

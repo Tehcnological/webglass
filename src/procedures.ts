@@ -2,7 +2,8 @@
 // and SELECT DEPARTURE as the Pilot's Guide steps through them. FG1000 has no procedures page. DOM-free, so the MFD
 // page and the PFD window share it and the tests can run it.
 import { clamp } from "./page.js";
-import { approachPatch, gpsApproved, loadedApproach, missedPatch, nearest, procedurePatch, procedurePoints, procKind, routePoint, vtfPatch, type Airport, type Procedure, type ProcKind } from "./nav.js";
+import { approachPatch, cancelParallel, gpsApproved, isParallel, loadedApproach, missedPatch, nearest, procedurePatch, procedurePoints,
+  procKind, routePoint, sameEntry, vtfPatch, type Airport, type Procedure, type ProcKind } from "./nav.js";
 import { minView, ROLE, stepBaro, toggleBaro, type AprRow } from "./apr-info.js";
 import type { LatLon, MapPoint } from "./map.js";
 
@@ -108,9 +109,9 @@ export class ProcFlow {
     const a = this.loaded();
     if (i === 2) {
       const s = this.h.s();
-      const leg = s.route[s.activeLeg];
-      return !!a && s.activeLeg >= a.start && !(typeof leg !== "string" && leg?.role === "MISSED") &&
-        a.pts.some((p) => typeof p !== "string" && p.role === "MISSED");
+      // A hold or a manually inserted leg after the first missed fix need not carry a role.
+      const missed = missedPatch(s.route, null);
+      return !!a && !!missed && s.activeLeg >= a.start && s.activeLeg < missed.activeLeg;
     }
     return i >= SELECT_APPROACH || a !== null;
   }
@@ -181,7 +182,9 @@ export class ProcFlow {
       if (v) [this.airport, this.apr, this.trans, this.rwy, this.grp] = [v, 0, 0, 0, "APR"];
     } else if ((this.grp === "ACTIVATE" || this.grp === "LOAD") && p && !p.kind) {
       const act = this.grp === "ACTIVATE";
-      this.confirm(p.name, () => this.load(act), !act);
+      this.confirm(p.name, () => {
+        if (sameEntry(this.procs()[this.apr], p)) this.load(act);
+      }, !act);
     }
     else if (this.grp === "LOAD" || this.grp === "ACTIVATE") this.load(this.grp === "ACTIVATE");
     else {
@@ -215,7 +218,11 @@ export class ProcFlow {
     if (!a || !this.enabled(this.item)) return;
     const item = this.item;
     if (item === 2) this.activate(item);
-    else this.confirm(a.name, () => this.activate(item));
+    else this.confirm(a.name, () => {
+      // An approval for one approach does not authorize an approach loaded on the other display meanwhile.
+      const now = this.loaded();
+      if (now && sameEntry(now.pts, a.pts)) this.activate(item);
+    });
   }
 
   // Worked out from the state when it is carried out, after NOT APPROVED FOR GPS: the host may have changed the route.
@@ -224,10 +231,12 @@ export class ProcFlow {
     if (!a || !this.enabled(item)) return;
     const s = this.h.s();
     const here = { lat: s.lat, lon: s.lon };
-    if (item === 0) this.h.change(vtfPatch(a.start, a.pts, here));
-    else if (item === 1) this.h.change({ activeLeg: a.start, directFrom: here, vtf: false });
-    // Pilot's Guide: sequences to the missed approach as SUSP does, the leg from the MAP to the first missed approach fix.
-    else this.h.change(missedPatch(s.route, null)!); // enabled: the approach has missed approach legs
+    // Activating an approach ends Parallel Track just as loading it does (Nav III p.219).
+    const plan = s.route.some(isParallel) ? { route: cancelParallel(s.route) } : {};
+    if (item === 0) this.h.change({ ...plan, ...vtfPatch(a.start, a.pts, here) });
+    else if (item === 1) this.h.change({ ...plan, activeLeg: a.start, directFrom: here, vtf: false });
+    // As for SUSP, sequence to the first missed approach fix.
+    else this.h.change({ ...plan, ...missedPatch(s.route, null)! });
     this.h.close();
   }
 
@@ -239,15 +248,16 @@ export class ProcFlow {
     if (!p) return;
     const s = this.h.s();
     const pts = this.points();
+    if (!pts.length) return; // an incomplete database entry cannot supply an active waypoint
     if (p.kind) {
+      this.h.close(); // apply after closing so a full-plan warning stays up
       this.h.change(procedurePatch(s.route, s.activeLeg, p, pts));
-      this.h.close();
       return;
     }
     const name = this.transitions()[this.trans];
-    const patch = approachPatch(s.route, pts, !activate ? "load" : name === "VECTORS" ? "vectors" : "activate", { lat: s.lat, lon: s.lon });
-    this.h.change({ ...patch, minimums: this.baro }); // the page opened on the PFD's minimums: OFF here turns them off
+    const patch = approachPatch(s.route, pts, !activate ? "load" : name === "VECTORS" ? "vectors" : "activate", { lat: s.lat, lon: s.lon }, s.activeLeg);
     this.h.close();
+    this.h.change({ ...patch, minimums: this.baro }); // the page opened on the PFD's minimums: OFF here turns them off
   }
 
   /** What the loading page draws (as WPT - APPROACH INFORMATION's boxes); `crsr` is the FMS cursor being on.

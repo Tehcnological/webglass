@@ -223,10 +223,12 @@ export const dataBar = (fields, title, barW = 255) => {
             `<tspan dx="7.5" font-size="20" style="fill:${MAG}">${v}</tspan>${unit ? `<tspan font-size="14" style="fill:${MAG}">${unit}</tspan>` : ""}</text>`).join("") +
         t(512, 49, title, 20, CYAN, "middle"));
 };
-/** The MFD's screen markup (the caller supplies the <svg> and DEFS + MFD_DEFS). */
-export function drawMfd(s) {
-    return `<rect x="150" y="0" width="${W - 150}" height="735" fill="#000000"/>` + s.page +
-        (s.eis === "none" ? "" : eisStrip(s.engine, s.eis, GAUGES_172S, s.eisBand)) +
-        dataBar(s.fields, s.title) + navBar({ ...s.nav, w: 255 }) + comBar({ ...s.com, w: 255 }) +
-        s.popups.join("") + softkeyBar(s.softkeys);
+/** The MFD's screen markup in layers, bottom first, so a frame can replace only the layers that changed. */
+export function mfdLayers(s) {
+    return [`<rect x="150" y="0" width="${W - 150}" height="735" fill="#000000"/>` + s.page,
+        s.eis === "none" ? "" : eisStrip(s.engine, s.eis, GAUGES_172S, s.eisBand),
+        dataBar(s.fields, s.title), navBar({ ...s.nav, w: 255 }), comBar({ ...s.com, w: 255 }),
+        s.popups.join(""), softkeyBar(s.softkeys)];
 }
+/** The MFD's screen markup (the caller supplies the <svg> and DEFS + MFD_DEFS). */
+export const drawMfd = (s) => mfdLayers(s).join("");

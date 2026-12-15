@@ -1,31 +1,33 @@
 import { type DisplayOptions } from "./display.js";
 import { unusualAttitude } from "./unusual-attitude.js";
-import { type PfdChange, type PfdState, type VSpeed } from "./pfd-controller.js";
+import { type Startup, type PfdChange, type PfdState, type VSpeed } from "./pfd-controller.js";
 export { unusualAttitude };
 export { GlassMfd, type MfdState, type Engine } from "./glass-mfd.js";
 export type { Checklist } from "./mfd-controller.js";
-export type { MapPoint, Airspace, LatLon } from "./map.js";
+export type { MapPoint, Airspace, LatLon, DirectFrom } from "./map.js";
 export type { Airport, Runway, Freq, Station, Procedure, ProcLeg } from "./nav.js";
-export { gpsApproved, sequenceLeg, vtfLeg, type Hold } from "./nav.js";
+export { activeWaypoint, gpsApproved, sequenceLeg, sequencePatch, vtfLeg, type Hold } from "./nav.js";
 export { GpsCdi, GPS_MESSAGES, CDI_SCALE, CDI_PHASE_ANN, approachWidth, cdiDots, terminal, type CdiPhase, type GpsCdiInput } from "./gps-cdi.js";
 export type { Radio, Radios, RadioFailure } from "./surround.js";
 export { DisplayBackup, displayModes, type DisplayMode } from "./display-backup.js";
 export type { DisplayOptions } from "./display.js";
 export type { Control, Input } from "./bezel.js";
-export { Afcs, AFCS_KEYS, PFT_S, toyFly, type AfcsKey, type AfcsSwitch, type AfcsInput, type AfcsOutput, type AfcsDisplay, type AfcsField, type AfcsOptions } from "./afcs.js";
+export { Afcs, AFCS_KEYS, PFT_S, toyFly, type AfcsKey, type AfcsSwitch, type AfcsInput, type AfcsOutput, type AfcsTone, type AfcsDisplay, type AfcsField, type AfcsOptions } from "./afcs.js";
 export { AHRS_ALIGN_S, ADC_START_S, Startup } from "./pfd-controller.js";
 export type { CdiSource, BrgSource, Pointer, XpdrMode, VSpeed, PfdState, PfdChange, Failure } from "./pfd-controller.js";
 export interface PfdOptions extends DisplayOptions {
     /** Called when a bezel input changes the state (heading bug, course, baro, selected altitude, radios, CDI source). */
     onChange?: (patch: PfdChange) => void;
-    /** IAS box turns red above this. */ vne?: number;
+    /** Called on leaving ALERTS with the acknowledged host messages, including repeated copies. */
+    onAlertsClosed?: (messages: string[]) => void;
+    /** IAS pointer turns red at this speed. */ vne?: number;
     /** Speed references, switched on and off in TMR/REF. */ vspeeds?: Partial<Record<VSpeed, number>>;
     /** The airspeed tape's color strip, knots (default: the 172S's). */ speedRanges?: SpeedRanges;
-    /** AHRS alignment at power-up, seconds (default `AHRS_ALIGN_S`); 0 starts with everything valid. See `Startup`. */
-    startup?: number;
+    /** AHRS alignment seconds (default `AHRS_ALIGN_S`, 0 to skip) or a host-owned Startup shared by both PFDs. */
+    startup?: number | Startup;
 }
 /** Speed range strip limits, knots: flaps operating vso to vfe (white), normal vs1 to vno (green), caution vno to vne
- * (yellow), vne up (red); under vso is red for low speed awareness. */
+ * (yellow), vne up (red and white stripes); under vso is red for low speed awareness. */
 export interface SpeedRanges {
     vso: number;
     vs1: number;
@@ -52,7 +54,7 @@ export declare class GlassPfd {
     /** Where reversionary mode moves OAT and the inset map. */ private rev;
     private p;
     private surround;
-    /** Removes the bezel's window listener. */ private unbezel;
+    /** Releases the bezel's input handlers and gestures. */ private unbezel;
     private nrst;
     private fpl;
     private fplRows;
@@ -62,11 +64,15 @@ export declare class GlassPfd {
      * horizon's coordinates to the ladder's, and from the screen to the horizon's parent. */
     private ladder;
     private minBug;
+    private labeledAltitude?;
+    private vsiLabels;
+    private noGlide;
     private inset;
     private insetGeom;
     /** Pan mode's pointer and info bar, over the inset map. */ private panLayer;
     private win;
     private winBox;
+    private popupPen?;
     private clock;
     /** The AHRS alignment box, over FG1000's attitude red X. */ private alignBox;
     /** FG1000's ATTITUDE FAIL text, which the alignment box replaces. */ private alignText;
@@ -97,6 +103,9 @@ export declare class GlassPfd {
     private updateInset;
     private updateNrst;
     private hl;
+    private popupWidth;
+    private fitLabel;
+    private drawAlerts;
     private drawWindow;
     private updateLeg;
     private updateAI;
@@ -106,6 +115,10 @@ export declare class GlassPfd {
     /** The AFCS status box, FLC's airspeed reference (cyan, with its bug) or MAXSPD (flashing yellow) above the tape, and
      * the AFCS status alert above that. */
     private updateAfcs;
+    /** The red X is translucent. Suppress the live data itself, including all tape-relative markers. */
+    private updateAirData;
+    /** Keep a trend anchored to the pointer. The artwork has different source rectangles for the two tapes. */
+    private trend;
     private updateIAS;
     private updateVSI;
     private updateALT;

@@ -1,16 +1,13 @@
 // Navigation data the pages show, and the arithmetic they share. The host supplies the data (instrumentready.com uses
 // FAA NASR and CIFP); FlightGear reads its own navigation database instead.
 import { mod } from "./page.js";
+import { bearingDistance } from "./radio.js";
+export { bearingDistance };
 export const procKind = (p) => p.kind ?? "APR";
-/** Initial great-circle bearing (true) and distance in nm. */
-export function bearingDistance(lat1, lon1, lat2, lon2) {
-    const r = Math.PI / 180;
-    const dLon = (lon2 - lon1) * r;
-    const [p1, p2] = [lat1 * r, lat2 * r];
-    const brg = Math.atan2(Math.sin(dLon) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dLon)) / r;
-    const dist = (Math.acos(Math.min(1, Math.sin(p1) * Math.sin(p2) + Math.cos(p1) * Math.cos(p2) * Math.cos(dLon))) / r) * 60;
-    return { brg: mod(brg, 360), dist };
-}
+/** Normalize a longitude or signed east-west separation without losing precision for nearby points. */
+export const wrapLon = (d) => d >= -180 && d <= 180 ? d : d - 360 * Math.floor((d + 180) / 360);
+/** A projected segment through the opposite meridian belongs behind the map, never across its center. */
+export const behindMap = (center, a, b) => Math.abs(wrapLon(a.lon - center.lon) - wrapLon(b.lon - center.lon)) > 180;
 /** Up to `n` of `list` within 200 nm (the NRST pages' limit), nearest first, with magnetic bearing and distance. */
 export function nearest(list, lat, lon, magVar, n = 25) {
     return list
@@ -114,13 +111,23 @@ export function loadedApproach(route) {
     return start < 0 ? null : { start, name: route[start].approach, pts: route.slice(start) };
 }
 /** PROC's change to the flight plan: the approach `pts` after the en route waypoints (replacing one loaded before), loaded, activated or vectors-to-final. */
-export function approachPatch(route0, pts, mode, here) {
+export function approachPatch(route0, pts, mode, here, active) {
     // Loading an approach cancels Parallel Track (Pilot's Guide).
-    const enroute = cancelParallel(route0).filter((r) => !isApproach(r));
+    const plain = cancelParallel(route0);
+    const enroute = plain.filter((r) => !isApproach(r));
     const route = [...enroute, ...pts];
     // Loading an approach ends SUSP at the one it replaces.
-    if (mode === "load")
-        return { route, vtf: false, susp: false };
+    if (mode === "load") {
+        const load = { route, vtf: false, susp: false };
+        if (active === undefined || active < 0)
+            return load; // a diversion is independent of the loaded approach
+        // LOAD must not activate the new approach (Nav III Pilot's Guide, §5.8). If the old target disappeared,
+        // leave guidance inactive until an explicit activation. The trainer's choice of fallback is unverified.
+        if (plain[active] === undefined || isApproach(plain[active]))
+            return { ...load, activeLeg: -1, directFrom: null };
+        const removed = plain.slice(0, active).filter(isApproach).length;
+        return removed ? { ...load, activeLeg: active - removed } : load;
+    }
     if (mode === "activate")
         return { route, activeLeg: enroute.length, directFrom: here, vtf: false, susp: false };
     return { route, ...vtfPatch(enroute.length, pts, here), susp: false };
@@ -132,7 +139,8 @@ export const isArrival = (r) => typeof r !== "string" && r.arrival !== undefined
  * PROC's change to the flight plan for a departure or arrival `p` (its `pts`), replacing one loaded before: a SID's
  * fixes after its airport (the airport first when the plan does not have it), a STAR's before the approach, else at the
  * end. The active waypoint stays active; before takeoff, flying the leg from the departure airport, the departure's first
- * fix becomes the active one, as it does when the active fix was one of those replaced.
+ * fix becomes the active one, as it does when the active fix was one of the departure's replaced. Loading never makes an
+ * arrival the target (as approachPatch's LOAD): with no target before, or the active fix replaced, guidance stays inactive.
  */
 export function procedurePatch(route0, active, p, pts) {
     const sid = p.kind === "SID";
@@ -148,39 +156,128 @@ export function procedurePatch(route0, active, p, pts) {
         kept.unshift(p.airport);
         [at, k] = [1, k + 1];
     }
+    if (sid && isHold(kept[at]))
+        at++; // a hold at the departure airport stays with it
     if (!sid && at < 0)
         at = kept.length;
+    const out = [...kept.slice(0, at), ...pts, ...kept.slice(at)];
+    // Inactive guidance (a diversion off the plan, or none) stays inactive, and a diversion keeps its directFrom.
+    if (active < 0)
+        return { route: out, activeLeg: -1 };
     const replaced = route[activeLeg] !== undefined && mine(route[activeLeg]);
+    if (!sid && (replaced || !route.length))
+        return { route: out, activeLeg: -1, directFrom: null };
     const after = sid ? k > at || (k === at && removed > 0) : k >= at;
     const leg = replaced ? at : after ? k + pts.length : k;
-    const out = [...kept.slice(0, at), ...pts, ...kept.slice(at)];
     return { route: out, activeLeg: Math.min(leg, Math.max(0, out.length - 1)), ...(replaced && { directFrom: null }) };
 }
 /** A fix entered by hand (WAYPOINT ENTRY, DIRECT TO) is an ordinary waypoint, even when picked from a loaded procedure. */
 export function asWaypoint(p) {
-    const { approach: _a, role: _r, departure: _d, arrival: _ar, ...w } = p;
+    const { approach: _a, role: _r, departure: _d, arrival: _ar, hold: _h, ...w } = p;
     return w;
 }
-/** How waypoint `p` goes into the flight plan: by id when the host's data has it, an approach fix as a plain
+/** An identifier alone cannot distinguish a facility from a procedure fix elsewhere with the same name. */
+export function sameFix(a, b) {
+    // navdata.ts stores NASR and CIFP to five decimals. The same fix (e.g. DOCYU) can land
+    // one unit apart. Allow one such increment per axis plus floating-point subtraction error.
+    const unit = 1e-5 + 360 * Number.EPSILON;
+    return !!a && !!b && a.id === b.id && Math.abs(a.lat - b.lat) <= unit && Math.abs(wrapLon(a.lon - b.lon)) <= unit;
+}
+/** How waypoint `p` goes into the flight plan: by id when that resolves to it, an approach fix as a plain
  * waypoint, and a Parallel Track point as the entry it was offset from (an edit cancels Parallel Track). */
 export function planEntry(s, p) {
     if (p.parallel !== undefined)
         return p.parallel;
-    return s.points.includes(p) || p.type === "APT" ? p.id : asWaypoint(p);
+    return (s.points.includes(p) || p.type === "APT") && sameFix(routePoint(p.id, s.points, s.airports), p) ? p.id : asWaypoint(p);
+}
+/** Active flight plan entry (Nav III Pilot's Guide pp.201-202). The new waypoint precedes the highlighted one.
+ * Keep a hold attached to its fix and the cursor over the following row, including the blank row for appending. */
+export function insertWaypoint(s, row, p) {
+    const route = cancelParallel(s.route);
+    const at = isHold(route[row]) ? row + 1 : row;
+    route.splice(at, 0, planEntry(s, p));
+    let activeLeg = s.activeLeg;
+    if (s.directFrom?.offRoute)
+        activeLeg = -1;
+    else if (!s.route.length)
+        activeLeg = 0;
+    else if (s.route.length === 1 && !s.directFrom && activeLeg === 0)
+        activeLeg = 1;
+    else if (at <= activeLeg)
+        activeLeg++;
+    const patch = { route, activeLeg, ...vtfEdit(s.vtf, at, s.activeLeg) };
+    return { patch, next: at + 1 };
 }
 /** A waypoint by identifier: navigation points, then flight plan points (approach fixes), then airports. */
 export const findPoint = (s, id) => s.points.find((p) => p.id === id) ?? s.route.find((r) => typeof r === "object" && r.id === id) ?? routePoint(id, [], s.airports);
-/** DIRECT TO's ACTIVATE: the leg to `p` from here, in the flight plan if it is there, else as a plan of its own. */
-export function directToPatch(s, p) {
+/** The navigation target can be outside the loaded flight plan. */
+export function activeWaypoint(s) {
+    return s.directFrom?.offRoute ?? routePoint(s.route[s.activeLeg] ?? "", s.points, s.airports);
+}
+export const planRow = (route, at) => ({ route: [...route], at });
+// Equal entries: the same identifier, or points with the same fields (a host may send an equal plan as new objects).
+export function sameEntry(a, b) {
+    if (a === b)
+        return true;
+    if (!a || !b || typeof a !== "object" || typeof b !== "object")
+        return false;
+    const entries = Object.entries(a);
+    return entries.length === Object.keys(b).length &&
+        entries.every(([k, v]) => Object.hasOwn(b, k) && sameEntry(v, b[k]));
+}
+/**
+ * Where `row` is in `route` now, or null once an edit changed or removed it. Each flight plan edit is one contiguous
+ * change (an insertion, deletion or procedure swap), so the entries before and after it are unchanged: a row there
+ * follows them, even past a repeated identifier. Rebases `row` on `route`; a stale row stays stale.
+ */
+// shortcut: two edits between calls count as one change spanning both, so a row between them goes stale; callers resolve on every redraw and ENT.
+export function followRow(row, route) {
+    const [a, b] = [row.route, route];
+    if (row.at < 0 || row.at >= a.length)
+        return null;
+    const n = Math.min(a.length, b.length);
+    let pre = 0, suf = 0;
+    while (pre < n && sameEntry(a[pre], b[pre]))
+        pre++;
+    if (pre === a.length && pre === b.length)
+        return row.at;
+    while (suf < n && sameEntry(a[a.length - 1 - suf], b[b.length - 1 - suf]))
+        suf++;
+    // Overlapping matches are ambiguous. After A,B,B,C becomes A,B,C either B could have been deleted.
+    if (row.at >= Math.min(pre, n - suf)) {
+        row.at = row.at >= a.length - Math.min(suf, n - pre) ? row.at + b.length - a.length : -1;
+    }
+    row.route = [...route];
+    return row.at >= 0 ? row.at : null;
+}
+/** Preserve a selection from a flight plan row, including repeated identifiers and procedure coordinates. */
+export function directPoint(s, id, row) {
+    if (!id)
+        return undefined;
+    if (row === undefined)
+        return s.directFrom?.offRoute?.id === id ? s.directFrom.offRoute : findPoint(s, id);
+    const p = routePoint(s.route[row] ?? "", s.points, s.airports);
+    return p?.id === id ? p : undefined;
+}
+/** DIRECT TO's ACTIVATE. A route selection, unlike a typed identifier, identifies an occurrence in the plan. */
+export function directToPatch(s, p, row) {
     // A direct-to cancels Parallel Track (Pilot's Guide): the plan goes back to its own waypoints.
     const route = cancelParallel(s.route);
     // An offset point (the active one DIRECT TO offers) goes direct to the waypoint it came from.
-    const id = p.parallel !== undefined ? routePoint(p.parallel, s.points, s.airports)?.id : p.id;
-    const i = route.findIndex((r) => routePoint(r, s.points, s.airports)?.id === id);
+    const target = p.parallel !== undefined ? routePoint(p.parallel, s.points, s.airports) : p;
+    const matches = (r) => sameFix(routePoint(r, s.points, s.airports), target);
+    const i = row !== undefined && route[row] !== undefined && matches(route[row]) ? row : route.findIndex(matches);
     const directFrom = { lat: s.lat, lon: s.lon };
     // A direct-to ends SUSP, even one to the missed approach point: the aircraft flies back to it.
     if (i >= 0)
         return { ...(s.route.some(isParallel) && { route }), activeLeg: i, directFrom, vtf: false, susp: false };
+    // An off-plan diversion must leave a loaded plan available to resume (Nav III Pilot's Guide pp.192, 455).
+    // -1 prevents accidental sequencing, and a new activation or cancellation replaces this whole direct leg.
+    // Replacing a standalone Direct-To must not resurrect its one-point route when cancelled.
+    const standalone = route.length === 1 && s.activeLeg === 0 && s.directFrom && !isApproach(route[0]);
+    if (route.length && !standalone) {
+        return { route, activeLeg: -1, directFrom: { ...directFrom, offRoute: asWaypoint(p) }, vtf: false, susp: false };
+    }
     return { route: [planEntry(s, p)], activeLeg: 0, directFrom, vtf: false, susp: false };
 }
 /** The loaded approach's missed approach point, when it is the active waypoint. */
@@ -206,7 +303,7 @@ export function pastMap(s) {
  * OBS key can always be turned off.
  */
 export function suspended(s) {
-    return !s.obs && (isHold(s.route[s.activeLeg]) || (activeMap(s) !== null && (!!s.susp || pastMap(s))));
+    return !s.obs && (isHold(s.directFrom?.offRoute) || isHold(s.route[s.activeLeg]) || (activeMap(s) !== null && (!!s.susp || pastMap(s))));
 }
 /** SUSP and ACTIVATE MISSED APPROACH: the first missed approach leg active, from `from` (null: from the MAP, as both use it). Null with no missed approach. */
 export function missedPatch(route, from) {
@@ -218,30 +315,36 @@ export function missedPatch(route, from) {
  * missed approach. Null keeps it suspended: a hold last in the plan (our reading: nothing to sequence onto), no missed approach.
  */
 export function resumePatch(s) {
+    const from = s.directFrom;
+    if (isHold(from?.offRoute)) {
+        const directFrom = from.resume ? { lat: s.lat ?? from.lat, lon: s.lon ?? from.lon, offRoute: from.resume } : null;
+        return { activeLeg: -1, directFrom, vtf: false, susp: false };
+    }
     if (!isHold(s.route[s.activeLeg]))
         return missedPatch(s.route, null);
     return s.activeLeg + 1 < s.route.length ? { activeLeg: s.activeLeg + 1, directFrom: null, vtf: false, susp: false } : null;
 }
 /**
  * The Direct-to window's Cancel Direct-To NAV (Pilot's Guide): the plan resumes on the leg closest to the aircraft; a
- * direct-to that replaced the plan leaves nothing to fly. Null (dim) with no direct-to, or on vector-to-final.
+ * standalone direct-to leaves nothing to fly. Null (dim) with no direct-to, or on vector-to-final.
  */
 export function cancelDirectTo(s) {
     if (!s.directFrom || s.vtf)
         return null;
     const pts = s.route.map((r) => routePoint(r, s.points, s.airports));
     // Distance from the aircraft to each leg, flat-earth nm: close enough to pick a leg.
-    const { to } = local(s);
-    const off = (a, b) => onLeg(to(a), to(b)).d;
+    const { nearest } = local(s);
     let [leg, best] = [-1, Infinity];
     for (let i = 1; i < pts.length; i++) {
         const [a, b] = [pts[i - 1], pts[i]];
-        const d = a && b ? off(a, b) : Infinity;
+        const d = a && b ? nearest(a, b).d : Infinity;
         if (d < best)
             [leg, best] = [i, d];
     }
-    if (leg < 0)
+    // A gap in the database cannot turn an existing plan into a standalone direct-to.
+    if (s.route.length === 1 && !s.directFrom.offRoute && !isApproach(s.route[0])) {
         return { route: [], activeLeg: 0, directFrom: null, vtf: false };
+    }
     return { activeLeg: leg, directFrom: null, vtf: false };
 }
 /**
@@ -257,9 +360,18 @@ export function vtfEdit(vtf, at, activeLeg) {
 // Flat-earth nm around `o` (x east, y north): close enough over a flight plan leg for the FPL tools below.
 function local(o) {
     const k = 60 * Math.cos((o.lat * Math.PI) / 180);
+    const to = (p) => [wrapLon(p.lon - o.lon) * k, (p.lat - o.lat) * 60];
     return {
-        to: (p) => [(p.lon - o.lon) * k, (p.lat - o.lat) * 60],
-        from: ([x, y]) => ({ lat: o.lat + y / 60, lon: o.lon + x / k }),
+        to,
+        nearest(a, b) {
+            const x = to(a), y = to(b);
+            if (!behindMap(o, a, b))
+                return onLeg(x, y);
+            // Across the far seam the projected line would run through us. Use the nearer end.
+            const xy = Math.hypot(...x) <= Math.hypot(...y) ? x : y;
+            return { xy, d: Math.hypot(...xy) };
+        },
+        from: ([x, y]) => ({ lat: o.lat + y / 60, lon: wrapLon(o.lon + x / k) }),
     };
 }
 /** The point of leg a-b closest to the frame's origin, and its distance (a `local` frame). */
@@ -284,11 +396,11 @@ export function userName(id, taken) {
  */
 export function closestPointOfFpl(s, ref) {
     const pts = s.route.map((r) => routePoint(r, s.points, s.airports));
-    const { to, from } = local(ref);
+    const { nearest, from } = local(ref);
     let best = null;
     for (let i = 1; i < pts.length; i++) {
         const [a, b] = [pts[i - 1], pts[i]];
-        const c = a && b && onLeg(to(a), to(b));
+        const c = a && b && nearest(a, b);
         if (c && (!best || c.d < best.d))
             best = c;
     }
@@ -339,7 +451,7 @@ export function parallelTrack(s, side, nm) {
     const route = cancelParallel(s.route);
     const end = route.findIndex(isApproach) < 0 ? route.length : route.findIndex(isApproach);
     const start = Math.max(0, s.activeLeg - 1);
-    if (s.directFrom || nm < 1 || nm > 99 || !Number.isInteger(nm) || s.activeLeg >= end || end - start < 2)
+    if (s.directFrom || nm < 1 || nm > 99 || !Number.isInteger(nm) || s.activeLeg < 0 || s.activeLeg >= end || end - start < 2)
         return null;
     const pts = route.map((r) => routePoint(r, s.points, s.airports));
     // A zero-length leg has no direction to offset from: invalid geometry.
@@ -399,22 +511,45 @@ export function holdAtPresentPosition(s, hold) {
     const route = cancelParallel(s.route);
     // shortcut: named PPOS and a digit, our own; upgrade if the trainer shows its scheme.
     const point = { id: userName("PPOS", [...route, ...s.points]), type: "WPT", lat: s.lat, lon: s.lon };
-    const at = Math.min(s.activeLeg, route.length);
+    // Nav III p.228 activates the present-position hold immediately. With no active plan leg there is no row to
+    // insert before. Keep the hold outside the plan too. Resuming the previous diversion is a simulator convention.
+    if (s.activeLeg < 0) {
+        const target = s.directFrom?.offRoute;
+        const resume = isHold(target) ? s.directFrom?.resume : target;
+        const directFrom = { lat: s.lat, lon: s.lon, offRoute: holdLeg(point, hold), ...(resume && { resume }) };
+        return { points: [...s.points, point], route, activeLeg: -1, directFrom, vtf: false, susp: true };
+    }
+    // An active hold follows its fix. Insert after the pair, as in insertWaypoint, so leaving
+    // the new hold continues to the next waypoint without re-entering the previous hold.
+    const at = isHold(route[s.activeLeg]) ? s.activeLeg + 1 : Math.min(s.activeLeg, route.length);
     route.splice(at, 0, point.id, holdLeg(point, hold));
     return { points: [...s.points, point], route, activeLeg: at, directFrom: { lat: s.lat, lon: s.lon }, vtf: false, susp: false }; // a direct-to ends SUSP
 }
 /**
- * The active leg once the aircraft reaches the active waypoint (the host sequences the plan): the next one, except
- * that a hold stays active until the pilot removes it or activates another leg. Reaching a hold fix makes its hold active.
+ * The next index on reaching a waypoint. Never automatically cross a hold or the MAP (Pilot's Guide, missed
+ * approach). A host may call this just short of the MAP, before the display has detected passage and set SUSP.
  */
-export const sequenceLeg = (route, activeLeg) => isHold(route[activeLeg]) ? activeLeg : Math.min(activeLeg + 1, Math.max(0, route.length - 1));
+export const sequenceLeg = (route, activeLeg) => activeLeg < 0 || isHold(route[activeLeg]) || activeMap({ route, activeLeg }) ? activeLeg : Math.min(activeLeg + 1, Math.max(0, route.length - 1));
+/** On reaching a waypoint, apply this change to the host and both displays. A direct-to origin and a vectors
+ * intercept belong to one leg only. Null means keep the current leg, including its origin. */
+export function sequencePatch(s) {
+    if (s.obs || s.susp || s.directFrom?.offRoute || s.route[s.activeLeg] === undefined)
+        return null;
+    const activeLeg = sequenceLeg(s.route, s.activeLeg);
+    return activeLeg === s.activeLeg ? null : { activeLeg, directFrom: null, vtf: false };
+}
+/** Nav III p.214 names the FAF and MAP. Procedure removal is a separate operation. */
+export const protectedFix = (r) => r !== undefined && isApproach(r) && (r.role === "FAF" || r.role === "MAP");
 /** CLR (or Remove Hold) on the plan's entry `at`: deletes it, and a fix's hold with it. Deleting the active leg resumes on the one after. */
 export function deleteEntry(s, at) {
+    if (s.route[at] === undefined || protectedFix(s.route[at]))
+        return null;
     const route0 = cancelParallel(s.route); // editing the plan cancels Parallel Track (Pilot's Guide)
     const n = !isHold(route0[at]) && isHold(route0[at + 1]) ? 2 : 1;
     const route = route0.filter((_, i) => i < at || i >= at + n);
     const activeLeg = Math.min(s.activeLeg - Math.max(0, Math.min(n, s.activeLeg - at)), Math.max(0, route.length - 1));
-    return { route, activeLeg: Math.max(0, activeLeg), ...vtfEdit(s.vtf, at, s.activeLeg) };
+    const deletedTarget = at <= s.activeLeg && s.activeLeg < at + n;
+    return { route, activeLeg: s.activeLeg < 0 ? -1 : Math.max(0, activeLeg), ...vtfEdit(s.vtf, at, s.activeLeg), ...(deletedTarget && s.directFrom && { directFrom: null }) };
 }
 /**
  * A hold's racetrack, our own drawing: the fix, the end of the turn there, the end of the outbound leg and the start of

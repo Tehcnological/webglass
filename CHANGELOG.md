@@ -4,6 +4,118 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- NXi softkeys now follow the 172's guide (Cessna Nav III NXi Pilot's Guide 190-02177-00, Figure 1-9, Tables 1-3 and 1-4). PFD: the first key is blank (was CAS), DME (was ADF/DME) and Tmr/Ref (was TMR/REF); Map/HSI has Topo, Rel Ter and Lightning (was Terrain, WX LGND, DL LTNG); Layout has TFC Map and Wx LGND (Inset Trfc, HSI Trfc and HSI Track removed); PFD Opt holds Wind and ALT Units (More Opts removed); SVT is Pathways, Terrain, HDG LBL and APT Sign on `ui.synvis` (the Auto/Flight/Off modes, SVT Opts and INSTR removed). MFD: Map Opt is Traffic, Inset, TER, AWY, STRMSCP, NEXRAD, XM LTNG, METAR, Legend (Up removed: set orientation on MAP SETUP), and the Engine level no longer adds Tabs, DEC Fuel and INC Fuel (fuel is set from System and GAL REM, CYL SLCT in capitals).
+
+- NXi COM box (MFD and PFD, through `comBar`): the standby frequency outside the tuning box is gray, the one inside it white, as the NXi Pilot's Guide's Figure 4-3 shows (PDF 118). Both were white. The Classic profile is unchanged.
+
+- MFD flight plan page, both profiles: the large FMS knob stops on each procedure's header row, and CLR there asks "Remove <procedure name> from flight plan?" (OK or CANCEL) and removes the whole departure, arrival or approach, as the Pilot's Guides describe. The Classic page now draws those header rows (white, in FG1000's Header column). On a header, Activate Leg, Hold At Waypoint and Create ATK Offset Waypoint are dim. CLR on a waypoint row still removes only that waypoint.
+
+- The NXi PFD replaces only the screen layers a change touches (`pfdLayers`), as the NXi MFD does. An airspeed-only update now rebuilds the airspeed tape, not the whole screen, and a flashing label keeps its phase through unrelated updates.
+
+- A failed heading now removes the deviation bar and TO/FROM on both PFDs, leaving the course pointer straight up over the dots, as IFH Figures 7-73 and 7-74 show. Both drew the deviation on the upright pointer.
+
+- The NXi PFD now blanks failed air data, attitude and heading cues the Classic PFD already blanked: TAS, the speed reference, MAXSPD and the VSI bugs on an air data failure; a level roll scale and no declutter on an attitude failure; an unturned rose, course pointer and HSI map on a heading failure. The CDI hides with invalid deviation or a failed receiver. Bearings follow the guide (none on an ILS frequency, NO DATA without a station). Vertical deviation distinguishes magenta GP, green GS, NO GS and NO GP. The airspeed pointer turns red at VNE, the trend vector stays on the tape, and XTK shows past two dots.
+
+- The NXi PFD's Flight Plan window has its cursor and Waypoint Information window (`NXI.fplCursor`, `ENTRY`), per the NXi Pilot's Guide.
+
+- NXi PFD alerts: the Message label flashes, text wraps to the window's width, `onAlertsClosed` is reported, and questions read OK or Cancel.
+
+- NXi MFD softkey sublevels (Map Opt, Inset, View, ALT Mode) go back a level after 45 s without input, as the NXi PFD's do.
+
+- The NXi MFD replaces only the screen layers a change touches (`mfdLayers`). A speed-only update now rebuilds the data bar, not the whole screen of about 1,080 elements.
+
+- The NXi MFD and PFD show the `comMic` transceiver's active COM frequency in green (`comBar` takes an optional `mic`).
+
+- The NXi MFD message window shows every line of a message, and a single OK when there is no choice (the full-plan warning dropped its last line and offered Cancel).
+
+- The NXi map no longer throws legs, symbols and airspace to the far side of the screen near the date line.
+
+- The NXi map draws an off-route Direct To's magenta course and its present-position hold, and highlights its target. Before, the map showed no active leg.
+
+- The NXi map's legs and magenta waypoint follow the facility navigation targets when identifiers repeat or NASR and CIFP positions differ by one digit. A plan entry missing from the map's points no longer shifts the active leg.
+
+- NXi PFD in reversionary mode: Back from Lean or System returns to Engine, and from GAL REM to System (it went to the top level).
+
+- The NXi PFD's Alerts key reads Message (was Advisory) for an unread message and stays lit while messages remain after acknowledgement, per the NXi Pilot's Guide.
+
+- NXi enforces its 100-waypoint flight plan limit on the PFD and MFD (`NXI.maxWaypoints`, `NXI_MFD.maxWaypoints`); it had none.
+
+- Classic maps preserve symbol and label nodes during movement, measure labels together when they change, and skip redraws of unchanged layers.
+
+- A Classic map leg to a repeated facility identifier now ends at the position used for guidance. Only the correct waypoint gets the active color. The same fix can differ by one last digit in NASR and CIFP positions without breaking sequencing. Direct-To and waypoint entry retain a selected facility's position.
+
+- Classic enforces the 99-waypoint limit on both displays. A rejected procedure leaves the plan, active leg and minimums intact.
+
+- The Classic PFD can create, append to and edit a flight plan with the FMS knobs or keyboard. The new ENTRY window shares the MFD's identifier editor and lists. Long popup labels fit the available width.
+
+- FPL waypoint entry uses the selected plan fix's coordinates even if the database has another fix with that identifier.
+
+- ACTIVATE MISSED APPROACH stays disabled after the first missed leg, including at a hold. Approach and vector activation clear Parallel Track. Equal copies of a plan or procedure retain their confirmation.
+
+- Emptying and rebuilding the plan during a diversion preserves the off-route target. A new present-position hold no longer separates an active hold from its fix.
+
+- The demo has optional AFCS sound, MET ARM, and CWS with keyboard, cancellation and focus handling. The `afcs-audio` subpath exports a Web Audio player for hosts.
+
+- GFC 700 disconnects now expose a timed `tone` and require AP DISC or MET to acknowledge an automatic disconnect. Preflight tests default to 10 seconds, notify failures and require `cycleServos()` after a failed test. `press` accepts an optional event timestamp.
+
+- Classic PFD flight plan selection now drives DIRECT TO, removal, Activate Leg, Hold At Waypoint and ATK offsets. Profiles can enable the cursor with `fplCursor` and read `fplView().sel`.
+
+- Classic active COM colour follows `comMic` independently of tuning. A two-second transfer preserves the prior active frequency. Classic MFD radio failures now display the artwork's red crosses.
+
+- Removing a departure, arrival or approach on the Classic flight plan now requires confirmation. An old confirmation cannot remove a different procedure with the same name.
+
+- The Classic PFD flashes ADVISORY, indicates posted messages after acknowledgement and scrolls long message lists with the large FMS knob.
+
+- TMR/REF resets a stopped countdown and counts up from the actual expiry. ALERTS awaits acknowledgement of new messages even while open. Classic PFD hosts can use `onAlertsClosed` to retire acknowledged scheduler reminders.
+
+- The last IDENT press on either PFD controls the shared 18-second interval, even if the backup is removed. Vue restores automatic GPS track immediately after a CRS turn.
+
+- Vue shares the selected CDI, radio settings, transponder and flight plan across DISPLAY BACKUP. Both displays and KitDemo's autopilot follow the same course, including Direct-To and OBS.
+
+- Loading an arrival no longer targets its last fix in an empty plan or clears an off-route diversion. Loading a departure preserves a hold at its airport.
+
+- Pending flight plan edits and Direct-To follow the chosen row through edits on the other display. Ambiguous repeated fixes no longer redirect an open action.
+
+- An off-route present-position hold no longer sends the pilot back to the departure airport on resume. It retains the diversion and leaves the stored route intact.
+
+- CLR and ENT can no longer remove a loaded approach's FAF or MAP individually and bypass SUSP.
+
+- The demo keeps GPS selection through redraws and shares the active leg, backup settings and radio tuning with the appropriate units. A failed or covered display releases keyboard focus.
+
+- Added `legReadout` in `glass-cockpit-web/navigation` for consistent active-leg, bearing, desired track and time displays across route changes.
+
+- The transponder ignores IDENT in standby and off. IDNT lasts 18 seconds from the last press, ends on standby and uses a single timer. XPDR menus return to the top after 45 seconds of softkey inactivity.
+
+- Classic trends and bugs follow the tape graduations. The IAS pointer warns on a predicted VNE crossing and turns red at VNE. Negative altitudes keep scrolling below -1000 ft. VSI half-steps round symmetrically.
+
+- Classic HSI separates lost heading, lost signal and receiver failure. Invalid data cannot drive a bearing pointer or be copied into the heading bug or course. Switching CDI off removes GPS flags and cross-track text.
+
+- Classic flags now suppress moving air data, speed and altitude bugs, trend vectors and invalid flight director bars underneath. Invalid numeric inputs flag their respective instruments.
+
+- Both PFDs in the demo and Vue cockpit share ADC and AHRS startup. Switching to backup during alignment keeps the same instruments flagged on both screens.
+
+- Classic PFD vertical guidance uses the selected source, correct diamond colors and two-dot full scale. It distinguishes a localizer without a glideslope from a lost GPS glidepath past the FAF.
+
+- AFCS approach guidance follows the selected lateral mode and station. Mode changes clear stale flashes. GPS APR and glidepath capture check the supplied plan, sequencing, approach type and CDI deviation.
+
+- NAV station selection and bearing pointers use the same great-circle geometry as NRST. The classic map, panning, track vectors and local route calculations follow the short way across 180° longitude.
+
+- Direct-To preserves a loaded plan during a diversion. Hosts can read the new `activeWaypoint(state)` helper or `directFrom.offRoute` when `activeLeg` is -1. Both units preview the identifier being entered, reject unknown fixes and keep a selected flight plan occurrence. Cancelling with missing database entries keeps the plan. The classic map preserves gaps in incomplete routes and resolves airports supplied separately.
+
+- Bezel presses survive another pointer lifting. Losing focus or cancelling a gesture releases held controls. Enter and Escape auto-repeat cannot confirm the next dialog. Wheel detents and acceleration stay with one direction and knob. Display teardown stops input even during a repeat callback.
+
+- AFCS disconnects and accepts AP DISC after a preflight test failure. Invalid attitude releases CWS. Failed air data no longer cycles PIT and ALTS, captures paths or drives overspeed commands. A lost heading or coupled receiver drops dependent lateral guidance. Retuning an armed VOR or switching station type no longer leaves stale coupling.
+
+- Classic waypoint entry clips the map to the artwork above the coordinates. Moving the cursor restores the original text color, including letters with their own inline style.
+
+- MFD flight plan entry previews the entire identifier, accepts up to six characters and inserts before the selected waypoint on ENT. New plans track the first leg. Unknown identifiers and edits to the insertion point on another display cannot insert a stale selection. The classic window separates facility and location text and keeps tenths of a mile.
+
+- PROC keeps an enroute target through approach replacement. Loading without a surviving active waypoint reports `activeLeg: -1` until activation, with no stale vectors or direct-to origin. A confirmation cannot activate a different named approach loaded on the other display.
+
+- A delayed MFD page change can no longer close a newly opened window or undo a return to the map. Softkeys use the visible labels while selecting a page.
+
+- Flight plan sequencing stops at the missed approach point. The new `sequencePatch` helper clears the previous direct-to origin and vectors intercept on advancement. Deleting a direct-to target clears its origin. ACTIVATE LEG checks both endpoints again when confirmed.
+
 - NXi per the Pilot's Guide: the PFD measured against its full-resolution figures (attitude center 285, a tangent pitch scale, tape scales, readouts, rose, HSI map, CDI strip, HDG and CRS boxes, wind, DME, BARO MIN, the FEET label, the strip and softkeys; text sized to the figures; boxes fitted with measured text widths); the inset map 242 x 226 from y 481; message-window questions read OK or Cancel; NRST titles take an en dash; Map Opt keys in Table 1-5's order with Up, AWY and NXRD; no Page Navigation box on System Setup (`MfdProfile.setupHidden`); flight plan headers centered over their columns with (NM) and (GAL), Fuel REM as GAL / h+mm.
 - Latitude and longitude zero-padded on both skins (N 33°05.92', W112°04.98'), as the Pilot's Guide shows them.
 - NXi MFD position fixes: boxes fitted to text with the face's measured widths (orientation, range and plan label boxes, page group tabs, pan readout, cursor highlights); no-data underscores spaced so they read as dashes; the dial title and unit drawn over the needle on a halo; Direct To's Activate? and Hold? spread evenly, MSL 4 after the altitude and its entry centered in its box; the Waypoint Information and flight plan tool windows start under their titles; the Active VNV Profile's altitude and TOD in their own slots; the ATK window's NM clear of its value; the fuel gauge's row spread evenly; the Nearest and WPT pages' panel gray; map labels kept inside the map and off each other, compass bearings kept off the range box; the VSD's distance labels clear of the softkeys.

@@ -11,6 +11,7 @@ export declare class NxiMfd {
     private tag;
     private shown;
     private clock;
+    private idle?;
     private unbezel;
     constructor(container: HTMLElement, options?: MfdOptions);
     destroy(): void;
@@ -33,6 +34,7 @@ export declare class NxiMfd {
             stby: string[];
             tune: 2 | 1;
             failed: boolean[];
+            mic: 2 | 1 | null;
         };
         fields: [string, string, (string | undefined)?][];
         title: string;

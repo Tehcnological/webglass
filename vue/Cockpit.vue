@@ -12,8 +12,8 @@
 // DISPLAY BACKUP puts the PFD in reversionary mode and shows a second, reversionary PFD in the MFD's place, over the MFD,
 // which keeps its pages for when it is pushed again (as index.html does). `autopilot: false` drops the GFC 700: no keys
 // on either bezel and no annunciations. A host that wants another layout uses Glass.vue directly.
-import { nextTick, onMounted, onUnmounted, ref } from "vue";
-import type { AfcsDisplay, AfcsKey, MfdState, PfdOptions, PfdState } from "glass-cockpit-web";
+import { nextTick, onMounted, onUnmounted, ref, shallowRef } from "vue";
+import type { AfcsDisplay, AfcsKey, MfdState, PfdOptions, PfdState, Startup } from "glass-cockpit-web";
 import type { FlightState } from "./state";
 import Glass from "./Glass.vue";
 
@@ -30,6 +30,12 @@ const resolved = ref<Layout>();
 const view = ref<"pfd" | "mfd">("pfd");
 const backup = ref(false);
 const backupEl = ref<HTMLDivElement>();
+const alignment = shallowRef<Startup>();
+let disposed = false;
+onUnmounted(() => {
+  disposed = true;
+  alignment.value?.stop();
+});
 let pageOverflow: string | undefined;
 onUnmounted(() => pageOverflow !== undefined && (document.documentElement.style.overflow = pageOverflow));
 
@@ -39,11 +45,17 @@ onMounted(async () => {
     const coarse = matchMedia("(pointer: coarse)").matches;
     l = coarse && Math.min(innerWidth, innerHeight) < 600 ? "none" : coarse ? "single" : "both";
   }
+  if (l === "none") {
+    resolved.value = l;
+    emit("layout", l);
+    return;
+  }
+  const { AHRS_ALIGN_S, DisplayBackup, Startup } = await import("glass-cockpit-web");
+  if (disposed) return;
+  alignment.value = new Startup(props.startup ?? AHRS_ALIGN_S);
   resolved.value = l;
   emit("layout", l);
   if (l === "single") (pageOverflow = document.documentElement.style.overflow), (document.documentElement.style.overflow = "hidden");
-  if (l === "none") return;
-  const { DisplayBackup } = await import("glass-cockpit-web");
   await nextTick();
   if (!backupEl.value) return; // unmounted while the displays loaded
   new DisplayBackup(backupEl.value, { onChange: (on) => (backup.value = on) });
@@ -63,14 +75,14 @@ onMounted(async () => {
       </div>
       <div class="units">
         <div class="place" :class="{ hidden: resolved === 'single' && view !== 'pfd' }">
-          <Glass :state="state" :mfd="mfd" :vspeeds="vspeeds" :startup="startup" :reversionary="backup"
+          <Glass :state="state" :mfd="mfd" :vspeeds="vspeeds" :startup="alignment" :reversionary="backup"
             :afcs="autopilot ? afcs : null" :fd="autopilot ? fd : null" :afcs-keys="autopilot && resolved === 'single'"
             @aligned="emit('aligned')" @key="(k) => emit('key', k)" @change="(p) => emit('change', p)" @mfd="(p) => emit('mfd', p)" />
         </div>
         <div class="place" :class="{ hidden: resolved === 'single' && view !== 'mfd' }">
           <Glass :class="{ hidden: backup }" :state="state" unit="mfd" :mfd="mfd" :afcs-keys="autopilot"
             @key="(k) => emit('key', k)" @change="(p) => emit('change', p)" @mfd="(p) => emit('mfd', p)" />
-          <Glass v-if="backup" :state="state" :mfd="mfd" :vspeeds="vspeeds" :startup="0" reversionary
+          <Glass v-if="backup" :state="state" :mfd="mfd" :vspeeds="vspeeds" :startup="alignment" reversionary
             :afcs="autopilot ? afcs : null" :fd="autopilot ? fd : null" :afcs-keys="autopilot"
             @key="(k) => emit('key', k)" @change="(p) => emit('change', p)" @mfd="(p) => emit('mfd', p)" />
         </div>

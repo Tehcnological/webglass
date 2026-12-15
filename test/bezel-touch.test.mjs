@@ -21,9 +21,11 @@ function el() {
   };
 }
 globalThis.document = { createElementNS: () => el() };
-globalThis.window = { addEventListener() {}, setTimeout: (...a) => setTimeout(...a) };
+let winOn = {};
+globalThis.window = { addEventListener(t, f) { (winOn[t] ??= []).push(f); }, removeEventListener() {}, setTimeout: (...a) => setTimeout(...a) };
 
 function bezel() {
+  winOn = {};
   const inputs = [];
   const svg = el();
   bezelInput(svg, (i) => inputs.push(i.control));
@@ -31,7 +33,10 @@ function bezel() {
   const rect = (click) => layer.children.find((c) => c.dataset.spot === String(SPOTS.findIndex((s) => s.click === click && !s.arrow)));
   const press = (target, type, extra = {}) => {
     if (type === "pointerdown" && extra.pointerType === "touch") target.captured = true;
-    layer.fire(type, { button: 0, pointerId: 1, target, shiftKey: false, ...extra });
+    const e = { button: 0, pointerId: 1, target, shiftKey: false, ...extra };
+    layer.fire(type, e);
+    // A lift bubbles on up to the window, as the browser sends it.
+    if (type === "pointerup" || type === "pointercancel") for (const f of winOn[type] ?? []) f(e);
   };
   return { inputs, layer, rect, press };
 }

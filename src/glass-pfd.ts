@@ -17,25 +17,26 @@ import { drawMap, mapGroup, rangeLabel, type MapGeometry } from "./map.js";
 import { MIN_BLANK, minView } from "./apr-info.js";
 import { panMarkup } from "./pan.js";
 import { bestApproach, latLon, nrstFreq } from "./nav.js";
-import { cdiLabel, dmeText } from "./radio.js";
+import { bearingInfo, cdiLabel, dmeText } from "./radio.js";
 import { CYAN, Highlighter, ListView, NS, esc, firstRow, screenBox } from "./ui.js";
+import { SHORTCUTS } from "./waypoint-entry.js";
 import { vsiPointer, vsiText } from "./vsi.js";
 import { unusualAttitude } from "./unusual-attitude.js";
 import type { AfcsDisplay, AfcsField } from "./afcs.js";
-import { PfdController, type BrgSource, type CdiSource, type Failure, type PfdChange, type PfdState, type VSpeed, type WindowView } from "./pfd-controller.js";
+import { PfdController, type Startup, type BrgSource, type CdiSource, type Failure, type PfdChange, type PfdState, type VSpeed, type WindowView } from "./pfd-controller.js";
 export { unusualAttitude };
 
 export { GlassMfd, type MfdState, type Engine } from "./glass-mfd.js";
 export type { Checklist } from "./mfd-controller.js";
-export type { MapPoint, Airspace, LatLon } from "./map.js";
+export type { MapPoint, Airspace, LatLon, DirectFrom } from "./map.js";
 export type { Airport, Runway, Freq, Station, Procedure, ProcLeg } from "./nav.js";
-export { gpsApproved, sequenceLeg, vtfLeg, type Hold } from "./nav.js";
+export { activeWaypoint, gpsApproved, sequenceLeg, sequencePatch, vtfLeg, type Hold } from "./nav.js";
 export { GpsCdi, GPS_MESSAGES, CDI_SCALE, CDI_PHASE_ANN, approachWidth, cdiDots, terminal, type CdiPhase, type GpsCdiInput } from "./gps-cdi.js";
 export type { Radio, Radios, RadioFailure } from "./surround.js";
 export { DisplayBackup, displayModes, type DisplayMode } from "./display-backup.js";
 export type { DisplayOptions } from "./display.js";
 export type { Control, Input } from "./bezel.js";
-export { Afcs, AFCS_KEYS, PFT_S, toyFly, type AfcsKey, type AfcsSwitch, type AfcsInput, type AfcsOutput, type AfcsDisplay, type AfcsField, type AfcsOptions } from "./afcs.js";
+export { Afcs, AFCS_KEYS, PFT_S, toyFly, type AfcsKey, type AfcsSwitch, type AfcsInput, type AfcsOutput, type AfcsTone, type AfcsDisplay, type AfcsField, type AfcsOptions } from "./afcs.js";
 
 export { AHRS_ALIGN_S, ADC_START_S, Startup } from "./pfd-controller.js";
 export type { CdiSource, BrgSource, Pointer, XpdrMode, VSpeed, PfdState, PfdChange, Failure } from "./pfd-controller.js";
@@ -43,13 +44,20 @@ export type { CdiSource, BrgSource, Pointer, XpdrMode, VSpeed, PfdState, PfdChan
 export interface PfdOptions extends DisplayOptions {
   /** Called when a bezel input changes the state (heading bug, course, baro, selected altitude, radios, CDI source). */
   onChange?: (patch: PfdChange) => void;
-  /** IAS box turns red above this. */ vne?: number;
+  /** Called on leaving ALERTS with the acknowledged host messages, including repeated copies. */
+  onAlertsClosed?: (messages: string[]) => void;
+  /** IAS pointer turns red at this speed. */ vne?: number;
   /** Speed references, switched on and off in TMR/REF. */ vspeeds?: Partial<Record<VSpeed, number>>;
   /** The airspeed tape's color strip, knots (default: the 172S's). */ speedRanges?: SpeedRanges;
-  /** AHRS alignment at power-up, seconds (default `AHRS_ALIGN_S`); 0 starts with everything valid. See `Startup`. */
-  startup?: number;
+  /** AHRS alignment seconds (default `AHRS_ALIGN_S`, 0 to skip) or a host-owned Startup shared by both PFDs. */
+  startup?: number | Startup;
 }
 
+// Pitch of the original tape markings in SVG units per knot and per foot.
+const IAS_STEP = 5.711;
+const ALT_STEP = 57.375 / 100;
+const TAPE_HALF = 170;
+const tapeOffset = (delta: number, step: number) => clamp(delta * step, -TAPE_HALF, TAPE_HALF);
 const VSPEEDS: VSpeed[] = ["Vglide", "Vr", "Vx", "Vy"];
 const FONT = `font-family="'Liberation Sans',Arial,sans-serif" font-size="18"`;
 
@@ -82,7 +90,7 @@ const CLIPS: Record<string, [number, number, number, number]> = {
 
 const MAGENTA = "#ff00ff";
 /** Speed range strip limits, knots: flaps operating vso to vfe (white), normal vs1 to vno (green), caution vno to vne
- * (yellow), vne up (red); under vso is red for low speed awareness. */
+ * (yellow), vne up (red and white stripes); under vso is red for low speed awareness. */
 export interface SpeedRanges { vso: number; vs1: number; vfe: number; vno: number; vne: number }
 /** Cessna 172S, KIAS. */
 export const SPEEDS_172S: SpeedRanges = { vso: 40, vs1: 48, vfe: 85, vno: 129, vne: 163 };
@@ -126,7 +134,7 @@ export class GlassPfd {
   /** Where reversionary mode moves OAT and the inset map. */ private rev: ReturnType<typeof reversionaryLayout>;
   private p: Page;
   private surround: Surround;
-  /** Removes the bezel's window listener. */ private unbezel = () => {};
+  /** Releases the bezel's input handlers and gestures. */ private unbezel = () => {};
   private nrst: Page;
   private fpl: Page;
   private fplRows: ListView;
@@ -136,11 +144,15 @@ export class GlassPfd {
    * horizon's coordinates to the ladder's, and from the screen to the horizon's parent. */
   private ladder!: { clip: Element; fromHorizon: DOMMatrix; fromScreen: DOMMatrix };
   private minBug: SVGGraphicsElement;
+  private labeledAltitude?: number;
+  private vsiLabels: SVGTextElement[];
+  private noGlide: SVGGElement;
   private inset: SVGGElement;
   private insetGeom: MapGeometry;
   /** Pan mode's pointer and info bar, over the inset map. */ private panLayer: SVGGElement;
   private win: SVGGElement;
   private winBox: DOMRect;
+  private popupPen?: CanvasRenderingContext2D;
   private clock: ReturnType<typeof setInterval>;
   /** The AHRS alignment box, over FG1000's attitude red X. */ private alignBox: SVGGElement;
   /** FG1000's ATTITUDE FAIL text, which the alignment box replaces. */ private alignText: SVGElement;
@@ -160,14 +172,15 @@ export class GlassPfd {
 
   /** The container must be visible: layout is measured once here. */
   constructor(container: HTMLElement, private options: PfdOptions = {}) {
-    const { svg, screen } = buildDisplay(container, [PFD, EIS, SURROUND, NRST, NRST_INFO, FPL], "Primary flight display", options);
+    const { svg, screen, tag } = buildDisplay(container, [PFD, EIS, SURROUND, NRST, NRST_INFO, FPL], "Primary flight display", options);
     this.svg = svg;
     this.p = new Page(screen, "PFDInstruments");
     this.surround = new Surround(screen);
     this.nrst = new Page(screen, "NearestAirportsPFD");
     this.fpl = new Page(screen, "PFDInstrumentsFlightPlan");
     this.fpl.show("Group", true); // measured for the scroll bar, then hidden until FPL
-    this.fplRows = new ListView(this.fpl, ["Arrow", "ID", "Type", "DTK", "DIS"], 5, "Arrow", true, { trough: "ScrollTrough", thumb: "ScrollThumb" });
+    // The cursor highlights the selected identifier; the arrow, drawn apart, marks the active waypoint.
+    this.fplRows = new ListView(this.fpl, ["ID", "Type", "DTK", "DIS"], 5, "ID", false, { trough: "ScrollTrough", thumb: "ScrollThumb" });
     // The inset map fills its frame (PFD-Map-bg); its range is the frame's half width.
     const frame = screenBox(screen, this.p.el("PFD-Map-bg")!);
     const half = Math.min(frame.width, frame.height) / 2;
@@ -175,6 +188,8 @@ export class GlassPfd {
     const g = this.insetGeom;
     this.c = new PfdController({
       draw: () => this.draw(), onChange: (patch) => this.options.onChange?.(patch), onInput: (i) => this.options.onInput?.(i),
+      alertFits: line => this.popupWidth(line, 16) <= this.winBox.width - 22,
+      onAlertsClosed: options.onAlertsClosed,
       startup: options.startup, inset: { w: g.w, h: g.h, px: g.px, bar: INSET_PAN_FONT * 2.7 },
     });
     // Both go over the frame's black fill, before the same node, so the pan layer lands above the map.
@@ -190,6 +205,41 @@ export class GlassPfd {
       const label = e?.querySelector("tspan") ?? e;
       if (label) label.textContent = t;
     }
+    this.vsiLabels = [...this.p.el("LindBG")!.querySelectorAll("text")];
+    // IFH Fig. 7-74: only stationary, unnumbered ticks remain behind failed tapes. The original ticks
+    // move with the numerals, so put these in the flag itself. The TAS field has its own small cross.
+    for (const [flag, x, dy, dir] of [["NoASI", 239, 28.555, -1], ["NoAlt", 705, 11.475, 1]] as const) {
+      const path = document.createElementNS(NS, "path");
+      const ticks = Math.floor(170 / dy);
+      let d = "";
+      for (let i = -ticks; i <= ticks; i++) {
+        const major = i % (dir < 0 ? 2 : 5) === 0;
+        d += `M${x} ${284.5 + dy * i}h${dir * (major ? 15 : 8)}`;
+      }
+      path.setAttribute("d", d);
+      path.setAttribute("stroke", "#ccc");
+      this.p.el(flag)!.prepend(path);
+    }
+    const tasCross = document.createElementNS(NS, "path");
+    tasCross.setAttribute("d", "M154 455L239 479M154 479L239 455");
+    tasCross.setAttribute("stroke", "#ff0000");
+    tasCross.setAttribute("stroke-width", "2");
+    this.p.el("NoASI")!.append(tasCross);
+    // FG1000 puts the VDI center line in the tape background. It belongs with the scale when hidden.
+    const center = this.p.el("LindBG")!.querySelector('[id="path5301"]');
+    if (center) this.p.el("VDI-scale")!.append(center);
+    // GIA data failure on the coupled NAV receiver (Nav III Pilot's Guide p.594).
+    const cross = document.createElementNS(NS, "path");
+    cross.id = "PFDInstrumentsCDI-failure";
+    cross.setAttribute("d", "M386 580L533 593M386 593L533 580");
+    cross.setAttribute("stroke", "#ff0000");
+    cross.setAttribute("stroke-width", "2.5");
+    this.p.el("CDI")!.append(cross);
+    // The NO GS / NO GP flag replaces the diamond, between the inner dots.
+    this.noGlide = this.p.el("VDI")!.appendChild(document.createElementNS(NS, "g"));
+    this.noGlide.setAttribute("fill", "#ffff00");
+    this.noGlide.innerHTML = '<rect x="680" y="265" width="22" height="39" fill="#000"/>' +
+      '<text text-anchor="middle" font-family="Liberation Sans,Arial,sans-serif" font-size="14" x="691" y="281">NO<tspan x="691" y="297">GS</tspan></text>';
     // Minimums bug: the selected altitude bug, in cyan.
     const bug = this.p.el("SelectedALT-bug")!;
     this.minBug = bug.cloneNode(true) as SVGGraphicsElement;
@@ -216,7 +266,9 @@ export class GlassPfd {
     for (const [id, r] of Object.entries(CLIPS)) this.p.clip(id, r);
     this.ladderWindow();
     this.p.el("HDG")?.setAttribute("transform", `translate(0 ${-HDG_LIFT})`);
-    this.speedStrip(options.speedRanges ?? SPEEDS_172S);
+    this.speedStrip(options.speedRanges ?? SPEEDS_172S, tag);
+    // Color the whole ones drum at once when the six-second trend crosses VNE.
+    for (const t of this.p.el("SpeedLint1")!.querySelectorAll("tspan")) t.style.removeProperty("fill");
     // Reversionary mode: the engine strip on a black backing over the horizon, OAT and the inset map moved for it.
     this.eis = new Page(screen, "EIS");
     const strip = screenBox(screen, this.eis.el("Group")!);
@@ -296,33 +348,33 @@ export class GlassPfd {
     this.surround.p.hidden = this.ua ? AFCS_HIDDEN : new Set();
     for (const id of UA_ALWAYS) this.p.show(id, true);
     for (const id of AFCS) this.surround.p.show(`Header${id}`, true);
-    this.updateAI(s.pitch, s.roll, s.slip);
-    this.updateFD(s);
-    this.updateAfcs(s.afcs, s.ias);
-    this.updateIAS(s.ias, s.iasTrend);
-    this.updateVSI(s.vsi);
-    this.p.text("TAS-text", `${Math.round(s.tas)}KT`);
-    this.updateALT(s.alt, s.altTrend, s.selectedAlt);
+    const failed = this.c.failed();
+    if (failed.attitude) this.updateAI(0, 0, 0);
+    else this.updateAI(s.pitch, s.roll, s.slip);
+    this.updateFD(s, !!failed.attitude);
+    this.updateAfcs(s.afcs, failed.airspeed ? null : s.ias);
+    this.updateAirData(s, failed);
     this.p.show("SelectedALT", s.selectedAlt !== null);
-    this.p.show("SelectedALT-bug", s.selectedAlt !== null);
+    this.p.show("SelectedALT-bug", !failed.altitude && s.selectedAlt !== null);
     if (s.selectedAlt !== null) this.p.text("SelectedALT-text", String(Math.round(s.selectedAlt)));
     this.p.text("BARO-text", this.ui.hpa ? `${Math.round(s.baro * 33.8639)}HPA` : `${s.baro.toFixed(2)}IN`);
     this.p.show("SelectedALT-meters", this.ui.meters && s.selectedAlt !== null);
     if (this.ui.meters && s.selectedAlt !== null) this.p.text("SelectedALT-meters", `${Math.round(s.selectedAlt * 0.3048)}M`);
-    this.minBug.style.display = s.minimums === null ? "none" : "inline";
-    if (s.minimums !== null) this.minBug.setAttribute("transform", `translate(0 ${clamp(s.alt - s.minimums, -300, 300) * 0.567})`);
+    const showMin = !failed.altitude && !this.ua && s.minimums !== null;
+    this.minBug.style.display = showMin ? "inline" : "none";
+    if (showMin && s.minimums !== null) this.minBug.setAttribute("transform", `translate(0 ${tapeOffset(s.alt - s.minimums, ALT_STEP)})`);
     this.p.text("OAT-text", Math.abs(s.oat) < 10 ? `${s.oat.toFixed(1)} °C` : `${Math.trunc(s.oat)} °C`);
-    this.p.tf("Rose", { rot: -s.heading });
-    this.updateTurnRate(s.turnRate);
-    this.hdgShown = steady(this.hdgShown, s.heading, 0.7);
-    this.p.text("HDG-text", deg3(this.hdgShown));
-    this.p.tf("Heading-bug", { rot: s.headingBug });
+    this.p.tf("Rose", { rot: failed.heading ? 0 : -s.heading });
+    this.updateTurnRate(failed.heading || !Number.isFinite(s.turnRate) ? 0 : s.turnRate);
+    this.hdgShown = failed.heading ? null : steady(this.hdgShown, s.heading, 0.7);
+    this.p.text("HDG-text", this.hdgShown === null ? "" : deg3(this.hdgShown));
+    this.p.show("Heading-bug", !failed.heading && Number.isFinite(s.headingBug));
+    if (!failed.heading && Number.isFinite(s.headingBug)) this.p.tf("Heading-bug", { rot: s.headingBug });
     this.p.text("SelectedHDG-text", deg3(s.headingBug));
     // The start-up's invalid instruments draw as failures; while aligning the attitude area shows the alignment box instead
     // of ATTITUDE FAIL. Unlike FG1000, which leaves the horizon and the rose up behind its flags, an attitude failure
     // blacks out the horizon and pitch ladder (roll scale and aircraft symbol stay) and a heading failure blanks the
     // heading readout and the rose's labels (ticks stay), as IFH Figure 7-73 shows them.
-    const failed = this.c.failed();
     for (const [f, id] of FAILURES) this.p.show(id, !!failed[f]);
     const aligning = this.c.aligning;
     this.p.show("Horizon", !failed.attitude);
@@ -336,47 +388,61 @@ export class GlassPfd {
       const src = this.ui.dmeSource;
       this.p.text("DME1-SRC-text", src);
       this.p.text("DME1-FREQ-text", s.radios[src === "NAV1" ? "nav1" : "nav2"].active.toFixed(2));
-      this.p.text("DME1-DST-text", dmeText(s.bearings[src]));
+      this.p.text("DME1-DST-text", dmeText(failed[src === "NAV1" ? "nav1" : "nav2"] ? undefined : s.bearings[src]));
     }
     this.setCDISource(s.cdiSource, cdiLabel(s.cdiSource, s.radios));
     this.p.text("SelectedCRS-text", deg3(s.course), s.cdiSource === "GPS" ? MAGENTA : GREEN);
     this.p.text("SelectedCRS-bgtext", s.cdiSource === "GPS" ? "DTK" : "CRS"); // v13 trainer: DTK on GPS (FG1000: always CRS)
-    this.updateCDI(s);
-    this.p.show("GS-ILS", s.gs !== null);
-    this.p.show("GS-type", s.gs !== null);
-    if (s.gs !== null) {
-      this.p.tf("GS-ILS", { ty: -s.gs * 100 });
-      this.p.text("GS-type", "G");
+    this.updateCDI(s, !!failed.heading);
+    const glide = this.c.glide();
+    this.p.show("VDI", !!glide);
+    if (glide) {
+      const color = glide.kind === "GP" ? MAGENTA : GREEN;
+      this.p.text("GS-type", "G", color);
+      this.p.show("GS-ILS", glide.dev !== null);
+      this.noGlide.style.display = glide.dev === null ? "inline" : "none";
+      if (glide.dev === null) {
+        const t = this.noGlide.querySelector("tspan")!;
+        if (t.textContent !== glide.kind) t.textContent = glide.kind;
+      } else {
+        this.p.fill("GS-ILS", color);
+        // PFDInstruments.svg outer dots at y=197.52 and 371.12 (86.8 either side of center).
+        this.p.tf("GS-ILS", { ty: -glide.dev * 86.8 });
+      }
     }
-    this.updateBRG("BRG1", s.brg1, s);
-    this.updateBRG("BRG2", s.brg2, s);
-    this.p.show("BRG-circle", s.brg1 !== "OFF" || s.brg2 !== "OFF");
+    const one = this.updateBRG("BRG1", s.brg1, s, !!failed.heading);
+    const two = this.updateBRG("BRG2", s.brg2, s, !!failed.heading);
+    this.p.show("BRG-circle", one || two);
     this.p.show("OMI", s.marker !== "");
     this.p.text("MarkerText", s.marker);
     for (const r of ["nav", "com"] as const) if (this.surround.sel[r] !== this.ui.sel[r]) this.surround.toggle(r);
-    this.surround.setRadios(s.radios, s.cdiSource === "NAV1" ? 1 : s.cdiSource === "NAV2" ? 2 : null);
+    this.surround.setRadios(s.radios, s.cdiSource === "NAV1" ? 1 : s.cdiSource === "NAV2" ? 2 : null, s.comMic);
     this.surround.setVolume("Nav", s.navVolume);
     this.surround.setVolume("Comm", s.comVolume);
     this.updateReversionary(s);
     const keys = this.c.softkeys();
-    this.surround.setSoftkeys(keys.map((k) => k.label), keys.map((k) => !!k.lit), keys.map((k) => !!k.dim));
+    this.surround.setSoftkeys(keys.map((k) => k.label), keys.map((k) => !!k.lit), keys.map((k) => !!k.dim), this.c.alertList().length > 0);
     this.updateLeg(s.leg);
     this.updateXpdr();
-    this.updateWind(s);
+    this.updateWind(failed.heading && s.wind ? { ...s, wind: null } : s);
     this.updateInset(s);
     const w = this.c.windowView();
     this.updateNrst(w);
-    this.updateFlightPlan();
+    this.updateFlightPlan(w);
     this.drawWindow(w);
   }
 
-  // The flight plan window (see fplView). The arrow marks the active waypoint.
-  private updateFlightPlan() {
-    const f = this.c.fplView();
+  // The flight plan window (see fplView). The arrow marks the active waypoint; the cursor, the selected row, which the
+  // list scrolls to (to the active waypoint with the cursor off).
+  private updateFlightPlan(window: WindowView | null) {
+    // All popups occupy this corner. Restore the plan and its cursor when the foreground window closes.
+    const f = window ? null : this.c.fplView();
     this.fpl.show("Group", !!f);
     if (!f) return;
-    this.fplRows.sel = f.active;
-    this.fplRows.draw(f.rows, false, this.hl);
+    const cur = { sel: f.sel ?? f.active };
+    this.fplRows.draw(f.rows, f.sel !== null, this.hl, cur);
+    const top = firstRow(cur.sel, f.rows.length, 5);
+    for (let i = 0; i < 5; i++) this.fpl.show(`Arrow${i}`, f.active >= 0 && top + i === f.active);
     this.fpl.text("Name", f.name);
   }
 
@@ -414,7 +480,7 @@ export class GlassPfd {
       this.p.text("WindData-OPTN2-SPD-text", String(Math.trunc(speed)));
     } else {
       this.p.tf("WindData-OPTN3-HDG", { rot: alpha + 180 });
-      this.p.text("WindData-OPTN3-HDG-text", `${pad(Math.trunc(mod(direction, 360)), 3, "0")}°T`);
+      this.p.text("WindData-OPTN3-HDG-text", `${deg3(direction)}T`);
       this.p.text("WindData-OPTN3-SPD-text", `${Math.trunc(speed)}KT`);
     }
   }
@@ -454,7 +520,7 @@ export class GlassPfd {
     for (let row = 0; row < 3; row++) {
       const n = list[top + row];
       const cells: Record<string, string> = n
-        ? { ID: n.a.id, BRG: `${Math.round(n.brg)}°`, DST: `${n.dist.toFixed(1)}nm`, APP: bestApproach(n.a), CommsType: nrstFreq(n.a)[0], CommsFreq: nrstFreq(n.a)[1], RWY: `${n.a.runways[0]?.length ?? 0}ft` }
+        ? { ID: n.a.id, BRG: deg3(n.brg), DST: `${n.dist.toFixed(1)}nm`, APP: bestApproach(n.a), CommsType: nrstFreq(n.a)[0], CommsFreq: nrstFreq(n.a)[1], RWY: `${n.a.runways[0]?.length ?? 0}ft` }
         : { ID: row === 0 ? "NONE WITHIN 200NM" : "", BRG: "", DST: "", APP: "", CommsType: "", CommsFreq: "", RWY: "" };
       for (const [k, v] of Object.entries(cells)) this.nrst.text(`${k}${row}`, v);
       this.hl.set(this.nrst.el(`ID${row}`), !!n && top + row === cursor);
@@ -479,6 +545,42 @@ export class GlassPfd {
   }
 
   private hl = new Highlighter();
+
+  // Measure in screen units without a DOM layout pass, including when the backup is hidden.
+  private popupWidth(line: string, size = 18) {
+    const pen = this.popupPen ??= document.createElement("canvas").getContext("2d")!;
+    pen.font = `${size}px "Saira Semi Condensed", sans-serif`;
+    return pen.measureText(line).width;
+  }
+
+  private fitLabel(text: string, width: number) {
+    if (this.popupWidth(text) <= width) return text;
+    let lo = 0, hi = text.length;
+    while (hi - lo > 1) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (this.popupWidth(text.slice(0, mid)) <= width) lo = mid;
+      else hi = mid;
+    }
+    return text.slice(0, lo);
+  }
+
+  // Nav III Fig 8-102: a cyan title above the messages, with the advisory identifier reversed.
+  private drawAlerts(lines: string[]) {
+    const { x, y, width: w, height: h } = this.winBox;
+    let out = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#000" stroke="#fff" stroke-width="2"/>` +
+      `<text x="${x + w / 2}" y="${y + 16}" text-anchor="middle" font-size="16" fill="${CYAN}">ALERTS</text>` +
+      `<path d="M${x} ${y + 20}h${w}" stroke="white"/>`;
+    lines.forEach((line, i) => {
+      const ty = y + 37 + i * 20;
+      const at = line.indexOf(" - ");
+      if (at > 0) {
+        const name = line.slice(0, at);
+        out += `<rect x="${x + 8}" y="${ty - 14}" width="${this.popupWidth(name, 16) + 4}" height="18" fill="#fff"/>` +
+          `<text x="${x + 10}" y="${ty}" font-size="16" fill="white"><tspan fill="black">${esc(name)}</tspan>${esc(line.slice(at))}</text>`;
+      } else out += `<text x="${x + 10}" y="${ty}" font-size="16" fill="white">${esc(line)}</text>`;
+    });
+    this.win.innerHTML = out;
+  }
 
   // TMR/REF (generic timer, speed references, minimums) and ALERTS, drawn in the NRST window's place. FG1000 has
   // these as TODO, so the layout follows the real unit.
@@ -521,6 +623,28 @@ export class GlassPfd {
       rows.push({ label: "PFD SETUP MENU", cells: [], title: true });
       rows.push({ label: "PFD DSPL", cells: [{ text: "AUTO", right: 150, cur: true }, { text: "100.00%", right: end }] });
       rows.push({ label: "MFD DSPL", cells: [{ text: "AUTO", right: 150 }, { text: "___._%", right: end }] });
+    } else if (v.kind === "ENTRY") {
+      // Same identifier editor and lists as the MFD, in the smaller PFD information window.
+      const { entry, point, sub, leg, airport } = v;
+      rows.push({ label: "WAYPOINT INFORMATION", cells: [], title: true });
+      if (sub.open) {
+        const top = firstRow(sub.sel, sub.items.length, 5);
+        rows.push({ label: SHORTCUTS[sub.type], cells: [], cur: !sub.onList, color: CYAN });
+        if (!sub.items.length) rows.push({ label: "NONE", cells: [], color: "#808080" });
+        sub.items.slice(top, top + 5).forEach((id, i) => rows.push({ label: id, cells: [], color: CYAN, cur: sub.onList && sub.sel === top + i }));
+      } else {
+        const chars = entry.value || "_".repeat(entry.size);
+        rows.push({ label: "", cells: Array.from(chars, (text, i) => ({ text, right: 26 + 15 * i, cur: i === entry.cursor })) });
+        for (const text of [point?.name, airport?.city ?? point?.city]) {
+          rows.push({ label: text?.toUpperCase() ?? "", cells: [] });
+        }
+        rows.push({ label: "BRG", cells: [{ text: leg ? deg3(leg.brg - s.magVar) : "___°", right: 100 },
+          { text: "DIS", right: end - 86, color: "#ffffff" }, { text: leg ? `${leg.dist.toFixed(1)}NM` : "___NM", right: end }] });
+        if (point) {
+          rows.push({ label: latLon(point.lat, "N", "S"), cells: [] });
+          rows.push({ label: latLon(point.lon, "E", "W"), cells: [] });
+        }
+      }
     } else if (v.kind === "DTO") {
       // v13 trainer layout: the identifier with its name and city, VNV altitude and offset, bearing, distance, course.
       const crs = v.crs !== null ? deg3(v.crs) : "___°";
@@ -573,12 +697,13 @@ export class GlassPfd {
         rows.push({ label: r.label, cells, title: r.title, color: r.dim ? "#808080" : undefined, cur: !!r.cur && r.value === undefined });
       }
     } else {
-      for (const a of v.alerts) rows.push({ label: a, cells: [] });
+      return this.drawAlerts(v.alerts);
     }
     const line = Math.min(22, (h - 8) / Math.max(rows.length, 1));
-    const width = (text: string) => text.length * 10 + 8; // shortcut: estimated text width for the cursor box
+    const width = (text: string) => Math.ceil(this.popupWidth(text)) + 8;
     let out = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#000" stroke="#ffffff" stroke-width="2"/>`;
     rows.forEach(({ label, cells, title, color, cur: on }, i) => {
+      if (label) label = this.fitLabel(label, Math.min(w - 22, ...cells.map(c => c.right - width(c.text) - 12)));
       const ty = y + 6 + line * (i + 0.8);
       if (on) out += `<rect x="${x + 6}" y="${ty - line * 0.8}" width="${width(label)}" height="${line}" fill="${CYAN}"/>`;
       out += title
@@ -617,16 +742,21 @@ export class GlassPfd {
 
   // Pilot's Guide: the color-coded speed range strip on the moving tape; FG1000's tape has none. Drawn along its right
   // edge; where the flap range overlaps the normal range, white takes the inner half (as the arcs nest on a round gauge).
-  private speedStrip(v: SpeedRanges) {
+  private speedStrip(v: SpeedRanges, tag: string) {
     const tape = this.p.el("SpeedTape");
     if (!tape) return;
-    const y = (kt: number) => 284.5 - 5.711 * kt; // the tape's 0 kt line, 5.711 px a knot
+    const y = (kt: number) => 284.5 - IAS_STEP * kt;
+    for (const text of tape.querySelectorAll("text")) if (Number(text.textContent) < 20) text.style.display = "none";
     const band = (from: number, to: number, x: number, w: number, fill: string) =>
-      `<rect x="${x}" y="${y(to)}" width="${w}" height="${y(from) - y(to)}" fill="${fill}"/>`;
+      to > from ? `<rect x="${x}" y="${y(to)}" width="${w}" height="${y(from) - y(to)}" fill="${fill}"/>` : "";
     const [x, w] = [229, 10]; // up to the tape's clip at 239, over the tick ends
     const g = tape.appendChild(document.createElementNS(NS, "g"));
-    g.innerHTML = band(0, v.vso, x, w, "#ff0000") + band(v.vs1, v.vno, x, w, "#00ff00") + band(v.vso, v.vfe, x, w / 2, "#ffffff") +
-      band(v.vno, v.vne, x, w, "#ffff00") + band(v.vne, 999, x, w, "#ff0000");
+    // The 172S strip beyond VNE in Nav III Fig. 2-4. Keep the paint server local to this display.
+    const stripe = `${tag}overspeed`;
+    g.innerHTML = `<defs><pattern id="${stripe}" width="10" height="16" patternUnits="userSpaceOnUse" x="${x}">` +
+      '<rect width="10" height="16" fill="white"/><path fill="red" d="M0 10L10 0V8L0 18Z M0 -6L10 -16V-8L0 2Z"/></pattern></defs>' +
+      band(20, v.vso, x, w, "#ff0000") + band(v.vs1, v.vno, x, w, "#00ff00") + band(v.vso, v.vfe, x, w / 2, "#ffffff") +
+      band(v.vno, v.vne, x, w, "#ffff00") + band(v.vne, 999, x, w, `url(#${stripe})`);
   }
 
   // The pitch ladder shows inside a circle under the roll scale, down to the top of the heading box, cut hard (Chris's
@@ -662,29 +792,29 @@ export class GlassPfd {
     };
   }
 
-  private updateFD({ fd, pitch, roll }: PfdState) {
+  private updateFD({ fd, pitch, roll }: PfdState, failed: boolean) {
     // Command bars disappear in an unusual attitude.
-    const on = !!fd && !unusualAttitude(pitch, roll);
+    const on = !!fd && !failed && !unusualAttitude(pitch, roll);
     this.p.show("FlightDirector", on);
     if (fd && on) this.p.tf("FlightDirector", { ty: -(fd.pitch - pitch) * 6.849, rot: -(roll - fd.roll), center: [459, 282.8] });
   }
 
   /** The AFCS status box, FLC's airspeed reference (cyan, with its bug) or MAXSPD (flashing yellow) above the tape, and
    * the AFCS status alert above that. */
-  private updateAfcs(a: AfcsDisplay | null, ias: number) {
+  private updateAfcs(a: AfcsDisplay | null, ias: number | null) {
     for (const [k, id] of AFCS_FIELDS) {
       const f = a?.[k] as AfcsField | undefined;
       this.surround.p.text(`Header${id}`, f?.text ?? "", AFCS_COLORS[f?.color ?? "white"]);
       this.surround.p.el(`Header${id}`)?.classList.toggle("gcw-flash", !!f?.flash);
     }
-    const ref = a?.airspeedRef ?? null;
-    const max = !!a?.maxspd;
+    const ref = ias === null ? null : a?.airspeedRef ?? null;
+    const max = ias !== null && !!a?.maxspd;
     for (const id of ["SelectedSPD-bg", "SelectedSPD-text"]) this.p.show(id, ref !== null || max);
     this.p.show("SelectedSPD-symbol", ref !== null && !max);
     this.p.show("SelectedSPD-bug", ref !== null);
     this.p.text("SelectedSPD-text", max ? "MAXSPD" : ref === null ? "" : `${ref}KT`, max ? "#ffff00" : CYAN);
     this.p.el("SelectedSPD-text")?.classList.toggle("gcw-flash", max);
-    if (ref !== null) this.p.tf("SelectedSPD-bug", { ty: clamp(ias - ref, -30, 30) * 5.711 });
+    if (ref !== null && ias !== null) this.p.tf("SelectedSPD-bug", { ty: tapeOffset(ias - ref, IAS_STEP) });
     const alert = a?.alert;
     this.alertBox.style.display = alert?.text ? "inline" : "none";
     const text = this.alertBox.lastElementChild as SVGTextElement;
@@ -692,21 +822,44 @@ export class GlassPfd {
     text.setAttribute("fill", AFCS_COLORS[alert?.color ?? "white"]);
   }
 
+  /** The red X is translucent. Suppress the live data itself, including all tape-relative markers. */
+  private updateAirData(s: PfdState, failed: PfdState["failed"]) {
+    const speed = !failed.airspeed, alt = !failed.altitude;
+    for (const id of ["SpeedTape", "IAS-bg", "Speed110", "SpeedLint1", "Airspeed-Trend-Indicator"]) this.p.show(id, speed);
+    if (speed) this.updateIAS(s.ias, Number.isFinite(s.iasTrend) ? s.iasTrend : 0);
+    else for (const v of VSPEEDS) this.p.show(`IAS-${v}`, false);
+    this.p.text("TAS-text", speed && Number.isFinite(s.tas) ? s.tas > 999 ? "---KT" : `${Math.round(s.tas)}KT` : "");
+    for (const id of ["LintAlt", "IA-bg", "Alt11100", "AltLint00011", "Altitude-Trend-Indicator"]) this.p.show(id, alt);
+    if (alt) this.updateALT(s.alt, Number.isFinite(s.altTrend) ? s.altTrend : 0, s.selectedAlt);
+    this.p.show("VSI", !failed.vsi);
+    for (const label of this.vsiLabels) label.style.display = failed.vsi ? "none" : "inline";
+    if (!failed.vsi) this.updateVSI(s.vsi);
+  }
+
+  /** Keep a trend anchored to the pointer. The artwork has different source rectangles for the two tapes. */
+  private trend(id: string, length: number, sourceHeight: number) {
+    const sy = length / sourceHeight;
+    this.p.tf(id, { sy, ty: 284.5 * (1 - sy) });
+  }
+
   private updateIAS(ias: number, trend: number) {
     const on = this.state.vspeedsOn;
-    this.p.text("Speed110", ias >= 10 ? pad(Math.floor(ias / 10), 2) : "");
-    this.p.tf("SpeedLint1", { ty: (mod(ias, 10) + (ias >= 10 ? 10 : 0)) * 36, glide: true });
-    this.p.tf("SpeedTape", { ty: ias * 5.711, glide: true });
-    trend = clamp(trend, -30, 30);
-    this.p.tf("Airspeed-Trend-Indicator", { sy: trend, ty: -284.5 * (trend - 1) });
-    const bg = this.p.el("IAS-bg");
+    const speed = clamp(ias, 20, 999);
+    const inRange = speed === ias;
     const vne = this.options.vne ?? (this.options.speedRanges ?? SPEEDS_172S).vne;
-    if (bg) bg.style.fill = vne !== undefined && ias > vne ? "#ff0000" : "#000000";
-    for (const v of ["Vx", "Vy", "Vr", "Vglide"] as const) {
+    const ink = inRange && ias < vne && ias + trend > vne ? "#ffff00" : "#ffffff";
+    this.p.fill("IAS-bg", ias >= vne ? "#ff0000" : "#000000");
+    this.p.text("Speed110", inRange ? pad(Math.floor(ias / 10), 2) : "---", ink);
+    this.p.show("SpeedLint1", inRange);
+    this.p.fill("SpeedLint1", ink);
+    if (inRange) this.p.tf("SpeedLint1", { ty: (mod(ias, 10) + 10) * 36, glide: true });
+    this.p.tf("SpeedTape", { ty: speed * IAS_STEP, glide: true });
+    this.trend("Airspeed-Trend-Indicator", inRange ? tapeOffset(trend, IAS_STEP) : 0, 5.7716465);
+    for (const v of VSPEEDS) {
       const spd = this.options.vspeeds?.[v];
-      const show = spd !== undefined && on[v] && Math.abs(spd - ias) < 30;
+      const show = spd !== undefined && on[v] && Math.abs(spd - speed) < 30;
       this.p.show(`IAS-${v}`, show);
-      if (show) this.p.tf(`IAS-${v}`, { ty: (ias - spd!) * 5.711 });
+      if (show) this.p.tf(`IAS-${v}`, { ty: (speed - spd!) * IAS_STEP });
     }
   }
 
@@ -716,77 +869,74 @@ export class GlassPfd {
   }
 
   private updateALT(alt: number, trend: number, selected: number | null) {
-    if (alt < 0) this.p.text("Alt11100", "-" + pad(Math.abs(Math.ceil(alt / 100)), 3));
-    else if (alt < 100) this.p.text("Alt11100", "");
-    else this.p.text("Alt11100", pad(Math.floor(alt / 100), 3));
-
-    this.p.tf("AltLint00011", { ty: (alt % 100) * 1.24, glide: true }); // math.fmod keeps the sign of alt
-
-    if (alt > -1000 && alt < 1000000) {
-      const neg = alt < 0;
-      const a = Math.abs(alt);
-      this.p.tf("LintAlt", { ty: mod(a, 100) * (neg ? -0.57375 : 0.57375), glide: true });
-      const central = (neg ? -1 : 1) * Math.trunc(a / 100) * 100;
-      this.p.text("AltBigC", "");
-      this.p.text("AltSmallC", "");
-      for (let place = 1; place <= 6; place++) {
-        for (const [dir, value] of [["U", central + place * 100], ["D", central - place * 100]] as const) {
-          const [big, small, offset] = altLabel(value);
-          this.p.text(`AltBig${dir}${place}`, big);
-          this.p.text(`AltSmall${dir}${place}`, small);
-          this.p.tf(`AltSmall${dir}${place}`, { tx: offset });
-        }
+    // v13 trainer display limits. Keep a clipped tape and dashes outside the readable range.
+    const value = clamp(alt, -2000, 99980);
+    const inRange = value === alt;
+    const central = Math.trunc(value / 100) * 100;
+    const hundreds = central ? String(central / 100) : value < 0 ? "-" : "";
+    this.p.text("Alt11100", inRange ? hundreds : "-----");
+    this.p.show("AltLint00011", inRange);
+    if (inRange) this.p.tf("AltLint00011", { ty: (value % 100) * 1.24, glide: true });
+    this.p.tf("LintAlt", { ty: (value - central) * ALT_STEP, glide: true });
+    if (central !== this.labeledAltitude) {
+      this.labeledAltitude = central;
+      // The center label scrolls into view at the edge of each hundred too.
+      for (let place = -6; place <= 6; place++) {
+        const position = place === 0 ? "C" : (place > 0 ? "U" : "D") + Math.abs(place);
+        const [big, small, offset] = altLabel(central + place * 100);
+        this.p.text(`AltBig${position}`, big);
+        this.p.text(`AltSmall${position}`, small);
+        this.p.tf(`AltSmall${position}`, { tx: offset });
       }
     }
-
-    trend = clamp(trend, -15, 15);
-    this.p.tf("Altitude-Trend-Indicator", { sy: trend, ty: -284.5 * (trend - 1) });
-    if (selected !== null) this.p.tf("SelectedALT-bug", { ty: clamp(alt - selected, -300, 300) * 0.567 });
+    this.trend("Altitude-Trend-Indicator", inRange ? tapeOffset(trend, ALT_STEP) : 0, 11.6);
+    if (selected !== null) this.p.tf("SelectedALT-bug", { ty: tapeOffset(value - selected, ALT_STEP) });
   }
 
   // v13 trainer: the label names the station type, VOR1 or LOC2 (FG1000: NAV1, NAV2).
   private setCDISource(source: CdiSource, label: string) {
     for (const s of ["GPS", "NAV1", "NAV2"]) {
-      for (const part of ["pointer", "CDI", "FROM", "TO"]) this.p.show(`${s}-${part}`, source === s);
+      this.p.show(`${s}-pointer`, source === s);
     }
     this.p.text("CDI-SRC-text", label, source === "GPS" ? MAGENTA : GREEN);
     this.p.show("CDI-SRC-text", source !== "OFF");
   }
 
-  private updateCDI(s: PfdState) {
-    const src = s.cdiSource;
-    if (src === "OFF") return;
-    if (!s.cdiValid) {
-      for (const part of ["CDI", "FROM", "TO", "pointer"]) this.p.show(`${src}-${part}`, false);
-      this.p.tf("CDI", { rot: 0 });
-      this.p.show("GPS-CTI-diamond", false);
-      this.p.show("CDI-GPS-XTK-text", false);
-      this.p.text("CDI-GPS-ANN-text", "NO DATA");
-      this.p.show("CDI-GPS-ANN-text", true);
-      return;
-    }
-    this.p.tf("CDI", { rot: s.course - s.heading });
-    this.p.show("GPS-CTI-diamond", false); // shortcut: GPS course-to-intercept diamond not ported, needs a desired track input
-    const xtk = src === "GPS" && Math.abs(s.cdiDots) > 2;
+  private updateCDI(s: PfdState, noHeading: boolean) {
+    const src = s.cdiSource, gps = src === "GPS";
+    const badRadio = src === "NAV1" ? s.failed.nav1 : src === "NAV2" ? s.failed.nav2 : false;
+    const course = src !== "OFF" && Number.isFinite(s.course);
+    const valid = course && s.cdiValid && !badRadio && Number.isFinite(s.cdiDots);
+    // Heading failure leaves the course straight up with no deviation bar or TO/FROM (IFH Figs. 7-73, 7-74). Signal loss alone leaves the
+    // selected VOR/LOC course in place, with no deviation or TO/FROM (Pilot's Guide pp.57, 62).
+    this.p.tf("CDI", { rot: course && !noHeading ? s.course - s.heading : 0 });
+    this.p.show("CDI-failure", !!badRadio);
+    this.p.show("GPS-CTI-diamond", false);
+    const xtk = gps && valid && Math.abs(s.cdiDots) > 2 && Number.isFinite(s.xtk);
     this.p.show("CDI-GPS-XTK-text", xtk);
     if (xtk) this.p.text("CDI-GPS-XTK-text", `XTK ${Math.abs(s.xtk).toFixed(2)}NM`);
-    this.p.show("CDI-GPS-ANN-text", src === "GPS");
-    if (src === "GPS") this.p.text("CDI-GPS-ANN-text", s.obs ? "OBS" : s.susp ? "SUSP" : s.gpsMode);
-    this.p.tf(`${src}-CDI`, { tx: (80 * clamp(s.cdiDots, -2.4, 2.4)) / 2.4 });
-    this.p.show(`${src}-TO`, !s.from);
-    this.p.show(`${src}-FROM`, s.from);
+    this.p.show("CDI-GPS-ANN-text", gps);
+    if (gps) this.p.text("CDI-GPS-ANN-text", !valid ? "NO DATA" : s.obs ? "OBS" : s.susp ? "SUSP" : s.gpsMode);
+    if (src === "OFF") return;
+    this.p.show(`${src}-pointer`, course && (!gps || valid));
+    const dev = valid && !noHeading;
+    this.p.show(`${src}-CDI`, dev);
+    this.p.show(`${src}-TO`, dev && !s.from);
+    this.p.show(`${src}-FROM`, dev && s.from);
+    if (valid) this.p.tf(`${src}-CDI`, { tx: (80 * clamp(s.cdiDots, -2.4, 2.4)) / 2.4 });
   }
 
-  // _setBRG and _updateBRG: a source with nothing to point at shows dashes and no needle.
-  private updateBRG(brg: "BRG1" | "BRG2", source: BrgSource, s: PfdState) {
-    const b = source === "OFF" ? undefined : s.bearings[source];
-    this.p.show(brg, source !== "OFF");
-    this.p.show(`${brg}-pointer`, !!b);
-    if (source === "OFF") return;
+  private updateBRG(brg: "BRG1" | "BRG2", source: BrgSource, s: PfdState, noHeading: boolean) {
+    const b = bearingInfo(s, source);
+    this.p.show(brg, !!b);
+    const pointer = !!b && b.bearing !== null && !noHeading;
+    this.p.show(`${brg}-pointer`, pointer);
+    if (!b) return false;
     this.p.text(`${brg}-SRC-text`, source);
-    this.p.text(`${brg}-WPID-text`, b?.id ?? "----");
-    this.p.text(`${brg}-DST-text`, source === "ADF" ? "" : b?.distance === undefined ? "--nm" : `${b.distance.toFixed(1)}NM`);
-    if (b) this.p.tf(`${brg}-pointer`, { rot: b.bearing - s.heading });
+    this.p.text(`${brg}-WPID-text`, b.ident);
+    this.p.text(`${brg}-DST-text`, source === "ADF" ? "" : b.bearing === null ? "NO DATA" : b.distance === undefined ? "--nm" : `${b.distance.toFixed(1)}NM`);
+    if (b.bearing !== null && !noHeading) this.p.tf(`${brg}-pointer`, { rot: b.bearing - s.heading });
+    return pointer;
   }
 }
 
@@ -798,7 +948,7 @@ function altLabel(v: number): [string, string, number] {
   if (v < 0) {
     v = -v;
     prefix = "-";
-    offset += 15.039;
+    offset += 8.33; // A minus sign in the 25 px label takes about a third of an em.
   }
   if (v === 0) return ["", "0", offset];
   if (v % 500 === 0) return [prefix + v, "", offset];

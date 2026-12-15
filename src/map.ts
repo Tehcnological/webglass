@@ -1,7 +1,7 @@
 // The navigation map shared by the MFD map page and the PFD inset: FG1000's map layers (Nasal/canvas/map/*.symbol.nas,
 // NavigationMapStyles.nas, ConfigStore.nas; Copyright 2018 Stuart Buchanan, GPL-2.0-or-later) drawn from the points given.
 import { clipRect, TEXT_GLIDE } from "./page.js";
-import { holdTrack, type Hold } from "./nav.js";
+import { behindMap, holdTrack, routePoint, sameFix, wrapLon, type Airport, type Hold } from "./nav.js";
 
 export interface MapPoint {
   id: string;
@@ -25,6 +25,11 @@ export interface MapPoint {
 }
 /** A position only. */
 export interface LatLon { lat: number; lon: number }
+/** A direct leg's origin. A diversion outside a retained flight plan carries its own target. */
+export interface DirectFrom extends LatLon {
+  offRoute?: MapPoint;
+  /** Diversion to resume after a present-position hold outside the plan. */ resume?: MapPoint;
+}
 /** A low (Victor) or high (jet route) altitude airway through `points` ids, in order. */
 export interface Airway { id: string; type: "LO" | "HI"; points: string[] }
 /** Class B, C or D airspace: outlines as rings of [lat, lon]. */
@@ -50,10 +55,11 @@ export interface MapData {
   groundspeed?: number;
   /** Track vector look-ahead, seconds; 0 or absent draws none. */ trackVector?: number;
   points: MapPoint[];
+  airports?: Airport[];
   airspaces: Airspace[];
   /** Flight plan in order: ids of `points`, or points of its own (approach fixes). */ route: (string | MapPoint)[];
   /** Index into `route` of the active waypoint; the leg into it is magenta. */ activeLeg: number;
-  /** After a Direct-To: where it started; the magenta leg runs from here to the active waypoint. */ directFrom?: LatLon | null;
+  /** After a Direct-To: where it started and, for a diversion, the off-route target. */ directFrom?: DirectFrom | null;
   /** Map center when not the aircraft (WPT pages center on the waypoint). */ center?: LatLon;
   /** A procedure previewed on a WPT page: its fixes in order, white, the missed approach dashed. */ preview?: MapPoint[];
   /** The airways to draw (see `shownAirways`), low first. */ airways?: Airway[];
@@ -80,18 +86,40 @@ export function profileView(alt: number, range: number) {
   return { nm, ticks, step, bottom: Math.max(0, Math.floor(alt / step) * step - step) };
 }
 
+/** Keep the original indices even when some identifiers are absent. Never bridge a gap or move the active leg. */
+export function mapPlan(s: MapData) {
+  // Match routePoint and findPoint, which use the first database occurrence of a bare identifier.
+  const byId = new Map<string, MapPoint>();
+  for (const p of s.points) if (!byId.has(p.id)) byId.set(p.id, p);
+  const route = s.route.map((r) => typeof r === "string" ? byId.get(r) ?? routePoint(r, [], s.airports ?? []) : r);
+  const diversion = s.directFrom?.offRoute;
+  return { byId, route, diversion, active: diversion ?? route[s.activeLeg] };
+}
+
 /** The points drawn as symbols: a layer's by its range and declutter level, airway fixes past their range (still
  * decluttered), and the route's and a previewed procedure's always. A previewed fix already on the map draws once. */
-export function symbolPoints(s: MapData, declutter = 0): MapPoint[] {
-  const byId = new Map(s.points.map((p) => [p.id, p]));
-  const route = s.route.map((r) => (typeof r === "string" ? byId.get(r) : r)).filter((p): p is MapPoint => !!p);
-  const preview = s.preview ?? [];
-  const pinned = new Set([...route, ...preview].map((p) => p.id));
+export function symbolPoints(s: MapData, declutter = 0, plan = mapPlan(s)): MapPoint[] {
+  // Retain the database artwork when the preview and facility coincide. An ident alone would pin
+  // unrelated facilities and could suppress the actual endpoint of a diversion or procedure leg.
+  const extra = new Map<string, MapPoint[]>();
+  for (const p of [...plan.route, plan.diversion, ...(s.preview ?? [])]) {
+    if (!p || p.hold) continue;
+    const group = extra.get(p.id);
+    if (!group) extra.set(p.id, [p]);
+    else if (!group.some(q => sameFix(p, q))) group.push(p);
+  }
   const onAirway = new Set((s.airways ?? []).flatMap((a) => a.points));
-  const extra = route.filter((r) => !byId.has(r.id) && !r.hold); // a hold leg draws as its fix
-  const drawn = new Set([...byId.keys(), ...extra.map((p) => p.id)]);
-  return [...s.points, ...extra, ...preview.filter((p) => !drawn.has(p.id))].filter((p) =>
-    pinned.has(p.id) || (declutter <= DECLUTTER[p.type] && (s.range <= LAYER_RANGE[p.type] || onAirway.has(p.id))));
+  const shown = s.points.filter(p => {
+    const group = extra.get(p.id);
+    const i = group?.findIndex(q => sameFix(p, q)) ?? -1;
+    if (group && i >= 0) {
+      group.splice(i, 1);
+      return true;
+    }
+    return declutter <= DECLUTTER[p.type] && (s.range <= LAYER_RANGE[p.type] || onAirway.has(p.id));
+  });
+  for (const group of extra.values()) shown.push(...group);
+  return shown;
 }
 
 /** Map window in screen pixels: clip box, aircraft position, and pixels per `range`. */
@@ -151,7 +179,7 @@ export function mapUp(s: Pick<MapData, "orientation" | "heading" | "up" | "track
 export function trackVectorEnd(s: LatLon & { track: number; groundspeed: number; magVar?: number }, secs: number): LatLon {
   const nm = (s.groundspeed * secs) / 3600;
   const r = ((s.track + (s.magVar ?? 0)) * Math.PI) / 180; // the track is magnetic
-  return { lat: s.lat + (nm * Math.cos(r)) / NM_PER_DEG, lon: s.lon + (nm * Math.sin(r)) / (NM_PER_DEG * Math.cos((s.lat * Math.PI) / 180)) };
+  return { lat: s.lat + (nm * Math.cos(r)) / NM_PER_DEG, lon: wrapLon(s.lon + (nm * Math.sin(r)) / (NM_PER_DEG * Math.cos((s.lat * Math.PI) / 180))) };
 }
 
 /** A group in screen coordinates, clipped to the map window, inserted before `before` (in whatever group holds it). */
@@ -165,72 +193,88 @@ export function mapGroup(screen: SVGGElement, before: Element, m: MapGeometry): 
   return outer.appendChild(document.createElementNS(NS, "g"));
 }
 
+// A point moves on almost every frame. Its symbol, label and measured background usually do not.
+// Keep one snapshot per window, with value copies so in-place changes from a host still work.
+type Mark = { id: string; type: MapPoint["type"]; active: boolean; transform: string };
+type Drawing = { below: string; marks: Mark[]; above: string };
+const lastDrawing = new WeakMap<SVGGElement, Drawing>();
+
 /** Draws the map into `g`, which must be in screen coordinates (see `mapGroup`). */
 export function drawMap(g: SVGGElement, s: MapData, m: MapGeometry, declutter = 0): void {
   const up = mapUp(s);
   const scale = m.px / s.range;
-const shown = (layer: keyof typeof LAYER_RANGE) => s.range <= LAYER_RANGE[layer] && declutter <= DECLUTTER[layer];
+  const shown = (layer: keyof typeof LAYER_RANGE) => s.range <= LAYER_RANGE[layer] && declutter <= DECLUTTER[layer];
   const cos = Math.cos((s.lat * Math.PI) / 180);
   const rad = (up * Math.PI) / 180;
   const c = s.center ?? s;
-  const xy = (p: LatLon): [number, number] => {
-    const e = (p.lon - c.lon) * NM_PER_DEG * cos * scale;
+  const xy = (p: LatLon, anchor = c.lon): [number, number] => {
+    const delta = anchor === c.lon ? wrapLon(p.lon - c.lon) : wrapLon(anchor - c.lon) + wrapLon(p.lon - anchor);
+    const e = delta * NM_PER_DEG * cos * scale;
     const n = (p.lat - c.lat) * NM_PER_DEG * scale;
     return [m.cx + e * Math.cos(rad) - n * Math.sin(rad), m.cy - (e * Math.sin(rad) + n * Math.cos(rad))];
   };
-  const byId = new Map(s.points.map((p) => [p.id, p]));
-  const route = s.route.map((r) => (typeof r === "string" ? byId.get(r) : r)).filter((p): p is MapPoint => !!p);
+  const plan = mapPlan(s);
+  const { byId, route, diversion } = plan;
 
   let out = "";
   if (shown("APT")) {
     for (const a of s.airspaces) {
-      const d = a.rings.map((r) => "M" + r.map(([lat, lon]) => xy({ lat, lon }).map((v) => v.toFixed(1)).join(" ")).join("L") + "Z").join("");
+      // Keep the whole ring on the same side of the far seam, even when the first vertex is at 180°.
+      const d = a.rings.map((r) => "M" + r.map(([lat, lon]) => xy({ lat, lon }, r[0][1]).map((v) => v.toFixed(1)).join(" ")).join("L") + "Z").join("");
       out += `<path d="${d}" fill="none" stroke-width="1.5" ${AIRSPACE[a.cls]}/>`;
     }
   }
   // RTE: the active leg magenta, the rest white.
   for (let i = 1; i < route.length; i++) {
-    const [x1, y1] = xy(i === s.activeLeg && s.directFrom ? s.directFrom : route[i - 1]);
-    const [x2, y2] = xy(route[i]);
+    const from = i === s.activeLeg && s.directFrom ? s.directFrom : route[i - 1], to = route[i];
+    if (!from || !to || behindMap(c, from, to)) continue;
+    const [x1, y1] = xy(from);
+    const [x2, y2] = xy(to);
     out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${i === s.activeLeg ? "#ff00ff" : "#ffffff"}" stroke-width="2"/>`;
   }
   // Holds: a racetrack of our own drawing, in the leg's color. Under 30 kt (on the ground, or no groundspeed, as on the
   // PFD inset) it is sized for 90 kt.
-  route.forEach((p, i) => {
-    if (!p.hold) return;
+  const drawHold = (p: MapPoint | undefined, i: number) => {
+    if (!p?.hold) return;
     const { pts, r } = holdTrack(p, p.hold, s.magVar ?? 0, (s.groundspeed ?? 0) < 30 ? 90 : s.groundspeed!);
     const [a, b, c, d] = pts.map((q) => xy(q).join(" "));
     const arc = `A${r * scale} ${r * scale} 0 0 ${p.hold.turn === "R" ? 1 : 0}`; // right turns clockwise on the screen
     out += `<path d="M${a}${arc} ${b}L${c}${arc} ${d}Z" fill="none" stroke="${i === s.activeLeg ? "#ff00ff" : "#ffffff"}" stroke-width="2"/>`;
-  });
+  };
+  route.forEach(drawHold);
+  if (diversion?.hold) drawHold(diversion, -1);
   // Airways: low grey (the roads' shade), high green (Pilot's Guide); their fixes show at any range.
   for (const a of s.airways ?? []) {
     for (let i = 1; i < a.points.length; i++) {
       const [p, q] = [byId.get(a.points[i - 1]), byId.get(a.points[i])];
-      if (!p || !q) continue;
+      if (!p || !q || behindMap(c, p, q)) continue;
       const [[x1, y1], [x2, y2]] = [xy(p), xy(q)];
       out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${a.type === "LO" ? "#808080" : "#00c000"}" stroke-width="2"/>`;
     }
   }
   const preview = s.preview ?? [];
   for (let i = 1; i < preview.length; i++) {
+    if (behindMap(c, preview[i - 1], preview[i])) continue;
     const [[x1, y1], [x2, y2]] = [xy(preview[i - 1]), xy(preview[i])];
     const dash = preview[i].role === "MISSED" ? ` stroke-dasharray="8 6"` : "";
     out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-width="${dash ? 2 : 3}"${dash}/>`;
   }
-  if (s.activeLeg === 0 && s.directFrom && route[0]) {
-    const [[x1, y1], [x2, y2]] = [xy(s.directFrom), xy(route[0])];
+  const direct = diversion ?? (s.activeLeg === 0 ? route[0] : undefined);
+  if (s.directFrom && direct && !direct.hold && !behindMap(c, s.directFrom, direct)) {
+    const [[x1, y1], [x2, y2]] = [xy(s.directFrom), xy(direct)];
     out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ff00ff" stroke-width="2"/>`;
   }
-  if (s.nearestLine) {
+  if (s.nearestLine && !behindMap(c, s, s.nearestLine)) {
     const [[x1, y1], [x2, y2]] = [xy(s), xy(s.nearestLine)];
     out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-width="2" stroke-dasharray="8 6"/>`;
   }
-  for (const p of symbolPoints(s, declutter)) {
+  const below = out;
+  out = "";
+  const marks: Mark[] = [];
+  for (const p of symbolPoints(s, declutter, plan)) {
     const [x, y] = xy(p);
     if (x < m.x - 150 || x > m.x + m.w + 150 || y < m.y - 150 || y > m.y + m.h + 150) continue;
-    const active = route[s.activeLeg]?.id === p.id;
-    out += `<g transform="translate(${x} ${y}) rotate(${TEXT_GLIDE})">${SYMBOLS[p.type](p.id, active)}</g>`; // labels glide as the map moves
+    marks.push({ id: p.id, type: p.type, active: sameFix(plan.active, p), transform: `translate(${x} ${y}) rotate(${TEXT_GLIDE})` });
   }
   // Track vector: a light blue line to where the aircraft will be (Pilot's Guide). shortcut: always straight; the real
   // one bends through up to 90 degrees of a turn at 30 and 60 s. Bend it when the MFD gets a turn rate.
@@ -253,14 +297,40 @@ const shown = (layer: keyof typeof LAYER_RANGE) => s.range <= LAYER_RANGE[layer]
   }
   // APS_FG1000: the ownship icon at 30%, pointing along the heading relative to the map.
   out += `<g transform="translate(${ax} ${ay}) rotate(${s.heading + (s.magVar ?? 0) - up}) scale(0.3) translate(-43.92 -76)">${APS}</g>`;
-  g.innerHTML = out;
-  // Labels on a white box (text_mode FILLEDBOUNDINGBOX, text_padding 2).
-  for (const t of g.querySelectorAll<SVGTextElement>("text[data-box]")) {
-    const b = t.getBBox();
+  paintMap(g, { below, marks, above: out });
+}
+
+function paintMap(g: SVGGElement, drawing: Drawing) {
+  const { below, marks, above } = drawing;
+  const prev = lastDrawing.get(g);
+  if (prev && g.isConnected && g.ownerDocument.fonts.status === "loaded" && g.childElementCount === 3 &&
+      marks.length === prev.marks.length && marks.every(({ id, type, active }, i) => {
+        const old = prev.marks[i];
+        return id === old.id && type === old.type && active === old.active;
+      })) {
+    const [base, symbols, foreground] = g.children;
+    if (prev.below !== below) base.innerHTML = below;
+    if (prev.above !== above) foreground.innerHTML = above;
+    marks.forEach(({ transform }, i) => {
+      if (transform !== prev.marks[i].transform) symbols.children[i].setAttribute("transform", transform);
+    });
+    lastDrawing.set(g, drawing);
+    return;
+  }
+  const symbols = marks.map(({ id, type, active, transform }) =>
+    `<g transform="${transform}">${SYMBOLS[type](id, active)}</g>`).join("");
+  g.innerHTML = `<g>${below}</g><g>${symbols}</g><g>${above}</g>`;
+  // Read every label before inserting its white box (FILLEDBOUNDINGBOX, text_padding 2).
+  // Alternating getBBox and before forced layout once per visible label.
+  const labels = Array.from(g.querySelectorAll<SVGTextElement>("text[data-box]"), t => ({ t, b: t.getBBox() }));
+  for (const { t, b } of labels) {
     const r = document.createElementNS(NS, "rect");
     for (const [k, v] of Object.entries({ x: b.x - 2, y: b.y - 2, width: b.width + 4, height: b.height + 4, fill: "#ffffff" })) r.setAttribute(k, String(v));
     t.before(r);
   }
+  // Font loading and hidden backup displays can give temporary or empty text measurements.
+  if (g.isConnected && g.ownerDocument.fonts.status === "loaded" && labels.every(({ b }) => b.width > 0)) lastDrawing.set(g, drawing);
+  else lastDrawing.delete(g);
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);

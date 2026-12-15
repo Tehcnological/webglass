@@ -1,14 +1,14 @@
 // The G1000 NXi MFD: the MFD's behavior (MfdController) with the NXi page groups and softkeys (mfd-profile.ts) and
 // drawing (mfd-draw.ts and mfd-pages/), from the G1000 NXi Pilot's Guide (190-03296-00). Same options, inputs and state
-// as GlassMfd. The whole screen is redrawn as markup on every change.
+// as GlassMfd. Each change redraws the screen as markup; only the layers whose markup changed are replaced.
 import { buildDisplay } from "../display.js";
 import { bezelInput } from "../bezel.js";
 import { MfdController } from "../mfd-controller.js";
 import { dataBar as dataField } from "../aux-pages.js";
 import { eisView } from "../eis.js";
 import { DEFS, SCREEN_STYLE, t, NEAR_WHITE } from "./kit.js";
-import { MFD_DEFS, drawMfd, engineDraw, pageGroupWindow, leanStrip, systemStrip } from "./mfd-draw.js";
-import { NXI_MFD, NXI_TITLES, NXI_PAGE_NAMES, NXI_OPTIONAL } from "./mfd-profile.js";
+import { MFD_DEFS, mfdLayers, engineDraw, pageGroupWindow, leanStrip, systemStrip } from "./mfd-draw.js";
+import { NXI_MFD, NXI_TITLES, NXI_PAGE_NAMES, NXI_OPTIONAL, SOFTKEY_TIMEOUT_S, softkeyRevert } from "./mfd-profile.js";
 import { MAP_PAGES, MAP_FULL, MAP_VSD } from "./mfd-pages/map.js";
 import { WPT_PAGES } from "./mfd-pages/wpt.js";
 import { NRST_PAGES } from "./mfd-pages/nrst.js";
@@ -28,8 +28,9 @@ export class NxiMfd {
     c;
     layer;
     tag;
-    shown = "";
+    shown = [];
     clock;
+    idle;
     unbezel = () => { };
     constructor(container, options = {}) {
         this.options = options;
@@ -55,11 +56,15 @@ export class NxiMfd {
     }
     destroy() {
         clearInterval(this.clock);
+        clearTimeout(this.idle);
         this.c.destroy();
         this.unbezel();
     }
     input(i) {
         this.c.input(i);
+        // A softkey level goes back one after 45 s with no input, as the NXi PFD's (Pilot's Guide p.21).
+        clearTimeout(this.idle);
+        this.idle = setTimeout(() => softkeyRevert(this.c) && this.c.set({}), SOFTKEY_TIMEOUT_S * 1000);
     }
     set(patch) {
         this.c.set(patch);
@@ -68,11 +73,15 @@ export class NxiMfd {
         return markup.replace(/(url\(#|id=")nxi-/g, `$1${this.tag}`);
     }
     draw() {
-        const markup = this.scope(drawMfd(this.view()));
-        if (markup === this.shown)
-            return;
-        this.shown = markup;
-        this.layer.innerHTML = markup;
+        // A speed-only update changes the data bar, not the map's thousand-odd nodes: leave unchanged layers in place.
+        const layers = mfdLayers(this.view()).map((m) => this.scope(m));
+        if (this.layer.childElementCount !== layers.length)
+            this.layer.innerHTML = layers.map(() => "<g></g>").join("");
+        layers.forEach((m, i) => {
+            if (m !== this.shown[i])
+                this.layer.children[i].innerHTML = m;
+        });
+        this.shown = layers;
     }
     /** The frame's draw state: radios, data bar, title, engine strip, the page, windows and softkeys. */
     view() {
@@ -98,7 +107,7 @@ export class NxiMfd {
         return {
             nav: { stby: [r.nav1.standby.toFixed(2), r.nav2.standby.toFixed(2)], act: [r.nav1.active.toFixed(2), r.nav2.active.toFixed(2)], ident: [esc(r.nav1.id), esc(r.nav2.id)],
                 cdi: s.cdiSource === "NAV1" ? 1 : s.cdiSource === "NAV2" ? 2 : 0, tune: u.sel.nav, failed: [!!s.failed.nav1, !!s.failed.nav2] },
-            com: { act: [r.com1.active.toFixed(3), r.com2.active.toFixed(3)], stby: [r.com1.standby.toFixed(3), r.com2.standby.toFixed(3)], tune: u.sel.com, failed: [!!s.failed.com1, !!s.failed.com2] },
+            com: { act: [r.com1.active.toFixed(3), r.com2.active.toFixed(3)], stby: [r.com1.standby.toFixed(3), r.com2.standby.toFixed(3)], tune: u.sel.com, failed: [!!s.failed.com1, !!s.failed.com2], mic: s.comMic === undefined ? 1 : s.comMic },
             // The title names the page underneath: a window over it (Direct To, Procedures, a menu) leaves it.
             fields, title: nxiTitle(base) ?? base.title,
             // Engine > Lean and System (and its GAL REM level) show their pages in the strip, worked out by the shared engine calculator.

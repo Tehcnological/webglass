@@ -44,6 +44,7 @@ export interface SoftkeyDraw {
     value?: string;
     state?: "lit" | "adv" | "pressed" | "disabled" | "warn" | "caut";
     pill?: "off" | "on" | "dim";
+    /** The label flashes (the Message key, Pilot's Guide p.39). */ flash?: boolean;
 }
 /** The softkey bar: twelve tabs at y 733; on the PFD (Figure 2-1) 85 wide from x 2.5 at y 738, 30 tall. */
 export declare const softkeyBar: (keys: SoftkeyDraw[], pfd?: boolean) => string;
@@ -68,9 +69,10 @@ export interface ComBarDraw {
     w?: number; /** Radios crossed out. */
     failed?: boolean[]; /** The PFD's layout. */
     pfd?: boolean;
+    /** The COM MIC transceiver (1, 2), its active green (Pilot's Guide PDF 118); null for neither (PA). Omitted: all white. */ mic?: number | null;
 }
-/** COM bar, top right, mirrored: active toward the center, standby toward the edge. */
-export declare const comBar: ({ act, stby, tune, w, failed, pfd }: ComBarDraw) => string;
+/** COM bar, top right, mirrored: active toward the center, standby toward the edge; the standby outside the tuning box gray. */
+export declare const comBar: ({ act, stby, tune, w, failed, pfd, mic }: ComBarDraw) => string;
 export interface StatusDraw {
     /** The active leg's waypoints: `from` null for a direct-to; `to` null with no active leg. */ from: string | null;
     to: string | null;

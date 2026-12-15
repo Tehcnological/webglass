@@ -109,20 +109,16 @@ test("the page menu scrolls past 17 options to keep the cursor's option shown", 
   assert.doesNotMatch(m, />Option 1</);
 });
 
-test("Map Opt follows Table 1-5: Traffic, Up, Inset, Terrain, AWY, NXRD, DL LTNG, METAR, Legend; Up steps TRK, HDG, North", () => {
+test("Map Opt follows the Cessna Nav III guide's Table 1-4: Traffic, Inset, TER, AWY, STRMSCP, NEXRAD, XM LTNG, METAR, Legend", () => {
   const c = new MfdController({ later: () => () => {} }, NXI_MFD);
   c.ui.menu = "map";
-  assert.deepEqual(c.softkeys().map((k) => k.label), ["Traffic", "Up", "Inset", "Terrain", "AWY", "NXRD", "DL LTNG", "METAR", "Legend", "", "Back", ""]);
-  const up = () => c.softkeys()[1];
-  assert.equal(up().value, "North");
-  up().act();
-  assert.equal(c.state.orientation, "TRACK UP");
-  assert.equal(up().value, "TRK");
-  up().act();
-  assert.equal(c.state.orientation, "HDG UP");
-  up().act();
-  assert.equal(c.state.orientation, "NORTH UP");
-  assert.equal(c.softkeys()[4].value, "Off");
+  assert.deepEqual(c.softkeys().map((k) => k.label), ["Traffic", "Inset", "TER", "AWY", "STRMSCP", "NEXRAD", "XM LTNG", "METAR", "Legend", "", "Back", ""]);
+  const awy = () => c.softkeys()[3];
+  assert.equal(awy().value, "Off");
+  awy().act();
+  assert.equal(awy().value, "On");
+  c.softkeys()[1].act();
+  assert.equal(c.ui.menu, "inset");
 });
 
 test("System Setup has no Page Navigation box on the NXi, and the cursor skips its fields", async () => {

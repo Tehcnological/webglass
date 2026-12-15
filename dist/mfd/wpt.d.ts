@@ -90,7 +90,7 @@ export declare class AirportInfoPage extends MfdPage {
         id: string | null;
         entry: import("./page.js").SpellerView;
         crsr: boolean;
-        grp: "ID" | "FREQ" | "RWY";
+        grp: "ID" | "RWY" | "FREQ";
         rwy: number;
         freqs: {
             FreqLabel: string;

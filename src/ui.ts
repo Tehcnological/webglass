@@ -12,6 +12,7 @@ export const esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(
 /** The FMS cursor: black text on a cyan box, as FG1000's highlightTextElement. */
 export class Highlighter {
   private boxes = new Map<Element, SVGRectElement>();
+  private ink = new WeakMap<SVGElement, string>();
   constructor(private color = CYAN) {}
 
   /** `span`, the box's x and width when it runs across a list row (v13 trainer's menus) rather than hugging the text. */
@@ -26,9 +27,13 @@ export class Highlighter {
       this.boxes.set(t, box);
     }
     const target = (t.querySelector("tspan") ?? t) as SVGElement;
-    // Off, it clears only its own black: a page that redrew the row in its color keeps that color.
-    if (on) target.style.fill = "#000000";
-    else if (/^(#000000|rgb\(0, 0, 0\))$/.test(target.style.fill)) target.style.fill = "";
+    // Remember inline ink as well as inherited ink. Clearing a text's own cyan would inherit black.
+    // A page that redrew the row in its own color keeps that color.
+    const black = /^(#000000|rgb\(0, 0, 0\))$/.test(target.style.fill);
+    if (on) {
+      if (!black) this.ink.set(target, target.style.fill ?? "");
+      target.style.fill = "#000000";
+    } else if (black && this.ink.has(target)) target.style.fill = this.ink.get(target)!;
     box.style.display = on && t.style.display !== "none" ? "inline" : "none";
     if (!on) return;
     const b = t.getBBox();
@@ -63,6 +68,7 @@ export class ListView extends ListCursor {
 
   /** `cur` holds the selection when a model keeps it (the MFD's pages); by default this list's own. */
   draw(rows: Record<string, string>[], crsr: boolean, hl: Highlighter, cur: { sel: number } = this) {
+    const selected = cur.sel >= 0; // -1 means no active leg. Scroll to the top without pointing at row zero.
     cur.sel = clamp(cur.sel, 0, Math.max(0, rows.length - 1));
     const sel = cur.sel;
     const top = firstRow(sel, rows.length, this.size);
@@ -71,7 +77,7 @@ export class ListView extends ListCursor {
       for (const c of this.cols) {
         const name = `${c}${i}`;
         if (c === "Arrow") {
-          this.p.show(name, !!row && top + i === sel);
+          this.p.show(name, selected && !!row && top + i === sel);
           continue;
         }
         this.p.show(name, !!row);

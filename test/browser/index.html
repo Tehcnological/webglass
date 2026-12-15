@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>GCW browser checks</title>
+<style>
+  body { margin: 0; background: #17191c; color: white; font: 14px system-ui, sans-serif }
+  #units { display: flex; gap: 4px; align-items: start }
+  #units > div { flex: 1; min-width: 0 }
+  #units svg { display: block; width: 100%; height: auto }
+  pre { white-space: pre-wrap; margin: 12px }
+</style>
+<div id="units"></div>
+<pre id="results">Running</pre>
+<script type="module">
+  import { verify } from "./verify.mjs";
+  const results = document.querySelector("#results");
+  const rows = await verify(document.querySelector("#units"));
+  results.textContent = rows.map(({ test, error }) => (error ? "FAIL " : "PASS ") + test + (error ? "\n" + error : "")).join("\n");
+  results.dataset.status = rows.some(r => r.error) ? "failed" : "passed";
+</script>

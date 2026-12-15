@@ -40,6 +40,88 @@ function make(profile) {
 const points = [{ id: "KAAA", type: "APT", lat: 33.4, lon: -112 }, { id: "ABC", type: "VOR", lat: 33.5, lon: -111.85 }];
 const airports = [{ id: "KAAA", name: "Demo Field", lat: 33.4, lon: -112, elev: 1200, runways: [], freqs: [] }];
 
+test("a second PFD can restart IDENT, even if it is removed before the 18 s ends", () => {
+  const c = clock();
+  const primary = new PfdController({ startup: 0, now: c.now, later: c.later });
+  const backup = new PfdController({ startup: 0, now: c.now, later: c.later, onChange: (p) => primary.set(p) });
+  primary.ident();
+  c.run(5000);
+  backup.set({ xpdr: { ...primary.state.xpdr } });
+  backup.ident();
+  backup.destroy();
+  c.run(13001);
+  assert.equal(primary.xpdrView().mode, "IDNT");
+  c.run(4999);
+  assert.deepEqual(primary.state.xpdr, { mode: "ALT", code: "1200", ident: false });
+});
+
+test("joining a shared IDENT uses its remaining time, even across code edits and host echoes", () => {
+  const { pfd, c, changes } = make();
+  const backup = new PfdController({ startup: 0, now: c.now, later: c.later });
+  backup.ident();
+  const saved = { ...backup.state.xpdr };
+  backup.destroy();
+  c.run(9000);
+  pfd.set({ xpdr: { ...saved } });
+  c.run(4000);
+  pfd.xpdrSet({ code: "5172" });
+  pfd.set({ xpdr: { ...pfd.state.xpdr } });
+  c.run(4999);
+  assert.equal(pfd.xpdrView().mode, "IDNT");
+  c.run(1);
+  assert.equal(pfd.state.xpdr.ident, false);
+  assert.equal(changes.at(-1).xpdr.code, "5172");
+  pfd.set({ xpdr: saved });
+  assert.equal(pfd.state.xpdr.ident, false, "a late mount never revives an expired IDNT");
+});
+
+test("closing ALERTS tells the scheduler only about acknowledged host messages", () => {
+  for (const exit of [{control:"SOFTKEY", value:12}, {control:"CLR", value:1}, {control:"DTO", value:1}]) {
+    const closed = [];
+    const c = new PfdController({ startup: 0, onAlertsClosed: messages => {
+      closed.push(messages);
+      c.set({ alerts: [] }); // synchronous host update
+    } });
+    const press = () => c.input({ control: "SOFTKEY", value: 12 });
+    c.ui.timerExpired = true;
+    c.set({ alerts: ["OIL", "OIL", "FUEL"] });
+    press();
+    c.set({ alerts: ["OIL", "FUEL", "CHECK"] });
+    assert.deepEqual(closed, []);
+    if (exit.control === "SOFTKEY") press(); // acknowledge the new one first
+    c.input(exit);
+    assert.deepEqual(closed, [exit.control === "SOFTKEY" ? ["OIL", "FUEL", "CHECK"] : ["OIL", "FUEL"]]);
+    assert.equal(c.alertList().length, 1, "the timer's message stays on the PFD");
+    c.set({});
+    assert.equal(closed.length, 1);
+  }
+});
+
+test("a stopped timer can select DN while it is still zero", () => {
+  const { pfd, S, K } = make();
+  S(10); K("FMS_OUTER"); K("FMS_INNER");
+  assert.equal(pfd.windowView().up, false, "enter the direction first");
+  K("FMS_OUTER", -1);
+  for (let i = 0; i < 5; i++) K("FMS_INNER");
+  assert.equal(pfd.windowView().time, 300);
+  assert.equal(pfd.windowView().up, false);
+});
+
+test("missing numeric sensor data fails only its own instrument and recovers with the aircraft", () => {
+  const pfd = new PfdController({ startup: 0 });
+  for (const [field, flag] of Object.entries({ pitch: "attitude", roll: "attitude", ias: "airspeed", alt: "altitude", vsi: "vsi", heading: "heading" })) {
+    pfd.set({ [field]: NaN });
+    assert.deepEqual(pfd.failed(), { [flag]: true });
+    pfd.set({ [field]: 0 });
+    assert.deepEqual(pfd.failed(), {});
+  }
+  pfd.set({ failed: { attitude: true }, pitch: 70 });
+  assert.equal(pfd.ua, false, "a flagged attitude cannot trigger unusual attitude declutter");
+  pfd.set({ failed: {} });
+  assert.equal(pfd.ua, true);
+  pfd.destroy();
+});
+
 test("softkeys: the top menu, PFD and back, INSET and OFF, WIND's options", () => {
   const { pfd, S, labels } = make();
   assert.deepEqual(labels(), ["", "INSET", "", "PFD", "OBS", "CDI", "DME", "XPDR", "IDENT", "TMR/REF", "NRST", "ALERTS"]);
@@ -208,4 +290,103 @@ test("start-up: attitude and heading invalid until the AHRS aligns, reported onc
   c.run(40000);
   assert.equal(pfd.aligning, false);
   assert.deepEqual(changes, [{ aligning: false }]);
+});
+
+// Pilot's Guide p.57-58: the generic timer. Fields in TMR_FIELDS order: time, dir, action.
+function tmr() {
+  const m = make();
+  m.S(10); // TMR/REF
+  const view = () => m.pfd.windowView();
+  const field = (to) => { while (view().field !== to) m.K("FMS_OUTER"); };
+  return { ...m, view, field };
+}
+
+test("TMR/REF: a countdown stopped short of zero reads RESET?, which returns it to its starting time", () => {
+  const { K, c, view, field } = tmr();
+  field("time"); for (let i = 0; i < 5; i++) K("FMS_INNER"); // 5 minutes
+  field("dir"); K("FMS_INNER"); // DN
+  field("action");
+  assert.deepEqual([view().time, view().up, view().action], [300, false, "START?"]);
+  K("ENT");
+  c.run(60_000);
+  assert.equal(view().action, "STOP?");
+  K("ENT");
+  assert.deepEqual([view().time, view().up, view().action], [240, false, "RESET?"]);
+  K("ENT");
+  assert.deepEqual([view().time, view().up, view().action], [300, false, "START?"], "reset, not resumed");
+});
+
+test("TMR/REF: counting up, STOP? reads RESET?, which zeroes it; a starting time counts up from there", () => {
+  const { K, c, view, field } = tmr();
+  field("action");
+  K("ENT");
+  c.run(65_000);
+  K("ENT");
+  assert.deepEqual([view().time, view().action], [65, "RESET?"]);
+  K("ENT");
+  assert.deepEqual([view().time, view().action], [0, "START?"]);
+  field("time"); K("FMS_INNER"); // 1 minute, UP
+  field("action");
+  assert.equal(view().action, "START?");
+  K("ENT");
+  c.run(10_000);
+  assert.equal(view().time, 70);
+});
+
+test("TMR/REF: a late tick keeps the time counted up past zero; stopped then, it resets to zero", () => {
+  const { pfd, K, c, view, field } = tmr();
+  field("time"); K("FMS_INNER"); // 1 minute
+  field("dir"); K("FMS_INNER"); // DN
+  field("action");
+  K("ENT");
+  c.run(90_000);
+  assert.deepEqual([view().time, view().up], [30, true], "before the tick");
+  assert.equal(pfd.tick(), true);
+  assert.deepEqual([view().time, view().up], [30, true]);
+  assert.ok(pfd.alertList().some((a) => a.startsWith("TIMER EXPIRD")));
+  c.run(5_000);
+  K("ENT");
+  assert.deepEqual([view().time, view().action], [35, "RESET?"]);
+  K("ENT");
+  assert.deepEqual([view().time, view().action], [0, "START?"], "it was counting up");
+});
+
+test("ALERTS: messages arriving while the window is open stay unread until the key is pressed, which keeps it open", () => {
+  const { pfd, K, S, c, labels, field } = tmr();
+  const key = () => pfd.softkeys()[11];
+  pfd.set({ alerts: ["A"] });
+  assert.equal(labels()[11], "ADVISORY");
+  S(12);
+  assert.deepEqual([pfd.ui.window, labels()[11]], ["ALERTS", "ALERTS"], "opening acknowledges");
+  pfd.set({ alerts: ["A", "B"] });
+  assert.deepEqual([pfd.ui.window, labels()[11]], ["ALERTS", "ADVISORY"]);
+  S(12);
+  assert.deepEqual([pfd.ui.window, labels()[11]], ["ALERTS", "ALERTS"], "acknowledged, the window stays");
+  assert.equal(key().lit, true);
+  S(12);
+  assert.deepEqual([pfd.ui.window, labels()[11]], [null, "ALERTS"], "a second press closes it");
+  // TIMER EXPIRD while the window is open: a countdown from one minute.
+  S(10); field("time"); K("FMS_INNER"); field("dir"); K("FMS_INNER"); field("action"); K("ENT");
+  S(12);
+  assert.equal(pfd.ui.window, "ALERTS");
+  c.run(61_000);
+  pfd.tick();
+  assert.deepEqual([pfd.ui.window, labels()[11]], ["ALERTS", "ADVISORY"]);
+  S(12);
+  assert.deepEqual([pfd.ui.window, labels()[11]], ["ALERTS", "ALERTS"]);
+});
+
+test("ALERTS: the same text posted again, so it shows twice, is unread", () => {
+  const { pfd, S, labels } = make();
+  pfd.set({ alerts: ["A"] });
+  S(12);
+  S(12);
+  pfd.set({ alerts: ["A", "A"] });
+  assert.equal(labels()[11], "ADVISORY");
+  S(12);
+  assert.equal(labels()[11], "ALERTS");
+  pfd.set({ alerts: ["A"] });
+  assert.equal(labels()[11], "ALERTS"); // a redraw, which forgets the copy removed
+  pfd.set({ alerts: ["A", "A"] });
+  assert.equal(labels()[11], "ADVISORY", "one copy removed is forgotten");
 });

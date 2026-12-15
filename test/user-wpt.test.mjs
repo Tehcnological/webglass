@@ -89,6 +89,13 @@ test("nearest user waypoints: within 200 nm, nearest first, with bearing and dis
   assert.deepEqual(nearestUsers({ ...s, points: [A, B] }), [], "none");
 });
 
+test("deleting user waypoints ends direct-to only when its target is removed", () => {
+  const directFrom = { lat: 0, lon: 2 };
+  const live = { ...s, route: ["A", "USR1", "PPOS1", "B"], activeLeg: 2, directFrom };
+  assert.equal(deleteUsers(live, ["USR1", "PPOS1"]).directFrom, null);
+  assert.equal({ ...live, ...deleteUsers(live, ["USR1"]) }.directFrom, directFrom);
+});
+
 test("pan mode's ENT on a user waypoint opens the user waypoint page", () => {
   assert.equal(PAN_WPT_PAGES.WPT, "UserWPTInfo");
 });

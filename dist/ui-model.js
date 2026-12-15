@@ -5,6 +5,13 @@ import { clamp, mod } from "./page.js";
 export const key = (label, act, lit = false) => ({ label, act, lit });
 export const dimKey = (label) => ({ label, dim: true });
 export const BLANK = key("");
+/** The page's speller as the drawing shows it. */
+export const spellerView = (e) => ({ editing: e.editing, value: e.value, cursor: e.cursor, size: e.size });
+/** Clamps a list cursor to `len` rows, as the list's drawing did; returns the row. */
+export function clampSel(c, len) {
+    c.sel = Math.min(Math.max(c.sel, 0), Math.max(0, len - 1));
+    return c.sel;
+}
 /** GroupElement's selection: the selected row, moved one at a time. */
 export class ListCursor {
     sel = 0;

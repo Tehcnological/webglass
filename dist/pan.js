@@ -2,7 +2,7 @@
 // over the map; the joystick moves the pointer, and at the map's edge the map scrolls instead. Pushing again ends it, as
 // does a minute with no joystick input. ENT on a waypoint opens its WPT page.
 // DOM-free so the tests can run it.
-import { bearingDistance, latLon } from "./nav.js";
+import { bearingDistance, latLon, wrapLon } from "./nav.js";
 import { deg3, later } from "./page.js";
 import { esc } from "./ui.js";
 const NM_PER_DEG = 60;
@@ -51,11 +51,11 @@ function unproject(c, x, y, v) {
     const rad = (v.up * Math.PI) / 180;
     const e = x * Math.cos(rad) - y * Math.sin(rad);
     const n = -x * Math.sin(rad) - y * Math.cos(rad);
-    return { lat: c.lat + n / (NM_PER_DEG * v.scale), lon: c.lon + e / (NM_PER_DEG * Math.cos((v.lat * Math.PI) / 180) * v.scale) };
+    return { lat: c.lat + n / (NM_PER_DEG * v.scale), lon: wrapLon(c.lon + e / (NM_PER_DEG * Math.cos((v.lat * Math.PI) / 180) * v.scale)) };
 }
 function project(c, p, v) {
     const rad = (v.up * Math.PI) / 180;
-    const e = (p.lon - c.lon) * NM_PER_DEG * Math.cos((v.lat * Math.PI) / 180) * v.scale;
+    const e = wrapLon(p.lon - c.lon) * NM_PER_DEG * Math.cos((v.lat * Math.PI) / 180) * v.scale;
     const n = (p.lat - c.lat) * NM_PER_DEG * v.scale;
     return [e * Math.cos(rad) - n * Math.sin(rad), -(e * Math.sin(rad) + n * Math.cos(rad))];
 }

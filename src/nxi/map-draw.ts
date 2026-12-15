@@ -1,8 +1,8 @@
 // The G1000 NXi moving map drawn from the same MapData as the classic map (map.ts): airspace, flight plan, holds, airways,
 // procedure preview, symbols with boxed or haloed labels, track vector and aircraft, as the G1000 NXi Pilot's Guide shows
 // them (190-03296-00, section 5). This package's own art. Returns markup in screen coordinates; DOM-free.
-import { mapUp, symbolPoints, trackVectorEnd, type LatLon, type MapData, type MapGeometry, type MapPoint } from "../map.js";
-import { holdTrack } from "../nav.js";
+import { mapPlan, mapUp, symbolPoints, trackVectorEnd, type LatLon, type MapData, type MapGeometry, type MapPoint } from "../map.js";
+import { behindMap, holdTrack, sameFix, wrapLon } from "../nav.js";
 import { CYAN, MAG, pol, ray, mapAircraft, mapBox, northArrow, fplLabel, fontW } from "./kit.js";
 import type { Airport } from "../nav.js";
 
@@ -83,18 +83,19 @@ export function symbol(p: MapPoint, x: number, y: number, rwy?: number): string 
 /** The map's markup in screen coordinates: clip it to `m` yourself (the caller owns the window). */
 export function drawNxiMap(s: MapData, m: MapGeometry, declutter = 0): string {
   const up = mapUp(s), scale = m.px / s.range, cos = Math.cos((s.lat * Math.PI) / 180), rad = (up * Math.PI) / 180, c = s.center ?? s;
-  const xy = (p: LatLon): [number, number] => {
-    const e = (p.lon - c.lon) * NM_PER_DEG * cos * scale, n = (p.lat - c.lat) * NM_PER_DEG * scale;
+  // Longitudes east and west of the center across the date line (an airspace ring keeps to its first vertex's side, as map.ts).
+  const xy = (p: LatLon, anchor = c.lon): [number, number] => {
+    const e = (anchor === c.lon ? wrapLon(p.lon - c.lon) : wrapLon(anchor - c.lon) + wrapLon(p.lon - anchor)) * NM_PER_DEG * cos * scale, n = (p.lat - c.lat) * NM_PER_DEG * scale;
     return [+(m.cx + e * Math.cos(rad) - n * Math.sin(rad)).toFixed(1), +(m.cy - (e * Math.sin(rad) + n * Math.cos(rad))).toFixed(1)];
   };
-  const byId = new Map(s.points.map((p) => [p.id, p]));
-  const route = s.route.map((r) => (typeof r === "string" ? byId.get(r) : r)).filter((p): p is MapPoint => !!p);
-  const line = (a: LatLon, b: LatLon, stroke: string, w: number, extra = "") => { const [[x1, y1], [x2, y2]] = [xy(a), xy(b)]; return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${stroke}" stroke-width="${w}"${extra}/>`; };
+  // The plan as navigation resolves it (first database occurrence, airports too), its indices kept even with a gap.
+  const plan = mapPlan(s), { byId, route } = plan;
+  const line = (a: LatLon, b: LatLon, stroke: string, w: number, extra = "") => { if (behindMap(c, a, b)) return ""; const [[x1, y1], [x2, y2]] = [xy(a), xy(b)]; return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${stroke}" stroke-width="${w}"${extra}/>`; };
 
   let out = "";
   // Airspace under everything: B solid blue, C solid maroon, D dashed blue.
   if (declutter < 3) for (const a of s.airspaces) {
-    const d = a.rings.map((r) => "M" + r.map(([lat, lon]) => xy({ lat, lon }).join(" ")).join("L") + "Z").join("");
+    const d = a.rings.map((r) => "M" + r.map(([lat, lon]) => xy({ lat, lon }, r[0][1]).join(" ")).join("L") + "Z").join("");
     out += `<path d="${d}" fill="none" stroke="${a.cls === "C" ? AIRSPACE_MAROON : AIRSPACE_BLUE}" stroke-width="1.5"${a.cls === "D" ? ` stroke-dasharray="5 5"` : ""}/>`;
   }
   // Airways: low gray, high green.
@@ -104,37 +105,44 @@ export function drawNxiMap(s: MapData, m: MapGeometry, declutter = 0): string {
   }
   // Flight plan: flown legs gray 2, the active leg magenta 4, legs ahead white 4, an arrow mid-leg on the legs not flown.
   for (let i = 1; i < route.length; i++) {
-    const from = i === s.activeLeg && s.directFrom ? s.directFrom : route[i - 1], act = i === s.activeLeg, done = i < s.activeLeg;
-    out += line(from, route[i], act ? MAG : done ? "#d0d0d0" : "#ffffff", done ? 2 : 4);
+    const from = i === s.activeLeg && s.directFrom ? s.directFrom : route[i - 1], to = route[i], act = i === s.activeLeg, done = i < s.activeLeg;
+    if (!from || !to || behindMap(c, from, to)) continue;
+    out += line(from, to, act ? MAG : done ? "#d0d0d0" : "#ffffff", done ? 2 : 4);
     if (!done) {
-      const [[x1, y1], [x2, y2]] = [xy(from), xy(route[i])], a = (Math.atan2(x2 - x1, y1 - y2) * 180) / Math.PI;
+      const [[x1, y1], [x2, y2]] = [xy(from), xy(to)], a = (Math.atan2(x2 - x1, y1 - y2) * 180) / Math.PI;
       out += `<path transform="translate(${(x1 + x2) / 2} ${(y1 + y2) / 2}) rotate(${a.toFixed(1)})" d="M0 -7L5 4H-5Z" fill="${act ? MAG : "#ffffff"}" stroke="#404040" stroke-opacity=".7" stroke-width="3" paint-order="stroke"/>`;
     }
   }
-  if (s.activeLeg === 0 && s.directFrom && route[0]) out += line(s.directFrom, route[0], MAG, 4);
-  route.forEach((p, i) => {
-    if (!p.hold) return;
+  // Direct To: the course from where it started, to the first plan waypoint or to an off-route target (its hold, if any, instead).
+  const direct = plan.diversion ?? (s.activeLeg === 0 ? route[0] : undefined);
+  if (s.directFrom && direct && !direct.hold) out += line(s.directFrom, direct, MAG, 4);
+  const hold = (p: MapPoint | undefined, act: boolean) => {
+    if (!p?.hold) return;
     const { pts, r } = holdTrack(p, p.hold, s.magVar ?? 0, (s.groundspeed ?? 0) < 30 ? 90 : s.groundspeed!);
     const [a, b, cc, d] = pts.map((q) => xy(q).join(" "));
     const arc = `A${r * scale} ${r * scale} 0 0 ${p.hold.turn === "R" ? 1 : 0}`;
-    out += `<path d="M${a}${arc} ${b}L${cc}${arc} ${d}Z" fill="none" stroke="${i === s.activeLeg ? MAG : "#ffffff"}" stroke-width="3"/>`;
-  });
+    out += `<path d="M${a}${arc} ${b}L${cc}${arc} ${d}Z" fill="none" stroke="${act ? MAG : "#ffffff"}" stroke-width="3"/>`;
+  };
+  route.forEach((p, i) => hold(p, i === s.activeLeg));
+  hold(plan.diversion, true);
   const preview = s.preview ?? [];
   for (let i = 1; i < preview.length; i++) out += line(preview[i - 1], preview[i], "#ffffff", preview[i].role === "MISSED" ? 2 : 3, preview[i].role === "MISSED" ? ` stroke-dasharray="8 6"` : "");
-  if (s.nearestLine) { const [[x1, y1], [x2, y2]] = [xy(s), xy(s.nearestLine)];
+  if (s.nearestLine && !behindMap(c, s, s.nearestLine)) { const [[x1, y1], [x2, y2]] = [xy(s), xy(s.nearestLine)];
     out += `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#000000" stroke-width="4"/><path d="M${x1} ${y1}L${x2} ${y2}" stroke="#ffffff" stroke-width="2" stroke-dasharray="6 3 1.5 3"/>`; }
 
   // Symbols, then labels: flight plan points boxed (the active one magenta), the rest haloed above; a halo label that
   // would cover a symbol or come within 4 of another label (its halo is 3) moves left, then right, else is left off.
-  const shown = symbolPoints(s, declutter).map((p) => ({ p, at: xy(p) }))
+  const shown = symbolPoints(s, declutter, plan).map((p) => ({ p, at: xy(p) }))
     .filter(({ at: [x, y] }) => x > m.x - 30 && x < m.x + m.w + 30 && y > m.y - 30 && y < m.y + m.h + 30);
-  const inPlan = new Set([...route, ...preview].map((p) => p.id));
+  // By position as well as name: another facility with the plan's identifier is not on it.
+  const planned = [...route, plan.diversion, ...preview];
+  const inPlan = (p: MapPoint) => planned.some((q) => sameFix(q, p));
   const placed: number[][] = [];
   // A label stays inside the map: a point off it gets none; a plan box that would run off the right side hangs left of its point.
   const inside = (b: number[]) => b[0] >= m.x + 2 && b[2] <= m.x + m.w - 2 && b[1] >= m.y + 2 && b[3] <= m.y + m.h - 2;
   const onMap = (x: number, y: number) => x >= m.x && x <= m.x + m.w && y >= m.y && y <= m.y + m.h;
   const boxes = new Map<MapPoint, number[]>();
-  for (const { p, at: [x, y] } of shown) if (inPlan.has(p.id) && onMap(x, y)) {
+  for (const { p, at: [x, y] } of shown) if (inPlan(p) && onMap(x, y)) {
     const w = fontW(p.id, 16) + 4, by = y - BOX_UP[p.type], b = [x, by - 20, x + w, by];
     if (!inside(b)) (b[0] = x - w), (b[2] = x);
     if (inside(b)) placed.push(b), boxes.set(p, b);
@@ -146,7 +154,7 @@ export function drawNxiMap(s: MapData, m: MapGeometry, declutter = 0): string {
   for (const { p, at: [x, y] } of shown) {
     const rwy = p.type === "APT" ? runwayHeading(airports.find((a) => a.id === p.id)) : undefined;
     out += symbol(p, x, y, rwy === undefined ? undefined : rwy + declination - up);
-    if (inPlan.has(p.id)) { const b = boxes.get(p); if (b) labels += fplLabel(b[0], b[3], p.id, route[s.activeLeg]?.id === p.id); continue; }
+    if (inPlan(p)) { const b = boxes.get(p); if (b) labels += fplLabel(b[0], b[3], p.id, sameFix(plan.active, p)); continue; }
     if (!onMap(x, y)) continue;
     const size = 16, w = fontW(p.id, size), by = y - LABEL_UP[p.type];
     for (const [lx, anchor] of [[x, "middle"], [x + 6, "end"], [x - 6, "start"]] as [number, string][]) {

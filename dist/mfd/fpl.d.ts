@@ -4,12 +4,15 @@ import { MfdPage } from "./page.js";
 export declare class FlightPlanPage extends MfdPage {
     pans: boolean;
     private rows;
+    /** The cursor is on the header row above leg `rows.sel` (where there is one). */
+    private head;
     private legs;
-    /** The row under the cursor, null with the cursor off. */
+    private onHead;
+    /** The row under the cursor, null with the cursor off or on a procedure's header. */
     get sel(): number | null;
     selected(): string | null;
+    typing(): boolean;
     fms(outer: boolean, d: number): boolean;
-    private insert;
     /** Asks `c` in the tool window. */
     ask(c: Confirm | null): void;
     ent(): void;
@@ -28,15 +31,17 @@ export declare class FlightPlanPage extends MfdPage {
         points: (MapPoint | undefined)[];
         activeLeg: number;
         sel: number;
+        head: boolean;
         crsr: boolean;
     };
 }
+/** The header row over a procedure's fixes, "Approach - <name>" (Nav III Pilot's Guide Figure 5-76), or null off one. */
+export declare function procHeader(p?: MapPoint): string | null;
+/** A header row sits above leg `i`: a procedure's first fix, or its first after a waypoint entered among its fixes. */
+export declare const headAbove: (points: (MapPoint | undefined)[], i: number) => boolean;
 export declare class WaypointEntryPage extends MfdPage {
-    private dest;
-    private entry;
-    private sub;
+    private editor;
     private done;
-    /** Opens blank, then takes the inner knob turn `d` that opened it. */
     open(done: (p: MapPoint) => void, d: number): void;
     center(): MapPoint | null;
     toggleCrsr(): void;
@@ -44,12 +49,10 @@ export declare class WaypointEntryPage extends MfdPage {
     typing(): boolean;
     ent(): void;
     clr(): void;
-    private load;
-    /** The waypoint (null: none yet), its airport, true bearing and distance (nm) from the aircraft, the speller and the submenu. */
     view(): {
+        crsr: boolean;
         point: MapPoint | null;
         entry: import("./page.js").SpellerView;
-        crsr: boolean;
         sub: {
             open: false;
             type?: undefined;

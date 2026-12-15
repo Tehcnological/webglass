@@ -9,7 +9,7 @@ import {
 import { vsiText } from "../vsi.js";
 
 /** A bearing pointer; `brg` null when the selected source has nothing to point at (dashes, no needle). */
-export interface BearingDraw { src: string; ident: string; brg: number | null; dis?: string }
+export interface BearingDraw { src: string; ident: string; brg: number | null; dis?: string; /** NO DATA in the distance's place (PDF 75). */ noData?: boolean }
 export interface VdevDraw {
   letter: string; ink?: string; mark?: "chevron" | "diamond" | "preview" | "pentagon" | "nogp";
   /** Dots, + when the path is above the aircraft. */ dev?: number;
@@ -18,7 +18,7 @@ export interface VdevDraw {
 export interface PfdDraw {
   pitch: number; roll: number; slip: number;
   /** Flight director command relative to the aircraft, degrees: pitch above the symbol, roll right of it; null hides it. */ fd: { pitch: number; roll?: number } | null;
-  ias: number; iasTrend: number; refIas: number | null; tas: number | null; /** Overspeed: MAXSPD flashes yellow in the reference box. */ maxspd?: boolean;
+  ias: number; iasTrend: number; /** At or past VNE: the airspeed pointer red (PDF 48). */ overspeed?: boolean; refIas: number | null; tas: number | null; /** Overspeed: MAXSPD flashes yellow in the reference box. */ maxspd?: boolean;
   /** [label, knots], lowest first. */ vspeeds: [string, number][];
   /** [from, to, fill, half width]. */ bands: [number, number, string, boolean?][];
   alt: number; selAlt: number | null; baro: string | null; baroUnit: string;
@@ -28,7 +28,7 @@ export interface PfdDraw {
   selAltAlert?: "inverse" | "yellow" | null; vnavTarget?: number | null; vdev?: VdevDraw | null; marker?: "O" | "M" | "I" | null;
   vs: number; selVs: number | null; rvs?: number | null;
   hdg: number; selHdg: number; trk: number; turn: number;
-  cdi: { src: string; mode?: string; crs: number; dev: number; toFrom: "TO" | "FROM" | null; flag?: string; dr?: boolean; devInk?: string; crsLabel?: string };
+  cdi: { src: string; mode?: string; crs: number; /** Pixels right of the pointer; null: no valid deviation, no CDI. */ dev: number | null; toFrom: "TO" | "FROM" | null; flag?: string; dr?: boolean; devInk?: string; crsLabel?: string; /** GPS crosstrack error, nm, past two dots (PDF 60). */ xtk?: string };
   brg1: BearingDraw | null; brg2: BearingDraw | null;
   nav: NavBarDraw; com: ComBarDraw; status: StatusDraw;
   oat: number; oatX?: number;
@@ -70,8 +70,8 @@ export const selAltRuns = <T>(ft: number, f: (big: string, small: string) => T):
   return f(`${ft < 0 ? "-" : ""}${h || ""}`, h ? String(last).padStart(2, "0") : String(last));
 };
 
-/** The PFD's screen markup (the caller supplies the <svg> and DEFS). */
-export function drawPfd(s: PfdDraw): string {
+/** The PFD's screen markup in layers, bottom first, so a frame can replace only the layers that changed (as mfdLayers). */
+export function pfdLayers(s: PfdDraw): string[] {
   const F = s.fail ?? {};
   // Attitude center (460, 285); rose center (460, 581.5), rim 143.5 (Figure 2-1). The readouts sit on y 285; the altitude
   // and VSI scales center on 284.5.
@@ -87,7 +87,9 @@ export function drawPfd(s: PfdDraw): string {
   // Roll turns the sky, ladder and roll scale about the attitude center (sky pointer).
   const bank = (body: string) => s.roll ? `<g transform="rotate(${-s.roll} ${CX} ${AY})">${body}</g>` : body;
 
+  // Each cut() ends a layer; the cuts are unconditional so a layer keeps its index from frame to frame.
   let m = "";
+  const layers: string[] = [], cut = () => { layers.push(m); m = ""; };
 
   if (s.att) m += g("attitude-off", `<rect width="${W}" height="768" fill="#000000"/>`);
   else m += g("attitude", s.roll
@@ -143,9 +145,11 @@ export function drawPfd(s: PfdDraw): string {
   if (s.att === "align") m += g("att-align",
     `<text x="${CX}" y="${AY - 40}" font-size="25" text-anchor="middle" style="fill:#ffffff;stroke:#000000;stroke-width:3;paint-order:stroke">${s.attMsg ?? "AHRS ALIGN: Keep Wings Level"}</text>`);
 
+  cut();
   // Airspeed column (Figure 2-1): tape x 155 to 240, y 115 to 480 (the inset map's top) with its own rounded top; with a
-  // reference speed (or MAXSPD) the reference box sits on top of it and the two read as one frame.
-  const refOn = !!(s.refIas || s.maxspd);
+  // reference speed (or MAXSPD) the reference box sits on top of it and the two read as one frame. Failed airspeed blanks
+  // both: MAXSPD comes from the airspeed and the reference's bug from the tape.
+  const refOn = !!(s.refIas || s.maxspd) && !F.ias;
   const tapeFill = refOn ? "M155 115H240V480H165A10 10 0 0 1 155 470Z" : "M165 115H240V480H165A10 10 0 0 1 155 470V125A10 10 0 0 1 165 115Z";
   const tapeEdge = refOn ? "M155 115V470A10 10 0 0 0 165 480H240" : "M240 115H165A10 10 0 0 0 155 125V470A10 10 0 0 0 165 480H240";
   const iasFrame = `<path d="${tapeFill}" fill="url(#nxi-tape)"/><path d="${tapeEdge}" fill="none" stroke="#646464"/>`;
@@ -161,13 +165,14 @@ export function drawPfd(s: PfdDraw): string {
     if (major && Math.abs(y - READ_Y) > 40) tape += t(214, y + 9, kt, 25, "#ffffff", "end");
   }
   ias += `<g clip-path="url(#nxi-clip-ias-tape)">${tape}</g>`;
-  // Trend vector: the speed in 6 seconds.
-  if (s.iasTrend) ias += `<rect x="241" y="${iasY(IAS + Math.max(s.iasTrend, 0))}" width="6" height="${Math.abs(s.iasTrend) * 5.675}" fill="${MAG}" stroke="#ffffff"/>`;
+  // Trend vector: the speed in 6 seconds, from the pointer; it stops at the tape's ends.
+  if (s.iasTrend) { const end = Math.max(115, Math.min(454, iasY(IAS + s.iasTrend)));
+    ias += `<rect x="241" y="${+Math.min(end, READ_Y).toFixed(2)}" width="6" height="${+Math.abs(end - READ_Y).toFixed(2)}" fill="${MAG}" stroke="#ffffff"/>`; }
   // Readout. shortcut: whole knots only (the ones drum does not roll between digits).
   const kt = Math.max(0, Math.round(IAS)), ones = kt % 10, hund = Math.floor(kt / 100), tens = Math.floor(kt / 10) % 10;
   // Readout box about y 285 (Figure 2-1): body x 159.5 to 205.5, 41 tall; the ones' section to x 227.5, 67 tall; the
   // pointer's tip at 236.5. Digits 30.5, the ones rolling 30 apart.
-  ias += `<path d="M159.5 264.5H203.5Q205.5 264.5 205.5 262.5V253.5Q205.5 251.5 207.5 251.5H225.5Q227.5 251.5 227.5 253.5V279.5L236.5 285L227.5 290.5V316.5Q227.5 318.5 225.5 318.5H207.5Q205.5 318.5 205.5 316.5V307.5Q205.5 305.5 203.5 305.5H159.5Z" fill="#000000" stroke="#ffffff"/>` +
+  ias += `<path d="M159.5 264.5H203.5Q205.5 264.5 205.5 262.5V253.5Q205.5 251.5 207.5 251.5H225.5Q227.5 251.5 227.5 253.5V279.5L236.5 285L227.5 290.5V316.5Q227.5 318.5 225.5 318.5H207.5Q205.5 318.5 205.5 316.5V307.5Q205.5 305.5 203.5 305.5H159.5Z" fill="${s.overspeed ? RED : "#000000"}" stroke="#ffffff"/>` +
     `<rect x="170" y="266" width="18" height="38" fill="url(#nxi-digit)"/><rect x="188" y="266" width="18" height="38" fill="url(#nxi-digit)"/>` +
     `<rect x="206" y="252" width="21" height="66" fill="url(#nxi-digit)"/>` +
     (hund ? t(179, 296, hund, 30.5, "#ffffff", "middle", "dg") : "") + (hund || tens ? t(197, 296, tens, 30.5, "#ffffff", "middle", "dg") : "") +
@@ -190,8 +195,10 @@ export function drawPfd(s: PfdDraw): string {
   // TAS box, y 454.5 to 480: TAS 13.5, the speed 20.5 and KT 15.
   m += g("tas-box",
     `<path d="M155 454.5V470A10 10 0 0 0 165 480H240V454.5" fill="#000000" fill-opacity=".85" stroke="#303030"/>` +
-    (s.tas == null ? "" : t(155.5, 472, "TAS", 13.5) + valUnit(239.5, 475, Math.round(s.tas), 20.5, "KT", 15, "#ffffff", "end")));
+    // TAS comes from the air data computer too: blank while airspeed is failed (it would read live through the flag).
+    (s.tas == null || F.ias || !Number.isFinite(s.tas) ? "" : t(155.5, 472, "TAS", 13.5) + valUnit(239.5, 475, Math.round(s.tas), 20.5, "KT", 15, "#ffffff", "end")));
 
+  cut();
   // Altitude column: selected altitude box, tape, baro box.
   // Altitude column (Figure 2-1): x 703.5 to 808.5, the selected altitude box from y 83.5, the tape from 115, the units box
   // and the baro box at the bottom (to 481.5).
@@ -253,6 +260,7 @@ export function drawPfd(s: PfdDraw): string {
     m += g("marker", `<rect x="678" y="124" width="25" height="23" rx="5" fill="${c}" class="nxi-mk${s.marker}b"/>` +
       `<text x="690.5" y="143" font-size="22" font-weight="bold" text-anchor="middle" fill="#000000" class="nxi-mk${s.marker}t">${s.marker}</text>`); }
 
+  cut();
   // VSI (Figure 2-1): x 808.5 to 862.5, y 131.5 to 437; the frame funnels in to the zero mark; the pointer box overhangs
   // to the right.
   const vsiFill = `<path d="M808.5 131.5H852.5A10 10 0 0 1 862.5 141.5V427A10 10 0 0 1 852.5 437H808.5Z" fill="url(#nxi-vsi)"/>`;
@@ -271,13 +279,14 @@ export function drawPfd(s: PfdDraw): string {
     `<path d="M810 ${vp - 1}L826 ${vp - 11.5}H874Q877 ${vp - 11.5} 877 ${vp - 8.5}V${vp + 8.5}Q877 ${vp + 11.5} 874 ${vp + 11.5}H826L810 ${vp + 1}Z" fill="#000000"/>` +
     (vsiText(VS) ? t(874, vp + 7.5, vsiText(VS), 20, "#ffffff", "end", "dg") : ""));
   // Required vertical speed: a magenta chevron, descent only.
-  if (s.rvs != null) { const y = vsY(Math.max(-2200, Math.min(0, s.rvs)));
+  if (s.rvs != null && !F.vsi) { const y = vsY(Math.max(-2200, Math.min(0, s.rvs)));
     m += g("rvs", `<path d="M810 ${y - 3}L824 ${y - 12}V${y - 8}L811.6 ${y}L824 ${y + 8}V${y + 12}L810 ${y + 3}Z" fill="${MAG}"/>`); }
   if (s.selVs != null) {
-    m += g("sel-vs-bug", `<path d="${notchR(810, vsY(Math.max(-2250, Math.min(2250, s.selVs))), 8, 18, 10, 6, 2)}" fill="${CYAN}" stroke="#000000"/>`);
+    if (!F.vsi) m += g("sel-vs-bug", `<path d="${notchR(810, vsY(Math.max(-2250, Math.min(2250, s.selVs))), 8, 18, 10, 6, 2)}" fill="${CYAN}" stroke="#000000"/>`);
     m += g("sel-vs", `<rect x="809" y="107" width="80" height="24" rx="5" fill="#001341"/>` + t(849, 126, s.selVs, 20, CYAN, "middle"));
   }
 
+  cut();
   if (s.hsiMap) m += hsiMapLayout(s);
   else {
     // HSI, 360 layout. Everything on the rose is drawn upright, then turned.
@@ -308,12 +317,14 @@ export function drawPfd(s: PfdDraw): string {
 
     // Course pointer, deviation bar, TO/FROM, dots; NAV2's needle hollow (the TO/FROM triangle stays solid). Figure 2-1:
     // the head 19.5 long and 29 wide, the needle 4 wide, the deviation bar 109 long, the tail from 61.5 out to 128.
-    const cdiInk = gpsInk(s.cdi.src), tf = s.cdi.toFrom, hollow = isNav2(s.cdi.src);
+    // A failed heading leaves the course pointer upright with no deviation bar or TO/FROM, the dots kept (IFH Figs. 7-73,
+    // 7-74; the Classic unit, inferred for the NXi).
+    const cdiInk = gpsInk(s.cdi.src), tf = F.hdg ? null : s.cdi.toFrom, hollow = isNav2(s.cdi.src);
     m += g("course-pointer",
-      `<g ${rot(CRS)}>` +
+      `<g ${rot(F.hdg ? HDG : CRS)}>` +
       needle(`M${RX} ${HY - 131}L${RX + 14.5} ${HY - 111.5}H${RX + 2}V${HY - 67}A2 2 0 0 1 ${RX - 2} ${HY - 67}V${HY - 111.5}H${RX - 14.5}Z`, cdiInk, hollow) +
       (tf === "TO" ? `<path d="M${RX} ${HY - 71}L${RX + 10} ${HY - 60}H${RX - 10}Z" fill="${cdiInk}" stroke="#000000"/>` : tf === "FROM" ? `<path d="M${RX} ${HY + 71}L${RX + 10} ${HY + 60}H${RX - 10}Z" fill="${cdiInk}" stroke="#000000"/>` : "") +
-      needle(bar(RX - 2 + DEV, HY - 53.5, 4, 109), s.cdi.devInk ?? cdiInk, hollow) +
+      (DEV === null || F.hdg ? "" : g("cdi", needle(bar(RX - 2 + DEV, HY - 53.5, 4, 109), s.cdi.devInk ?? cdiInk, hollow))) +
       needle(bar(RX - 2, HY + 61.5, 4, 66.5), cdiInk, hollow) +
       [-64, -32, 32, 64].map((d) => `<circle cx="${RX + d}" cy="${HY}" r="4" fill="none" stroke="#ffffff"/>`).join("") + `</g>`);
 
@@ -324,7 +335,9 @@ export function drawPfd(s: PfdDraw): string {
       `<rect x="${RX - 8}" y="${HY + 10.5}" width="16" height="4" rx="2"/></g>` +
       `<g font-weight="bold">${t(399, HY - 27, s.cdi.src, 19.5, cdiInk)}${s.cdi.mode ? t(479, HY - 27, s.cdi.mode, 19.5, cdiInk) : ""}` +
       // OBS or SUSP below right of center; DR below left (PDF 282).
-      `${s.cdi.flag ? t(479, HY + 65, s.cdi.flag, 19.5, cdiInk) : ""}</g>` + (s.cdi.dr ? flagBox(406, HY + 61, "DR") : ""));
+      `${s.cdi.flag ? t(479, HY + 65, s.cdi.flag, 19.5, cdiInk) : ""}</g>` +
+      // Crosstrack error centered under the aircraft (Figure 2-18). shortcut: not drawn in the HSI map layout.
+      (s.cdi.xtk ? valUnit(RX, HY + 43, `XTK ${s.cdi.xtk}`, 19.5, "NM", 14, cdiInk, "middle") : "") + (s.cdi.dr ? flagBox(406, HY + 61, "DR") : ""));
 
     if (!F.hdg) m += g("track-bug",
       `<path ${rot(s.trk)} d="M${RX} ${HY - 152.5}L${RX + 4} ${HY - 143.5}V${HY - 141.5}L${RX} ${HY - 132.5}L${RX - 4} ${HY - 141.5}V${HY - 143.5}Z" fill="${MAG}" stroke="#000000"/>`);
@@ -346,6 +359,7 @@ export function drawPfd(s: PfdDraw): string {
     if (!s.ua) m += g("hdg-crs", dataBox(275.5, 424, "HDG", deg3(s.selHdg)) + dataBox(552.5, 424, s.cdi.crsLabel ?? "CRS", deg3(CRS), gpsInk(s.cdi.src)));
   }
 
+  cut();
   // Minimums (Figure 2-2): x 589.5 to 696.5, y 455 to 481.5; BARO 13 over MIN 17, the altitude 21.5 with FT 15.
   if (s.mins) m += g("minimums",
     `<rect x="589.5" y="455" width="107" height="26.5" rx="5" fill="#000000" fill-opacity=".5"/>` +
@@ -378,8 +392,10 @@ export function drawPfd(s: PfdDraw): string {
     (s.meters.sel !== null ? `<rect x="727.5" y="118" width="80" height="23" fill="#000000"/>` + valUnit(803.5, 136, s.meters.sel, 20, "M", 14, CYAN) : "") +
     `<rect x="726.5" y="225" width="79" height="23" rx="4" fill="#000000"/>` + valUnit(801.5, 243, s.meters.alt, 20, "M", 14, "#ffffff"));
 
+  cut();
   // Bottom strip, y 682.5 to 738, straight across in the HSI map layout (PDF 79).
   m += s.hsiMap ? g("strip", `<path d="M0 682.5H${W}V738H0Z" fill="url(#nxi-strip)"/>`) : strip();
+  cut();
   // Inset map, lower left (Figure 5-1): x 0 to 242, from the TAS box's bottom (481) down over the top of the strip (707).
   if (s.inset) {
     const { x = 0, y = 481, w = 242, h = 226, body = "" } = s.inset;
@@ -389,9 +405,10 @@ export function drawPfd(s: PfdDraw): string {
       `<rect x="${x + 0.5}" y="${y + 0.5}" width="${w - 1}" height="${h - 1}" fill="none" stroke="#646464"/>`);
   }
 
+  cut();
   // Bearing info on the strip (Figure 2-2): distance above (21.5, NM 15.5), bearing and ident (21.5) and source (17.5)
   // below, beside the rose.
-  const dist = (x: number, b: BearingDraw, anchor: string) => b.dis ? valUnit(x, 707, b.dis, 21.5, "NM", 15.5, MAG, anchor) : "";
+  const dist = (x: number, b: BearingDraw, anchor: string) => b.noData ? t(x, 707, "NO DATA", 17.5, "#ffffff", anchor) : b.dis ? valUnit(x, 707, b.dis, 21.5, "NM", 15.5, MAG, anchor) : "";
   const line = (b: BearingDraw) => `<tspan font-size="21.5" style="fill:${MAG}">${b.brg === null ? blanks("___°") : deg3(b.brg)}</tspan><tspan dx="8" font-size="21.5">${b.ident}</tspan>`;
   if (s.brg1) m += g("brg1-info",
     dist(346, s.brg1, "end") +
@@ -406,15 +423,22 @@ export function drawPfd(s: PfdDraw): string {
   if (!s.ua) m += F.oat ? g("oat", t(2, 733, "OAT", 17.5) + failX(36, 713, 56, 24, false)) : s.oatX ? `<g transform="translate(${s.oatX} 0)">${oatBox(s.oat)}</g>` : oatBox(s.oat);
   if (!s.ua) m += F.xpdr ? g("xpdr", t(723, 733, "XPDR FAIL", 20, YELLOW) + failX(720, 713, 112, 24, false))
     : s.xpdr.entry != null ? xpdrEntry(s.xpdr.entry, s.xpdr.mode, s.xpdr.fill, s.xpdr.fms) : xpdrBox(s.xpdr.code, s.xpdr.mode, s.xpdr.fill);
+  cut();
   if (!s.ua) m += timeBox(s.tmr, s.lcl);
+  cut();
   m += s.popups.map(pfdPopup).join("");
   if (s.extra) m += s.extra;
+  cut();
   m += navBar({ ...s.nav, pfd: true }) + comBar({ ...s.com, pfd: true }) +
     statusBar({ vertRef: s.selVs != null ? [String(Math.abs(s.selVs)), "FPM"] : null, vertDir: Math.sign(s.selVs ?? 0), ...s.status });
+  cut();
   if (s.top) m += s.top;
   m += softkeyBar(s.softkeys, true);
-  return m;
+  cut();
+  return layers;
 }
+/** The PFD's screen markup (the caller supplies the <svg> and DEFS). */
+export const drawPfd = (s: PfdDraw): string => pfdLayers(s).join("");
 
 // HSI map layout (PDF 79, 158): a larger rose with the map inside and its ring shaded at the rim, a slim course needle,
 // a deviation strip with the source and sensitivity above the heading box. shortcut: no bearing pointers in this layout.
@@ -449,7 +473,7 @@ function hsiMapLayout(s: PfdDraw) {
     m += g("bearing-pointers", `<circle cx="${RX}" cy="${MY}" r="82" fill="none" stroke="#ffffff"/><g fill="none" stroke="${CYAN}" stroke-width="2">${brg}</g>`);
   }
   // Course needle: only a head and a tail near the rim, clear of the map's middle.
-  m += g("course-needle", `<g ${rot(CRS)}>` +
+  m += g("course-needle", `<g ${rot(hdgFail ? HDG : CRS)}>` +
     needle(`M${RX} ${MY - 159}L${RX + 11.5} ${MY - 147}H${RX + 2}V${MY - 127}H${RX - 2}V${MY - 147}H${RX - 11.5}Z`, ink, hollow, 1.5) +
     needle(`M${RX - 2} ${MY + 133}H${RX + 2}V${MY + 157}A2 2 0 0 1 ${RX - 2} ${MY + 157}Z`, ink, hollow, 1.5) + `</g>`);
   // The aircraft (Figure 2-2): twice the map symbol, its nose at the center, wings 60 across.
@@ -471,7 +495,7 @@ function hsiMapLayout(s: PfdDraw) {
   // Deviation strip above the heading box (Figure 2-2): x 371.5 to 548.5, y 396.5 to 420.5, dots 35.5 and 70.5 out; the
   // source box from 313.5 and the sensitivity box from 552.5, text 21.5; SUSP in its own box below.
   const SX = 460, box = (x: number, w: number, y = 397, h = 24) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#000000" fill-opacity=".5"/>`;
-  const dx = +(SX + s.cdi.dev * 35.25 / 32).toFixed(1), tf = s.cdi.toFrom, loc = /^LOC/.test(s.cdi.src);
+  const dx = +(SX + (s.cdi.dev ?? 0) * 35.25 / 32).toFixed(1), tf = s.cdi.dev === null ? null : s.cdi.toFrom, loc = /^LOC/.test(s.cdi.src);
   const marker = tf === null ? "" : loc ? `<path d="M${dx} 399.5L${dx + 9} 408.5L${dx} 417.5L${dx - 9} 408.5Z" fill="${GREEN}" stroke="#000000"/>`
     : tf === "FROM" ? `<path d="M${dx} 420L${dx + 10} 400H${dx - 10}Z" fill="${ink}" stroke="#000000"/>` : `<path d="M${dx} 400L${dx + 10} 420H${dx - 10}Z" fill="${ink}" stroke="#000000"/>`;
   const susp = s.cdi.flag === "SUSP", noSignal = s.cdi.flag && !susp;

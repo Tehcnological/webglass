@@ -19,7 +19,7 @@ export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.ma
 export const mod = (a: number, b: number) => a - b * Math.floor(a / b); // Nasal math.mod: result has the sign of b
 export const pad = (s: string | number, n: number, c = " ") => String(s).padStart(n, c);
 // The trainer: north reads 360, never 000.
-export const deg3 = (d: number) => pad(Math.round(mod(d, 360)) % 360 || 360, 3, "0") + "°";
+export const deg3 = (d: number) => !Number.isFinite(d) ? "---°" : pad(Math.round(mod(d, 360)) % 360 || 360, 3, "0") + "°";
 /** `v`, or `shown` while `v` is within `band` degrees of it, so a readout does not flicker (the trainer's heading box, 0.7°). */
 export const steady = (shown: number | null, v: number, band: number) =>
   shown !== null && Math.abs(mod(v - shown + 180, 360) - 180) < band ? shown : v;

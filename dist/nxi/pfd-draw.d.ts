@@ -4,7 +4,8 @@ export interface BearingDraw {
     src: string;
     ident: string;
     brg: number | null;
-    dis?: string;
+    dis?: string; /** NO DATA in the distance's place (PDF 75). */
+    noData?: boolean;
 }
 export interface VdevDraw {
     letter: string;
@@ -24,7 +25,8 @@ export interface PfdDraw {
         roll?: number;
     } | null;
     ias: number;
-    iasTrend: number;
+    iasTrend: number; /** At or past VNE: the airspeed pointer red (PDF 48). */
+    overspeed?: boolean;
     refIas: number | null;
     tas: number | null; /** Overspeed: MAXSPD flashes yellow in the reference box. */
     maxspd?: boolean;
@@ -55,13 +57,14 @@ export interface PfdDraw {
     cdi: {
         src: string;
         mode?: string;
-        crs: number;
-        dev: number;
+        crs: number; /** Pixels right of the pointer; null: no valid deviation, no CDI. */
+        dev: number | null;
         toFrom: "TO" | "FROM" | null;
         flag?: string;
         dr?: boolean;
         devInk?: string;
-        crsLabel?: string;
+        crsLabel?: string; /** GPS crosstrack error, nm, past two dots (PDF 60). */
+        xtk?: string;
     };
     brg1: BearingDraw | null;
     brg2: BearingDraw | null;
@@ -129,6 +132,8 @@ export interface PfdDraw {
 type N = number | string;
 /** An altitude as hundreds (with its sign) and the last two digits, padded when hundreds lead: 4037 "40" "37", -50 "-" "50". */
 export declare const selAltRuns: <T>(ft: number, f: (big: string, small: string) => T) => T;
+/** The PFD's screen markup in layers, bottom first, so a frame can replace only the layers that changed (as mfdLayers). */
+export declare function pfdLayers(s: PfdDraw): string[];
 /** The PFD's screen markup (the caller supplies the <svg> and DEFS). */
-export declare function drawPfd(s: PfdDraw): string;
+export declare const drawPfd: (s: PfdDraw) => string;
 export {};

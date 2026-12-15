@@ -38,6 +38,18 @@ test("frequencies wrap within their band", () => {
   assert.equal(go("FMS_INNER"), null);
 });
 
+test("holding COM transfer preserves the previous active on the selected radio only", () => {
+  const which = { nav: 1, com: 2 };
+  const hold = { control: "COM_FREQ_TRANSFER_HOLD", value: 1 };
+  const a = adjust(hold, k, which);
+  assert.deepEqual(a.radios.com2, { active: 121.5, standby: 118.3 });
+  assert.deepEqual(a.radios.com1, k.radios.com1);
+  const b = adjust(hold, { ...k, ...a }, which);
+  assert.deepEqual(b.radios.com2, a.radios.com2, "holding again retains standby");
+  const c = adjust({ control: "COM_FREQ_TRANSFER", value: 1 }, { ...k, ...b }, which);
+  assert.deepEqual(c.radios.com2, { active: 118.3, standby: 121.5 });
+});
+
 test("CRS push, volume and NAV ID", () => {
   assert.deepEqual(adjust({ control: "CRS_CENTER", value: 1 }, k, sel, 47.4), { course: 47 });
   assert.deepEqual(adjust({ control: "CRS_CENTER", value: 1 }, k, sel, 359.7), { course: 0 });

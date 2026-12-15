@@ -12,18 +12,43 @@ function make() {
   return { pfd, S, labels };
 }
 
-test("the top level is the guide's, Back and Alerts close every level", () => {
+// Cessna Nav III NXi Pilot's Guide (190-02177-00) Figure 1-9 and Table 1-3; positions within a sublevel run left to right.
+const NAV3 = {
+  top: ["", "Map/HSI", "TFC Map", "PFD Opt", "OBS", "CDI", "DME", "XPDR", "Ident", "Tmr/Ref", "Nearest", "Alerts"],
+  maphsi: ["Layout", "Detail", "Traffic", "Topo", "Rel Ter", "NEXRAD", "METAR", "Lightning", "", "", "Back", "Alerts"],
+  layout: ["Map Off", "Inset Map", "HSI Map", "TFC Map", "Wx LGND", "", "", "", "", "", "Back", "Alerts"],
+  pfdopt: ["SVT", "Wind", "DME", "Bearing 1", "Bearing 2", "ALT Units", "STD Baro", "", "", "", "Back", "Alerts"],
+  svt: ["Pathways", "Terrain", "HDG LBL", "APT Sign", "", "", "", "", "", "", "Back", "Alerts"],
+  wind: ["", "Off", "Option 1", "Option 2", "Option 3", "", "", "", "", "", "Back", "Alerts"],
+  altunits: ["", "", "", "", "", "Meters", "", "IN", "HPA", "", "Back", "Alerts"],
+  xpdr: ["", "", "Standby", "On", "ALT", "", "VFR", "Code", "Ident", "", "Back", "Alerts"],
+};
+
+test("every level is the Cessna Nav III guide's, and Back returns one level", () => {
   const { pfd, S, labels } = make();
-  assert.deepEqual(labels(), ["CAS", "Map/HSI", "TFC Map", "PFD Opt", "OBS", "CDI", "ADF/DME", "XPDR", "Ident", "TMR/REF", "Nearest", "Alerts"]);
-  S(4);
-  assert.deepEqual(labels().slice(0, 6), ["SVT", "DME", "Bearing 1", "Bearing 2", "STD Baro", "More Opts"]);
-  assert.deepEqual(labels().slice(10), ["Back", "Alerts"]);
-  S(6); // More Opts
-  assert.deepEqual(labels().slice(0, 3), ["Wind", "ALT Units", "STD Baro"]);
-  S(11);
-  assert.equal(pfd.ui.menu, "pfdopt");
-  S(11);
-  assert.equal(pfd.ui.menu, "top");
+  assert.deepEqual(labels(), NAV3.top);
+  const path = { maphsi: [2], layout: [2, 1], pfdopt: [4], svt: [4, 1], wind: [4, 2], altunits: [4, 6], xpdr: [8] };
+  for (const [menu, keys] of Object.entries(path)) {
+    pfd.go("top");
+    for (const n of keys) S(n);
+    assert.equal(pfd.ui.menu, menu);
+    assert.deepEqual(labels(), NAV3[menu], menu);
+    S(11);
+    assert.equal(pfd.ui.menu, keys.length > 1 ? (menu === "layout" ? "maphsi" : "pfdopt") : "top", menu);
+  }
+});
+
+test("SVT: Terrain turns synthetic vision on; Pathways, HDG LBL and APT Sign need it (Nav III p.373)", () => {
+  const { pfd, S } = make();
+  S(4); S(1);
+  const keys = () => pfd.softkeys().slice(0, 4);
+  assert.deepEqual(keys().map((k) => !!k.dim), [true, false, true, true]);
+  S(2);
+  assert.equal(pfd.ui.synvis["SYN TERR"], true);
+  assert.deepEqual(keys().map((k) => !!k.dim), [false, false, false, false]);
+  S(3);
+  assert.equal(pfd.ui.synvis["HRZN HDG"], true);
+  assert.equal(keys()[2].lit, true);
 });
 
 test("Layout keys are a radio group and pick the inset or HSI map", () => {
@@ -44,9 +69,9 @@ test("Layout keys are a radio group and pick the inset or HSI map", () => {
 test("Bearing keys show their source as a value; transponder modes are named as on the NXi", () => {
   const { pfd, S, labels } = make();
   S(4);
-  assert.equal(pfd.softkeys()[2].value, "Off");
-  S(3);
-  assert.equal(pfd.softkeys()[2].value, "NAV1");
+  assert.equal(pfd.softkeys()[3].value, "Off");
+  S(4); // Bearing 1
+  assert.equal(pfd.softkeys()[3].value, "NAV1");
   S(11);
   S(8); // XPDR
   assert.deepEqual(labels().slice(2, 9), ["Standby", "On", "ALT", "", "VFR", "Code", "Ident"]);
@@ -61,7 +86,7 @@ test("the engine softkeys read in mixed case in reversionary mode", () => {
   S(1);
   assert.deepEqual(labels().slice(0, 3), ["Engine", "Lean", "System"]);
   S(2);
-  assert.deepEqual(labels().slice(4, 6), ["Cyl Slct", "Assist"]);
+  assert.deepEqual(labels().slice(4, 6), ["CYL SLCT", "Assist"]);
 });
 
 test("ADF/DME window: with an ADF radio the outer knob moves to ADF, the inner tunes its standby, ENT swaps", () => {

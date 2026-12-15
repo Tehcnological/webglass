@@ -92,6 +92,7 @@ export interface SoftkeyDraw {
   value?: string;
   state?: "lit" | "adv" | "pressed" | "disabled" | "warn" | "caut";
   pill?: "off" | "on" | "dim";
+  /** The label flashes (the Message key, Pilot's Guide p.39). */ flash?: boolean;
 }
 /** The softkey bar: twelve tabs at y 733; on the PFD (Figure 2-1) 85 wide from x 2.5 at y 738, 30 tall. */
 export const softkeyBar = (keys: SoftkeyDraw[], pfd = false) => {
@@ -105,7 +106,7 @@ export const softkeyBar = (keys: SoftkeyDraw[], pfd = false) => {
     // A value that does not fit beside its label at 17 or 14 goes under it.
     const fits = (n: number) => textW(k.label, n) + textW(k.value ?? "", n) <= w - 12, vSize = fits(17) ? 17 : 14, vInk = k.state === "disabled" ? "#125f5f" : CYAN;
     return `<path d="${d}" fill="${(k.state && FILL[k.state]) ?? "url(#nxi-key)"}" stroke="url(#nxi-key-edge)"/>` +
-      (!k.value ? t(x + w / 2, base, k.label, 17, ink, "middle")
+      (!k.value ? t(x + w / 2, base, k.label, 17, ink, "middle", k.flash ? FLASH : "")
         : fits(14) ? t(x + 4, base, k.label, vSize, ink) + t(x + w - 4, base, k.value, vSize, vInk, "end")
         : t(x + w / 2, y + 14 - lift, k.label, 14, ink, "middle") + t(x + w / 2, y + 28 - lift, k.value, 14, vInk, "middle")) +
       (k.pill ? `<rect x="${x + w / 2 - 15}" y="${y + h - 5}" width="30" height="4" rx="2" fill="url(#nxi-pill-${k.pill})"/>` : "");
@@ -147,9 +148,12 @@ export const navBar = ({ stby, act, ident = ["", ""], cdi = 0, tune = 1, w = 249
     }).join(""));
 };
 
-export interface ComBarDraw { act: string[]; stby: string[]; tune?: number; w?: number; /** Radios crossed out. */ failed?: boolean[]; /** The PFD's layout. */ pfd?: boolean }
-/** COM bar, top right, mirrored: active toward the center, standby toward the edge. */
-export const comBar = ({ act, stby, tune = 1, w = 249, failed = [], pfd = false }: ComBarDraw) => {
+export interface ComBarDraw {
+  act: string[]; stby: string[]; tune?: number; w?: number; /** Radios crossed out. */ failed?: boolean[]; /** The PFD's layout. */ pfd?: boolean;
+  /** The COM MIC transceiver (1, 2), its active green (Pilot's Guide PDF 118); null for neither (PA). Omitted: all white. */ mic?: number | null;
+}
+/** COM bar, top right, mirrored: active toward the center, standby toward the edge; the standby outside the tuning box gray. */
+export const comBar = ({ act, stby, tune = 1, w = 249, failed = [], pfd = false, mic }: ComBarDraw) => {
   const L = pfd ? RADIO.comPfd : RADIO.com;
   return g("com-bar",
     `<path d="M${W - w} 0V45A10 10 0 0 0 ${W - w + 10} 55H${W}V0Z" fill="url(#nxi-bar)"/><path d="M${W - w} 0V45A10 10 0 0 0 ${W - w + 10} 55H${W}" fill="none" stroke="#808080"/>` +
@@ -158,8 +162,9 @@ export const comBar = ({ act, stby, tune = 1, w = 249, failed = [], pfd = false 
     [0, 1].map((i) => {
       const y = L.y0 + i * L.dy;
       if (failed[i]) return failX(W - w + 6, L.box[1] + i * L.dy, w - 44, L.box[3]);
-      return t(L.ac, y, act[i], L.fs, "#ffffff", "end") + (tune === i + 1 ? swap(L.sw, y + L.swy) + tuneRect(L.box, i, L.dy) : "") +
-        t(L.sb, y, stby[i], L.fs, "#ffffff", "end");
+      return t(L.ac, y, act[i], L.fs, mic === i + 1 ? GREEN : "#ffffff", "end") + (tune === i + 1 ? swap(L.sw, y + L.swy) + tuneRect(L.box, i, L.dy) : "") +
+        // Pilot's Guide PDF 118: the standby in the tuning box white, the other gray (about #7c7e82 in Figure 4-3).
+        t(L.sb, y, stby[i], L.fs, tune === i + 1 ? "#ffffff" : LINE_GRAY, "end");
     }).join(""));
 };
 

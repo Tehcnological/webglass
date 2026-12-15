@@ -1,7 +1,7 @@
 // AUX - SYSTEM SETUP and AUX - UTILITY, as the Pilot's Guide describes them. FG1000 has neither page. DOM-free, so the
 // tests can run it; the MFD's pages draw it.
 import { clamp, deg3, mod } from "./page.js";
-import { bearingDistance, routePoint, type Airport } from "./nav.js";
+import { activeWaypoint, bearingDistance, type Airport } from "./nav.js";
 import type { MfdState } from "./glass-mfd.js";
 
 export const TIME_FORMATS = ["LOCAL 12hr", "LOCAL 24hr", "UTC"] as const;
@@ -60,6 +60,7 @@ export function airportMatches(a: Airport, s: Pick<Setup, "surface" | "minLength
 }
 
 export type DataBarState = Pick<MfdState, "groundspeed" | "dtk" | "track" | "ete" | "lat" | "lon" | "magVar" | "route" | "activeLeg" | "points" | "airports"> & {
+  directFrom?: MfdState["directFrom"];
   engine: Pick<MfdState["engine"], "fuelLeft" | "fuelRight" | "fuelFlow">;
 };
 
@@ -67,7 +68,7 @@ export type DataBarState = Pick<MfdState, "groundspeed" | "dtk" | "track" | "ete
 export function dataBar(f: DataField, s: DataBarState, now: number, setup: Setup): string {
   // Only BRG and DIS look up the active waypoint.
   const toActive = () => {
-    const to = routePoint(s.route[s.activeLeg] ?? "", s.points, s.airports);
+    const to = activeWaypoint(s);
     return to && bearingDistance(s.lat, s.lon, to.lat, to.lon);
   };
   const fob = s.engine.fuelLeft + s.engine.fuelRight;

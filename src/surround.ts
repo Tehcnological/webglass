@@ -29,6 +29,7 @@ const GROUP_LABELS = ["MapPageGroupLabel", "WPTGroupLabel", "AuxGroupLabel", "FP
 export class Surround {
   readonly p: Page;
   private raw: Page;
+  private flashing?: Animation[];
   /** The radios the tuning knobs work on (the cyan box); the selected COM is the one transmitting. */
   readonly sel: { nav: 1 | 2; com: 1 | 2 } = { nav: 1, com: 1 };
 
@@ -86,6 +87,7 @@ export class Surround {
 
   /** Stops the volume timers. */
   destroy() {
+    this.flashing?.forEach(a => a.cancel());
     clearTimeout(this.volumeTimers.Nav);
     clearTimeout(this.volumeTimers.Comm);
   }
@@ -98,8 +100,8 @@ export class Surround {
     }
   }
 
-  /** `navSource` is the NAV radio driving the CDI; its active frequency shows green. */
-  setRadios(r: Radios, navSource: 1 | 2 | null) {
+  /** Green marks the CDI source and audio panel microphone. The local tuning boxes move independently. */
+  setRadios(r: Radios, navSource: 1 | 2 | null, comMic: 1 | 2 | null = 1) {
     for (const n of [1, 2] as const) {
       const nav = r[`nav${n}`];
       // FG1000 prints three decimals; the SVG and the real unit have room for two.
@@ -107,16 +109,33 @@ export class Surround {
       this.p.text(`Nav${n}StandbyFreq`, nav.standby.toFixed(2));
       this.p.text(`Nav${n}ID`, nav.id);
       const com = r[`com${n}`];
-      this.p.text(`Comm${n}SelectedFreq`, com.active.toFixed(3), n === this.sel.com ? GREEN : WHITE);
+      this.p.text(`Comm${n}SelectedFreq`, com.active.toFixed(3), n === comMic ? GREEN : WHITE);
       this.p.text(`Comm${n}StandbyFreq`, com.standby.toFixed(3));
     }
   }
 
   /** Twelve labels, left to right; "" leaves a key blank. A lit key (an option that is on) is black on grey; a dim key is grey. */
-  setSoftkeys(labels: string[], lit: boolean[] = [], dim: boolean[] = []) {
+  setSoftkeys(labels: string[], lit: boolean[] = [], dim: boolean[] = [], alerts = false) {
     for (let i = 0; i < 12; i++) {
-      this.raw.text(`SoftKey${i}`, labels[i] ?? "", lit[i] ? "#000000" : dim[i] ? "#808080" : WHITE);
-      this.raw.fill(`SoftKey${i}-bg`, lit[i] ? "#808080" : "#000000");
+      const inverse = i === 11 && alerts && !lit[i];
+      this.raw.text(`SoftKey${i}`, labels[i] ?? "", lit[i] || inverse ? "#000000" : dim[i] ? "#808080" : WHITE);
+      this.raw.fill(`SoftKey${i}-bg`, inverse ? WHITE : lit[i] ? "#808080" : "#000000");
+    }
+    // Nav III Appendix A. Flash the advisory itself, independent of sensor redraws. The 1 Hz cadence is assumed.
+    const flash = labels[11] === "ADVISORY";
+    if (flash && !this.flashing) {
+      const text = this.raw.el("SoftKey11")?.querySelector("tspan");
+      const bg = this.raw.el("SoftKey11-bg");
+      if (text && bg?.animate) {
+        const timing = { duration: 1000, iterations: Infinity, easing: "steps(2, end)" };
+        this.flashing = [
+          bg.animate({ fill: [WHITE, "#000", WHITE] }, timing),
+          text.animate({ fill: ["#000", WHITE, "#000"] }, timing),
+        ];
+      }
+    } else if (!flash && this.flashing) {
+      this.flashing.forEach(a => a.cancel());
+      this.flashing = undefined;
     }
   }
 

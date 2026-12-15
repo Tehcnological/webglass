@@ -48,6 +48,20 @@ function make() {
   return { mfd, c, changes, S, K, labels, names, draws: () => draws };
 }
 
+test("page tuning ignores a duplicate active frequency and invalid values", () => {
+  const sent = [];
+  const m = new MfdController({ onChange: p => sent.push(p) });
+  m.input({ control: "COM_TOGGLE", value: 1 });
+  const r = m.state.radios;
+  for (const f of [NaN, Infinity, -Infinity, r.com2.active]) m.tune(f);
+  assert.equal(sent.length, 0);
+  assert.equal(m.state.radios.com2.standby, r.com2.standby);
+  m.tune(125.4);
+  assert.deepEqual(m.state.radios.com2, { active: r.com2.active, standby: 125.4 });
+  assert.equal(m.state.radios.com1, r.com1);
+  m.destroy();
+});
+
 test("page groups: the FMS knob shows the page group window, steps it, and loads the page half a second later", () => {
   const { mfd, c, K, names, draws } = make();
   assert.deepEqual(names(), ["MapPageGroup", "NavigationMap"]);
@@ -185,4 +199,83 @@ test("NRST - NEAREST AIRPORTS: CRSR, the FMS knob moves the cursor, the view and
   assert.equal(page.view().crsr, false);
   K("FMS_INNER"); // with the cursor off, the knob goes to the page group window
   assert.equal(mfd.pageGroupView().visible, true);
+});
+
+// The page group window loads its page half a second after the last turn. A window opened in that half second
+// opens over the selected page and the late load cannot close it.
+for (const key of ["DTO", "MENU", "PROC"]) {
+  test(`page groups: ${key} in the half second before the page loads opens over the selected page and stays open`, () => {
+    const { mfd, c, K, names } = make();
+    K("FMS_OUTER");
+    K("FMS_OUTER"); // WPTPageGroup, AirportInfo
+    K(key);
+    const w = mfd.window;
+    assert.ok(w, `${key} opened a window`);
+    assert.deepEqual([mfd.profile.groups[mfd.ui.shown[0]].group, mfd.groupPage.name], ["WPTPageGroup", "AirportInfo"]);
+    assert.equal(mfd.pageGroupView().visible, false);
+    c.run(500);
+    assert.equal(mfd.window, w, `${key} is still open`);
+    c.run(3000);
+    assert.equal(mfd.window, w);
+    assert.equal(names()[0], "WPTPageGroup");
+  });
+}
+
+test("page groups: typing in DIRECT TO is not cut off by the page group window's pending load", () => {
+  const { mfd, c, K } = make();
+  K("FMS_INNER");
+  K("FMS_INNER"); // MapPageGroup, TrafficMap
+  K("DTO");
+  K("FMS_OUTER", -1);
+  mfd.input({ control: "CHAR", value: "A".charCodeAt(0) });
+  c.run(500);
+  assert.equal(mfd.window, mfd.windows.directTo);
+  mfd.input({ control: "CHAR", value: "B".charCodeAt(0) });
+  const v = mfd.windows.directTo.view();
+  assert.equal(v.entry.editing, true);
+  assert.equal(v.entry.value, "AB___");
+});
+
+test("page groups: CLR held and FPL in the half second before the page loads are not undone by it", () => {
+  const { mfd, c, K, names } = make();
+  K("FMS_OUTER");
+  K("FMS_OUTER"); // WPTPageGroup, AirportInfo
+  K("CLR_HOLD");
+  K("DTO");
+  c.run(500);
+  assert.deepEqual(names(), ["MapPageGroup", "DirectTo"], "the navigation map with DIRECT TO over it");
+  K("CLR");
+  K("FMS_OUTER");
+  K("FMS_OUTER");
+  K("FPL"); // the WPT page was selected, so FPL again goes back to it
+  assert.deepEqual(names(), ["FPLPageGroup", "ActiveFlightPlanNarrow"]);
+  c.run(500);
+  assert.deepEqual(names(), ["FPLPageGroup", "ActiveFlightPlanNarrow"]);
+  K("FPL");
+  assert.deepEqual(names(), ["WPTPageGroup", "AirportInfo"]);
+});
+
+test("PAGE MENU over DIRECT TO: MENU again closes the menu back to DIRECT TO, as CLR does", () => {
+  const { mfd, K } = make();
+  K("DTO");
+  K("MENU");
+  assert.equal(mfd.window, mfd.windows.pageMenu);
+  K("MENU");
+  assert.equal(mfd.window, mfd.windows.directTo);
+  K("MENU");
+  K("CLR");
+  assert.equal(mfd.window, mfd.windows.directTo);
+});
+
+test("during page selection a softkey acts on its visible label and a radio change does not load a page", () => {
+  const { mfd, c, K, S, labels, names } = make();
+  K("FMS_OUTER");
+  K("FMS_OUTER");
+  K("COM_INNER");
+  assert.equal(labels()[9], "DCLTR");
+  S(10);
+  c.run(3500);
+  assert.deepEqual(names(), ["MapPageGroup", "NavigationMap"]);
+  assert.equal(labels()[9], "DCLTR-1");
+  assert.deepEqual([mfd.ui.group, mfd.ui.page, mfd.pageGroupView().visible], [0, 0, false]);
 });

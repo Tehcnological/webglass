@@ -3,10 +3,17 @@
 // DOM-free so the tests can run it.
 import { cancelParallel, deleteEntry, isHold, isParallel, nearest, type Airport } from "./nav.js";
 import { clamp, mod } from "./page.js";
-import type { LatLon, MapPoint } from "./map.js";
+import type { DirectFrom, LatLon, MapPoint } from "./map.js";
 
 type Route = (string | MapPoint)[];
-type Plan = { points: MapPoint[]; airports: Pick<Airport, "id">[]; route: Route };
+type Plan = { points: MapPoint[]; airports: Pick<Airport, "id">[]; route: Route; directFrom?: DirectFrom | null };
+
+// A diversion retains its target separately from the plan. Keep it in step with edits in WPT.
+function diversion(s: Plan, id: string, change: Partial<MapPoint>): { directFrom?: DirectFrom } {
+  const from = s.directFrom;
+  if (from?.resume?.id === id) return { directFrom: { ...from, resume: { ...from.resume, ...change } } };
+  return from?.offRoute?.id === id ? { directFrom: { ...from, offRoute: { ...from.offRoute, ...change } } } : {};
+}
 
 export const userWaypoints = (points: MapPoint[]) => points.filter((p) => p.type === "WPT");
 
@@ -30,7 +37,7 @@ export function renameUser(s: Plan, from: string, to: string) {
   if (!isUser(s, from) || !nameFree(s, to)) return null;
   const route = s.route.map((r) =>
     r === from ? to : isParallel(r) && r.parallel === from ? { ...r, parallel: to } : isHold(r) && r.id === from ? { ...r, id: to } : r);
-  return { points: s.points.map((p) => (p.id === from ? { ...p, id: to } : p)), route };
+  return { points: s.points.map((p) => (p.id === from ? { ...p, id: to } : p)), route, ...diversion(s, from, { id: to }) };
 }
 
 /** Moves user waypoint `id` to `at`; a hold at it moves with it (the plan is in the patch only then). */
@@ -38,7 +45,11 @@ export function moveUser(s: Plan, id: string, at: LatLon) {
   if (!isUser(s, id)) return null;
   const move = <T extends MapPoint>(p: T): T => ({ ...p, lat: at.lat, lon: at.lon });
   const held = s.route.some((r) => isHold(r) && r.id === id);
-  return { points: s.points.map((p) => (p.id === id ? move(p) : p)), ...(held && { route: s.route.map((r) => (isHold(r) && r.id === id ? move(r) : r)) }) };
+  return {
+    points: s.points.map((p) => (p.id === id ? move(p) : p)),
+    ...(held && { route: s.route.map((r) => (isHold(r) && r.id === id ? move(r) : r)) }),
+    ...diversion(s, id, { lat: at.lat, lon: at.lon }),
+  };
 }
 
 /** The small FMS knob on a latitude or longitude: `deg` degrees (a minute is 1/60), latitude held at the poles. */
@@ -51,11 +62,17 @@ export function stepPosition(p: LatLon, field: "lat" | "lon", deg: number): LatL
  * in the active flight plan, and keeping the entry would leave the plan naming a point that no longer exists. */
 export function deleteUsers(s: Plan & { activeLeg: number; vtf: boolean }, ids: string[]) {
   const gone = new Set(ids);
-  let plan: { route: Route; activeLeg: number; vtf: boolean; directFrom?: null } = { route: s.route, activeLeg: s.activeLeg, vtf: s.vtf };
+  let plan: { route: Route; activeLeg: number; vtf: boolean; directFrom?: DirectFrom | null } = { route: s.route, activeLeg: s.activeLeg, vtf: s.vtf };
   const route = cancelParallel(s.route);
   for (let i = route.length - 1; i >= 0; i--) {
     const r = route[i];
-    if (typeof r === "string" && gone.has(r)) plan = { ...plan, ...deleteEntry(plan, i) };
+    if (typeof r === "string" && gone.has(r)) plan = { ...plan, ...deleteEntry({ directFrom: s.directFrom, ...plan }, i) };
+  }
+  if (s.directFrom) {
+    const { offRoute, resume, lat, lon } = s.directFrom;
+    const removed = (p?: MapPoint) => p && isUser(s, p.id) && gone.has(p.id);
+    if (removed(offRoute)) plan.directFrom = resume && !removed(resume) ? { lat, lon, offRoute: resume } : null;
+    else if (removed(resume)) plan.directFrom = { lat, lon, offRoute };
   }
   return { points: s.points.filter((p) => !(p.type === "WPT" && gone.has(p.id))), ...plan };
 }
