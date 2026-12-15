@@ -1,6 +1,10 @@
 # Requirement proposal: VOR and DME reception
 
-Status: **proposed, not implemented.** Two decisions are the owner's (below). Implementation waits for those decisions and for the independent oracle described in "Verification".
+Status: **superseded as a final model (owner, 2026-12-15).** A binary service-volume cutoff is not the final VOR reception model. The hybrid propagation architecture (Track B, `docs/research/`) replaces it. What follows stays useful as:
+1. The authoritative service-volume evidence (AIM TBL 1-1-1), which the hybrid model uses as one constraint among several.
+2. A possible **interim** model: provisional, independently verified, behind an interface that can be swapped. The interface must not obstruct a continuous model. A receiver gets a signal quality in [0, 1] plus validity flags, not a Boolean, so a service-volume implementation is one function among several.
+
+The "decisions for the owner" below are answered by the directive. Strict service volume is not adopted as final, and an interim model may be used only if necessary.
 
 ## Current behavior (an acknowledged approximation)
 
