@@ -409,6 +409,8 @@ Every job installs with `npm ci --ignore-scripts`. A manual run's aggregate job 
 
 [`.github/workflows/nightly.yml`](.github/workflows/nightly.yml) runs the browser checks in Chromium, Firefox and WebKit, and the benchmark unthrottled and at 4x CPU throttling.
 
+[`.github/workflows/weekly.yml`](.github/workflows/weekly.yml) runs mutation testing (StrykerJS): a deterministic sample seeded by the ISO week, an incremental run that carries the previous week's results, and the SVG generator. It reports and gates nothing. See [verification/mutation/TOOLING.md](verification/mutation/TOOLING.md).
+
 A new push to a PR cancels that PR's older run. There are no path filters on purpose: a required check whose workflow is filtered out never reports, and its PR waits forever.
 
 The workflow token is read-only. Fork PRs run on `pull_request`, so they get no secrets, and first-time contributors need approval before they run. Code review apps such as Cursor Bugbot and Codex are separate from CI, which neither touches nor depends on them. Leave them out of required checks, so a skipped review can't block a merge.

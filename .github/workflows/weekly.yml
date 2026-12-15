@@ -1,0 +1,122 @@
+name: Weekly
+
+# Mutation tier (verification/mutation/). Free hosted runners (4 vCPU), each job well inside the 6 hour limit. Reports
+# only: nothing here gates a pull request, and the mutation targets in policy.json are not enforced yet.
+on:
+  schedule:
+    - cron: "41 8 * * 0"
+  workflow_dispatch:
+    inputs:
+      sample_size:
+        description: "Mutants in the deterministic sample"
+        required: false
+        default: "1500"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly
+  cancel-in-progress: false
+
+jobs:
+  mutation-sample:
+    # A fresh sample every ISO week (seed = ISO year and week, as in the reference), over every module in scope.
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Deterministic sample, seed = ISO year and week
+        env:
+          SAMPLE_SIZE: ${{ github.event.inputs.sample_size || '1500' }}
+        run: |
+          SEED="$(date -u +%G%V)"
+          mkdir -p verification/reports
+          echo "seed $SEED" | tee -a "$GITHUB_STEP_SUMMARY"
+          node verification/mutation/sample.mjs --seed "$SEED" --size "$SAMPLE_SIZE" -- --concurrency 4 | tee verification/reports/sample-output.txt
+          node verification/mutation/score.mjs verification/reports/mutation-sample-$SEED.report.json --sample verification/reports/mutation-sample-$SEED.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutation-sample
+          path: verification/reports/
+          retention-days: 90
+
+  mutation-incremental:
+    # Re-tests only mutants whose code or covering tests changed since the last weekly run, whose incremental file it
+    # downloads (the 21 MB file is not committed). With no earlier artifact (first run, or older than the 90 day
+    # retention) it is a full run: measured 26.5 min at 15 workers locally, estimated 2.5 to 3.5 h on this runner.
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fetch the previous incremental file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p verification/reports prev
+          for run in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow weekly.yml --branch main --status completed --limit 10 --json databaseId -q '.[].databaseId'); do
+            if gh run download "$run" --repo "$GITHUB_REPOSITORY" -n mutation-incremental -D prev 2>/dev/null && [ -f prev/stryker-incremental.json ]; then
+              cp prev/stryker-incremental.json verification/reports/stryker-incremental.json
+              echo "incremental baseline from run $run" | tee -a "$GITHUB_STEP_SUMMARY"
+              break
+            fi
+          done
+          [ -f verification/reports/stryker-incremental.json ] || echo "no earlier incremental file: full run" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Incremental run
+        env:
+          MUTATION_INCREMENTAL_FILE: verification/reports/stryker-incremental.json
+          MUTATION_REPORT: verification/reports/mutation-incremental.json
+        run: |
+          npx stryker run --incremental --concurrency 4
+          node verification/mutation/score.mjs "$MUTATION_REPORT" --json verification/reports/mutation-incremental.score.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutation-incremental
+          path: verification/reports/
+          retention-days: 90
+
+  mutation-generator:
+    # scripts/build-svg.mjs, with the command runner (one regenerate, compile and full suite per mutant).
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Generator mutants
+        env:
+          MUTATION_REPORT: verification/reports/mutation-generator.json
+        run: |
+          mkdir -p verification/reports
+          npx stryker run stryker.generator.config.mjs
+          node verification/mutation/score.mjs "$MUTATION_REPORT" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutation-generator
+          path: verification/reports/
+          retention-days: 90
