@@ -13,7 +13,7 @@
 // which keeps its pages for when it is pushed again (as index.html does). `autopilot: false` drops the GFC 700: no keys
 // on either bezel and no annunciations. A host that wants another layout uses Glass.vue directly.
 import { nextTick, onMounted, onUnmounted, ref, shallowRef } from "vue";
-import type { AfcsDisplay, AfcsKey, MfdState, PfdOptions, PfdState, Startup } from "glass-cockpit-web";
+import type { AfcsDisplay, AfcsKey, MfdState, PfdOptions, PfdState, Startup } from "webglass";
 import type { FlightState } from "./state";
 import Glass from "./Glass.vue";
 
@@ -50,7 +50,7 @@ onMounted(async () => {
     emit("layout", l);
     return;
   }
-  const { AHRS_ALIGN_S, DisplayBackup, Startup } = await import("glass-cockpit-web");
+  const { AHRS_ALIGN_S, DisplayBackup, Startup } = await import("webglass");
   if (disposed) return;
   alignment.value = new Startup(props.startup ?? AHRS_ALIGN_S);
   resolved.value = l;

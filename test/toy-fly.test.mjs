@@ -45,8 +45,8 @@ const tags = (src, name) => src.match(new RegExp(`<${name}\\b[\\s\\S]*?/>`, "g")
 
 test("KitDemo.vue owns an Afcs: takes Cockpit's key event, passes afcs and fd to it, from the light export", () => {
   const kit = readFileSync(new URL("../vue/KitDemo.vue", import.meta.url), "utf8");
-  assert.match(kit, /from "glass-cockpit-web\/afcs"/);
-  assert.doesNotMatch(kit, /^import(?! type)[^\n]*from "glass-cockpit-web";/m, "no runtime import of the display bundle");
+  assert.match(kit, /from "webglass\/afcs"/);
+  assert.doesNotMatch(kit, /^import(?! type)[^\n]*from "webglass";/m, "no runtime import of the display bundle");
   assert.match(kit, /new Afcs\(\{ maxSpeed: 140 \}\)/);
   const [c, ...more] = kit.match(/<Cockpit\b[\s\S]*?<\/Cockpit>/g) ?? [];
   assert.equal(more.length, 0);
@@ -90,7 +90,7 @@ test("Glass.vue emits aligned when the PFD's AHRS has aligned", () => {
   assert.match(glass, /!pfd\.aligning\) emit\("aligned"\)/, "and on mount when there is no alignment (startup: 0)");
 });
 
-test("package.json exports glass-cockpit-web/afcs, with no runtime import of the displays", () => {
+test("package.json exports webglass/afcs, with no runtime import of the displays", () => {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.equal(pkg.exports["./afcs"], "./dist/afcs.js");
   const js = readFileSync(new URL("../dist/afcs.js", import.meta.url), "utf8");

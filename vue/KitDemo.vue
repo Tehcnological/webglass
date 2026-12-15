@@ -5,10 +5,10 @@
 // (a desktop); a tablet gets one display, a phone a notice.
 import { onMounted, onUnmounted, reactive, ref, shallowRef } from "vue";
 import Cockpit from "./Cockpit.vue";
-import type { MfdState } from "glass-cockpit-web";
+import type { MfdState } from "webglass";
 // Not the main entry: that would pull the displays (Glass.vue loads them on its own) into this chunk.
-import { courseReadout } from "glass-cockpit-web/navigation";
-import { Afcs, toyFly, type AfcsKey, type AfcsOutput } from "glass-cockpit-web/afcs";
+import { courseReadout } from "webglass/navigation";
+import { Afcs, toyFly, type AfcsKey, type AfcsOutput } from "webglass/afcs";
 import { LEVEL, type FlightState } from "./state";
 
 const s = reactive<FlightState>({ ...LEVEL, gs: 0, adf: 30 });
