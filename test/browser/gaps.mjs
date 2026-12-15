@@ -1,4 +1,5 @@
-// Closing browser checks for seeded-defect gaps B05, B11, B12, B38 and B44 (verification/defects/GAPS.md) and the
+// Closing browser checks for seeded-defect gaps B05, B11, B12, B38 and B44 (verification/defects/GAPS.md), B36 (rose
+// labels on a heading failure, until now caught only by a source-text test), and the
 // Classic halves of holdout-3 gaps H3-09 and H3-12 (HOLDOUT-3.md): what the Classic PFD draws, measured with getBBox
 // and getScreenCTM in the root SVG's user units; and for blind holdout gap H09 (verification/defects/HOLDOUT-1.md),
 // what a destroyed display leaves running. Run with
@@ -317,6 +318,55 @@ export const cases = {
         pfd.set({ marker: m });
         check(fills().some(f => hue[m](f.match(/\d+/g).map(Number))), m + " fills: " + fills().join(" "));
       }
+    } finally { pfd.destroy(); }
+  },
+
+  // IFH (FAA-H-8083-15B) Figure 7-73 and the G1000 Pilot's Guide's AHRS failure: with heading invalid the compass rose
+  // keeps its graduations but loses its cardinal and numeric labels, so it cannot be read as a heading. B36 was caught
+  // only by a source-text test (attitude-heading-failure.test.mjs); this checks what is drawn. It finds the rose by what a
+  // pilot sees, not by element ids: the visible N, 3, 6, E ... 33 texts, which sit on one circle, and the visible
+  // non-text shape spanning that circle (the graduations).
+  async "Gaps B36: Classic heading failure removes the compass rose's labels, keeping its graduations"(mount) {
+    mount.style.flex = "0 0 900px"; // the whole display inside the viewport, so every label can be hit-tested
+    const pfd = new GlassPfd(mount, { startup: 0 });
+    try {
+      const LABELS = new Set(["N", "3", "6", "E", "12", "15", "S", "21", "24", "W", "30", "33"]);
+      // Drawn and not clipped away: the browser's own hit test at its center finds it (a clipped pitch ladder label that
+      // overlaps the rose's box does not count).
+      const visible = n => {
+        const r = n.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0) || n.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false) return false;
+        return n instanceof SVGTextElement ? document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2).some(h => h === n || n.contains(h)) : true;
+      };
+      const mid = n => { const r = n.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height }; };
+      const labels = () => [...pfd.svg.querySelectorAll("text")].filter(n => LABELS.has(n.textContent.trim()) && visible(n));
+      pfd.set({ heading: 0, failed: {} });
+      // The rose's center: an N opposite an S and an E opposite a W whose midpoints coincide. Other texts that happen to
+      // read "3" or "N" elsewhere on the display are not on that circle.
+      const of = t => labels().filter(n => n.textContent.trim() === t).map(mid);
+      let cx, cy, r;
+      for (const n of of("N")) for (const s of of("S")) for (const e of of("E")) for (const w of of("W")) {
+        const a = { x: (n.x + s.x) / 2, y: (n.y + s.y) / 2 }, b = { x: (e.x + w.x) / 2, y: (e.y + w.y) / 2 };
+        const rr = (Math.hypot(n.x - s.x, n.y - s.y) + Math.hypot(e.x - w.x, e.y - w.y)) / 4;
+        if (Math.hypot(a.x - b.x, a.y - b.y) < 0.1 * rr) [cx, cy, r] = [(a.x + b.x) / 2, (a.y + b.y) / 2, rr];
+      }
+      check(r > 0, "no compass rose (N, E, S and W on one circle) with a valid heading");
+      const radius = p => Math.hypot(p.x - cx, p.y - cy);
+      const onRose = p => Math.abs(radius(p) - r) < 0.15 * r;
+      const before = labels().filter(n => onRose(mid(n)));
+      check(new Set(before.map(n => n.textContent.trim())).size === 12, "rose labels with a valid heading: " + before.map(n => n.textContent.trim()));
+      const graduations = () => [...pfd.svg.querySelectorAll("path, line, polyline, polygon, circle, g")].some(n => {
+        if (!visible(n) || n.querySelector?.("text")) return false;
+        const m = mid(n);
+        return Math.hypot(m.x - cx, m.y - cy) < 0.2 * r && m.w > 1.6 * r && m.h > 1.6 * r;
+      });
+      check(graduations(), "no graduated ring around the rose labels with a valid heading");
+      pfd.set({ failed: { heading: true } });
+      const after = labels().filter(n => onRose(mid(n)));
+      check(after.length === 0, "rose labels still drawn with heading failed: " + after.map(n => n.textContent.trim()));
+      check(graduations(), "graduations removed with the labels");
+      pfd.set({ failed: {} });
+      check(labels().filter(n => onRose(mid(n))).length === 12, "rose labels not restored when heading recovers");
     } finally { pfd.destroy(); }
   }
 };
