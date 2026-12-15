@@ -243,7 +243,9 @@ Every PFD softkey that is not dim works:
 
 FlightGear draws the map from its own navigation database. Here the map shows only the points passed in, with FG1000's symbols for airports, VORs, NDBs, fixes and flight plan waypoints, each layer at FG1000's default ranges: airports and VORs up to 150 nm, NDBs and fixes up to 15 nm, flight plan points always.
 
-`airways` are drawn with the AIRWAYS key (Pilot's Guide): AIRWY ON all, AIRWY LO the low ones in grey, AIRWY HI the high ones in green, over the low. Low airways show at map ranges up to 200 nm, high up to 300; their fixes show at any range while they do. A fix missing from `points` breaks the airway there. MAP SETUP's Airways group sets the AIRWAYS key's state and each type's range (up to 500 nm). Airway names are not labeled. `glass-cockpit-web/navdata` builds them from NASR (see [Navdata](#navdata)).
+`airways` are drawn with the AIRWAYS key (Pilot's Guide): AIRWY ON all, AIRWY LO the low ones in grey, AIRWY HI the high ones in green, over the low. Low airways show at map ranges up to 200 nm, high up to 300; their fixes show at any range while they do. A fix missing from `points` breaks the airway there. MAP SETUP's Airways group sets the AIRWAYS key's state and each type's range (up to 500 nm). Airway names are not labeled.
+
+Declutter (DCLTR on the Classic, Detail on the NXi) follows Garmin's itemized tables, Nav III Table 5-3 (p.157) and NXi Table 5-4 (p.136). Level 1 removes airports. Level 2 also removes VORs, NDBs, intersections and user waypoints, except that NAVAIDs and intersections that define a displayed airway never declutter. Airspace goes by class: on the Classic, B and C at level 2 and D at level 3; on the NXi, B at level 2 (Detail 2) and C and D at level 3 (Detail 1). The flight plan always shows. The guides' softkey descriptions ("level 1 declutters land data", "level 3 removes everything except the active flight plan") contradict their tables; the tables are followed (`verification/specs/MAP-DECLUTTER.md`). Before, the map followed FG1000's ConfigStore, which kept airports to level 2 and never removed user waypoints. `glass-cockpit-web/navdata` builds them from NASR (see [Navdata](#navdata)).
 
 **Profile View** (Pilot's Guide; FG1000 has none), from the PROFILE key or the PAGE MENU's Show/Hide Profile View: a window along the bottom of the navigation map with an altitude scale, the aircraft at `alt`, and a distance scale half the map range (PROFILE NOT AVAILABLE under 1 nm); the range box moves above it. A white box on the map marks the path it looks along: the track, 4 nm wide (the en route width; the MFD does not know the flight phase). There is no terrain or obstacle data, so it shows no terrain; its altitude steps and layout are this package's own.
 
@@ -398,12 +400,16 @@ Layout:
 
 ## CI
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs one job, `build-and-test`, on every pull request to main and every push to main. It uses a standard GitHub-hosted runner, which is free for public repos, and no secrets. It stops at the first failure, which shows as a failed check on the PR with the step named:
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request to main, every push to main, and by hand. It uses standard GitHub-hosted runners, which are free for public repos, and no secrets. Actions are pinned to commit SHAs. The `ci` job fails unless every other job succeeded, so it is the check to require from this workflow:
 
-1. `npm ci`
-2. `npm test`: `tsc`, then the unit tests in `test/`
-3. Deletes `dist/` and the generated `src/svg/`, runs `npm run build` and fails if the result differs from what is committed
-4. Installs the commit from git, as a site does, then imports `GlassPfd`, `GlassMfd`, `tuneNav` and the four `navdata` functions, fails if the main entry references `navdata`, and checks for the files in `vue/`
+- `build-and-test`: `npm ci`, `npm test`, the fail-closed run (`verification/run.mjs`: no skips, no todos, a test count floor, every named test ran), then a rebuild of `dist/` and `src/svg/` that must match what is committed, and an install from git as a site does (imports `GlassPfd`, `GlassMfd`, `tuneNav` and the four `navdata` functions, fails if the main entry references `navdata`, checks the files in `vue/`).
+- `browser`: the in-browser checks in `test/browser/` in Chromium (Playwright), and the benchmark with its structural gate: DOM mutations while the state is unchanged.
+
+Every job installs with `npm ci --ignore-scripts`. A manual run's aggregate job is named `ci (manual run)`, so it can't stand in for the required check.
+
+[`.github/workflows/integrity.yml`](.github/workflows/integrity.yml) judges whether a pull request weakens verification evidence. It runs on `pull_request_target` from the base revision, reads the candidate's files as data without installing or running them, and posts the `verification/integrity` status on the head commit. It fails on removed or edited tests, changed test helpers or imports, new skips, weakened thresholds, or edits to protected files, unless the owner comments `/approve-verification <head-sha>`. See [verification/README.md](verification/README.md).
+
+[`.github/workflows/nightly.yml`](.github/workflows/nightly.yml) runs the browser checks in Chromium, Firefox and WebKit, and the benchmark unthrottled and at 4x CPU throttling.
 
 A new push to a PR cancels that PR's older run. There are no path filters on purpose: a required check whose workflow is filtered out never reports, and its PR waits forever.
 
@@ -413,16 +419,14 @@ Not covered:
 
 - Linting: no linter is configured, so strict `tsc` is the only static check.
 - `vue/`: the components are not compiled or type checked here, because `vue` is not a dependency of this package. Only their presence is checked.
-- A browser: most of `src/` runs only in the DOM and the unit tests cover the bezel and radio logic, so rendering is not exercised.
 - Node versions other than 22.
 - instrumentready.com's own build, which is in a private repo.
-- New major versions of the two actions: `@v7` picks up fixes on its own, and a new major is a manual bump.
 
 A red check blocks merging only if branch protection requires it. These settings do that, and `enforce_admins: false` lets admins still push to main directly, in which case CI reports after the push:
 
 ```sh
 gh api -X PUT repos/Tehcnological/glass-cockpit-web/branches/main/protection --input - <<'EOF'
-{"required_status_checks":{"strict":false,"contexts":["build-and-test"]},"enforce_admins":false,"required_pull_request_reviews":null,"restrictions":null}
+{"required_status_checks":{"strict":false,"contexts":["ci","verification/integrity"]},"enforce_admins":false,"required_pull_request_reviews":null,"restrictions":null}
 EOF
 ```
 

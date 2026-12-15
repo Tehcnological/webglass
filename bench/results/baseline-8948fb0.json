@@ -1,0 +1,638 @@
+{
+ "label": "baseline-8948fb0",
+ "commit": "8948fb012c0f30c8c4f8289b4727938f87ce1900",
+ "date": "2026-12-15T05:55:22.254Z",
+ "cpuThrottle": 1,
+ "env": {
+  "node": "v26.15.0",
+  "browser": "chromium 160.0.8195.19",
+  "platform": "win32 10.0.26300",
+  "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor           ",
+  "cores": 16
+ },
+ "errors": [],
+ "results": [
+  {
+   "profile": "classic",
+   "scenario": "idle-pfd",
+   "frames": 300,
+   "points": 0,
+   "mountMs": {
+    "n": 1,
+    "mean": 183.30000001192093,
+    "p50": 183.30000001192093,
+    "p95": 183.30000001192093,
+    "p99": 183.30000001192093,
+    "max": 183.30000001192093
+   },
+   "setMs": {
+    "n": 300,
+    "mean": 0.2513333335518837,
+    "p50": 0.20000001788139343,
+    "p95": 0.4000000059604645,
+    "p99": 0.5999999940395355,
+    "max": 2
+   },
+   "frameMs": {
+    "n": 300,
+    "mean": 16.666000000000004,
+    "p50": 16.699999999999818,
+    "p95": 16.799999999999727,
+    "p99": 16.800000000000182,
+    "max": 16.800000000000182
+   },
+   "mutationRecords": 4372,
+   "mutatedNodes": 66,
+   "mutationRecordsPerFrame": {
+    "n": 300,
+    "mean": 14.573333333333334,
+    "p50": 14,
+    "p95": 15,
+    "p99": 21,
+    "max": 96
+   },
+   "longTasks": 0,
+   "longTaskMs": 0,
+   "domNodes": 2604,
+   "cdp": {
+    "scriptMs": 7.357000000000003,
+    "layoutMs": 132.01,
+    "styleMs": 57.774,
+    "taskMs": 645.13,
+    "layoutCount": 317,
+    "styleCount": 317,
+    "heapBefore": 2923368,
+    "heapPeak": 3996140,
+    "heapAfterGc": 3587844,
+    "nodesAfterGc": 18,
+    "listenersAfterGc": 13,
+    "renderMsPerFrame": 2.1504333333333334
+   }
+  },
+  {
+   "profile": "classic",
+   "scenario": "idle-dual",
+   "frames": 300,
+   "points": 200,
+   "mountMs": {
+    "n": 2,
+    "mean": 79.34999999403954,
+    "p50": 126.2999999821186,
+    "p95": 126.2999999821186,
+    "p99": 126.2999999821186,
+    "max": 126.2999999821186
+   },
+   "setMs": {
+    "n": 300,
+    "mean": 0.3883333331346512,
+    "p50": 0.3999999761581421,
+    "p95": 0.5999999940395355,
+    "p99": 0.800000011920929,
+    "max": 2.0999999940395355
+   },
+   "frameMs": {
+    "n": 300,
+    "mean": 16.666000000000004,
+    "p50": 16.69999999999891,
+    "p95": 16.799999999999272,
+    "p99": 16.80000000000109,
+    "max": 16.80000000000109
+   },
+   "mutationRecords": 7709,
+   "mutatedNodes": 80,
+   "mutationRecordsPerFrame": {
+    "n": 300,
+    "mean": 25.696666666666665,
+    "p50": 25,
+    "p95": 32,
+    "p99": 32,
+    "max": 107
+   },
+   "longTasks": 0,
+   "longTaskMs": 0,
+   "domNodes": 5408,
+   "cdp": {
+    "scriptMs": 3.7610000000000006,
+    "layoutMs": 110.851,
+    "styleMs": 61.208000000000006,
+    "taskMs": 904.032,
+    "layoutCount": 338,
+    "styleCount": 338,
+    "heapBefore": 3587844,
+    "heapPeak": 6891684,
+    "heapAfterGc": 3965068,
+    "nodesAfterGc": 18,
+    "listenersAfterGc": 13,
+    "renderMsPerFrame": 3.01344
+   }
+  },
+  {
+   "profile": "classic",
+   "scenario": "flight-pfd",
+   "frames": 600,
+   "points": 0,
+   "mountMs": {
+    "n": 1,
+    "mean": 45,
+    "p50": 45,
+    "p95": 45,
+    "p99": 45,
+    "max": 45
+   },
+   "setMs": {
+    "n": 600,
+    "mean": 0.2611666665971279,
+    "p50": 0.29999998211860657,
+    "p95": 0.4000000059604645,
+    "p99": 0.5,
+    "max": 1
+   },
+   "frameMs": {
+    "n": 600,
+    "mean": 16.66616666666667,
+    "p50": 16.69999999999891,
+    "p95": 16.799999999999272,
+    "p99": 16.80000000000109,
+    "max": 16.80000000000291
+   },
+   "mutationRecords": 10708,
+   "mutatedNodes": 148,
+   "mutationRecordsPerFrame": {
+    "n": 600,
+    "mean": 17.846666666666668,
+    "p50": 21,
+    "p95": 21,
+    "p99": 22,
+    "max": 95
+   },
+   "longTasks": 0,
+   "longTaskMs": 0,
+   "domNodes": 2604,
+   "cdp": {
+    "scriptMs": 5.473999999999999,
+    "layoutMs": 142.864,
+    "styleMs": 61.007000000000005,
+    "taskMs": 1278.5919999999999,
+    "layoutCount": 618,
+    "styleCount": 618,
+    "heapBefore": 3965068,
+    "heapPeak": 4852968,
+    "heapAfterGc": 4029868,
+    "nodesAfterGc": 18,
+    "listenersAfterGc": 13,
+    "renderMsPerFrame": 2.1309866666666664
+   }
+  },
+  {
+   "profile": "classic",
+   "scenario": "flight-dual",
+   "frames": 600,
+   "points": 200,
+   "mountMs": {
+    "n": 2,
+    "mean": 62.099999994039536,
+    "p50": 87.69999998807907,
+    "p95": 87.69999998807907,
+    "p99": 87.69999998807907,
+    "max": 87.69999998807907
+   },
+   "setMs": {
+    "n": 600,
+    "mean": 0.44633333375056583,
+    "p50": 0.4000000059604645,
+    "p95": 0.699999988079071,
+    "p99": 0.800000011920929,
+    "max": 5
+   },
+   "frameMs": {
+    "n": 600,
+    "mean": 16.666000000000004,
+    "p50": 16.69999999999709,
+    "p95": 16.799999999999272,
+    "p99": 16.80000000000291,
+    "max": 16.80000000000291
+   },
+   "mutationRecords": 22780,
+   "mutatedNodes": 1420,
+   "mutationRecordsPerFrame": {
+    "n": 600,
+    "mean": 37.96666666666667,
+    "p50": 41,
+    "p95": 41,
+    "p99": 42,
+    "max": 115
+   },
+   "longTasks": 0,
+   "longTaskMs": 0,
+   "domNodes": 5408,
+   "cdp": {
+    "scriptMs": 7.560999999999998,
+    "layoutMs": 184.57700000000006,
+    "styleMs": 106.06099999999999,
+    "taskMs": 2334.156,
+    "layoutCount": 638,
+    "styleCount": 638,
+    "heapBefore": 4029868,
+    "heapPeak": 6404500,
+    "heapAfterGc": 4106920,
+    "nodesAfterGc": 18,
+    "listenersAfterGc": 13,
+    "renderMsPerFrame": 3.89026
+   }
+  },
+  {
+   "profile": "classic",
+   "scenario": "flight-dual-dense",
+   "frames": 600,
+   "points": 5000,
+   "mountMs": {
+    "n": 2,
+    "mean": 79.75,
+    "p50": 115.7999999821186,
+    "p95": 115.7999999821186,
+    "p99": 115.7999999821186,
+    "max": 115.7999999821186
+   },
+   "setMs": {
+    "n": 600,
+    "mean": 1.638500000089407,
+    "p50": 1.5,
+    "p95": 2.0999999940395355,
+    "p99": 7.0999999940395355,
+    "max": 10.299999982118607
+   },
+   "frameMs": {
+    "n": 600,
+    "mean": 16.665999999999997,
+    "p50": 16.69999999999709,
+    "p95": 16.799999999995634,
+    "p99": 16.80000000000291,
+    "max": 16.80000000000291
+   },
+   "mutationRecords": 108748,
+   "mutatedNodes": 2497,
+   "mutationRecordsPerFrame": {
+    "n": 600,
+    "mean": 181.24666666666667,
+    "p50": 183,
+    "p95": 184,
+    "p99": 185,
+    "max": 259
+   },
+   "longTasks": 0,
+   "longTaskMs": 0,
+   "domNodes": 6111,
+   "cdp": {
+    "scriptMs": 21.59199999999999,
+    "layoutMs": 260.4839999999999,
+    "styleMs": 223.95499999999996,
+    "taskMs": 3928.8030000000003,
+    "layoutCount": 644,
+    "styleCount": 644,
+    "heapBefore": 4106920,
+    "heapPeak": 7455192,
+    "heapAfterGc": 4143532,
+    "nodesAfterGc": 18,
+    "listenersAfterGc": 13,
+    "renderMsPerFrame": 6.548005000000001
+   }
+  },
+  {
+   "profile": "classic",
+   "scenario": "lifecycle-mount",
+   "mountMs": {
+    "n": 40,
+    "mean": 64.61750000193715,
+    "p50": 78.40000000596046,
+    "p95": 98.2000000178814,
+    "p99": 134.30000001192093,
+    "max": 134.30000001192093
+   },
+   "domNodesAfter": 8,
+   "cdp": {
+    "scriptMs": 0.03600000000000825,
+    "layoutMs": 691.4359999999999,
+    "styleMs": 945.8810000000001,
+    "taskMs": 2690.8390000000004,
+    "layoutCount": 599,
+    "styleCount": 599,
+    "heapBefore": 4143532,
+    "heapPeak": 8967784,
+    "heapAfterGc": 4326232,
+    "nodesAfterGc": 18,
+    "listenersAfterGc": 13
+   }
+  },
+  {
+   "profile": "nxi",
+   "scenario": "idle-pfd",
+   "frames": 300,
+   "points": 0,
+   "mountMs": {
+    "n": 1,
+    "mean": 11.100000023841858,
+    "p50": 11.100000023841858,
+    "p95": 11.100000023841858,
+    "p99": 11.100000023841858,
+    "max": 11.100000023841858
+   },
+   "setMs": {
+    "n": 300,
+    "mean": 0.2670000001788139,
+    "p50": 0.29999998211860657,
+    "p95": 0.4000000059604645,
+    "p99": 0.5,
+    "max": 1.300000011920929
+   },
+   "frameMs": {
+    "n": 300,
+    "mean": 16.666333333333338,
+    "p50": 16.69999999999709,
+    "p95": 16.799999999995634,
+    "p99": 16.80000000000291,
+    "max": 16.80000000000291
+   },
+   "mutationRecords": 9,
+   "mutatedNodes": 42,
+   "mutationRecordsPerFrame": {
+    "n": 300,
+    "mean": 0.03,
+    "p50": 0,
+    "p95": 0,
+    "p99": 1,
+    "max": 3
+   },
+   "longTasks": 0,
+   "longTaskMs": 0,
+   "domNodes": 1094,
+   "cdp": {
+    "scriptMs": 3.612999999999991,
+    "layoutMs": 20.73600000000009,
+    "styleMs": 5.336000000000007,
+    "taskMs": 162.37299999999877,
+    "layoutCount": 10,
+    "styleCount": 10,
+    "heapBefore": 4326232,
+    "heapPeak": 8948624,
+    "heapAfterGc": 4708252,
+    "nodesAfterGc": 18,
+    "listenersAfterGc": 13,
+    "renderMsPerFrame": 0.5412433333333292
+   }
+  },
+  {
+   "profile": "nxi",
+   "scenario": "idle-dual",
+   "frames": 300,
+   "points": 200,
+   "mountMs": {
+    "n": 2,
+    "mean": 9.100000008940697,
+    "p50": 12.600000023841858,
+    "p95": 12.600000023841858,
+    "p99": 12.600000023841858,
+    "max": 12.600000023841858
+   },
+   "setMs": {
+    "n": 300,
+    "mean": 0.5676666669050853,
+    "p50": 0.5999999940395355,
+    "p95": 0.7999999821186066,
+    "p99": 0.9000000059604645,
+    "max": 1.4000000059604645
+   },
+   "frameMs": {
+    "n": 300,
+    "mean": 16.666333333333338,
+    "p50": 16.69999999999709,
+    "p95": 16.700000000004366,
+    "p99": 16.80000000000291,
+    "max": 16.80000000000291
+   },
+   "mutationRecords": 9,
+   "mutatedNodes": 42,
+   "mutationRecordsPerFrame": {
+    "n": 300,
+    "mean": 0.03,
+    "p50": 0,
+    "p95": 0,
+    "p99": 1,
+    "max": 3
+   },
+   "longTasks": 0,
+   "longTaskMs": 0,
+   "domNodes": 2190,
+   "cdp": {
+    "scriptMs": 3.1200000000000117,
+    "layoutMs": 29.752000000000002,
+    "styleMs": 7.868999999999904,
+    "taskMs": 290.6040000000001,
+    "layoutCount": 10,
+    "styleCount": 10,
+    "heapBefore": 4708252,
+    "heapPeak": 13098520,
+    "heapAfterGc": 5081608,
+    "nodesAfterGc": 18,
+    "listenersAfterGc": 13,
+    "renderMsPerFrame": 0.9686800000000003
+   }
+  },
+  {
+   "profile": "nxi",
+   "scenario": "flight-pfd",
+   "frames": 600,
+   "points": 0,
+   "mountMs": {
+    "n": 1,
+    "mean": 6.299999982118607,
+    "p50": 6.299999982118607,
+    "p95": 6.299999982118607,
+    "p99": 6.299999982118607,
+    "max": 6.299999982118607
+   },
+   "setMs": {
+    "n": 600,
+    "mean": 0.6144999999801318,
+    "p50": 0.5999999940395355,
+    "p95": 1.0999999940395355,
+    "p99": 4.4000000059604645,
+    "max": 5.800000011920929
+   },
+   "frameMs": {
+    "n": 600,
+    "mean": 16.665999999999997,
+    "p50": 16.69999999999709,
+    "p95": 16.700000000004366,
+    "p99": 16.80000000000291,
+    "max": 16.80000000000291
+   },
+   "mutationRecords": 929,
+   "mutatedNodes": 5542,
+   "mutationRecordsPerFrame": {
+    "n": 600,
+    "mean": 1.5483333333333333,
+    "p50": 3,
+    "p95": 3,
+    "p99": 3,
+    "max": 4
+   },
+   "longTasks": 0,
+   "longTaskMs": 0,
+   "domNodes": 1090,
+   "cdp": {
+    "scriptMs": 5.771999999999999,
+    "layoutMs": 130.09800000000004,
+    "styleMs": 132.31900000000007,
+    "taskMs": 1155.118,
+    "layoutCount": 314,
+    "styleCount": 314,
+    "heapBefore": 5081608,
+    "heapPeak": 6490340,
+    "heapAfterGc": 5085512,
+    "nodesAfterGc": 18,
+    "listenersAfterGc": 13,
+    "renderMsPerFrame": 1.9251966666666667
+   }
+  },
+  {
+   "profile": "nxi",
+   "scenario": "flight-dual",
+   "frames": 600,
+   "points": 200,
+   "mountMs": {
+    "n": 2,
+    "mean": 6.800000011920929,
+    "p50": 7.200000017881393,
+    "p95": 7.200000017881393,
+    "p99": 7.200000017881393,
+    "max": 7.200000017881393
+   },
+   "setMs": {
+    "n": 600,
+    "mean": 1.141500000009934,
+    "p50": 1.0999999940395355,
+    "p95": 1.5999999940395355,
+    "p99": 1.800000011920929,
+    "max": 2.2000000178813934
+   },
+   "frameMs": {
+    "n": 600,
+    "mean": 16.66583333333332,
+    "p50": 16.69999999999709,
+    "p95": 16.79999999998836,
+    "p99": 16.80000000000291,
+    "max": 16.80000000000291
+   },
+   "mutationRecords": 1538,
+   "mutatedNodes": 15952,
+   "mutationRecordsPerFrame": {
+    "n": 600,
+    "mean": 2.5633333333333335,
+    "p50": 3,
+    "p95": 4,
+    "p99": 5,
+    "max": 5
+   },
+   "longTasks": 0,
+   "longTaskMs": 0,
+   "domNodes": 2186,
+   "cdp": {
+    "scriptMs": 7.236999999999993,
+    "layoutMs": 247.3669999999999,
+    "styleMs": 269.7989999999999,
+    "taskMs": 2804.3820000000005,
+    "layoutCount": 591,
+    "styleCount": 591,
+    "heapBefore": 5085512,
+    "heapPeak": 7299448,
+    "heapAfterGc": 5172544,
+    "nodesAfterGc": 18,
+    "listenersAfterGc": 13,
+    "renderMsPerFrame": 4.673970000000001
+   }
+  },
+  {
+   "profile": "nxi",
+   "scenario": "flight-dual-dense",
+   "frames": 600,
+   "points": 5000,
+   "mountMs": {
+    "n": 2,
+    "mean": 13.950000002980232,
+    "p50": 21.400000005960464,
+    "p95": 21.400000005960464,
+    "p99": 21.400000005960464,
+    "max": 21.400000005960464
+   },
+   "setMs": {
+    "n": 600,
+    "mean": 11.9078333337605,
+    "p50": 11.400000005960464,
+    "p95": 14.600000023841858,
+    "p99": 27.200000017881393,
+    "max": 37.20000001788139
+   },
+   "frameMs": {
+    "n": 600,
+    "mean": 22.665666666666656,
+    "p50": 16.69999999999709,
+    "p95": 33.40000000000873,
+    "p99": 33.5,
+    "max": 50.10000000000582
+   },
+   "mutationRecords": 1778,
+   "mutatedNodes": 17704,
+   "mutationRecordsPerFrame": {
+    "n": 600,
+    "mean": 2.9633333333333334,
+    "p50": 4,
+    "p95": 4,
+    "p99": 5,
+    "max": 5
+   },
+   "longTasks": 0,
+   "longTaskMs": 0,
+   "domNodes": 3999,
+   "cdp": {
+    "scriptMs": 40.831,
+    "layoutMs": 918.12,
+    "styleMs": 2386.66,
+    "taskMs": 13665.061999999998,
+    "layoutCount": 603,
+    "styleCount": 603,
+    "heapBefore": 5172544,
+    "heapPeak": 14992232,
+    "heapAfterGc": 5188244,
+    "nodesAfterGc": 18,
+    "listenersAfterGc": 13,
+    "renderMsPerFrame": 22.77510333333333
+   }
+  },
+  {
+   "profile": "nxi",
+   "scenario": "lifecycle-mount",
+   "mountMs": {
+    "n": 40,
+    "mean": 6.272500000149011,
+    "p50": 6.4000000059604645,
+    "p95": 7.4000000059604645,
+    "p99": 7.5,
+    "max": 7.5
+   },
+   "domNodesAfter": 8,
+   "cdp": {
+    "scriptMs": 0.12999999999999123,
+    "layoutMs": 0,
+    "styleMs": 0.11700000000036681,
+    "taskMs": 274.3519999999968,
+    "layoutCount": 0,
+    "styleCount": 19,
+    "heapBefore": 5188244,
+    "heapPeak": 6208872,
+    "heapAfterGc": 5228092,
+    "nodesAfterGc": 18,
+    "listenersAfterGc": 13
+   }
+  }
+ ]
+}

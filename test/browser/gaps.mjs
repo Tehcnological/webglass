@@ -1,0 +1,234 @@
+// Closing browser checks for seeded-defect gaps B05, B11, B12, B38 and B44 (verification/defects/GAPS.md): what the
+// Classic PFD draws, measured with getBBox and getScreenCTM in the root SVG's user units; and for blind holdout gap H09
+// (verification/defects/HOLDOUT-1.md), what a destroyed display leaves running. Run with
+//   node scripts/browser-check.mjs --browser=chromium --page=gaps.html
+import { GlassMfd, GlassPfd } from "../../dist/glass-pfd.js";
+import { NxiMfd, NxiPfd } from "../../dist/nxi/index.js";
+import { SPOTS } from "../../dist/bezel.js";
+import { check, controls } from "./verify.mjs";
+
+// The center of an element's own bounding box, in the root SVG's user units.
+function center(svg, el) {
+  const b = el.getBBox();
+  check(b.width > 0 || b.height > 0, "empty " + el.id);
+  const m = svg.getScreenCTM().inverse().multiply(el.getScreenCTM());
+  return new DOMPoint(b.x + b.width / 2, b.y + b.height / 2).matrixTransform(m);
+}
+const shown = el => el.getBoundingClientRect().width > 0;
+
+// A Classic PFD with its bezel, and the softkey with a given label pressed through the bezel.
+function classic(mount) {
+  const pfd = new GlassPfd(mount, { startup: 0, bezel: true });
+  const { click } = controls(pfd.svg);
+  const e = id => pfd.svg.querySelector('[id="PFDInstruments' + id + '"]');
+  const softkey = label => {
+    const i = [...Array(12).keys()].find(n => pfd.svg.querySelector('[id="SoftKey' + n + '"]')?.textContent.trim() === label);
+    check(i !== undefined, "no softkey " + label);
+    click(SPOTS.findIndex(s => s.click === "SOFTKEY" && s.value === i + 1));
+  };
+  return { pfd, e, softkey };
+}
+
+export const cases = {
+  // Nav III Pilot's Guide p.53: PFD > ALT UNIT > METERS "to turn on metric altitude readouts"; Figure 2-8 shows the
+  // reference (selected) altitude in meters in a box above it. 1 ft = 0.3048 m: 4321 ft is 1317 m, 5000 ft is 1524 m.
+  // This checks the value given to the box. The box is an SVG rect, so the digits never render: candidate C1 in GAPS.md.
+  async "Gaps B05: Classic METERS gives the meters box the selected altitude converted to meters"(mount) {
+    const { pfd, e, softkey } = classic(mount);
+    try {
+      pfd.set({ alt: 3000, selectedAlt: 4321 });
+      check(!shown(e("SelectedALT-meters")), "meters shown before METERS");
+      softkey("PFD"); softkey("ALT UNIT"); softkey("METERS");
+      check(shown(e("SelectedALT-meters")), "no meters box after METERS");
+      check(e("SelectedALT-meters").textContent.trim() === "1317M", "4321 ft read " + e("SelectedALT-meters").textContent);
+      pfd.set({ selectedAlt: 5000 });
+      check(e("SelectedALT-meters").textContent.trim() === "1524M", "5000 ft read " + e("SelectedALT-meters").textContent);
+      check(center(pfd.svg, e("SelectedALT-meters")).y < center(pfd.svg, e("SelectedALT-text")).y, "meters box not above the selected altitude");
+    } finally {
+      pfd.destroy();
+    }
+  },
+
+  // PHAK (FAA-H-8083-25C) p.8-18, Nav III Figure 2-7, IFH (FAA-H-8083-15B) Figure 6-32: in a right bank the horizon turns
+  // counterclockwise about the aircraft symbol (its right end rises); in a left bank clockwise. Screen y grows downward,
+  // so counterclockwise is a negative angle.
+  async "Gaps B11: Classic horizon turns against the bank, counterclockwise for a right bank"(mount) {
+    const { pfd, e } = classic(mount);
+    try {
+      const angle = () => {
+        const m = pfd.svg.getScreenCTM().inverse().multiply(e("Horizon").getScreenCTM());
+        return (Math.atan2(m.b, m.a) * 180) / Math.PI;
+      };
+      for (const roll of [20, -35, 5]) {
+        pfd.set({ pitch: 3, roll });
+        check(Math.abs(angle() + roll) < 1, `bank ${roll}: horizon at ${angle().toFixed(1)} deg, expected ${-roll}`);
+      }
+    } finally {
+      pfd.destroy();
+    }
+  },
+
+  // README (PfdState.cdiDots): "positive is course to the right". Nav III p.57: the course pointer and deviation bar turn
+  // with the card, so the bar sits course - heading clockwise from the lubber line; "right" is across that course line.
+  async "Gaps B12: Classic CDI bar deflects toward the course, both sides, on NAV1 and NAV2"(mount) {
+    const { pfd, e } = classic(mount);
+    try {
+      const radios = { ...pfd.state.radios, nav1: { active: 113.9, standby: 110.1, id: "ABC" }, nav2: { active: 112.3, standby: 108.2, id: "XYZ" } };
+      for (const [src, heading, course] of [["NAV1", 100, 130], ["NAV2", 250, 205]]) {
+        const side = dots => {
+          pfd.set({ radios, cdiSource: src, cdiValid: true, heading, course, cdiDots: dots });
+          const c = center(pfd.svg, e("Rose")), bar = center(pfd.svg, e(src + "-CDI"));
+          const t = ((course - heading) * Math.PI) / 180; // course-right, in screen axes
+          return (bar.x - c.x) * Math.cos(t) + (bar.y - c.y) * Math.sin(t);
+        };
+        const zero = side(0), right = side(1.2), left = side(-0.8);
+        check(Math.abs(zero) < 1, `${src}: centered bar ${zero.toFixed(2)} off center`);
+        check(right > 5, `${src}: +1.2 dots drew the bar ${right.toFixed(1)} toward the right`);
+        check(left < -5, `${src}: -0.8 dots drew the bar ${left.toFixed(1)} toward the right`);
+        check(Math.abs(right / left + 1.5) < 0.05, `${src}: deflection not proportional, ${right.toFixed(1)} vs ${left.toFixed(1)}`);
+      }
+    } finally {
+      pfd.destroy();
+    }
+  },
+
+  // Nav III Pilot's Guide p.74, Figure 2-33: marker beacon annunciations on the PFD "to the left of the Selected Altitude";
+  // outer O, middle M, inner I. README: the PFD shows marker beacons (`marker`: "", "O", "M", "I").
+  async "Gaps B38: Classic marker beacon annunciator shows O, M and I by the selected altitude, and nothing without one"(mount) {
+    const { pfd, e } = classic(mount);
+    try {
+      pfd.set({ selectedAlt: 3000, marker: "" });
+      check(!shown(e("OMI")), "annunciator without a marker");
+      for (const marker of ["O", "M", "I"]) {
+        pfd.set({ marker });
+        check(shown(e("OMI")), "no annunciator for " + marker);
+        check(e("MarkerText").textContent.trim() === marker, `${marker} reads ${e("MarkerText").textContent}`);
+        const omi = e("OMI").getBBox(), m = pfd.svg.getScreenCTM().inverse().multiply(e("OMI").getScreenCTM());
+        const right = new DOMPoint(omi.x + omi.width, omi.y).matrixTransform(m).x;
+        check(right <= center(pfd.svg, e("SelectedALT-text")).x, `${marker} is not left of the selected altitude`);
+      }
+      pfd.set({ marker: "" });
+      check(!shown(e("OMI")), "annunciator stayed after the marker");
+    } finally {
+      pfd.destroy();
+    }
+  },
+
+  // Nav III Pilot's Guide p.54: PFD > ALT UNIT > HPA shows the setting in hectopascals; p.19: 29.92 in Hg is 1013 hPa.
+  // 1 inHg = 33.8639 hPa: 30.12 is 1020 hPa.
+  async "Gaps B44: Classic HPA shows 29.92 IN as 1013HPA and 30.12 as 1020HPA"(mount) {
+    const { pfd, e, softkey } = classic(mount);
+    try {
+      pfd.set({ baro: 29.92 });
+      check(e("BARO-text").textContent.trim() === "29.92IN", "inches read " + e("BARO-text").textContent);
+      softkey("PFD"); softkey("ALT UNIT"); softkey("HPA");
+      check(e("BARO-text").textContent.trim() === "1013HPA", "29.92 read " + e("BARO-text").textContent);
+      pfd.set({ baro: 30.12 });
+      check(e("BARO-text").textContent.trim() === "1020HPA", "30.12 read " + e("BARO-text").textContent);
+    } finally {
+      pfd.destroy();
+    }
+  },
+  // README / the displays' destroy(): "Stops the clock. Call when the display is removed"; PfdState.navVolume: "a change
+  // shows on the radios for 2 seconds" (Classic, FG1000's Surround.nas volume timers). A removed display must leave
+  // nothing behind: no pending timeout, interval or animation frame, no callback of its own that runs later, and no
+  // listener still registered on the window, the document or a connected element (nxi-behavior-isolation.test.mjs:
+  // "destroy() leaves no timer pending on either profile"). Each display is destroyed with its NAV and COM volumes just
+  // changed (the 2 s timers running), its alignment running and its bezel on; then 2.5 s pass on the real clock.
+  async "Gaps H09: destroy() leaves no timer, interval, frame or listener running, NAV and COM volume timers included, on the Classic and NXi PFD and MFD"(mount) {
+    const w = window, ET = EventTarget.prototype;
+    const orig = {
+      setTimeout: w.setTimeout, clearTimeout: w.clearTimeout, setInterval: w.setInterval, clearInterval: w.clearInterval,
+      raf: w.requestAnimationFrame, caf: w.cancelAnimationFrame, add: ET.addEventListener, remove: ET.removeEventListener,
+    };
+    let recording = false, unit = "", destroyed = new Set();
+    const timers = new Map(), frames = new Map(), listeners = [], late = [];
+    // Each callback registered while recording is tagged with its display, and noted if it runs after that display's destroy().
+    const tag = (fn, what) => { const u = unit; return (...a) => { if (destroyed.has(u)) late.push(`${u}: ${what}`); return fn(...a); }; };
+    const timer = (set, kind) => function (fn, ms, ...a) {
+      if (!recording || typeof fn !== "function") return set.call(w, fn, ms, ...a);
+      const what = `${kind} ${ms} ms`;
+      const id = set.call(w, (...x) => { if (kind === "timeout") timers.delete(id); return tag(fn, what)(...x); }, ms, ...a);
+      timers.set(id, `${unit}: ${what}`);
+      return id;
+    };
+    const clear = (c) => function (id) { timers.delete(id); return c.call(w, id); };
+    try {
+      w.setTimeout = timer(orig.setTimeout, "timeout");
+      w.setInterval = timer(orig.setInterval, "interval");
+      w.clearTimeout = clear(orig.clearTimeout);
+      w.clearInterval = clear(orig.clearInterval);
+      w.requestAnimationFrame = function (fn) {
+        if (!recording) return orig.raf.call(w, fn);
+        const id = orig.raf.call(w, (t) => (frames.delete(id), tag(fn, "frame")(t)));
+        frames.set(id, `${unit}: frame`);
+        return id;
+      };
+      w.cancelAnimationFrame = function (id) { frames.delete(id); return orig.caf.call(w, id); };
+      ET.addEventListener = function (type, fn, opt) {
+        if (recording && fn) {
+          const l = { unit, target: this, type, fn, capture: typeof opt === "boolean" ? opt : !!opt?.capture, live: true };
+          listeners.push(l);
+          opt?.signal?.aborted ? (l.live = false) : opt?.signal && orig.add.call(opt.signal, "abort", () => (l.live = false));
+        }
+        return orig.add.call(this, type, fn, opt);
+      };
+      ET.removeEventListener = function (type, fn, opt) {
+        const capture = typeof opt === "boolean" ? opt : !!opt?.capture;
+        for (const l of listeners) if (l.target === this && l.type === type && l.fn === fn && l.capture === capture) l.live = false;
+        return orig.remove.call(this, type, fn, opt);
+      };
+      const make = {
+        "Classic PFD": (m) => new GlassPfd(m, { startup: 45, bezel: true }),
+        "Classic MFD": (m) => new GlassMfd(m, { bezel: true }),
+        "NXi PFD": (m) => new NxiPfd(m, { startup: 45, bezel: true }),
+        "NXi MFD": (m) => new NxiMfd(m, { bezel: true }),
+      };
+      for (const [name, build] of Object.entries(make)) {
+        const m = mount.appendChild(document.createElement("div"));
+        recording = true;
+        unit = name;
+        const d = build(m);
+        d.set({ navVolume: 0.5, comVolume: 0.5 });
+        d.set({ navVolume: 0.8, comVolume: 0.3 });
+        if (name.startsWith("Classic")) {
+          const vol = d.svg.querySelector('[id="SurroundNavVolume"]');
+          check(vol && vol.getBoundingClientRect().width > 0, `${name}: the NAV volume did not show, so its timer never started`);
+          check([...timers.values()].some((t) => t.startsWith(name) && t.endsWith("timeout 2000 ms")), `${name}: no 2 s volume timer`);
+        }
+        d.destroy();
+        destroyed.add(name);
+        recording = false;
+        const leftTimers = [...timers.values()].filter((t) => t.startsWith(name + ":"));
+        const leftFrames = [...frames.values()].filter((t) => t.startsWith(name + ":"));
+        const leftListeners = listeners.filter((l) => l.unit === name && l.live && (l.target === w || l.target === document || l.target.isConnected))
+          .map((l) => `${l.type} on ${l.target === w ? "window" : l.target === document ? "document" : l.target.nodeName}`);
+        check(!leftTimers.length, `${name}: still pending after destroy(): ${leftTimers.join(", ")}`);
+        check(!leftFrames.length, `${name}: animation frames pending after destroy(): ${leftFrames.length}`);
+        check(!leftListeners.length, `${name}: listeners left after destroy(): ${leftListeners.join(", ")}`);
+      }
+      await new Promise((r) => orig.setTimeout.call(w, r, 2500));
+      check(!late.length, `callbacks ran after destroy(): ${late.join(", ")}`);
+    } finally {
+      recording = false;
+      Object.assign(w, { setTimeout: orig.setTimeout, clearTimeout: orig.clearTimeout, setInterval: orig.setInterval, clearInterval: orig.clearInterval, requestAnimationFrame: orig.raf, cancelAnimationFrame: orig.caf });
+      ET.addEventListener = orig.add;
+      ET.removeEventListener = orig.remove;
+    }
+  },
+};
+
+export async function verify(root) {
+  const results = [];
+  for (const [test, fn] of Object.entries(cases)) {
+    const mount = document.createElement("div");
+    root.replaceChildren(mount);
+    try {
+      await fn(mount);
+      results.push({ test });
+    } catch (error) {
+      results.push({ test, error: error.stack ?? String(error) });
+    }
+  }
+  return results;
+}
