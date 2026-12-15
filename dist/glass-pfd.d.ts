@@ -78,6 +78,8 @@ export declare class GlassPfd {
     /** FG1000's ATTITUDE FAIL text, which the alignment box replaces. */ private alignText;
     /** The compass rose's N, 3, 6 ... 33, which a heading failure blanks. */ private roseLabels;
     /** The AFCS status alert box above the airspeed tape (PFT, AFCS, PTCH, ROLL, PTRM, RTRM, YTRM). */ private alertBox;
+    /** VS mode's reference: the box above the VSI and the bug on its scale. */ private vsBox;
+    private vsBug;
     /** The heading the lubber line box shows. */ private hdgShown;
     private get state();
     private get ui();
@@ -115,6 +117,8 @@ export declare class GlassPfd {
     /** The AFCS status box, FLC's airspeed reference (cyan, with its bug) or MAXSPD (flashing yellow) above the tape, and
      * the AFCS status alert above that. */
     private updateAfcs;
+    /** VS mode: the reference to the nearest 100 fpm above the VSI and its bug (Nav III p.448), as the NXi draws them. */
+    private updateVsRef;
     /** The red X is translucent. Suppress the live data itself, including all tape-relative markers. */
     private updateAirData;
     /** Keep a trend anchored to the pointer. The artwork has different source rectangles for the two tapes. */

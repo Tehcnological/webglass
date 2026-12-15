@@ -440,7 +440,7 @@ EOF
 - Map terrain (and Profile View's terrain and winds) and airway labels.
 - The audio panel (the demo has its DISPLAY BACKUP button only), and typing the scheduler's messages on the keyboard.
 - PAGE MENU on pages other than the navigation map, flight plan, DIRECT TO, nearest airports, nearest VOR, airport information, trip planning, utility, GPS status and user waypoint information, and most of its options; display brightness; the trainer's DEMO MODE page (MENU twice).
-- The GFC 700's mistrim alerts (ELE and AIL arrows) above the airspeed tape (the model has no servos or trim to report them), the VS reference box and bug above the vertical speed tape, the GPS to LOC switch on an ILS keeping GPS active (it reverts to ROL as a manual switch does), the VNV non-path descent recapture rule and overspeed reversion, the MET switch, the trim and the servos; the engine strip's invalid flags, battery amps (FG1000's +110 placeholders stay) and the SYSTEM page's time remaining, the MFD's red COM/NAV fields (`failed` is the PFD's), and the map's range ring and measure bearing/distance in pan mode.
+- The GFC 700's mistrim alerts (ELE and AIL arrows) above the airspeed tape (the model has no servos or trim to report them), the GPS to LOC switch on an ILS keeping GPS active (it reverts to ROL as a manual switch does), the VNV non-path descent recapture rule and overspeed reversion, the MET switch, the trim and the servos; the engine strip's invalid flags, battery amps (FG1000's +110 placeholders stay) and the SYSTEM page's time remaining, the MFD's red COM/NAV fields (`failed` is the PFD's), and the map's range ring and measure bearing/distance in pan mode.
 
 ## Contributing
 

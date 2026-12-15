@@ -36,4 +36,4 @@ The oracle was not changed. The library was, and the Chromium oracle page went f
 | F6 | Fixed: digits only above 100 fpm (owner decision). The guides' illustrated "100" is consistent with rounding 101 to 124 fpm. |
 | F7 | Fixed: NXi VSI failure X red (owner decision). |
 | F4 | Open: keeping sky and ground at ±90° needs the horizon fill separated from the pitch ladder's transform. A rendering change for its own visually reviewed PR. |
-| F8 | Open, documented omission: the Classic VS reference bug (README "Not ported"). |
+| F8 | Fixed: the Classic VS reference box above the VSI and its bug (Nav III p.448). The oracle page is now 30 of 32; the two failures left are F4, one per profile. |

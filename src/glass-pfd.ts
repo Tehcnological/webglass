@@ -158,6 +158,7 @@ export class GlassPfd {
   /** FG1000's ATTITUDE FAIL text, which the alignment box replaces. */ private alignText: SVGElement;
   /** The compass rose's N, 3, 6 ... 33, which a heading failure blanks. */ private roseLabels: SVGElement[];
   /** The AFCS status alert box above the airspeed tape (PFT, AFCS, PTCH, ROLL, PTRM, RTRM, YTRM). */ private alertBox: SVGGElement;
+  /** VS mode's reference: the box above the VSI and the bug on its scale. */ private vsBox: SVGGElement; private vsBug: SVGPathElement;
   /** The heading the lubber line box shows. */ private hdgShown: number | null = null;
 
   private get state() {
@@ -285,6 +286,17 @@ export class GlassPfd {
     this.alertBox = spd.parentNode!.appendChild(document.createElementNS(NS, "g"));
     this.alertBox.innerHTML = `<rect x="153.4" y="61" width="86.1" height="26" fill="#000000" stroke="#ffffff" stroke-width="1.09"/>` +
       `<text x="196.4" y="82" text-anchor="middle" font-size="21.3"></text>`;
+    // VS reference (Nav III p.448): the selected vertical speed above the VSI and a cyan bug on its scale. FG1000 has no
+    // art for either, so they are drawn here, at the pointer's 0 fpm position, in the pointer's parent's coordinates.
+    const ptr = this.p.el("VSI")!, host = ptr.parentNode as SVGGraphicsElement;
+    const toHost = host.getCTM()!.inverse().multiply(ptr.getCTM()!), pb = ptr.getBBox();
+    const a = new DOMPoint(pb.x, pb.y).matrixTransform(toHost), b = new DOMPoint(pb.x + pb.width, pb.y + pb.height).matrixTransform(toHost);
+    const zeroY = (a.y + b.y) / 2, left = Math.min(a.x, b.x), mid = (a.x + b.x) / 2, top = zeroY + vsiPointer(2250) - 30;
+    this.vsBug = host.appendChild(document.createElementNS(NS, "path"));
+    for (const [k, v] of Object.entries({ d: `M${left} ${zeroY - 8}h10v4l-6 4l6 4v4h-10Z`, fill: CYAN, stroke: "#000000", "stroke-width": "1" })) this.vsBug.setAttribute(k, v);
+    this.vsBox = host.appendChild(document.createElementNS(NS, "g"));
+    this.vsBox.innerHTML = `<rect x="${mid - 34}" y="${top - 22}" width="68" height="26" fill="#000000" stroke="#ffffff" stroke-width="1.09"/>` +
+      `<text x="${mid}" y="${top - 2}" text-anchor="middle" font-size="20" fill="${CYAN}"></text>`;
     // Flashing AFCS annunciations (FG1000 draws none).
     svg.appendChild(document.createElementNS(NS, "style")).textContent =
       ".gcw-flash{animation:gcw-flash 1s steps(1) infinite}@keyframes gcw-flash{50%{visibility:hidden}}";
@@ -353,6 +365,7 @@ export class GlassPfd {
     else this.updateAI(s.pitch, s.roll, s.slip);
     this.updateFD(s, !!failed.attitude);
     this.updateAfcs(s.afcs, failed.airspeed ? null : s.ias);
+    this.updateVsRef(s.afcs, !!failed.vsi);
     this.updateAirData(s, failed);
     this.p.show("SelectedALT", s.selectedAlt !== null);
     this.p.show("SelectedALT-bug", !failed.altitude && s.selectedAlt !== null);
@@ -821,6 +834,18 @@ export class GlassPfd {
     const text = this.alertBox.lastElementChild as SVGTextElement;
     text.textContent = alert?.text ?? "";
     text.setAttribute("fill", AFCS_COLORS[alert?.color ?? "white"]);
+  }
+
+  /** VS mode: the reference to the nearest 100 fpm above the VSI and its bug (Nav III p.448), as the NXi draws them. */
+  private updateVsRef(a: AfcsDisplay | null, vsiFailed: boolean) {
+    const ref = a?.verticalActive.text === "VS" ? Number(a.verticalReference.text.replace(/[^\d-]/g, "")) : NaN;
+    const on = Number.isFinite(ref) && !this.ua;
+    this.vsBox.style.display = on ? "inline" : "none";
+    this.vsBug.style.display = on && !vsiFailed ? "inline" : "none";
+    if (!on) return;
+    const text = this.vsBox.lastElementChild!;
+    if (text.textContent !== String(ref)) text.textContent = String(ref);
+    this.vsBug.setAttribute("transform", `translate(0 ${vsiPointer(ref)})`);
   }
 
   /** The red X is translucent. Suppress the live data itself, including all tape-relative markers. */
