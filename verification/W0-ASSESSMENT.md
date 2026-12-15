@@ -5,6 +5,37 @@ cases in `test/browser/verify.mjs`, against `src/` at commit 8948fb0. Per-test d
 `verification/test-inventory.draft.json` (683 entries). Draft: classification is one reviewer's judgment and should be
 spot-checked before it gates anything.
 
+## Independent audit (2026-12-15)
+
+A second agent, independent of both the tests and this draft, audited a stratified sample of 83 tests (seed
+20261214, mulberry32, every area covered). Agreement with the draft: 73/83 (88%). By class: independent 31/33,
+regression 22/23, robustness 10/10, requirement 7/10, consistency 3/7. The 10 disagreements, plus the source-regex
+tests below, are applied to `test-inventory.draft.json` (each change carries an `audit:` note). Corrected totals:
+
+| Class | Tests | Assertions |
+| --- | ---: | ---: |
+| regression | 294 | 1248 |
+| robustness | 180 | 572 |
+| independent | 164 | 793 |
+| requirement | 42 | 135 |
+| consistency | 3 | 15 |
+
+The tables below this section keep the draft's original counts.
+
+Systematic biases the audit found, which still apply to unsampled tests:
+- A test with a traceable headline claim was classed independent even when some of its literals came from the trainer
+  or the code. About a third of the independent tests are mixed or cite a section without a page, so they are weaker
+  than the class implies.
+- "Consistency" was used for internal coherence, not for two implementations agreeing. 4 of 7 were wrong, and 3 of
+  those are really independent.
+- Source-text regex tests (13, including `display-ids` 31, which the draft missed) were credited as requirement or
+  robustness. They prove the text exists, not the behavior, and are now regression.
+- Requirement versus regression depended on whether a test mentions the README. Many regression tests pin documented
+  behavior.
+
+The classification stays a draft until the requirements registry (workstream A) assigns each check a requirement,
+which re-reviews every entry.
+
 ## Method
 
 - Names, lines and assertion counts were extracted by script (counts `assert*(`, `t.assert.*(` and `check(` inside
@@ -35,9 +66,9 @@ spot-checked before it gates anything.
 | consistency | 7 | 1.0% | 33 |
 | **total** | **683** | | **2763** |
 
-Strength of the 163 independent tests: 60 cite a specific page, PDF page, figure or table; 72 name a guide section
-or a cited block without a page ("Nav III PG, AFCS section (no page)"); 31 rest on independent math, FAA data or a
-published standard.
+Strength of the 163 independent tests (audit recount by regex over `source`, since the draft's own split could not be
+reproduced): 68 cite a specific page, PDF page, figure or table; 68 name a guide section or block without a page (61
+literally "(no page)"); 27 rest on independent math, FAA data or a published standard.
 
 Browser cases (23): 11 regression, 10 robustness, 2 independent. At 8948fb0, CI does not run them (`ci.yml` runs
 `npm test` only). The same pull request as this assessment adds a Playwright `browser` job to CI, which gives the
@@ -95,8 +126,8 @@ Browser cases (23): 11 regression, 10 robustness, 2 independent. At 8948fb0, CI 
 - **vsi**: 0 independent. Pointer scale and 50 fpm rounding are trainer/NXi-derived pins.
 - **tapes**: 1 independent (NXi VNE red, p.48). Classic IAS/ALT tapes, trend vectors (6 s), V-speed bugs, selected
   altitude bug and the yellow trend-past-VNE readout have only a browser regression check, not run in CI.
-- **cdi/gs**: 2 independent (glideslope 107 deg window, Fig 2-11; XTK past 2 dots, p.60). All 11 `gps-cdi` tests are
-  regression: full-scale values, 1 nm ramp, 2 nm FAF ramp, approach width formula (the test recomputes the
+- **cdi/gs**: 2 independent (glideslope 107 deg window, Fig 2-11; XTK past 2 dots, p.60). Of the 11 `gps-cdi` tests, 10 are
+  regression and 1 robustness (no ramp without a valid ground speed). The regression ones cover full-scale values, 1 nm ramp, 2 nm FAF ramp, approach width formula (the test recomputes the
   implementation's own formula) and 30/31 nm terminal hysteresis carry no citation.
 - **direct-to**: 1 independent (pp.192, 455). Activation and cancel logic is regression plus robustness.
 - **gps sequencing**: 3 independent (SUSP behavior, block-level guide reference). Auto-sequencing turn anticipation
@@ -125,8 +156,10 @@ Exercised only by `test/browser/verify.mjs` (manual at 8948fb0):
 - The `GlassPfd` class body in `src/glass-pfd.ts` (unit tests import only its pure exports: `turnVector`,
   `Startup`, `sequencePatch`, `toyFly`)
 
-Not exercised anywhere: `src/svg/eis.ts`, `fpl-pfd.ts`, `mfd-pages.ts`, `nav-map.ts`, `nrst-info-pfd.ts`,
-`nrst-pfd.ts`, `surround-mfd.ts`, `surround-pfd.ts` (generated; CI checks they are current, not their content).
+No content-specific check: `src/svg/eis.ts`, `fpl-pfd.ts`, `mfd-pages.ts`, `nav-map.ts`, `nrst-info-pfd.ts`,
+`nrst-pfd.ts`, `surround-mfd.ts`, `surround-pfd.ts` (generated). Correction from the audit: they are exercised, since
+`glass-pfd.ts` and `glass-mfd.ts` import them, six unit test files load them through `dist/glass-pfd.js`, and the
+browser checks render both displays from them. CI checks they are current, but nothing checks their content directly.
 
 Reached only indirectly through `mfd-controller`/`pfd-controller` tests, never imported by a test:
 `src/surround.ts`, `src/ui-model.ts`, `src/waypoint-entry.ts`, `src/mfd/aux-group.ts`, `fpl.ts`, `lst.ts`,

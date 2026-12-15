@@ -55,18 +55,18 @@ Mount: classic p50 78 ms per display (the first mount in a page is about 180 ms:
 
 ## Test evidence classification
 
-An independent assessment agent wrote [W0-ASSESSMENT.md](W0-ASSESSMENT.md) and `test-inventory.draft.json`. It did not write the tests, and its classification is a draft that needs spot-checking before anything gates on it. Headlines, over 683 tests (671 node:test plus 23 browser cases, counted statically):
+An independent assessment agent wrote [W0-ASSESSMENT.md](W0-ASSESSMENT.md) and `test-inventory.draft.json`; it did not write the tests. A second independent agent audited 83 sampled tests and agreed on 88%. Its corrections are applied. Totals over 683 tests (671 node:test plus 23 browser cases, counted statically):
 
 | Class | Tests | Assertions |
 |---|---|---|
-| Regression pin | 285 | 1211 |
-| Robustness | 181 | 573 |
-| Independent | 163 | 782 |
-| Requirement | 47 | 164 |
-| Consistency | 7 | 33 |
+| Regression pin | 294 | 1248 |
+| Robustness | 180 | 572 |
+| Independent | 164 | 793 |
+| Requirement | 42 | 135 |
+| Consistency | 3 | 15 |
 
-- Of the 163 independent tests, only 60 cite a specific page, figure or table. Another 72 name a guide section without a page, and 31 rest on independent math or FAA data.
+- Of the independent tests, 68 cite a specific page, figure or table, 68 name a guide section without a page, and 27 rest on independent math or FAA data. About a third mix in values only the trainer or the code could supply.
 - Weakest areas: attitude has no independent evidence on either profile, VSI has none, and the tapes have one test. GPS CDI scaling is regression-only, and one of its tests recomputes the code's own formula.
-- Exercised only by the browser checks (now in CI): the classic PFD and MFD rendering classes, `src/mfd/fg1000/*`, `nxi/mfd.ts`, `afcs-audio.ts`. Eight generated `src/svg/*` files are not exercised at all.
-- Twelve tests check behavior by regex over the TypeScript source or the `.vue` files. They are listed in the assessment.
+- Exercised only by the browser checks (now in CI): the classic PFD and MFD rendering classes, `src/mfd/fg1000/*`, `nxi/mfd.ts`, `afcs-audio.ts`. The generated `src/svg/*` files are exercised through the displays, but nothing checks their content directly.
+- Thirteen tests check behavior by regex over the TypeScript source or the `.vue` files. They are now regression pins. They are listed in the assessment.
 - One existing behavior to adjudicate: `tuneNav` (`src/radio.ts:33`) has no reception range, so a VOR hundreds of nm away gives a live bearing, DME and course. README documents this, so it is a recorded approximation, not an unknown defect. It stays as is until the owner decides.

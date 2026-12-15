@@ -1240,24 +1240,24 @@
   "file": "test/bezel-touch.test.mjs",
   "line": 88,
   "name": "a display never double-tap zooms, wherever the browser honours touch-action",
-  "class": "requirement",
+  "class": "regression",
   "area": "input",
   "profile": "shared",
   "source": "README Bezel controls (touch-action)",
   "assertions": 1,
-  "note": "asserts regex on src/display.ts text only"
+  "note": "asserts regex on src/display.ts text only | audit: requirement -> regression: asserts source text, not behavior"
  },
  {
   "id": "test/bezel-touch.test.mjs::arrows grow wherever any input is touch, not only when touch is the primary pointer",
   "file": "test/bezel-touch.test.mjs",
   "line": 94,
   "name": "arrows grow wherever any input is touch, not only when touch is the primary pointer",
-  "class": "requirement",
+  "class": "regression",
   "area": "input",
   "profile": "shared",
   "source": "README Bezel controls (any-pointer coarse)",
   "assertions": 2,
-  "note": "asserts regex on src/bezel.ts text only"
+  "note": "asserts regex on src/bezel.ts text only | audit: requirement -> regression: asserts source text, not behavior"
  },
  {
   "id": "test/bezel-touch.test.mjs::a pen press, which the browser does not capture, does not throw: an arrow goes to its knob, a key long-presses",
@@ -1432,12 +1432,12 @@
   "file": "test/bezel.test.mjs",
   "line": 115,
   "name": "a fast spin turns HDG and CRS five degrees a notch",
-  "class": "regression",
+  "class": "requirement",
   "area": "input",
   "profile": "shared",
   "source": "",
   "assertions": 2,
-  "note": ""
+  "note": "audit: regression -> requirement: README line 218 documents \"A fast spin of the wheel turns HDG and CRS 5 deg a notch\". The same behavior is classed requirement in [60] (knob-touch). README behavior text is the draft's own requirement rule."
  },
  {
   "id": "test/bezel.test.mjs::GFC 700 keys: two columns of six in the left column between the HDG and ALT knobs, GDU 1044B order",
@@ -1865,12 +1865,12 @@
   "file": "test/dp-star.test.mjs",
   "line": 132,
   "name": "loading an arrival does not activate it: an empty plan, a replaced active fix, a hold at one",
-  "class": "independent",
+  "class": "requirement",
   "area": "procedures",
   "profile": "shared",
   "source": "Nav III PG p.236 (PDF 252)",
   "assertions": 4,
-  "note": ""
+  "note": "audit: independent -> requirement: Loading separate from activation traces to p.236, but the asserted edge cases (empty plan, replaced active fix, hold at a fix) are, per the test comment, \"Our reading: the guide names no fallback\". Owner interpretation, not guide-derived."
  },
  {
   "id": "test/dp-star.test.mjs::loading a procedure during an off-route diversion keeps the diversion and leaves the plan inactive",
@@ -3138,12 +3138,12 @@
   "file": "test/knob-touch.test.mjs",
   "line": 194,
   "name": "a display drawn with its bezel takes no pan or zoom from a press anywhere on it",
-  "class": "requirement",
+  "class": "regression",
   "area": "input",
   "profile": "shared",
   "source": "README Bezel controls (touch-action)",
   "assertions": 1,
-  "note": "asserts regex on src/bezel.ts text only"
+  "note": "asserts regex on src/bezel.ts text only | audit: requirement -> regression: Single regex on src/bezel.ts text (\"touchAction = none\"); proves the string, not behavior."
  },
  {
   "id": "test/knob-touch.test.mjs::holding CRS turns 5° a repeat, as a fast wheel spin does; a tap is still 1°, and BARO stays 1",
@@ -4039,12 +4039,12 @@
   "file": "test/nav.test.mjs",
   "line": 88,
   "name": "a published fix with no role before the FAF still starts its leg",
-  "class": "independent",
+  "class": "regression",
   "area": "procedures",
   "profile": "shared",
   "source": "FAA CIFP KPHX ILS RWY 08 (JAMIL)",
   "assertions": 1,
-  "note": "fixture fact; leg index is implementation detail"
+  "note": "fixture fact; leg index is implementation detail | audit: independent -> regression: The CIFP fixture only supplies the fact that JAMIL has no role; the expected { activeLeg: 4, directFrom: null, vtf: true } is GCW's VTF derivation. The draft note itself says \"leg index is implementation detail\"."
  },
  {
   "id": "test/navdata.test.mjs::buildNasr reproduces today's records for real 2026-10-29 rows",
@@ -4279,12 +4279,12 @@
   "file": "test/navigation.test.mjs",
   "line": 14,
   "name": "GPS, OBS and a radio use the same selected course on the HSI and AFCS",
-  "class": "consistency",
+  "class": "independent",
   "area": "hsi",
   "profile": "shared",
   "source": "",
   "assertions": 9,
-  "note": "HSI and AFCS consume same course"
+  "note": "HSI and AFCS consume same course | audit: consistency -> independent: Only courseReadout is called; no HSI or AFCS consumer is compared. Course 80 = 090 true - 10 E, 170 off-plan, OBS 253: hand-derivable. Broken-state part is robustness."
  },
  {
   "id": "test/navigation.test.mjs::manual fixtures without a plan and explicit host data fields keep their values",
@@ -4327,12 +4327,12 @@
   "file": "test/navigation.test.mjs",
   "line": 70,
   "name": "off-plan diversion and cancellation switch all navigation fields together",
-  "class": "consistency",
+  "class": "independent",
   "area": "direct-to",
   "profile": "shared",
   "source": "",
   "assertions": 3,
-  "note": "all navigation fields switch together"
+  "note": "all navigation fields switch together | audit: consistency -> independent: One function (legReadout); expected 60 nm, 170 deg, 1800 s are hand-derivable equator geometry with 10 E variation and 120 kt. \"Together\" is not two implementations."
  },
  {
   "id": "test/navigation.test.mjs::blank inactive and unresolved legs, honor an embedded fix and an airport, handle longitude wrap",
@@ -4483,12 +4483,12 @@
   "file": "test/nxi-behavior-limits.test.mjs",
   "line": 51,
   "name": "the profiles carry their own limits: Classic 99, NXi 100",
-  "class": "consistency",
+  "class": "independent",
   "area": "fpl edit",
   "profile": "shared",
   "source": "Nav III p.200 / NXi p.192",
   "assertions": 4,
-  "note": "both profiles' limits"
+  "note": "both profiles' limits | audit: consistency -> independent: Asserts that the profiles differ (99 vs 100) with page citations (Nav III p.200, NXi p.192). Values traced to sources; the opposite of a consistency check."
  },
  {
   "id": "test/nxi-behavior-softkeys.test.mjs::NXi reversionary engine levels go back one level, as on the classic unit",
@@ -4857,12 +4857,12 @@
   "file": "test/nxi-mfd-map.test.mjs",
   "line": 25,
   "name": "a CIFP fix one rounding unit from its NASR facility is drawn once and highlighted",
-  "class": "consistency",
+  "class": "regression",
   "area": "map",
   "profile": "nxi",
   "source": "",
   "assertions": 2,
-  "note": "CIFP/NASR rounding, drawn once"
+  "note": "CIFP/NASR rounding, drawn once | audit: consistency -> regression: Not two implementations: one draw call deduplicating a CIFP fix and a NASR facility 1e-5 deg apart. A dedup pin (could be robustness), not consistency."
  },
  {
   "id": "test/nxi-mfd-map.test.mjs::a route entry that is not a map point keeps the active leg's index",
@@ -7357,36 +7357,36 @@
   "file": "test/toy-fly.test.mjs",
   "line": 46,
   "name": "KitDemo.vue owns an Afcs: takes Cockpit's key event, passes afcs and fd to it, from the light export",
-  "class": "requirement",
+  "class": "regression",
   "area": "vue",
   "profile": "shared",
   "source": "README Vue (KitDemo)",
   "assertions": 9,
-  "note": "source-text regex on .vue file"
+  "note": "source-text regex on .vue file | audit: requirement -> regression: asserts source text, not behavior"
  },
  {
   "id": "test/toy-fly.test.mjs::Cockpit.vue: PFD and MFD wired as KitDemo had them, the autopilot gating every unit, hidden units laid out",
   "file": "test/toy-fly.test.mjs",
   "line": 60,
   "name": "Cockpit.vue: PFD and MFD wired as KitDemo had them, the autopilot gating every unit, hidden units laid out",
-  "class": "requirement",
+  "class": "regression",
   "area": "vue",
   "profile": "shared",
   "source": "README Vue (Cockpit)",
   "assertions": 17,
-  "note": "source-text regex on .vue file"
+  "note": "source-text regex on .vue file | audit: requirement -> regression: Behavior is README-documented, but the test only regexes vue/Cockpit.vue source text; it proves the text exists, not the wiring works. The assessment itself lists it as a weak source-text test."
  },
  {
   "id": "test/toy-fly.test.mjs::Glass.vue emits aligned when the PFD's AHRS has aligned",
   "file": "test/toy-fly.test.mjs",
   "line": 86,
   "name": "Glass.vue emits aligned when the PFD's AHRS has aligned",
-  "class": "requirement",
+  "class": "regression",
   "area": "vue",
   "profile": "shared",
   "source": "README Vue (Glass aligned event)",
   "assertions": 3,
-  "note": "source-text regex"
+  "note": "source-text regex | audit: requirement -> regression: Regex on vue/Glass.vue source text only."
  },
  {
   "id": "test/toy-fly.test.mjs::package.json exports glass-cockpit-web/afcs, with no runtime import of the displays",
@@ -7405,24 +7405,24 @@
   "file": "test/toy-fly.test.mjs",
   "line": 102,
   "name": "Cockpit.vue: unmounted while the displays load, it builds no DISPLAY BACKUP on nothing",
-  "class": "robustness",
+  "class": "regression",
   "area": "vue",
   "profile": "shared",
   "source": "",
   "assertions": 1,
-  "note": "source-text regex"
+  "note": "source-text regex | audit: robustness -> regression: asserts source text, not behavior"
  },
  {
   "id": "test/toy-fly.test.mjs::KitDemo.vue: over the whole window on a tablet, its bar has a way out (Exit to the site's home)",
   "file": "test/toy-fly.test.mjs",
   "line": 107,
   "name": "KitDemo.vue: over the whole window on a tablet, its bar has a way out (Exit to the site's home)",
-  "class": "requirement",
+  "class": "regression",
   "area": "vue",
   "profile": "shared",
   "source": "README Vue (KitDemo)",
   "assertions": 2,
-  "note": "source-text regex"
+  "note": "source-text regex | audit: requirement -> regression: asserts source text, not behavior"
  },
  {
   "id": "test/trip-planning.test.mjs::trip planning: fuel from groundspeed, fuel flow, fuel on board and the time en route",
