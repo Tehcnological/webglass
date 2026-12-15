@@ -378,6 +378,7 @@ export class GlassPfd {
     for (const [f, id] of FAILURES) this.p.show(id, !!failed[f]);
     const aligning = this.c.aligning;
     this.p.show("Horizon", !failed.attitude);
+    this.p.show("SlipSkid", !failed.attitude); // IFH 7-56, Nav III Fig. 1-13: no slip/skid indicator without attitude
     this.p.show("HDG-text", !failed.heading);
     for (const t of this.roseLabels) t.style.display = failed.heading ? "none" : "inline";
     this.alignBox.style.display = aligning ? "inline" : "none";
@@ -794,7 +795,7 @@ export class GlassPfd {
 
   private updateFD({ fd, pitch, roll }: PfdState, failed: boolean) {
     // Command bars disappear in an unusual attitude.
-    const on = !!fd && !failed && !unusualAttitude(pitch, roll);
+    const on = !!fd && !failed && !this.ua; // the controller's declutter state, with its recovery hysteresis
     this.p.show("FlightDirector", on);
     if (fd && on) this.p.tf("FlightDirector", { ty: -(fd.pitch - pitch) * 6.849, rot: -(roll - fd.roll), center: [459, 282.8] });
   }

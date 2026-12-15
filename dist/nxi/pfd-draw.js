@@ -48,12 +48,14 @@ export function pfdLayers(s) {
                 `<path d="M${-W} ${HZ}H${2 * W}" stroke="#ffffff" stroke-width="2"/>`)
             : `<rect width="${W}" height="${Math.max(0, HZ)}" fill="url(#nxi-sky)"/><rect y="${HZ}" width="${W}" height="${Math.max(0, 768 - HZ)}" fill="#402000"/>` +
                 `<path d="M0 ${HZ}H${W}" stroke="#ffffff" stroke-width="2"/>`);
-    // Pitch ladder: marks every 2.5 degrees (28, 55 and 109 long), labels 18 on the 10s 16.5 out from the mark's ends, inside
-    // an upright window from y 130 to the heading box.
+    // Pitch ladder (NXi p.48): labeled marks every 10 degrees up to 90, 5 degree marks from 25 below to 45 above, and 2.5
+    // degree marks only between 20 below and 20 above (28, 55 and 109 long); labels 18 on the 10s 16.5 out from the mark's
+    // ends, inside an upright window from y 130 to the heading box.
     let lad = "";
     const p0 = Math.ceil((s.pitch - 17.5) / 2.5) * 2.5;
+    const marked = (p) => p !== 0 && Math.abs(p) <= 90 && (p % 10 === 0 || (p % 5 === 0 ? p >= -25 && p <= 45 : p > -20 && p < 20));
     for (let p = p0; p <= p0 + 40; p += 2.5) {
-        if (p === 0)
+        if (!marked(p))
             continue;
         const y = +ladY(p).toFixed(2), len = p % 10 === 0 ? 109 : p % 5 === 0 ? 55 : 28;
         lad += `<path d="M${CX - len / 2} ${y}h${len}" stroke="#ffffff" stroke-width="1.5"/>`;
@@ -233,7 +235,7 @@ export function pfdLayers(s) {
     }
     vsi += `<path d="M825 272.5L810.5 284.5L825 296.5" fill="none" stroke="${NEAR_WHITE}" stroke-width="2"/>`;
     if (F.vsi)
-        m += g("vsi-fail", vsiFill + failX(808.5, 131.5, 54, 305.5, false));
+        m += g("vsi-fail", vsiFill + failX(808.5, 131.5, 54, 305.5)); // red: Cessna NXi guide 190-02177-00 Table 1-1
     else
         m += g("vsi", vsi);
     // Pointer, stopped just past the scale; readout in 50 fpm steps from 100 fpm.

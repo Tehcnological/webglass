@@ -4,6 +4,13 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- Attitude and VSI, from findings of the independent oracle (`verification/oracles/attitude-vsi/FINDINGS.md`):
+  - VSI digits appear when the rate is greater than 100 fpm, not from 100 (Nav III p.55, NXi p.51; owner decision 2026-12-15). Exactly 100 fpm shows nothing; 101 to 124 fpm reads 100.
+  - NXi: the VSI failure X is red, as the Cessna NXi guide (190-02177-00 Table 1-1) shows. It was amber.
+  - NXi: the pitch ladder follows NXi p.48. Labels stop at 90 (100 and 110 appeared near ±90); 5° marks run only from 25° below to 45° above, and 2.5° marks only between ±20°.
+  - Classic: the slip/skid bar goes with an attitude failure (IFH 7-56, Nav III Fig. 1-13), as on the NXi.
+  - Both: unusual-attitude declutter clears only below 25° up, above 15° down and below 60° bank (IFH 7-56); it was undone as soon as the entry limits were no longer exceeded. `unusualAttitude` takes an optional third argument, `was`.
+
 - Verification: a fail-closed test runner, an integrity check that measures each pull request against its base revision with the base's own tool and policy (removed tests, fewer or changed assertions, skips, weakened thresholds, protected files), the browser checks in CI under Playwright (Chromium per PR, Firefox and WebKit nightly), and a deterministic benchmark with a structural gate on DOM mutations while the state is unchanged. CI actions are pinned to commit SHAs, and a `ci` job aggregates the others. See `verification/README.md` and `verification/BASELINE.md`. No library code changed.
 
 - NXi softkeys now follow the 172's guide (Cessna Nav III NXi Pilot's Guide 190-02177-00, Figure 1-9, Tables 1-3 and 1-4). PFD: the first key is blank (was CAS), DME (was ADF/DME) and Tmr/Ref (was TMR/REF); Map/HSI has Topo, Rel Ter and Lightning (was Terrain, WX LGND, DL LTNG); Layout has TFC Map and Wx LGND (Inset Trfc, HSI Trfc and HSI Track removed); PFD Opt holds Wind and ALT Units (More Opts removed); SVT is Pathways, Terrain, HDG LBL and APT Sign on `ui.synvis` (the Auto/Flight/Off modes, SVT Opts and INSTR removed). MFD: Map Opt is Traffic, Inset, TER, AWY, STRMSCP, NEXRAD, XM LTNG, METAR, Legend (Up removed: set orientation on MAP SETUP), and the Engine level no longer adds Tabs, DEC Fuel and INC Fuel (fuel is set from System and GAL REM, CYL SLCT in capitals).

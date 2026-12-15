@@ -230,7 +230,7 @@ export class PfdController {
                 : undefined;
         }
         // Unusual attitude declutter, undone as the attitude recovers.
-        this.ua = unusualAttitude(s.pitch, s.roll) && !this.failed().attitude;
+        this.ua = unusualAttitude(s.pitch, s.roll, this.ua) && !this.failed().attitude;
         const u = this.ui;
         if (s.reversionary)
             this.engine.update(s.engine, this.now());

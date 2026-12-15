@@ -23,3 +23,17 @@ Consequence, not a separate finding: NXi "pitch reading" fails only at 45 deg, b
 
 - The NXi pitch scale is not linear: spacing grows away from the horizon (about 6.7 units per degree near 0, 7.0 at 20). No source specifies spacing, and the checks do not depend on it.
 - Passed on both profiles: pitch reading at the symbol (Classic all 16 vectors, NXi 17 of 18), horizon rotation sense and center including 180 deg and wraparound (350, -350, 370, 720), roll scale ticks and zero, fixed pointer with the scale turning, slip bar centered under the pointer, removal thresholds at +30, -20 and 65 (with wraparound 294, 296, 425.5), no declutter without valid attitude, chevron start and direction, VSI scale and pointer positions, pegging past 2000 fpm, readout values and signs, NXi VS reference and bug.
+
+## Resolution (2026-12-15, branch fix/oracle-findings)
+
+The oracle was not changed. The library was, and the Chromium oracle page went from 21 to 29 of 32:
+
+| # | Status |
+|---|---|
+| F1, F2 | Fixed: NXi ladder marks and labels per NXi p.48. The NXi 45° pitch reading now passes too. |
+| F3 | Fixed: recovery hysteresis per IFH 7-56. The Garmin guides are silent, and the IFH (FAA, describing PFD declutter) is the authority used. |
+| F5 | Fixed: the Classic slip/skid bar hides with an attitude failure. |
+| F6 | Fixed: digits only above 100 fpm (owner decision). The guides' illustrated "100" is consistent with rounding 101 to 124 fpm. |
+| F7 | Fixed: NXi VSI failure X red (owner decision). |
+| F4 | Open: keeping sky and ground at ±90° needs the horizon fill separated from the pitch ladder's transform. A rendering change for its own visually reviewed PR. |
+| F8 | Open, documented omission: the Classic VS reference bug (README "Not ported"). |
