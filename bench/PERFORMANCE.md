@@ -55,6 +55,24 @@ Classic keeps persistent SVG nodes and moves them. That costs mutations, but no 
 3. **NXi map reparse every frame.** Persistent SVG nodes for map symbols, moved with transforms, would replace about 1000 node rebuilds per frame with attribute writes. That trades parse cost for mutation records, as Classic shows: 331 records per frame at 2.7 ms script. This is an architectural change, needing visual and DOM verification first.
 4. **Classic writes unchanged attributes.** 13 per `set()` with identical state (BASELINE.md). Writing only on change is small and local, and is the approved first optimization once its behavior is protected.
 
-## Variance
+## Variance and the first A/B (5 runs, idle machine)
 
-The 5-run baseline and its variance are pending a clean machine (see "Clean machine" above). A 2-run smoke test on the KEWR scenario gave a coefficient of variation of 1 to 3% for `set()` p95 and task time per frame.
+Raw: `bench/results/ab-baseline-vs-classic-opt-r5.json`. In that file, "candidate" is the baseline build (this branch, library code as at 8948fb0) and "base" is the build from #62 (Classic unchanged-state fix). Both were measured in the same browser in every run, in alternating order. Values are the median over 5 runs, with [min-max] and coefficient of variation. The task value is CDP TaskDuration per frame. Chromium 160, Windows 11, Ryzen 7 7800X3D, idle machine (no agents or mutation runs).
+
+| Profile, scenario | Task ms/frame, baseline | Task ms/frame, #62 | Mutations/frame, baseline then #62 |
+|---|---|---|---|
+| classic idle-pfd | 0.95 [0.92-1.05] cv 6% | 0.42 [0.40-0.54] cv 13% | 14 then 0 |
+| classic idle-dual | 1.87 [1.86-2.09] cv 5% | 0.76 [0.74-0.83] cv 6% | 25 then 0 |
+| classic flight-pfd | 1.37 [1.30-1.43] cv 4% | 1.09 [1.06-1.36] cv 11% | 21 then 8 |
+| classic flight-dual | 2.60 [2.57-2.91] cv 5% | 2.66 [2.57-3.07] cv 8% | 41 then 17 |
+| classic flight-dual-nasr-kewr | 4.87 [4.60-5.12] cv 4% | 4.74 [4.53-4.97] cv 4% | 331 then 307 |
+| nxi idle-dual (control) | 0.64 [0.62-0.68] cv 4% | 0.67 [0.63-0.68] cv 4% | 0 then 0 |
+| nxi flight-dual (control) | 2.74 [2.67-2.94] cv 4% | 2.64 [2.55-3.22] cv 10% | 3 then 3 |
+| nxi flight-dual-dense, synthetic 5000 | 13.69 [13.38-15.63] cv 7% | 13.50 [12.34-15.40] cv 8% | 4 then 4 |
+| nxi flight-dual-nasr-kewr | 9.69 [9.58-10.64] cv 5% | 9.70 [9.43-10.27] cv 4% | 4 then 4 |
+
+What it shows:
+- **The Classic fix** cuts idle work by 56 to 59% and flight mutations by more than half. Under flight it is within noise, where map and tape work dominate.
+- **NXi rows are a control:** #62 changes no NXi code, and every NXi difference sits inside the run-to-run spread. That puts the method's resolution at about 5 to 10% on these scenarios.
+- **Correction to BASELINE.md.** The first single run reported a frame p95 of 33 ms for NXi with 5000 synthetic points. That run was made while two agents were working on the machine, and it does not repeat. On an idle machine the frame p95 is 16.8 ms (no frame dropped at p95), with 13.7 ms of task time per frame, 82% of the 16.7 ms budget. The NXi dense map is still the profile closest to dropping frames, and it does drop them under load, but it is not dropping half of them on an idle desktop. The KEWR real-data scenario uses 9.7 ms.
+- `set()` timings are quantized to 0.1 ms by the browser's timer resolution, so their CVs (up to 24%) are mostly quantization. Use task ms per frame for comparisons.
