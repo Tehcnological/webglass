@@ -38,9 +38,10 @@ export const cases = {
       check(!shown(e("SelectedALT-meters")), "meters shown before METERS");
       softkey("PFD"); softkey("ALT UNIT"); softkey("METERS");
       check(shown(e("SelectedALT-meters")), "no meters box after METERS");
-      check(e("SelectedALT-meters").textContent.trim() === "1317M", "4321 ft read " + e("SelectedALT-meters").textContent);
+      const drawn = t => [...pfd.svg.querySelectorAll("text")].some(n => shown(n) && n.textContent.trim() === t);
+      check(drawn("1317M"), "4321 ft not drawn as 1317M");
       pfd.set({ selectedAlt: 5000 });
-      check(e("SelectedALT-meters").textContent.trim() === "1524M", "5000 ft read " + e("SelectedALT-meters").textContent);
+      check(drawn("1524M"), "5000 ft not drawn as 1524M");
       check(center(pfd.svg, e("SelectedALT-meters")).y < center(pfd.svg, e("SelectedALT-text")).y, "meters box not above the selected altitude");
     } finally {
       pfd.destroy();
@@ -127,6 +128,35 @@ export const cases = {
       pfd.destroy();
     }
   },
+  // Candidate defects C1 to C3 from verification/defects/GAPS.md, added unchanged once the display was fixed.
+  async "Candidate C1: Classic METERS shows the selected and indicated altitude in meters"(mount) {
+    const { pfd, softkey } = classic(mount);
+    try {
+      pfd.set({ alt: 4321, selectedAlt: 5000 });
+      softkey("PFD"); softkey("ALT UNIT"); softkey("METERS");
+      const texts = [...pfd.svg.querySelectorAll("text, tspan")].filter(shown).map(t => t.textContent.replace(/\s/g, ""));
+      check(texts.includes("1524M") && texts.includes("1317M"), "metric readouts drawn: " + texts.filter(t => /^\d+M$/.test(t)));
+    } finally { pfd.destroy(); }
+  },
+  async "Candidate C2: Classic STD BARO shows STD BARO in the barometric setting box"(mount) {
+    const { pfd, e, softkey } = classic(mount);
+    try {
+      pfd.set({ baro: 30.12 });
+      softkey("PFD"); softkey("STD BARO");
+      check(e("BARO-text").textContent.trim() === "STD BARO", "baro box reads " + e("BARO-text").textContent.trim());
+    } finally { pfd.destroy(); }
+  },
+  async "Candidate C3: Classic marker annunciator is blue for O, yellow for M, white for I"(mount) {
+    const { pfd, e } = classic(mount);
+    try {
+      const fills = () => [e("OMI"), ...e("OMI").querySelectorAll("*")].map(n => getComputedStyle(n).fill).filter(f => f !== "none");
+      const hue = { O: ([r, g, b]) => b > 150 && r < 100, M: ([r, g, b]) => r > 150 && g > 150 && b < 100, I: ([r, g, b]) => r > 200 && g > 200 && b > 200 };
+      for (const m of ["O", "M", "I"]) {
+        pfd.set({ marker: m });
+        check(fills().some(f => hue[m](f.match(/\d+/g).map(Number))), m + " fills: " + fills().join(" "));
+      }
+    } finally { pfd.destroy(); }
+  }
 };
 
 export async function verify(root) {

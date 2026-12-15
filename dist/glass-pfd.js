@@ -128,6 +128,8 @@ export class GlassPfd {
     /** FG1000's ATTITUDE FAIL text, which the alignment box replaces. */ alignText;
     /** The compass rose's N, 3, 6 ... 33, which a heading failure blanks. */ roseLabels;
     /** The AFCS status alert box above the airspeed tape (PFT, AFCS, PTCH, ROLL, PTRM, RTRM, YTRM). */ alertBox;
+    /** METERS: the selected altitude's text in the art's empty box, and the indicated altitude's box. */ selMeters;
+    altMeters;
     /** The heading the lubber line box shows. */ hdgShown = null;
     get state() {
         return this.c.state;
@@ -262,6 +264,21 @@ export class GlassPfd {
         this.alertBox = spd.parentNode.appendChild(document.createElementNS(NS, "g"));
         this.alertBox.innerHTML = `<rect x="153.4" y="61" width="86.1" height="26" fill="#000000" stroke="#ffffff" stroke-width="1.09"/>` +
             `<text x="196.4" y="82" text-anchor="middle" font-size="21.3"></text>`;
+        // METERS (Nav III p.53, Fig. 2-8): the selected and the indicated altitude in meters. The art has an empty box for the
+        // selected altitude and none for the indicated one; the second box sits above the altitude readout, as the NXi's does.
+        const inParent = (el) => {
+            const host = el.parentNode, m = host.getCTM().inverse().multiply(el.getCTM()), b = el.getBBox();
+            const a = new DOMPoint(b.x, b.y).matrixTransform(m), c = new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(m);
+            return { host, x: Math.min(a.x, c.x), y: Math.min(a.y, c.y), w: Math.abs(c.x - a.x), h: Math.abs(c.y - a.y) };
+        };
+        const sel = inParent(this.p.el("SelectedALT-meters"));
+        this.selMeters = sel.host.appendChild(document.createElementNS(NS, "text"));
+        for (const [k, v] of Object.entries({ x: sel.x + sel.w / 2, y: sel.y + sel.h - 5, "text-anchor": "middle", "font-size": 18, fill: CYAN }))
+            this.selMeters.setAttribute(k, String(v));
+        const ia = inParent(this.p.el("IA-bg"));
+        this.altMeters = ia.host.appendChild(document.createElementNS(NS, "g"));
+        this.altMeters.innerHTML = `<rect x="${ia.x}" y="${ia.y - 27}" width="${ia.w}" height="25" fill="#000000" stroke="#ffffff"/>` +
+            `<text x="${ia.x + ia.w / 2}" y="${ia.y - 8}" text-anchor="middle" font-size="18" fill="#ffffff"></text>`;
         // Flashing AFCS annunciations (FG1000 draws none).
         svg.appendChild(document.createElementNS(NS, "style")).textContent =
             ".gcw-flash{animation:gcw-flash 1s steps(1) infinite}@keyframes gcw-flash{50%{visibility:hidden}}";
@@ -337,10 +354,16 @@ export class GlassPfd {
         this.p.show("SelectedALT-bug", !failed.altitude && s.selectedAlt !== null);
         if (s.selectedAlt !== null)
             this.p.text("SelectedALT-text", String(Math.round(s.selectedAlt)));
-        this.p.text("BARO-text", this.ui.hpa ? `${Math.round(s.baro * 33.8639)}HPA` : `${s.baro.toFixed(2)}IN`);
+        // Nav III p.54: after STD BARO the box reads STD BARO, until the BARO knob or the host changes the setting.
+        this.p.text("BARO-text", this.ui.stdBaro && s.baro === 29.92 ? "STD BARO" : this.ui.hpa ? `${Math.round(s.baro * 33.8639)}HPA` : `${s.baro.toFixed(2)}IN`);
         this.p.show("SelectedALT-meters", this.ui.meters && s.selectedAlt !== null);
-        if (this.ui.meters && s.selectedAlt !== null)
-            this.p.text("SelectedALT-meters", `${Math.round(s.selectedAlt * 0.3048)}M`);
+        const selOn = this.ui.meters && s.selectedAlt !== null && !this.ua, altOn = this.ui.meters && !failed.altitude && Number.isFinite(s.alt) && !this.ua;
+        this.selMeters.style.display = selOn ? "inline" : "none";
+        if (selOn)
+            this.selMeters.textContent = `${Math.round(s.selectedAlt * 0.3048)}M`;
+        this.altMeters.style.display = altOn ? "inline" : "none";
+        if (altOn)
+            this.altMeters.lastElementChild.textContent = `${Math.round(s.alt * 0.3048)}M`;
         const showMin = !failed.altitude && !this.ua && s.minimums !== null;
         this.minBug.style.display = showMin ? "inline" : "none";
         if (showMin && s.minimums !== null)
@@ -401,6 +424,9 @@ export class GlassPfd {
         const two = this.updateBRG("BRG2", s.brg2, s, !!failed.heading);
         this.p.show("BRG-circle", one || two);
         this.p.show("OMI", s.marker !== "");
+        // Nav III p.74: outer marker blue, middle yellow, inner white (the NXi's colors).
+        if (s.marker)
+            this.p.fill("MarkerBG", { O: CYAN, M: "#ffff00" }[s.marker] ?? "#ffffff");
         this.p.text("MarkerText", s.marker);
         for (const r of ["nav", "com"])
             if (this.surround.sel[r] !== this.ui.sel[r])
