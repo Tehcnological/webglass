@@ -22,6 +22,9 @@
           "[this.i, this.f, this.editing, this.cleared] = [i, f, null, null];",
           "[this.i, this.f, this.editing] = [i, f, null];"
         ]
+      ],
+      "expect": [
+        "gaps-holdout-3.test.mjs :: H3-02"
       ]
     },
     {
@@ -34,6 +37,9 @@
           "if (i >= 0) [this.ci, this.sel, this.next] = [i, 0, false];",
           "if (i >= 0) [this.ci, this.sel] = [i, 0];"
         ]
+      ],
+      "expect": [
+        "gaps-holdout-3.test.mjs :: H3-03"
       ]
     },
     {
@@ -58,6 +64,9 @@
           "bands.find(([a, b]) => v >= a && v <= b)",
           "bands.find(([a, b]) => v >= a && v < b)"
         ]
+      ],
+      "expect": [
+        "gaps-holdout-3.test.mjs :: H3-05"
       ]
     },
     {
@@ -94,6 +103,9 @@
           "    if (!u.inset) u.pan = null;\n",
           ""
         ]
+      ],
+      "expect": [
+        "gaps-holdout-3.test.mjs :: H3-08"
       ]
     },
     {
@@ -106,6 +118,10 @@
           "this.p.text(\"DME1-FREQ-text\", s.radios[src === \"NAV1\" ? \"nav1\" : \"nav2\"].active.toFixed(2));",
           "this.p.text(\"DME1-FREQ-text\", s.radios.nav1.active.toFixed(2));"
         ]
+      ],
+      "expect": [
+        "Gaps H3-09",
+        "gaps-holdout-3.test.mjs :: H3-09"
       ]
     },
     {
@@ -142,6 +158,10 @@
           "${p2(Math.floor(t / 3600))}:${p2(Math.floor(t / 60) % 60)}:${p2(t % 60)}",
           "${p2(Math.floor(t / 3600))}:${p2(Math.floor(t / 60))}:${p2(t % 60)}"
         ]
+      ],
+      "expect": [
+        "Gaps H3-12",
+        "gaps-holdout-3.test.mjs :: H3-12"
       ]
     },
     {
@@ -154,6 +174,9 @@
           "desc === \"B\" && a2 !== null ? `${a2}+`",
           "desc === \"B\" && a2 !== null ? `${a1}+`"
         ]
+      ],
+      "expect": [
+        "gaps-holdout-3.test.mjs :: H3-13"
       ]
     },
     {
@@ -178,6 +201,9 @@
           "    super.show(on);\n    this.menu = \"top\";\n",
           "    super.show(on);\n"
         ]
+      ],
+      "expect": [
+        "gaps-holdout-3.test.mjs :: H3-15"
       ]
     }
   ]
