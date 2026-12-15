@@ -1,0 +1,30 @@
+{
+  "_comment": "Mutants proposed as equivalent, for the owner to decide. Nothing here changes the raw or the approved score: score.mjs never reads this file, and every entry still counts as a survivor. An approved entry would move to verification/mutation/equivalent.json (protected), bound to a hash of the function it sits in, so any edit to that function retires the approval, as in the reference. Key: file|line:col-line:col|mutator|replacement, 1-based, exactly as score.mjs builds it from the StrykerJS report.",
+  "proposed": [
+    {
+      "key": "src/alerts.ts|47:18-47:45|ConditionalExpression|false",
+      "class": "PROOF",
+      "reason": "alertsKey: `alerts.length > seen.length || (alerts.length > 0 && !alerts.every(consume(seen)))`. consume() lets each element of seen match at most one alert, so when there are more alerts than seen entries at least one alert fails, every() is false, and alerts.length > 0 holds. The second operand is then already true, so replacing the first with false never changes the result."
+    },
+    {
+      "key": "src/alerts.ts|47:50-47:67|ConditionalExpression|true",
+      "class": "PROOF",
+      "reason": "Same expression. With alerts empty, every() on an empty array is true, so !every() is false and the conjunction is false whether `alerts.length > 0` reads true or not."
+    },
+    {
+      "key": "src/alerts.ts|47:50-47:67|EqualityOperator|alerts.length >= 0",
+      "class": "PROOF",
+      "reason": "`alerts.length >= 0` is always true; equivalent for the reason given for the `true` replacement above."
+    },
+    {
+      "key": "src/afcs.ts|97:35-97:44|ArithmeticOperator|deg - 180",
+      "class": "DOMAIN",
+      "reason": "wrap(deg) = mod(deg + 180, 360) - 180 against mod(deg - 180, 360) - 180. The arguments differ by exactly 360 and mod (page.ts, a - b*floor(a/b)) removes whole multiples of 360, so the results are equal in real arithmetic. Caveat for the owner: in floating point the two can differ in the last bit for non-integer degrees, a difference of about 1e-13 degrees against thresholds of whole degrees."
+    },
+    {
+      "key": "src/unusual-attitude.ts|7:52-7:62|ArithmeticOperator|roll - 180",
+      "class": "DOMAIN",
+      "reason": "Same construction as afcs.ts wrap: mod(roll - 180, 360) equals mod(roll + 180, 360) in real arithmetic. Same floating point caveat, against the 65 degree bank threshold."
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "commit": "02e6636",
+  "command": "npx stryker run stryker.generator.config.mjs --reporters json,clear-text,progress-append-only",
+  "reports": [
+    "verification/mutation/reports/mutation-generator.json (7 MB, not committed; regenerate with npm run mutation:generator)"
+  ],
+  "sample": null,
+  "buckets": {
+    "critical": {
+      "Killed": 45,
+      "Timeout": 0,
+      "Survived": 69,
+      "NoCoverage": 0,
+      "RuntimeError": 0,
+      "CompileError": 0,
+      "Ignored": 0,
+      "Pending": 0,
+      "extra": 0,
+      "detected": 45,
+      "scored": 114,
+      "score": 0.39473684210526316
+    },
+    "standard": {
+      "Killed": 0,
+      "Timeout": 0,
+      "Survived": 0,
+      "NoCoverage": 0,
+      "RuntimeError": 0,
+      "CompileError": 0,
+      "Ignored": 0,
+      "Pending": 0,
+      "extra": 0,
+      "detected": 0,
+      "scored": 0,
+      "score": null
+    },
+    "overall": {
+      "Killed": 45,
+      "Timeout": 0,
+      "Survived": 69,
+      "NoCoverage": 0,
+      "RuntimeError": 0,
+      "CompileError": 0,
+      "Ignored": 0,
+      "Pending": 0,
+      "extra": 0,
+      "detected": 45,
+      "scored": 114,
+      "score": 0.39473684210526316
+    }
+  },
+  "files": {
+    "scripts/build-svg.mjs": {
+      "bucket": "critical",
+      "Killed": 45,
+      "Timeout": 0,
+      "Survived": 69,
+      "NoCoverage": 0,
+      "RuntimeError": 0,
+      "CompileError": 0,
+      "Ignored": 0,
+      "Pending": 0,
+      "extra": 0,
+      "detected": 45,
+      "scored": 114,
+      "score": 0.39473684210526316
+    }
+  }
+}
