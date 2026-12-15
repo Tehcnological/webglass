@@ -63,11 +63,12 @@ const GATES = {
   },
   // The trusted tree's own tool and policy against the copy, as integrity.yml does.
   integrity: dir => check(trusted, snapshot(dir, policy)).violations.map(v => `${v.kind}: ${v.item}`),
-  browser: dir => {
-    const r = sh(dir, process.execPath, [join(ROOT, "scripts/browser-check.mjs"), "--browser=chromium", `--policy=${join(ROOT, "verification/policy.json")}`], 10 * 60e3);
+  // index.html, then the trusted tree's gap checks (test/browser/gaps.html, GAPS.md) when it has them.
+  browser: dir => ["index.html", ...(existsSync(join(ROOT, "test/browser/gaps.html")) ? ["gaps.html"] : [])].flatMap(page => {
+    const r = sh(dir, process.execPath, [join(ROOT, "scripts/browser-check.mjs"), "--browser=chromium", `--policy=${join(ROOT, "verification/policy.json")}`, `--page=${page}`], 10 * 60e3);
     if (r.error) return [`timeout or error: ${r.error.message}`];
     return r.status === 0 ? [] : (r.stdout.split("\n").filter(l => /^browser:/.test(l)).map(l => l.replace(/^browser:/, "")) || [`exit ${r.status}`]);
-  },
+  }),
 };
 
 function evaluate(defect) {
