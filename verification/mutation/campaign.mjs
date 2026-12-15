@@ -108,28 +108,32 @@ if (phase === "node" || phase === "all") {
 }
 
 // ---- browser phase: what node left undetected ----
-const UNDETECTED = new Set(["Survived", "NoCoverage"]);
-const reports = (prefix) => globSync(join(out, `${prefix}-*.json`).replaceAll("\\", "/")).filter((p) => !p.endsWith(".mutate.json")).sort();
-if (phase === "browser" || phase === "all") {
+// Tier A: the mutants no node test reaches (no coverage), mostly the DOM modules only a browser can run. Tier B: the ones
+// node tests reach but do not detect (survived). Tier A runs first (--phase browser); tier B is --phase browser-survived
+// (or all). Until tier B has run, a survived mutant's browser result is unknown and it stays survived: a lower bound.
+const reports = (prefix) => globSync(join(out, `${prefix}-*.json`).replaceAll("\\", "/")).filter((p) => /-\d{3}\.json$/.test(p)).sort();
+function browserTier(statuses, prefix) {
   const ranges = [];
   for (const p of reports("node")) {
     const r = JSON.parse(readFileSync(p, "utf8"));
     for (const [file, f] of Object.entries(r.files)) for (const m of f.mutants) {
-      if (!UNDETECTED.has(m.status)) continue;
+      if (!statuses.has(m.status)) continue;
       const { start, end } = m.location; // report: 1-based lines and columns; Stryker mutate ranges: 0-based columns
       ranges.push(`${norm(file)}:${start.line}:${start.column - 1}-${end.line}:${end.column - 1}`);
     }
   }
   const unique = [...new Set(ranges)].sort();
-  writeFileSync(join(out, "browser-targets.json"), JSON.stringify(unique) + "\n");
+  writeFileSync(join(out, `${prefix}-targets.json`), JSON.stringify(unique) + "\n");
   const count = Math.ceil(unique.length / browserShard);
   for (let i = 0; i < count; i++) {
-    const report = join(out, `browser-${String(i).padStart(3, "0")}.json`);
-    if (existsSync(report)) { log(`browser shard ${i + 1}/${count}: reused`); continue; }
-    log(`browser shard ${i + 1}/${count}`);
+    const report = join(out, `${prefix}-${String(i).padStart(3, "0")}.json`);
+    if (existsSync(report)) { log(`${prefix} shard ${i + 1}/${count}: reused`); continue; }
+    log(`${prefix} shard ${i + 1}/${count}`);
     if (!stryker("stryker.browser.config.mjs", unique.slice(i * browserShard, (i + 1) * browserShard), report, "browser")) failed++;
   }
 }
+if (phase === "browser" || phase === "all") browserTier(new Set(["NoCoverage"]), "browser");
+if (phase === "browser-survived" || phase === "all") browserTier(new Set(["Survived"]), "browsers");
 
 // ---- merge ----
 if (phase === "merge" || phase === "all") {
@@ -149,7 +153,7 @@ if (phase === "merge" || phase === "all") {
     }
   }
   let upgraded = 0, browserSeen = 0, browserUnknown = 0;
-  for (const p of reports("browser")) {
+  for (const p of [...reports("browser"), ...reports("browsers")]) {
     const r = JSON.parse(readFileSync(p, "utf8"));
     for (const [file, f] of Object.entries(r.files)) for (const m of f.mutants) {
       const target = byKey.get(keyOf(norm(file), m));
