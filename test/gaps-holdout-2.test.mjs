@@ -382,9 +382,9 @@ function mountGlass(state, extra = {}) {
       ref: () => { const r = { value: undefined }; hooks.refs.push(r); return r; },
       watch: (source, cb) => hooks.watchers.push({ source, cb }),
     },
-    "glass-cockpit-web": { GlassPfd, GlassMfd: GlassPfd, AFCS_KEYS: [] },
-    "glass-cockpit-web/navigation": navigation,
-    "glass-cockpit-web/radio": radio,
+    "webglass": { GlassPfd, GlassMfd: GlassPfd, AFCS_KEYS: [] },
+    "webglass/navigation": navigation,
+    "webglass/radio": radio,
   };
   const require = (id) => { assert.ok(id in modules, `Glass.vue imports ${id}`); return modules[id]; };
   const props = { state, ...extra };
