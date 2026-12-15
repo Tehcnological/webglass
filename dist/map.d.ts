@@ -94,8 +94,9 @@ export declare function mapPlan(s: MapData): {
     diversion: MapPoint | undefined;
     active: MapPoint | undefined;
 };
-/** The points drawn as symbols: a layer's by its range and declutter level, airway fixes past their range (still
- * decluttered), and the route's and a previewed procedure's always. A previewed fix already on the map draws once. */
+/** The points drawn as symbols: a layer's by its range and declutter level, NAVAIDs and intersections on an airway past
+ * their range and at any declutter level, and the route's and a previewed procedure's always. A previewed fix already on
+ * the map draws once. */
 export declare function symbolPoints(s: MapData, declutter?: number, plan?: {
     byId: Map<string, MapPoint>;
     route: (MapPoint | undefined)[];
@@ -129,6 +130,8 @@ export declare const trafficRings: (i: number) => {
     inner: string | null;
     outer: string;
 };
+/** Airspace by class, per profile, from the same tables: the highest declutter level at which each class still shows. */
+export declare const AIRSPACE_DECLUTTER: Record<"classic" | "nxi", Record<Airspace["cls"], number>>;
 /** The map's rotation, degrees: pan mode's held rotation, else the orientation's. DTK UP with no desired track turns to the track. */
 export declare function mapUp(s: Pick<MapData, "orientation" | "heading" | "up" | "track" | "dtk" | "magVar">): number;
 /** Where the track vector ends: the aircraft's position after `secs` along its track at its groundspeed. */

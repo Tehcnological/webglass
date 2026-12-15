@@ -48,9 +48,9 @@ test("MFD RANGE: clockwise steps the map range out and counterclockwise in, on t
   }
 });
 
-// FG1000 ConfigStore.nas layerRanges, which map.ts ports: "declutter - the maximum declutter level (0-3) that this layer
-// is visible in": VOR_FG1000, NDB and FIX 1, APT 2, WPT 3. The Pilot's Guide (Nav III p.157, Table 5-3) agrees that
-// NAVAIDs and intersections stay at DCLTR-1 and go at DCLTR-2; it removes airports at DCLTR-1 (see GAPS.md).
+// Nav III Table 5-3 (p.157) and NXi Table 5-4 (p.136), which the owner chose over FG1000's ConfigStore and over the
+// guides' contradicting softkey prose (verification/specs/MAP-DECLUTTER.md): airports go at DCLTR-1; NAVAIDs,
+// intersections and user waypoints at DCLTR-2.
 test("declutter: each layer stays through its own level and goes at the next; the flight plan always shows", () => {
   const at = (type, i) => ({ id: type + i, type, lat: 45.1 + i * 0.01, lon: -93.2 - i * 0.01 });
   const points = ["APT", "VOR", "NDB", "FIX", "WPT"].map(at);
@@ -59,7 +59,7 @@ test("declutter: each layer stays through its own level and goes at the next; th
   const s = { lat: 45, lon: -93, heading: 0, range: 10, orientation: "NORTH UP", airspaces: [], points: [...points, leg], route: ["PLAN"], activeLeg: 0 };
   const kept = (level) => symbolPoints(s, level).map((p) => p.id).sort();
   assert.deepEqual(kept(0), ["APT0", "FIX3", "NDB2", "PLAN", "VOR1", "WPT4"]);
-  assert.deepEqual(kept(1), ["APT0", "FIX3", "NDB2", "PLAN", "VOR1", "WPT4"], "DCLTR-1 keeps NAVAIDs and intersections");
-  assert.deepEqual(kept(2), ["APT0", "PLAN", "WPT4"], "DCLTR-2 removes VOR, NDB and FIX");
-  assert.deepEqual(kept(3), ["PLAN", "WPT4"], "DCLTR-3 removes airports");
+  assert.deepEqual(kept(1), ["FIX3", "NDB2", "PLAN", "VOR1", "WPT4"], "DCLTR-1 removes airports, keeps NAVAIDs, intersections and user waypoints");
+  assert.deepEqual(kept(2), ["PLAN"], "DCLTR-2 removes VOR, NDB, FIX and user waypoints");
+  assert.deepEqual(kept(3), ["PLAN"], "DCLTR-3 keeps the flight plan");
 });

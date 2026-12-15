@@ -39,10 +39,11 @@ test("map symbols: a previewed fix already on the map draws once, at any range",
   assert.deepEqual(ids.map((p) => `${p.id} ${p.type}`), ["ONEIF FIX", "NEWFX WPT"]);
 });
 
-test("map symbols: airway fixes show past their layer's range, but declutter still removes them", () => {
+// Nav III Table 5-3, NXi Table 5-4: NAVAIDs and intersections "do not declutter if used to define airway".
+test("map symbols: airway fixes show past their layer's range and at every declutter level", () => {
   const s = map({ points: [fix("A"), fix("B"), fix("C")], airways: [V1] });
   assert.deepEqual(symbolPoints(s, 0).map((p) => p.id), ["A", "B"]);
-  assert.deepEqual(symbolPoints(s, 2).map((p) => p.id), []);
+  assert.deepEqual(symbolPoints(s, 2).map((p) => p.id), ["A", "B"]);
 });
 
 test("map symbols: a VOR and an NDB sharing an id both draw", () => {

@@ -1,7 +1,7 @@
 // The G1000 NXi moving map drawn from the same MapData as the classic map (map.ts): airspace, flight plan, holds, airways,
 // procedure preview, symbols with boxed or haloed labels, track vector and aircraft, as the G1000 NXi Pilot's Guide shows
 // them (190-03296-00, section 5). This package's own art. Returns markup in screen coordinates; DOM-free.
-import { mapPlan, mapUp, symbolPoints, trackVectorEnd, type LatLon, type MapData, type MapGeometry, type MapPoint } from "../map.js";
+import { AIRSPACE_DECLUTTER, mapPlan, mapUp, symbolPoints, trackVectorEnd, type LatLon, type MapData, type MapGeometry, type MapPoint } from "../map.js";
 import { behindMap, holdTrack, sameFix, wrapLon } from "../nav.js";
 import { CYAN, MAG, pol, ray, mapAircraft, mapBox, northArrow, fplLabel, fontW } from "./kit.js";
 import type { Airport } from "../nav.js";
@@ -94,7 +94,8 @@ export function drawNxiMap(s: MapData, m: MapGeometry, declutter = 0): string {
 
   let out = "";
   // Airspace under everything: B solid blue, C solid maroon, D dashed blue.
-  if (declutter < 3) for (const a of s.airspaces) {
+  for (const a of s.airspaces) {
+    if (declutter > AIRSPACE_DECLUTTER.nxi[a.cls]) continue;
     const d = a.rings.map((r) => "M" + r.map(([lat, lon]) => xy({ lat, lon }, r[0][1]).join(" ")).join("L") + "Z").join("");
     out += `<path d="${d}" fill="none" stroke="${a.cls === "C" ? AIRSPACE_MAROON : AIRSPACE_BLUE}" stroke-width="1.5"${a.cls === "D" ? ` stroke-dasharray="5 5"` : ""}/>`;
   }

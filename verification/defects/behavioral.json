@@ -504,8 +504,8 @@
       "edits": [
         [
           "src/map.ts",
-          "return declutter <= DECLUTTER[p.type] &&",
-          "return declutter < DECLUTTER[p.type] &&"
+          "return (declutter <= DECLUTTER[p.type] || airway) &&",
+          "return (declutter < DECLUTTER[p.type] || airway) &&"
         ]
       ],
       "expect": [
