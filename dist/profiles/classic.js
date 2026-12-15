@@ -55,7 +55,7 @@ export const CLASSIC = {
         },
         inset(c) {
             const u = c.ui;
-            // v13 trainer layout (FG1000: OFF, DCLTR, -, TRAFFIC, TOPO, TERRAIN). Keys for data GCW has no source for are dim;
+            // v13 trainer layout (FG1000: OFF, DCLTR, -, TRAFFIC, TOPO, TERRAIN). Keys for data WebGlass has no source for are dim;
             // DCLTR stays working although the trainer dims it.
             return [
                 k("OFF", () => { u.inset = false; c.go("top"); }), k(DCLTR[u.dcltr], () => (u.dcltr = (u.dcltr + 1) % 4)), dimKey("WX LGND"),
@@ -110,7 +110,7 @@ function top(c, extra = {}) {
         keys[Number(i)] = v;
     return keys;
 }
-// v13 trainer layouts: BACK in the eleventh slot, and dim keys for data GCW has no source for.
+// v13 trainer layouts: BACK in the eleventh slot, and dim keys for data WebGlass has no source for.
 function mfdEngine(c) {
     const u = c.ui;
     const to = (m) => () => (u.menu = m);

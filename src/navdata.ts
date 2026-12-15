@@ -1,4 +1,4 @@
-// FAA NASR and CIFP data (public domain) as glass-cockpit-web takes it: the NASR and CIFP records, the transformations
+// FAA NASR and CIFP data (public domain) as WebGlass takes it: the NASR and CIFP records, the transformations
 // from the FAA's files to them, and `near`, which picks what a map needs. Build-time code, moved here from instrumentready.com
 // on 2026-11-07; no display imports it. The host downloads and unpacks the files. Not for navigation.
 import type { Airport, ProcLeg, Procedure, Station } from "./nav.js";
@@ -69,7 +69,7 @@ function pointsOf(data: Nasr): Map<string, MapPoint> {
 }
 
 /**
- * Map points, airspace, airports, frequencies, procedures (approaches, SIDs and STARs) and airways near a position, in the shapes glass-cockpit-web
+ * Map points, airspace, airports, frequencies, procedures (approaches, SIDs and STARs) and airways near a position, in the shapes WebGlass
  * takes. An airway comes as the run of its segments within range, whole, and its points outside range join `points`.
  */
 export function near(data: Nasr, cifp: Cifp, lat: number, lon: number, range: number) {

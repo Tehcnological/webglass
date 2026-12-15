@@ -1,6 +1,6 @@
 # Notice
 
-glass-cockpit-web is a TypeScript port of FG1000, the glass cockpit in [FlightGear](https://www.flightgear.org/), by Stuart Buchanan. Copyright 2018 Stuart Buchanan. Licensed GPL-2.0-or-later; this port keeps that license.
+WebGlass (formerly glass-cockpit-web) is a TypeScript port of FG1000, the glass cockpit in [FlightGear](https://www.flightgear.org/), by Stuart Buchanan. Copyright 2018 Stuart Buchanan. Licensed GPL-2.0-or-later; this port keeps that license.
 
 From FlightGear's [fgdata](https://gitlab.com/flightgear/fgdata):
 

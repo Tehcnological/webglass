@@ -35,7 +35,7 @@ function pointsOf(data) {
     return at;
 }
 /**
- * Map points, airspace, airports, frequencies, procedures (approaches, SIDs and STARs) and airways near a position, in the shapes glass-cockpit-web
+ * Map points, airspace, airports, frequencies, procedures (approaches, SIDs and STARs) and airways near a position, in the shapes WebGlass
  * takes. An airway comes as the run of its segments within range, whole, and its points outside range join `points`.
  */
 export function near(data, cifp, lat, lon, range) {
