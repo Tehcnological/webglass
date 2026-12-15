@@ -38,7 +38,10 @@
     "verification/reporter.mjs",
     "scripts/serve.mjs",
     "verification/harden.mjs",
-    "test/browser/*.html"
+    "test/browser/*.html",
+    "bench/fixtures/**",
+    "scripts/nasr-fixture.mjs",
+    "scripts/profile.mjs"
   ],
   "allowed_skips": [],
   "thresholds": {

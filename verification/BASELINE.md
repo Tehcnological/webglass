@@ -47,6 +47,8 @@ Mount: classic p50 78 ms per display (the first mount in a page is about 180 ms:
 
 "Task ms per frame" is CDP `TaskDuration` divided by frames. It includes the benchmark's own loop. CDP `ScriptDuration` reads near zero for rAF-driven work in this headless build, so per-call script time comes from the `set()` timings instead.
 
+> **Correction (2026-12-15):** this table is one run made while other work was using the machine. A 5-run measurement on an idle machine (`bench/PERFORMANCE.md`, "Variance and the first A/B") does not reproduce the NXi dense frame p95 of 33 ms: it is 16.8 ms, with 13.7 ms of task time per frame. Item 1 below overstates the problem; the other items hold.
+
 ### What the baseline already shows
 
 1. **NXi with a dense dataset misses 60 FPS.** At 5000 points, `set()` p95 is 14.6 ms, frame p95 is 33 ms (every other frame dropped), and layout plus style takes 5.5 ms per frame. The NXi map layer is regenerated as markup and reparsed whenever the aircraft moves.

@@ -113,7 +113,7 @@ jobs:
 
       # Structural gate only (DOM mutations with unchanged state); timings are recorded, not gated, on shared runners.
       - name: Benchmark and structural performance gate
-        run: node scripts/bench.mjs ci --gate=verification/policy.json
+        run: node scripts/bench.mjs ci --runs=1 --gate=verification/policy.json
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
