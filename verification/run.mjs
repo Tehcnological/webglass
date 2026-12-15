@@ -26,13 +26,23 @@ files.sort();
 if (!files.length) { console.log("runner: no test files"); process.exit(1); }
 
 // Every statically listed test must pass in its own file (below); in --base mode only the unchanged base tests.
+let skippedFiles = [];
 let inv = snapshot(".", { ...policy, test_files: policy.node_test_files, protected_paths: [] });
 if (baseDir) {
   // Base tests the candidate left unchanged (same hash), under their copied path.
   const base = snapshot(baseDir, { ...policy, test_files: ["test/*.test.mjs"], protected_paths: [] });
-  inv = { tests: Object.fromEntries(Object.entries(base.tests).filter(([id, t]) => inv.tests[id]?.hash === t.hash).map(([id, t]) => ["test-base/" + id.slice(5), t])) };
+  // A file whose helpers, imports or data changed runs its base copy against code that legitimately moved on (a renamed
+  // DOM attribute, say), so its unchanged tests can fail for reasons that are not regressions. Integrity flags that file
+  // as support-changed, for the owner's review; here it is left out.
+  const hashes = (sup) => JSON.stringify((sup ?? []).map((x) => x.hash).sort());
+  const same = new Set(Object.keys(base.support).filter((f) => hashes(base.support[f]) === hashes(inv.support[f])));
+  skippedFiles = Object.keys(base.support).filter((f) => !same.has(f));
+  inv = { tests: Object.fromEntries(Object.entries(base.tests).filter(([id, t]) => inv.tests[id]?.hash === t.hash && same.has(id.slice(0, id.indexOf("::"))))
+    .map(([id, t]) => ["test-base/" + id.slice(5), t])) };
+  for (let i = files.length - 1; i >= 0; i--) if (!same.has("test/" + files[i].slice("test-base/".length))) files.splice(i, 1);
 }
 
+if (!files.length) { console.log("runner: no test files to run"); process.exit(1); }
 const run = spawnSync(process.execPath, ["--test", "--import=" + new URL("./harden.mjs", import.meta.url).href, "--test-reporter=" + new URL("./reporter.mjs", import.meta.url).href, "--test-reporter-destination=stdout", ...files],
   // Without NODE_TEST_CONTEXT, which an enclosing node:test run sets and which makes a nested run skip its files.
   { encoding: "utf8", maxBuffer: 256 << 20, env: Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "NODE_TEST_CONTEXT")) });
@@ -49,7 +59,9 @@ const counts = {
   tests: tests.length, pass: tests.filter(e => e.result === "pass" && !e.skip && !e.todo).length,
   fail: events.filter(e => e.result === "fail").length, skipped: events.filter(e => e.skip).length, todo: events.filter(e => e.todo).length,
 };
-if (run.status !== 0) problems.push(`runner: node --test exited ${run.status}`);
+// In --base mode the base copies of tests the candidate changed may fail legitimately; the counted failures and the
+// missing-from-run accounting below cover every unchanged test, so the exit status alone is not a finding there.
+if (run.status !== 0 && !baseDir) problems.push(`runner: node --test exited ${run.status}`);
 if (!events.length) problems.push("runner: no results");
 const counted = e => !baseDir || Object.keys(inv.tests).some(id => id.startsWith(e.file + "::") && id.slice(e.file.length + 2).replace(/ #\d+$/, "") === e.name) || e.type !== "test";
 for (const e of events) {
@@ -87,10 +99,10 @@ for (const [file, listed] of byFile) {
 }
 
 if (baseDir) rmSync("test-base", { recursive: true, force: true });
-const report = { mode: baseDir ? "base tests on this build" : "this tree", counts, files: files.length, unchangedBaseTests: baseDir ? Object.keys(inv.tests).length : undefined, problems };
+const report = { mode: baseDir ? "base tests on this build" : "this tree", counts, files: files.length, unchangedBaseTests: baseDir ? Object.keys(inv.tests).length : undefined, skippedBaseFiles: baseDir ? skippedFiles : undefined, problems };
 const out = arg("report");
 if (out) { mkdirSync(dirname(out), { recursive: true }); writeFileSync(out, JSON.stringify(report, null, 1) + "\n"); }
-if (baseDir) console.log(`base tests unchanged by this change: ${Object.keys(inv.tests).length}`);
+if (baseDir) console.log(`base tests unchanged by this change: ${Object.keys(inv.tests).length}; base files left out because their helpers changed: ${skippedFiles.join(", ") || "none"}`);
 console.log(`tests ${counts.tests}, pass ${counts.pass}, fail ${counts.fail}, skipped ${counts.skipped}, todo ${counts.todo}, files ${files.length}`);
 for (const p of problems) console.log(p);
 if (problems.length) { console.log((run.stderr ?? "").slice(-4000)); process.exitCode = 1; }

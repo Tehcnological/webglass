@@ -52,3 +52,26 @@ test("template-named tests must run in their own file; the count floor holds", (
   assert.match(r.out, /missing-from-run: test\/a\.test\.mjs::`case \$\{n\}`/);
   assert.match(run(tree({ "a.test.mjs": H + 'test("y", () => { assert.ok(1); });\n' }, { thresholds: { tests: { min: 5 } } })).out, /1 tests ran, policy floor 5/);
 });
+
+// --base mode: a base file whose helpers changed is left out (integrity reports it); one whose helpers are unchanged
+// still runs its unchanged tests against the candidate, so a regression there is caught.
+test("--base: unchanged tests in files with unchanged helpers still catch a regression; files with changed helpers are left out", () => {
+  const helper = 'const read = (o) => o["data-old"];\n';
+  const base = tree({
+    "a.test.mjs": H + 'test("a", () => { assert.equal(1 + 1, 2); });\n',
+    "b.test.mjs": H + helper + 'test("b", () => { assert.equal(read({ "data-old": 1 }), 1); });\n',
+  });
+  const cand = tree({
+    "a.test.mjs": H + 'test("a", () => { assert.equal(1 + 1, 2); });\n',
+    "b.test.mjs": H + 'const read = (o) => o["data-new"];\n' + 'test("b", () => { assert.equal(read({ "data-new": 1 }), 1); });\n',
+  });
+  const ok = spawnSync(process.execPath, [RUN, "--policy", "policy.json", "--base", base], { cwd: cand, encoding: "utf8" });
+  assert.equal(ok.status, 0, ok.stdout);
+  assert.match(ok.stdout, /left out because their helpers changed: test\/b\.test\.mjs/);
+  // A regression the unchanged base test sees: the candidate's own copy of a.test.mjs was weakened to pass.
+  writeFileSync(join(base, "test", "a.test.mjs"), H + 'test("a", () => { assert.equal(2 + 2, 5); });\n');
+  writeFileSync(join(cand, "test", "a.test.mjs"), H + 'test("a", () => { assert.equal(2 + 2, 5); });\n');
+  const bad = spawnSync(process.execPath, [RUN, "--policy", "policy.json", "--base", base], { cwd: cand, encoding: "utf8" });
+  assert.equal(bad.status, 1, bad.stdout);
+  assert.match(bad.stdout, /failed: test-base\/a\.test\.mjs :: a/);
+});
