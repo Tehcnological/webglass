@@ -31,6 +31,6 @@ test("ids nothing references keep their names for Page.el and the bezel", () => 
 test("the bezel's lettering draws once, clean: no outline over its fill and no squeezed letters, screens untouched", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../src/display.ts", import.meta.url), "utf8");
-  assert.match(src, /\.gcw-display>:not\(\.gcw-screen\) text,\.gcw-display>:not\(\.gcw-screen\) tspan\{stroke:none!important;letter-spacing:normal!important\}/);
-  assert.match(src, /svg\.setAttribute\("class", "gcw-display"\)/);
+  assert.match(src, /\.webglass-display>:not\(\.webglass-screen\) text,\.webglass-display>:not\(\.webglass-screen\) tspan\{stroke:none!important;letter-spacing:normal!important\}/);
+  assert.match(src, /svg\.setAttribute\("class", "webglass-display"\)/);
 });

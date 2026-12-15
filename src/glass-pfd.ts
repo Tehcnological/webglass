@@ -287,7 +287,7 @@ export class GlassPfd {
       `<text x="196.4" y="82" text-anchor="middle" font-size="21.3"></text>`;
     // Flashing AFCS annunciations (FG1000 draws none).
     svg.appendChild(document.createElementNS(NS, "style")).textContent =
-      ".gcw-flash{animation:gcw-flash 1s steps(1) infinite}@keyframes gcw-flash{50%{visibility:hidden}}";
+      ".webglass-flash{animation:webglass-flash 1s steps(1) infinite}@keyframes webglass-flash{50%{visibility:hidden}}";
     if (options.bezel) this.unbezel = bezelInput(svg, (i) => this.input(i), options.afcsKeys ?? false);
     // FG1000 draws the turn rate scale but never drives it; the trend vector is drawn here.
     const scale = this.p.el("turnrate-indicator")!;
@@ -805,7 +805,7 @@ export class GlassPfd {
     for (const [k, id] of AFCS_FIELDS) {
       const f = a?.[k] as AfcsField | undefined;
       this.surround.p.text(`Header${id}`, f?.text ?? "", AFCS_COLORS[f?.color ?? "white"]);
-      this.surround.p.el(`Header${id}`)?.classList.toggle("gcw-flash", !!f?.flash);
+      this.surround.p.el(`Header${id}`)?.classList.toggle("webglass-flash", !!f?.flash);
     }
     const ref = ias === null ? null : a?.airspeedRef ?? null;
     const max = ias !== null && !!a?.maxspd;
@@ -813,7 +813,7 @@ export class GlassPfd {
     this.p.show("SelectedSPD-symbol", ref !== null && !max);
     this.p.show("SelectedSPD-bug", ref !== null);
     this.p.text("SelectedSPD-text", max ? "MAXSPD" : ref === null ? "" : `${ref}KT`, max ? "#ffff00" : CYAN);
-    this.p.el("SelectedSPD-text")?.classList.toggle("gcw-flash", max);
+    this.p.el("SelectedSPD-text")?.classList.toggle("webglass-flash", max);
     if (ref !== null && ias !== null) this.p.tf("SelectedSPD-bug", { ty: tapeOffset(ias - ref, IAS_STEP) });
     const alert = a?.alert;
     this.alertBox.style.display = alert?.text ? "inline" : "none";

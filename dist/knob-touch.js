@@ -68,7 +68,7 @@ step = () => 1) {
     const showHint = (s) => {
         const [x1, y1, x2, y2] = s.box;
         const cx = (x1 + x2) / 2 + DX, cy = (y1 + y2) / 2 + DY, h = y2 - y1;
-        hint = el("g", { "data-gcw-slide": "", "pointer-events": "none" }, svg);
+        hint = el("g", { "data-webglass-slide": "", "pointer-events": "none" }, svg);
         el("line", { x1: cx, y1: cy - h, x2: cx, y2: cy + h, stroke: "rgba(255,255,255,.7)", "stroke-width": 5, "stroke-linecap": "round" }, hint);
         el("circle", { cx, cy, r: 8, fill: "#fff", stroke: "rgba(0,0,0,.5)", "stroke-width": 1.5 }, hint);
     };
@@ -104,7 +104,7 @@ step = () => 1) {
         // Left knobs open to the right, onto the screen; right knobs to the left. Inside the art, top to bottom.
         const x = cx < width / 2 ? x2 + DX + 16 : x1 + DX - 16 - W;
         const y = Math.min(Math.max(cy - H / 2, DY + 4), DY + 918 - 4 - H);
-        const g = el("g", { "data-gcw-pop": "" }, svg);
+        const g = el("g", { "data-webglass-pop": "" }, svg);
         g.setAttribute("style", "touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none");
         el("circle", { cx, cy, r: Math.max(x2 - x1, y2 - y1) / 2 + 4, fill: "none", stroke: "rgba(255,255,255,.8)", "stroke-width": 2, "pointer-events": "none" }, g);
         el("rect", { x, y, width: W, height: H, rx: 12, fill: "rgba(12,12,12,.42)", stroke: "rgba(230,230,230,.35)" }, g);

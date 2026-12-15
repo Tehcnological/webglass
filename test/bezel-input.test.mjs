@@ -175,7 +175,7 @@ test("after teardown a retained display reports nothing", (t) => {
   const { inputs, svg, key, arrow, ev, wheel, destroy } = bezel();
   ev(key("ALT_PRESS"), "pointerdown", { pointerType: "touch" });
   ev(key("ALT_PRESS"), "pointerup", { pointerType: "touch", dt: 50 });
-  const pop = svg.children.find((c) => c.attrs["data-gcw-pop"] !== undefined);
+  const pop = svg.children.find((c) => c.attrs["data-webglass-pop"] !== undefined);
   assert.ok(pop, "a popout open");
   destroy();
   assert.equal(pop.parent, null, "the popout closed");
