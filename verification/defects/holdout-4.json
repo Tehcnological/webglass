@@ -1,0 +1,186 @@
+{
+  "campaign": "holdout-4",
+  "designed_at_commit": "664df99",
+  "defects": [
+    {
+      "id": "H4-01",
+      "class": "rendering-only (rotation sign)",
+      "description": "Classic PFD: the BRG1/BRG2 bearing pointers on the HSI are mirrored about the lubber line. A station 45 degrees right of the nose draws its pointer 45 degrees left; the bearing source, ident and distance text stay correct, so only the needle is wrong. Correct: the pointer points at the station's magnetic bearing on the compass card, rotated by bearing minus heading (G1000 Cessna Nav III Pilot's Guide 190-00498-07, Bearing Pointers and Information Windows).",
+      "edits": [
+        [
+          "src/glass-pfd.ts",
+          "{ rot: b.bearing - s.heading }",
+          "{ rot: s.heading - b.bearing }"
+        ]
+      ]
+    },
+    {
+      "id": "H4-02",
+      "class": "failure handling (wrong source)",
+      "description": "Classic PFD DME window: the distance is blanked according to NAV1's failure flag whatever radio DME TUNING selects. With DME on NAV2 and NAV2 failed (GIA or receiver failure), the window keeps showing a live distance; with NAV1 failed and DME on NAV2 it shows dashes although NAV2 is good. Correct: the DME distance is invalid only when the NAV receiver it is tuned through has failed (Nav III Pilot's Guide 190-00498-07, DME Information Window, and p.594 for a GIA/NAV data failure).",
+      "edits": [
+        [
+          "src/glass-pfd.ts",
+          "dmeText(failed[src === \"NAV1\" ? \"nav1\" : \"nav2\"] ? undefined",
+          "dmeText(failed.nav1 ? undefined"
+        ]
+      ]
+    },
+    {
+      "id": "H4-03",
+      "class": "failure presentation (wrong element)",
+      "description": "Classic PFD and MFD top bar: the red X over a COM frequency field follows the NAV radio's failure flag instead of the COM's. A COM1 failure shows no X (the pilot keeps tuning a dead transceiver), while a NAV1 failure crosses out both the NAV1 and COM1 fields. Correct: each failed COM or NAV field gets its own red X (FG1000 Surround.nas; Nav III Pilot's Guide 190-00498-07 p.594, GIA failure annunciation).",
+      "edits": [
+        [
+          "src/surround.ts",
+          "this.p.show(`Comm${n}Failed`, !!failed[`com${n}`]);",
+          "this.p.show(`Comm${n}Failed`, !!failed[`nav${n}`]);"
+        ]
+      ]
+    },
+    {
+      "id": "H4-04",
+      "class": "unit/sign slip (true vs magnetic)",
+      "description": "Classic MFD, FPL - Active Flight Plan page: every leg's DTK column applies magnetic variation with the wrong sign, so it reads true course plus east variation (off by twice the variation, e.g. 20 degrees with 10E). The PFD flight plan window and the header DTK stay right, so the two displays disagree. Correct: desired tracks are magnetic, true bearing minus east variation (Nav III Pilot's Guide 190-00498-07, Active Flight Plan page).",
+      "edits": [
+        [
+          "src/mfd/fg1000/fpl.ts",
+          "DTK: leg ? deg3(leg.brg - s.magVar) : \"\",",
+          "DTK: leg ? deg3(leg.brg + s.magVar) : \"\","
+        ]
+      ]
+    },
+    {
+      "id": "H4-05",
+      "class": "rendering-only (wrong position)",
+      "description": "NXi PFD altitude tape: the magenta altitude trend vector is anchored at the wrong end. In a climb it hangs below the altitude pointer as if descending; in a descent it starts below the pointer by the trend length instead of at the pointer. Correct: the vector runs from the pointer toward the altitude predicted in 6 seconds, up for a climb and down for a descent (G1000 NXi Pilot's Guide 190-03296-00, section 2, Altimeter trend vector; Nav III Pilot's Guide 190-00498-07, Altimeter).",
+      "edits": [
+        [
+          "src/nxi/pfd-draw.ts",
+          "altY(ALT + Math.max(TR, 0))",
+          "altY(ALT + Math.min(TR, 0))"
+        ]
+      ]
+    },
+    {
+      "id": "H4-06",
+      "class": "stale state (missed reset)",
+      "description": "PFD flight plan window (Classic and NXi): pressing FPL to show the window again leaves the cursor on whatever row it was on when the window was last closed, even after the plan has sequenced to a new leg. Correct: on the PFD the flight plan window opens with the cursor on the active waypoint, no push needed (Nav III Pilot's Guide 190-00498-07 p.201).",
+      "edits": [
+        [
+          "src/pfd-controller.ts",
+          "[u.fplCrsr, this.fplRow] = [u.fpl, undefined];",
+          "u.fplCrsr = u.fpl;"
+        ]
+      ]
+    },
+    {
+      "id": "H4-07",
+      "class": "off-by-one",
+      "description": "PFD flight plan window (Classic and NXi): the active leg's DTK and distance read blanks (___ and ___nm) as if already flown. The pilot loses the desired track and distance of the leg being flown. Correct: only legs before the active waypoint show blanks; the active leg shows its DTK and distance (Nav III Pilot's Guide 190-00498-07, PFD Flight Plan window, active leg in magenta).",
+      "edits": [
+        [
+          "src/pfd-controller.ts",
+          "const flown = i < s.activeLeg;",
+          "const flown = i <= s.activeLeg;"
+        ]
+      ]
+    },
+    {
+      "id": "H4-08",
+      "class": "hysteresis",
+      "description": "PFD unusual attitude declutter (both skins): nose-down recovery has no hysteresis. The display declutters past 20 degrees nose down and restores as soon as the pitch is back above 20 down, so hovering near -20 makes the display flicker between full and decluttered. Correct: once decluttered, the display stays so until the pitch is above 15 degrees nose down (and below 25 up, below 60 bank) (FAA Instrument Flying Handbook FAA-H-8083-15B p.7-56).",
+      "edits": [
+        [
+          "src/unusual-attitude.ts",
+          "pitch <= -15",
+          "pitch <= -20"
+        ]
+      ]
+    },
+    {
+      "id": "H4-09",
+      "class": "boundary",
+      "description": "Vector-to-final (shared by PFD and MFD): inserting a waypoint immediately before the active final approach fix keeps VTF and its intercept, so the inserted waypoint is silently skipped and the CDI keeps flying the extended final course. Same for Hold At Waypoint on the fix just before the FAF. Correct: an edit at or before the FAF cancels vector-to-final and its intercept, and the active leg becomes an ordinary leg; only edits after the FAF keep VTF (Nav III Pilot's Guide 190-00498-07, Activating Vectors-to-Final; the rule in nav.ts vtfEdit).",
+      "edits": [
+        [
+          "src/nav.ts",
+          "return at > activeLeg ? { vtf: true }",
+          "return at >= activeLeg ? { vtf: true }"
+        ]
+      ]
+    },
+    {
+      "id": "H4-10",
+      "class": "failure handling (degraded mode)",
+      "description": "MFD (Classic and NXi): with heading flagged failed by the host (AHRS heading invalid but the last value still finite), pushing the HDG knob on the MFD bezel syncs the heading bug to the stale heading, and onChange reports it to the PFD. The PFD's own HDG push correctly does nothing. Correct: HDG sync needs valid heading; with heading failed the push is ignored (Nav III Pilot's Guide 190-00498-07, HDG knob push synchronizes the bug to the current heading; heading failure removes heading data).",
+      "edits": [
+        [
+          "src/mfd-controller.ts",
+          "(this.state.failed.heading || !Number.isFinite(this.state.heading))",
+          "!Number.isFinite(this.state.heading)"
+        ]
+      ]
+    },
+    {
+      "id": "H4-11",
+      "class": "swapped sign",
+      "description": "GFC 700 AFCS in Flight Level Change: the NOSE UP/NOSE DN wheel moves the airspeed reference the wrong way. NOSE UP raises the reference speed (the flight director then pitches down) and NOSE DN lowers it. Correct: in FLC, NOSE UP decreases the airspeed reference (nose up flies slower) and NOSE DN increases it (Nav III Pilot's Guide 190-00498-07, AFCS section, Flight Level Change Mode).",
+      "edits": [
+        [
+          "src/afcs.ts",
+          "this.ref.spd = clamp(this.ref.spd - d, ...FLC);",
+          "this.ref.spd = clamp(this.ref.spd + d, ...FLC);"
+        ]
+      ]
+    },
+    {
+      "id": "H4-12",
+      "class": "inverted condition",
+      "description": "GFC 700 AFCS with VNV selected: in a descent where the VNV target altitude (say 5000 ft) is above the selected altitude (3000 ft), the armed capture reads ALTS instead of ALTV and the flight director captures the selected altitude, descending through the VNV constraint; when the VNV target is below the selected altitude it arms ALTV and captures the VNV target first. Correct: ALTV is armed when the VNV target altitude will be reached before the selected altitude, otherwise ALTS (Nav III Pilot's Guide 190-00498-07, AFCS section, Altitude Capture modes ALTS and ALTV).",
+      "edits": [
+        [
+          "src/afcs.ts",
+          "s.vnv.target > s.selectedAlt ? \"ALTV\"",
+          "s.vnv.target < s.selectedAlt ? \"ALTV\""
+        ]
+      ]
+    },
+    {
+      "id": "H4-13",
+      "class": "swapped operand (navdata)",
+      "description": "CIFP parsing (webglass/navdata parseCifp): a leg with altitude description B (a window: at or below altitude 1, at or above altitude 2) is reported as at-or-above altitude 1, the window's upper limit. The approach loading page, the flight plan's ALT column and the VNV constraint show for example 5000+ where the chart's floor is 3000. Correct: B's floor is altitude 2, so the constraint is '<altitude 2>+' (ARINC 424 altitude description B, as the FAA CIFP encodes it).",
+      "edits": [
+        [
+          "src/navdata.ts",
+          "desc === \"B\" && a2 !== null ? `${a2}+`",
+          "desc === \"B\" && a2 !== null ? `${a1}+`"
+        ]
+      ]
+    },
+    {
+      "id": "H4-14",
+      "class": "ordering",
+      "description": "PROC - SELECT DEPARTURE (PFD and MFD): with a departure that has both several runway transitions and several en route transitions, the cursor goes from the departure to the transition and only then back up to the runway, opposite to the order the window lists them in; ENT after choosing the departure lands on the transition. Correct: a departure's runway is chosen before its transition (an arrival's transition before its runway) (Nav III Pilot's Guide 190-00498-07, Loading a Departure).",
+      "edits": [
+        [
+          "src/procedures.ts",
+          "SID: [\"APT\", \"APR\", \"RWY\", \"TRANS\", \"LOAD\"],",
+          "SID: [\"APT\", \"APR\", \"TRANS\", \"RWY\", \"LOAD\"],"
+        ]
+      ]
+    },
+    {
+      "id": "H4-15",
+      "class": "wrong default",
+      "description": "MFD data bar (Classic and NXi, AUX - SYSTEM SETUP defaults): the fourth field defaults to ETA (time of day of arrival) instead of ETE, so the header reads a clock time where the pilot expects time en route to the next waypoint. Correct: the factory MFD data bar fields are GS, DTK, TRK and ETE (FG1000 Surround.updateHeaderData draws GS, DTK, TRK, ETE; Nav III Pilot's Guide 190-00498-07, AUX - System Setup, MFD Data Bar Fields, where Defaults restores these four).",
+      "edits": [
+        [
+          "src/aux-pages.ts",
+          "dataBar: [\"GS\", \"DTK\", \"TRK\", \"ETE\"]",
+          "dataBar: [\"GS\", \"DTK\", \"TRK\", \"ETA\"]"
+        ]
+      ]
+    }
+  ]
+}
