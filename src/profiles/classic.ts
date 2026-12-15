@@ -75,7 +75,7 @@ export const CLASSIC: PfdProfile = {
         k("DME", () => (u.dme = !u.dme), u.dme), // v13 trainer: the DME window (FG1000 has the artwork, no key)
         k("BRG1", () => c.change({ brg1: nextBrg(1, s.brg1) }), s.brg1 !== "OFF"), k("HSI FRMT", () => c.go("hsi")),
         k("BRG2", () => c.change({ brg2: nextBrg(2, s.brg2) }), s.brg2 !== "OFF"), blank, k("ALT UNIT", () => c.go("altunit")),
-        k("STD BARO", () => c.change({ baro: 29.92 })), back(c, "top"), alerts(c),
+        k("STD BARO", () => { u.stdBaro = true; c.change({ baro: 29.92 }); }), back(c, "top"), alerts(c),
       ];
     },
     wind(c) {

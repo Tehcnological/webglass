@@ -78,6 +78,8 @@ export declare class GlassPfd {
     /** FG1000's ATTITUDE FAIL text, which the alignment box replaces. */ private alignText;
     /** The compass rose's N, 3, 6 ... 33, which a heading failure blanks. */ private roseLabels;
     /** The AFCS status alert box above the airspeed tape (PFT, AFCS, PTCH, ROLL, PTRM, RTRM, YTRM). */ private alertBox;
+    /** METERS: the selected altitude's text in the art's empty box, and the indicated altitude's box. */ private selMeters;
+    private altMeters;
     /** The heading the lubber line box shows. */ private hdgShown;
     private get state();
     private get ui();

@@ -5,6 +5,10 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 ## Unreleased
 
 - Map declutter follows Garmin's itemized tables (Nav III Table 5-3, NXi Table 5-4) on both profiles, by owner decision, where FG1000's ConfigStore was followed before. Airports go at level 1 (was 3), and user waypoints at level 2 (were never removed). NAVAIDs and intersections that define an airway never declutter (they went at level 2). Airspace declutters by class per profile. `AIRSPACE_DECLUTTER` is exported from the map module. The guides' softkey prose contradicts their tables; this is recorded in `verification/specs/MAP-DECLUTTER.md`.
+- Classic PFD, from candidate defects found while closing verification gaps (`verification/defects/GAPS.md`, C1 to C3):
+  - METERS draws the selected altitude in meters in its box and the indicated altitude in meters above the altitude readout (Nav III p.53, Fig. 2-8). The box was empty, because the art's element is a `rect`.
+  - After STD BARO the barometric box reads STD BARO (Nav III p.54), until the BARO knob dials a setting.
+  - The marker beacon box is blue (cyan) for the outer marker, yellow for the middle and white for the inner (Nav III p.74). It was white for all three.
 
 - Verification: a fail-closed test runner, an integrity check that measures each pull request against its base revision with the base's own tool and policy (removed tests, fewer or changed assertions, skips, weakened thresholds, protected files), the browser checks in CI under Playwright (Chromium per PR, Firefox and WebKit nightly), and a deterministic benchmark with a structural gate on DOM mutations while the state is unchanged. CI actions are pinned to commit SHAs, and a `ci` job aggregates the others. See `verification/README.md` and `verification/BASELINE.md`. No library code changed.
 

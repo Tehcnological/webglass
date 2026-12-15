@@ -182,7 +182,7 @@ export function pfdUi() {
     menu: "top", inset: false, insetRange: 10, dcltr: 0, window: null as PfdWindow | null, cursor: 0, nrstInfo: false,
     layers: { TRAFFIC: false, TOPO: false, TERRAIN: false } as Record<string, boolean>,
     synvis: { PATHWAY: false, "SYN TERR": false, "HRZN HDG": false, APTSIGNS: false } as Record<string, boolean>,
-    wind: 0, meters: false, hpa: false, xpdrEdit: null as string | null, fpl: false,
+    wind: 0, meters: false, hpa: false, stdBaro: false, xpdrEdit: null as string | null, fpl: false,
     /** The flight plan window's cursor (a profile with `fplCursor`): on as the window opens, the FMS push toggles it. */ fplCrsr: false,
     /** This display's recent waypoint entries and direct-to targets. */ recent: [] as string[],
     /** The radios the tuning knobs work on (the cyan box). */ sel: { nav: 1, com: 1 } as { nav: 1 | 2; com: 1 | 2 },
@@ -392,6 +392,7 @@ export class PfdController {
     this.host.onInput?.(i);
     const u = this.ui;
     if (this.ua && uaIgnores(i.control, u.window)) return;
+    if (i.control === "BARO") u.stdBaro = false; // a dialed setting reads as a number again (Nav III p.54)
     switch (i.control) {
       case "NAV_TOGGLE":
       case "COM_TOGGLE": {
@@ -655,7 +656,7 @@ export class PfdController {
   }
 
   defaults() {
-    Object.assign(this.ui, { inset: false, wind: 0, meters: false, hpa: false, dcltr: 0 });
+    Object.assign(this.ui, { inset: false, wind: 0, meters: false, hpa: false, stdBaro: false, dcltr: 0 });
     for (const set of [this.ui.layers, this.ui.synvis]) for (const k of Object.keys(set)) set[k] = false;
     this.change({ brg1: "OFF", brg2: "OFF" });
   }

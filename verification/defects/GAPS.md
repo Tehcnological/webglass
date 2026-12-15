@@ -139,3 +139,7 @@ These came from the same pages the closing tests cite. All three were confirmed 
 ## Specification disagreement (not a candidate defect)
 
 **Map declutter levels.** The port follows FG1000's `ConfigStore.nas`, as the repo's rules require, and the B32 test checks that. The Nav III guide's Table 5-3 (p.157) differs for three layers: it removes airports at DCLTR-1 (FG1000 and the code keep them through DCLTR-2), removes user waypoints at DCLTR-2 (the code's WPT layer, FG1000's declutter 3, never goes), and does not declutter NAVAIDs or intersections that define an airway (the code declutters them; `symbolPoints` lets airway fixes past their range but "still decluttered"). The README does not list this as a departure. Owner decision: follow the guide, or document the departure.
+
+## Resolution of C1 to C3 (2026-12-15, branch fix/gaps-defects)
+
+All three were fixed in the Classic PFD, and their checks were added to `test/browser/gaps.mjs` unchanged. The page is 8/8 in Chromium, Firefox and WebKit. B05's two assertions now read the drawn text instead of the art's `rect`, which never rendered it (the limit noted above under "Still open"). The marker colors use the NXi's cyan, yellow and white. The indicated altitude's meters box sits above the altitude readout, as the NXi's does; Nav III Fig. 2-8 is the source for its content, not its exact position.
