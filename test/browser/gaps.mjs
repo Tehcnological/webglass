@@ -1,7 +1,9 @@
 // Closing browser checks for seeded-defect gaps B05, B11, B12, B38 and B44 (verification/defects/GAPS.md): what the
-// Classic PFD draws, measured with getBBox and getScreenCTM in the root SVG's user units. Run with
+// Classic PFD draws, measured with getBBox and getScreenCTM in the root SVG's user units; and for blind holdout gap H09
+// (verification/defects/HOLDOUT-1.md), what a destroyed display leaves running. Run with
 //   node scripts/browser-check.mjs --browser=chromium --page=gaps.html
-import { GlassPfd } from "../../dist/glass-pfd.js";
+import { GlassMfd, GlassPfd } from "../../dist/glass-pfd.js";
+import { NxiMfd, NxiPfd } from "../../dist/nxi/index.js";
 import { SPOTS } from "../../dist/bezel.js";
 import { check, controls } from "./verify.mjs";
 
@@ -125,6 +127,93 @@ export const cases = {
       check(e("BARO-text").textContent.trim() === "1020HPA", "30.12 read " + e("BARO-text").textContent);
     } finally {
       pfd.destroy();
+    }
+  },
+  // README / the displays' destroy(): "Stops the clock. Call when the display is removed"; PfdState.navVolume: "a change
+  // shows on the radios for 2 seconds" (Classic, FG1000's Surround.nas volume timers). A removed display must leave
+  // nothing behind: no pending timeout, interval or animation frame, no callback of its own that runs later, and no
+  // listener still registered on the window, the document or a connected element (nxi-behavior-isolation.test.mjs:
+  // "destroy() leaves no timer pending on either profile"). Each display is destroyed with its NAV and COM volumes just
+  // changed (the 2 s timers running), its alignment running and its bezel on; then 2.5 s pass on the real clock.
+  async "Gaps H09: destroy() leaves no timer, interval, frame or listener running, NAV and COM volume timers included, on the Classic and NXi PFD and MFD"(mount) {
+    const w = window, ET = EventTarget.prototype;
+    const orig = {
+      setTimeout: w.setTimeout, clearTimeout: w.clearTimeout, setInterval: w.setInterval, clearInterval: w.clearInterval,
+      raf: w.requestAnimationFrame, caf: w.cancelAnimationFrame, add: ET.addEventListener, remove: ET.removeEventListener,
+    };
+    let recording = false, unit = "", destroyed = new Set();
+    const timers = new Map(), frames = new Map(), listeners = [], late = [];
+    // Each callback registered while recording is tagged with its display, and noted if it runs after that display's destroy().
+    const tag = (fn, what) => { const u = unit; return (...a) => { if (destroyed.has(u)) late.push(`${u}: ${what}`); return fn(...a); }; };
+    const timer = (set, kind) => function (fn, ms, ...a) {
+      if (!recording || typeof fn !== "function") return set.call(w, fn, ms, ...a);
+      const what = `${kind} ${ms} ms`;
+      const id = set.call(w, (...x) => { if (kind === "timeout") timers.delete(id); return tag(fn, what)(...x); }, ms, ...a);
+      timers.set(id, `${unit}: ${what}`);
+      return id;
+    };
+    const clear = (c) => function (id) { timers.delete(id); return c.call(w, id); };
+    try {
+      w.setTimeout = timer(orig.setTimeout, "timeout");
+      w.setInterval = timer(orig.setInterval, "interval");
+      w.clearTimeout = clear(orig.clearTimeout);
+      w.clearInterval = clear(orig.clearInterval);
+      w.requestAnimationFrame = function (fn) {
+        if (!recording) return orig.raf.call(w, fn);
+        const id = orig.raf.call(w, (t) => (frames.delete(id), tag(fn, "frame")(t)));
+        frames.set(id, `${unit}: frame`);
+        return id;
+      };
+      w.cancelAnimationFrame = function (id) { frames.delete(id); return orig.caf.call(w, id); };
+      ET.addEventListener = function (type, fn, opt) {
+        if (recording && fn) {
+          const l = { unit, target: this, type, fn, capture: typeof opt === "boolean" ? opt : !!opt?.capture, live: true };
+          listeners.push(l);
+          opt?.signal?.aborted ? (l.live = false) : opt?.signal && orig.add.call(opt.signal, "abort", () => (l.live = false));
+        }
+        return orig.add.call(this, type, fn, opt);
+      };
+      ET.removeEventListener = function (type, fn, opt) {
+        const capture = typeof opt === "boolean" ? opt : !!opt?.capture;
+        for (const l of listeners) if (l.target === this && l.type === type && l.fn === fn && l.capture === capture) l.live = false;
+        return orig.remove.call(this, type, fn, opt);
+      };
+      const make = {
+        "Classic PFD": (m) => new GlassPfd(m, { startup: 45, bezel: true }),
+        "Classic MFD": (m) => new GlassMfd(m, { bezel: true }),
+        "NXi PFD": (m) => new NxiPfd(m, { startup: 45, bezel: true }),
+        "NXi MFD": (m) => new NxiMfd(m, { bezel: true }),
+      };
+      for (const [name, build] of Object.entries(make)) {
+        const m = mount.appendChild(document.createElement("div"));
+        recording = true;
+        unit = name;
+        const d = build(m);
+        d.set({ navVolume: 0.5, comVolume: 0.5 });
+        d.set({ navVolume: 0.8, comVolume: 0.3 });
+        if (name.startsWith("Classic")) {
+          const vol = d.svg.querySelector('[id="SurroundNavVolume"]');
+          check(vol && vol.getBoundingClientRect().width > 0, `${name}: the NAV volume did not show, so its timer never started`);
+          check([...timers.values()].some((t) => t.startsWith(name) && t.endsWith("timeout 2000 ms")), `${name}: no 2 s volume timer`);
+        }
+        d.destroy();
+        destroyed.add(name);
+        recording = false;
+        const leftTimers = [...timers.values()].filter((t) => t.startsWith(name + ":"));
+        const leftFrames = [...frames.values()].filter((t) => t.startsWith(name + ":"));
+        const leftListeners = listeners.filter((l) => l.unit === name && l.live && (l.target === w || l.target === document || l.target.isConnected))
+          .map((l) => `${l.type} on ${l.target === w ? "window" : l.target === document ? "document" : l.target.nodeName}`);
+        check(!leftTimers.length, `${name}: still pending after destroy(): ${leftTimers.join(", ")}`);
+        check(!leftFrames.length, `${name}: animation frames pending after destroy(): ${leftFrames.length}`);
+        check(!leftListeners.length, `${name}: listeners left after destroy(): ${leftListeners.join(", ")}`);
+      }
+      await new Promise((r) => orig.setTimeout.call(w, r, 2500));
+      check(!late.length, `callbacks ran after destroy(): ${late.join(", ")}`);
+    } finally {
+      recording = false;
+      Object.assign(w, { setTimeout: orig.setTimeout, clearTimeout: orig.clearTimeout, setInterval: orig.setInterval, clearInterval: orig.clearInterval, requestAnimationFrame: orig.raf, cancelAnimationFrame: orig.caf });
+      ET.addEventListener = orig.add;
+      ET.removeEventListener = orig.remove;
     }
   },
 };
