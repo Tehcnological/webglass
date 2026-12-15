@@ -35,5 +35,7 @@ The oracle was not changed. The library was, and the Chromium oracle page went f
 | F5 | Fixed: the Classic slip/skid bar hides with an attitude failure. |
 | F6 | Fixed: digits only above 100 fpm (owner decision). The guides' illustrated "100" is consistent with rounding 101 to 124 fpm. |
 | F7 | Fixed: NXi VSI failure X red (owner decision). |
-| F4 | Open: keeping sky and ground at ±90° needs the horizon fill separated from the pitch ladder's transform. A rendering change for its own visually reviewed PR. |
-| F8 | Fixed: the Classic VS reference box above the VSI and its bug (Nav III p.448). The oracle page is now 30 of 32; the two failures left are F4, one per profile. |
+| F4 | Fixed: the sky, ground and horizon line stop at their 47° up and 27° down positions (IFH 7-55) while the ladder keeps moving. Classic counter-shifts SkyAndGround and HorizonLine inside the Horizon group; NXi clamps the horizon y. The angles come from the IFH text; the exact stop position is a WebGlass reading of it, since no Garmin guide states one. |
+| F8 | Fixed: the Classic VS reference box above the VSI and its bug (Nav III p.448). |
+
+All 32 oracle rows pass in Chromium after F4 (2026-12-15).

@@ -9,6 +9,7 @@ Notable changes. The package is installed from GitHub, so a version here is the 
   - NXi: the VSI failure X is red, as the Cessna NXi guide (190-02177-00 Table 1-1) shows. It was amber.
   - NXi: the pitch ladder follows NXi p.48. Labels stop at 90 (100 and 110 appeared near ±90); 5° marks run only from 25° below to 45° above, and 2.5° marks only between ±20°.
   - Classic: the slip/skid bar goes with an attitude failure (IFH 7-56, Nav III Fig. 1-13), as on the NXi.
+  - Both: some sky and some ground stay in view at any pitch (IFH 7-55). Past 47° up and 27° down the sky, ground and horizon line stop while the pitch scale keeps moving, so the ladder still reads the true pitch. Before, ±90° filled the view with one color.
   - Classic: in VS mode the reference (nearest 100 fpm) shows in a box above the VSI with a cyan bug on its scale (Nav III p.448), as the NXi draws them. It was listed as not ported.
   - Both: unusual-attitude declutter clears only below 25° up, above 15° down and below 60° bank (IFH 7-56); it was undone as soon as the entry limits were no longer exceeded. `unusualAttitude` takes an optional third argument, `was`.
 

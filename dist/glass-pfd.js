@@ -763,6 +763,11 @@ export class GlassPfd {
         this.p.tf("Horizon", { ty: pitch * 6.849, rot: -roll, glide: true, center: [459, 282.8 - 6.849 * pitch] });
         this.p.tf("bankPointer", { rot: -roll });
         this.p.tf("SlipSkid", { tx: -20 * slip });
+        // IFH 7-55: some sky and some ground stay in view at any pitch. Past 47 degrees up and 27 down the sky, ground and
+        // horizon line stop while the pitch scale keeps moving, so the ladder still reads the true pitch at the symbol.
+        const pin = (clamp(pitch, -27, 47) - pitch) * 6.849;
+        for (const id of ["SkyAndGround", "HorizonLine"])
+            this.p.tf(id, { ty: pin });
         // The ladder moves inside the horizon; its window stays put on the screen. Only the horizon's own transform changes,
         // so this reads that attribute rather than the CTM (no layout, and no null while the display is hidden).
         const { clip, fromHorizon, fromScreen } = this.ladder;

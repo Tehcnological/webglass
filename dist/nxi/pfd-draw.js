@@ -30,7 +30,9 @@ export function pfdLayers(s) {
     // Pitch scale: a tangent projection about the aircraft symbol, 383 px per radian (Figure 2-1: 2.5 degrees 16.7 apart,
     // 10 degrees 67.5, 20 degrees 139.5).
     const FOC = 383, tanY = (deg) => FOC * Math.tan(Math.max(-80, Math.min(80, deg)) * Math.PI / 180);
-    const ladY = (p) => AY - tanY(p - s.pitch), HZ = Math.max(-W, Math.min(2 * W, AY + tanY(s.pitch)));
+    // IFH 7-55: some sky and some ground stay in view; the horizon stops at its 47 degrees up and 27 down positions while
+    // the ladder keeps moving.
+    const ladY = (p) => AY - tanY(p - s.pitch), HZ = AY + tanY(Math.max(-27, Math.min(47, s.pitch)));
     const IAS = s.ias, ALT = s.alt, VS = s.vs, HDG = s.hdg, CRS = s.cdi.crs, DEV = s.cdi.dev;
     // 1 px scale marks sit on pixel centers, as the figures show them.
     const crisp = (y) => Math.round(y - 0.5) + 0.5;
