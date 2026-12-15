@@ -12,3 +12,8 @@ Research for WebGlass's future avionics simulation (navigation environment, GPS 
 | F. Performance and distribution | Not started |
 
 Licensing decisions recorded here are proposals for the owner, not approvals.
+
+## Prototypes and proposals
+
+- [VOR propagation model comparison](../../research/propagation/REPORT.md): six models on held-out FAA operational evidence. Research only, isolated from `src/`, not for production.
+- [Proposed FAA information request](FAA-INFORMATION-REQUEST.md): a draft for the owner. Not submitted, no fees.
