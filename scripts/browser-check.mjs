@@ -1,7 +1,7 @@
 // Runs the in-browser integration checks (test/browser/) in Playwright and fails closed: any FAIL row, page error,
 // console error, missing result, or fewer checks than the policy floor fails the run.
 //   node scripts/browser-check.mjs [--browser=chromium|firefox|webkit] [--policy=verification/policy.json] [--page=index.html]
-// --page picks another runner page in test/browser/ (oracle.html: the independent oracle checks). Such a page sets
+// --page picks another runner page in test/browser/ (oracle.html: the independent oracle checks; classic-state.html: the Classic unchanged-state checks; gaps.html: the gap checks). Such a page sets
 // #results data-total to its number of checks, which replaces the policy floor (that floor counts index.html).
 import { readFile } from "node:fs/promises";
 import * as pw from "@playwright/test";

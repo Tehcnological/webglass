@@ -10,7 +10,7 @@ import FPL from "./svg/fpl-pfd.js";
 import EIS from "./svg/eis.js";
 import { EisStrip, reversionaryLayout } from "./eis.js";
 import { buildDisplay } from "./display.js";
-import { Page, clamp, deg3, matrixAttr, mod, ownMatrix, pad, steady } from "./page.js";
+import { Page, clamp, deg3, matrixAttr, mod, ownMatrix, pad, setAttr, setStyle, steady } from "./page.js";
 import { Surround } from "./surround.js";
 import { bezelInput } from "./bezel.js";
 import { drawMap, mapGroup, rangeLabel } from "./map.js";
@@ -317,8 +317,8 @@ export class GlassPfd {
     // The scale spans about 24° each side, so standard rate (3°/s) reaches 18°.
     updateTurnRate(rate) {
         const v = turnVector(rate);
-        this.turnTrend.setAttribute("d", v.arc);
-        this.turnArrow.setAttribute("d", v.arrow);
+        setAttr(this.turnTrend, "d", v.arc);
+        setAttr(this.turnArrow, "d", v.arrow);
     }
     /** True while the AHRS aligns at power-up: attitude is invalid, so a host holds the autopilot off (`failed.attitude`
      * to `Afcs.update`). `onChange` reports `aligning: false` when it ends. */
@@ -352,8 +352,10 @@ export class GlassPfd {
         // Unusual attitude declutter, undone as the attitude recovers.
         this.p.hidden = this.ua ? UA_HIDDEN : new Set();
         this.surround.p.hidden = this.ua ? AFCS_HIDDEN : new Set();
+        // VDI is shown or hidden below from the glide view; showing it here first would flip it on every draw.
         for (const id of UA_ALWAYS)
-            this.p.show(id, true);
+            if (id !== "VDI")
+                this.p.show(id, true);
         for (const id of AFCS)
             this.surround.p.show(`Header${id}`, true);
         const failed = this.c.failed();
@@ -380,9 +382,9 @@ export class GlassPfd {
         if (altOn)
             this.altMeters.lastElementChild.textContent = `${Math.round(s.alt * 0.3048)}M`;
         const showMin = !failed.altitude && !this.ua && s.minimums !== null;
-        this.minBug.style.display = showMin ? "inline" : "none";
+        setStyle(this.minBug, "display", showMin ? "inline" : "none");
         if (showMin && s.minimums !== null)
-            this.minBug.setAttribute("transform", `translate(0 ${tapeOffset(s.alt - s.minimums, ALT_STEP)})`);
+            setAttr(this.minBug, "transform", `translate(0 ${tapeOffset(s.alt - s.minimums, ALT_STEP)})`);
         this.p.text("OAT-text", Math.abs(s.oat) < 10 ? `${s.oat.toFixed(1)} °C` : `${Math.trunc(s.oat)} °C`);
         this.p.tf("Rose", { rot: failed.heading ? 0 : -s.heading });
         this.updateTurnRate(failed.heading || !Number.isFinite(s.turnRate) ? 0 : s.turnRate);
@@ -403,9 +405,9 @@ export class GlassPfd {
         this.p.show("SlipSkid", !failed.attitude); // IFH 7-56, Nav III Fig. 1-13: no slip/skid indicator without attitude
         this.p.show("HDG-text", !failed.heading);
         for (const t of this.roseLabels)
-            t.style.display = failed.heading ? "none" : "inline";
-        this.alignBox.style.display = aligning ? "inline" : "none";
-        this.alignText.style.display = aligning ? "none" : "inline";
+            setStyle(t, "display", failed.heading ? "none" : "inline");
+        setStyle(this.alignBox, "display", aligning ? "inline" : "none");
+        setStyle(this.alignText, "display", aligning ? "none" : "inline");
         this.surround.setFailed(failed);
         this.p.show("DME1", this.ui.dme);
         if (this.ui.dme) {
@@ -424,7 +426,7 @@ export class GlassPfd {
             const color = glide.kind === "GP" ? MAGENTA : GREEN;
             this.p.text("GS-type", "G", color);
             this.p.show("GS-ILS", glide.dev !== null);
-            this.noGlide.style.display = glide.dev === null ? "inline" : "none";
+            setStyle(this.noGlide, "display", glide.dev === null ? "inline" : "none");
             if (glide.dev === null) {
                 const t = this.noGlide.querySelector("tspan");
                 if (t.textContent !== glide.kind)
@@ -523,10 +525,11 @@ export class GlassPfd {
     updateReversionary(s) {
         const on = s.reversionary;
         this.eis.show("Group", on);
-        this.eisBack.style.display = on ? "inline" : "none";
+        setStyle(this.eisBack, "display", on ? "inline" : "none");
         if (on)
             this.strip.paint(s.engine, this.ui.menu);
-        const move = (id, d) => this.p.el(id)?.setAttribute("transform", on ? `translate(${d.dx} ${d.dy})` : "");
+        const move = (id, d) => { const e = this.p.el(id); if (e)
+            setAttr(e, "transform", on ? `translate(${d.dx} ${d.dy})` : ""); };
         move("OAT", this.rev.oat);
         move("PFD-Map", this.rev.inset);
     }
@@ -536,8 +539,8 @@ export class GlassPfd {
         const on = v.on;
         for (const id of ["PFD-Map", "PFD-Map-bg", "PFD-Map-bg-1"])
             this.p.show(id, on);
-        this.inset.style.display = on ? "inline" : "none";
-        this.panLayer.style.display = on && v.pan ? "inline" : "none";
+        setStyle(this.inset, "display", on ? "inline" : "none");
+        setStyle(this.panLayer, "display", on && v.pan ? "inline" : "none");
         if (!on)
             return;
         this.p.text("RangeDisplay", rangeLabel(v.range));
@@ -797,7 +800,7 @@ export class GlassPfd {
         // The ladder moves inside the horizon; its window stays put on the screen. Only the horizon's own transform changes,
         // so this reads that attribute rather than the CTM (no layout, and no null while the display is hidden).
         const { clip, fromHorizon, fromScreen } = this.ladder;
-        clip.setAttribute("transform", matrixAttr(fromHorizon.multiply(ownMatrix(this.p.el("Horizon")).inverse()).multiply(fromScreen)));
+        setAttr(clip, "transform", matrixAttr(fromHorizon.multiply(ownMatrix(this.p.el("Horizon")).inverse()).multiply(fromScreen)));
     }
     // Pilot's Guide: the color-coded speed range strip on the moving tape; FG1000's tape has none. Drawn along its right
     // edge; where the flap range overlaps the normal range, white takes the inner half (as the arcs nest on a round gauge).
@@ -877,10 +880,11 @@ export class GlassPfd {
         if (ref !== null && ias !== null)
             this.p.tf("SelectedSPD-bug", { ty: tapeOffset(ias - ref, IAS_STEP) });
         const alert = a?.alert;
-        this.alertBox.style.display = alert?.text ? "inline" : "none";
+        setStyle(this.alertBox, "display", alert?.text ? "inline" : "none");
         const text = this.alertBox.lastElementChild;
-        text.textContent = alert?.text ?? "";
-        text.setAttribute("fill", AFCS_COLORS[alert?.color ?? "white"]);
+        if (text.textContent !== (alert?.text ?? ""))
+            text.textContent = alert?.text ?? "";
+        setAttr(text, "fill", AFCS_COLORS[alert?.color ?? "white"]);
     }
     /** VS mode: the reference to the nearest 100 fpm above the VSI and its bug (Nav III p.448), as the NXi draws them. */
     updateVsRef(a, vsiFailed) {

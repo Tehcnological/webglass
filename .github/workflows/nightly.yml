@@ -37,6 +37,8 @@ jobs:
         run: node scripts/browser-check.mjs --browser=${{ matrix.browser }} --page=gaps.html
       - name: Independent oracle checks (${{ matrix.browser }})
         run: node scripts/browser-check.mjs --browser=${{ matrix.browser }} --page=oracle.html
+      - name: Classic unchanged-state checks (${{ matrix.browser }})
+        run: node scripts/browser-check.mjs --browser=${{ matrix.browser }} --page=classic-state.html
 
   bench:
     runs-on: ubuntu-latest
