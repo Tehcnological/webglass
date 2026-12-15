@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Glass PFD or MFD from glass-cockpit-web (a port of FlightGear's FG1000, GPL-2.0-or-later, github.com/Tehcnological/glass-cockpit-web),
+// Glass PFD or MFD from WebGlass (a port of FlightGear's FG1000, GPL-2.0-or-later, github.com/Tehcnological/webglass),
 // loaded as its own script and driven by the kit's FlightState. `mfd` passes map, flight plan and engine data through
 // (the PFD uses its position, map and airports for the inset map and NRST window); `vspeeds` sets the PFD's speed references.
 // `reversionary` puts a PFD in reversionary mode, with `mfd.engine` in its engine strip; for the MFD's place in
@@ -11,12 +11,12 @@
 // The preflight test (PFT) and its `pft` and `onPreflightPass` options are the host's `Afcs`'s; `afcs` carries its alert.
 // `startup` is the PFD's AHRS alignment at power-up, seconds (the package's default when not given; 0 skips it). The PFD
 // emits `aligned` once when it ends (on mount with `startup: 0`); until then the host passes `failed.attitude` to `Afcs.update`, so the autopilot stays off.
-// A host imports `Afcs` from `glass-cockpit-web/afcs`, which does not load the displays.
+// A host imports `Afcs` from `webglass/afcs`, which does not load the displays.
 import { onMounted, onUnmounted, ref, watch } from "vue";
-import type { AfcsDisplay, AfcsKey, GlassMfd, GlassPfd, MfdState, PfdOptions, PfdState } from "glass-cockpit-web";
+import type { AfcsDisplay, AfcsKey, GlassMfd, GlassPfd, MfdState, PfdOptions, PfdState } from "webglass";
 import type { FlightState } from "./state";
-import { courseReadout } from "glass-cockpit-web/navigation";
-import { tuneNav } from "glass-cockpit-web/radio";
+import { courseReadout } from "webglass/navigation";
+import { tuneNav } from "webglass/radio";
 
 const props = withDefaults(defineProps<{
   state: FlightState; unit?: "pfd" | "mfd"; bezel?: boolean;
@@ -59,7 +59,7 @@ function draw(s: FlightState) {
 }
 
 onMounted(async () => {
-  const lib = await import("glass-cockpit-web");
+  const lib = await import("webglass");
   if (!box.value) return; // removed while the display bundle was loading
   // Report shared controls even when a host starts with the library defaults.
   const pick = (patch: object, from: object, shared: string[]) =>

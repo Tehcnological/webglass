@@ -112,7 +112,7 @@ Garmin art, screenshots, data or manual text is copied.
 ## Page menus (MENU)
 
 Options per page from the Pilot's Guide (trainer lists where read). "No data" means the option needs weather, traffic,
-terrain, charts, Iridium or a database GCW does not carry.
+terrain, charts, Iridium or a database WebGlass does not carry.
 
 | Page | Options | Status |
 | --- | --- | --- |
@@ -156,7 +156,7 @@ terrain, charts, Iridium or a database GCW does not carry.
 | Start-up: attitude, airspeed and altitude invalid for the first 40 to 60 s while the AHRS aligns | Done (`startup`, default 45 s: attitude and heading red X'd with AHRS ALIGN: Keep Wings Level in our own box and no horizon; air data for the first 5 s, an assumption; `aligning` for the host's autopilot) |
 | GFC 700: AFCS and PFT annunciations above the airspeed tape; the autopilot cannot engage until the preflight test passes | Partial: PFT after the AHRS aligns (`pft`, default 5 s, assumed; `onPreflightPass` once for the host's tone; keys ignored until then), ROLL, PTCH and SYS from the host's `faults`, a failed PFT in red, all in our own box (FG1000 has none). MAXSPD is done. PTRM and mistrim (ELE, AIL) not ported: no servo or trim model |
 | AUX SYSTEM STATUS: unit health and software versions on the MFD | Partial: every LRU in; no versions |
-| System message advisories: about 150 messages in the Pilot's Guide appendix | Host data: GCW shows what the host posts |
+| System message advisories: about 150 messages in the Pilot's Guide appendix | Host data: WebGlass shows what the host posts |
 
 ## Not checked on the trainer yet
 

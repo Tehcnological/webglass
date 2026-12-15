@@ -192,7 +192,7 @@ const glideOnly = (v) => v.replace(/rotate\((-?0\.05) [^)]*\)/g, "rotate($1)");
 /** Everything rendered in the screen group: per element, its attributes (style as computed display, fill, stroke,
  * opacity) and its own text. A subtree that is not rendered is one entry. */
 function snapshot(svg) {
-  const screen = svg.querySelector(".gcw-screen") ?? svg;
+  const screen = svg.querySelector(".webglass-screen") ?? svg;
   const view = svg.ownerDocument.defaultView, out = new Map();
   const walk = (e, key) => {
     const cs = view.getComputedStyle(e);

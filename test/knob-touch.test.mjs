@@ -34,7 +34,7 @@ function bezel(keep = false) {
   bezelInput(svg, (i) => inputs.push(`${i.control} ${i.value}`));
   const layer = svg.children[0];
   const knob = (click) => layer.children.find((c) => c.dataset.spot === String(SPOTS.findIndex((s) => s.click === click && !s.arrow)));
-  const pop = () => svg.children.find((c) => c.attrs["data-gcw-pop"] !== undefined);
+  const pop = () => svg.children.find((c) => c.attrs["data-webglass-pop"] !== undefined);
   const key = (label) => { const g = pop(); const i = g.children.findIndex((c) => c.textContent === label); return g.children[i - 1]; };
   // A pointer event as the browser sends it: window (capture) first, then the target, bubbling to the layer.
   const ev = (target, type, x = 0, y = 0, dt = 0, pointerType = "touch", extra = {}) => {
@@ -208,7 +208,7 @@ test("holding CRS turns 5° a repeat, as a fast wheel spin does; a tap is still 
 
 test("a single knob shows its slide only while pressed: a long vertical line with a dot in the middle", () => {
   const { svg, knob, ev } = bezel();
-  const hints = () => svg.children.filter((c) => c.attrs["data-gcw-slide"] !== undefined);
+  const hints = () => svg.children.filter((c) => c.attrs["data-webglass-slide"] !== undefined);
   const hdg = knob("HEADING_PRESS");
   assert.equal(hints().length, 0, "none until a knob is in use");
   ev(hdg, "pointerdown", 0, 0);
@@ -262,8 +262,8 @@ test("the arrows are part of the bezel: always drawn, highlighted on hover only 
   assert.equal(mode(), "mouse");
   svg.fire("pointerdown", { pointerType: "touch" });
   assert.equal(mode(), "touch");
-  const css = layer.children.find((c) => c.textContent.includes(".gcw-arrow")).textContent;
-  assert.match(css, /^\[data-input="mouse"\] \.gcw-arrow:hover\{[^}]+\}\[data-input="mouse"\] \.gcw-arrow:hover\+path\{[^}]+\}$/, "hover lights only for the mouse");
+  const css = layer.children.find((c) => c.textContent.includes(".webglass-arrow")).textContent;
+  assert.match(css, /^\[data-input="mouse"\] \.webglass-arrow:hover\{[^}]+\}\[data-input="mouse"\] \.webglass-arrow:hover\+path\{[^}]+\}$/, "hover lights only for the mouse");
   assert.doesNotMatch(css, /display:none/, "never hidden");
 });
 

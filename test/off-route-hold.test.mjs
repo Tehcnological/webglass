@@ -1,4 +1,4 @@
-// The pilot guide requires immediate activation (p.228). The exact off-plan return is a GCW continuity rule.
+// The pilot guide requires immediate activation (p.228). The exact off-plan return is a WebGlass continuity rule.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { activeWaypoint, directToPatch, holdAtPresentPosition, resumePatch, sequencePatch, suspended } from "../dist/nav.js";

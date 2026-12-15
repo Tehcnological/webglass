@@ -1,4 +1,4 @@
-import type { PfdState } from "glass-cockpit-web";
+import type { PfdState } from "webglass";
 
 // One aircraft state for the instrument kit. Topic tools set it; Glass.vue draws it.
 export interface FlightState extends Partial<Pick<PfdState, "xpdr" | "obs" | "brg1" | "brg2" | "vspeedsOn">> {

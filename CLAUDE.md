@@ -1,12 +1,12 @@
-# CLAUDE.md (glass-cockpit-web)
+# CLAUDE.md (WebGlass)
 
-Standing instructions for Claude Code in this repo. The local folder is `glass-pfd`; the repo is `Tehcnological/glass-cockpit-web`.
+Standing instructions for Claude Code in this repo. The local folder is `glass-pfd`; the repo is `Tehcnological/webglass` (renamed from `glass-cockpit-web` on 2026-12-15; GitHub redirects the old URLs). Product name WebGlass (that capitalization), package `webglass`, parent brand skycake (always lowercase).
 
 ## Project
 
-A browser glass cockpit (PFD, MFD, bezel) ported to TypeScript from FlightGear's FG1000, plus the Vue components instrumentready.com uses (`vue/`). Consumer: `Tehcnological/instrumentready.com`, which installs it as `github:Tehcnological/glass-cockpit-web#<commit>` (pinned in its package.json; update with the same command and the new commit). Read README.md for the API and NOTICE.md for what came from FlightGear.
+A browser glass cockpit (PFD, MFD, bezel) ported to TypeScript from FlightGear's FG1000, plus the Vue components instrumentready.com uses (`vue/`). Consumer: `Tehcnological/instrumentready.com`, which installs it as `github:Tehcnological/glass-cockpit-web#<commit>` (pinned in its package.json; the old URL redirects). A pin past the rename gets the package name `webglass`, so its imports change from `glass-cockpit-web/...` to `webglass/...`. Never change instrumentready.com from this repo. Read README.md for the API and NOTICE.md for what came from FlightGear.
 
-GCW owns the FAA NASR/CIFP transformations (`src/navdata.ts`, the separate `glass-cockpit-web/navdata` export, never imported by the displays). instrumentready.com owns the downloads, the cycle and the Phoenix cut.
+WebGlass owns the FAA NASR/CIFP transformations (`src/navdata.ts`, the separate `webglass/navdata` export, never imported by the displays). instrumentready.com owns the downloads, the cycle and the Phoenix cut.
 
 ## Hard constraints
 
