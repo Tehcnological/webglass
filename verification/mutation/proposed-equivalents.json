@@ -25,6 +25,126 @@
       "key": "src/unusual-attitude.ts|7:52-7:62|ArithmeticOperator|roll - 180",
       "class": "DOMAIN",
       "reason": "Same construction as afcs.ts wrap: mod(roll - 180, 360) equals mod(roll + 180, 360) in real arithmetic. Same floating point caveat, against the 65 degree bank threshold."
+    },
+    {
+      "key": "src/afcs.ts|443:71-443:76|UnaryOperator|+ROLL",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). BASELINE survivor #6. Afcs.sync() writes ref.roll under `held` only while CWS is held, and while held command() returns the aircraft's own attitude, never ref.roll. Every way out of the held state rewrites ref.roll before it can be read: cws(false) calls sync() with held false, which in ROL sets ref.roll = rollHold(s.roll); update() with the preflight test running or attitude lost clears held and calls off(), and the flight director comes back only through activate(), which calls rol(). ref.roll is read only in ROL (command()), and every entry into ROL goes through rol(), which sets it. So the value written while held is never observed."
+    },
+    {
+      "key": "src/afcs.ts|443:9-443:27|ConditionalExpression|true",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). sync() writing ref.roll in a lateral mode other than ROL. Afcs.sync() writes ref.roll under `held` only while CWS is held, and while held command() returns the aircraft's own attitude, never ref.roll. Every way out of the held state rewrites ref.roll before it can be read: cws(false) calls sync() with held false, which in ROL sets ref.roll = rollHold(s.roll); update() with the preflight test running or attitude lost clears held and calls off(), and the flight director comes back only through activate(), which calls rol(). ref.roll is read only in ROL (command()), and every entry into ROL goes through rol(), which sets it. So the value written while held is never observed."
+    },
+    {
+      "key": "src/afcs.ts|208:9-208:42|LogicalOperator|this.testing && this.attitudeLost",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). cws() with the preflight test running or attitude lost, where the original returns early. The mutant may call activate(), set held and (on release) sync(). No output is produced between cws() and the next update(), press() returns early in the same conditions (AP_DISC and MET touch only the AP flash and tone, which cws() does not), and update() in those conditions sets held false and calls off() before producing its output. off() clears fdOn, the armed modes, VNV and the mode flashes; lat, vert and the references it leaves are rewritten by activate() (rol(), pit()) before any path reads them with the flight director on."
+    },
+    {
+      "key": "src/afcs.ts|208:9-208:42|ConditionalExpression|false",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). cws() with the preflight test running or attitude lost, where the original returns early. The mutant may call activate(), set held and (on release) sync(). No output is produced between cws() and the next update(), press() returns early in the same conditions (AP_DISC and MET touch only the AP flash and tone, which cws() does not), and update() in those conditions sets held false and calls off() before producing its output. off() clears fdOn, the armed modes, VNV and the mode flashes; lat, vert and the references it leaves are rewritten by activate() (rol(), pit()) before any path reads them with the flight director on."
+    },
+    {
+      "key": "src/afcs.ts|456:45-456:71|ArithmeticOperator|s.heading - s.course + 180",
+      "class": "DOMAIN",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). wrap(x - 180) against wrap(x + 180): the arguments differ by 360 and wrap is mod(.+180, 360) - 180, as in the existing afcs.ts|97:35 entry. Same floating point caveat, against the 105 degree back course capture limit."
+    },
+    {
+      "key": "src/afcs.ts|566:21-566:81|LogicalOperator|s.gs !== null && prev.gs != null || Number.isFinite(prev.gs)",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). `crossed` in verticalTransitions is used only in the capture condition, which also requires `glideValid` (Number.isFinite(s.gs)) and `s.gs !== null`. Number.isFinite(prev.gs) is false for null and undefined, so `prev.gs != null` adds nothing, and with s.gs null the capture is refused whatever `crossed` is."
+    },
+    {
+      "key": "src/afcs.ts|566:21-566:53|ConditionalExpression|true",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). `crossed` in verticalTransitions is used only in the capture condition, which also requires `glideValid` (Number.isFinite(s.gs)) and `s.gs !== null`. Number.isFinite(prev.gs) is false for null and undefined, so `prev.gs != null` adds nothing, and with s.gs null the capture is refused whatever `crossed` is."
+    },
+    {
+      "key": "src/afcs.ts|566:38-566:53|ConditionalExpression|true",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). `crossed` in verticalTransitions is used only in the capture condition, which also requires `glideValid` (Number.isFinite(s.gs)) and `s.gs !== null`. Number.isFinite(prev.gs) is false for null and undefined, so `prev.gs != null` adds nothing, and with s.gs null the capture is refused whatever `crossed` is."
+    },
+    {
+      "key": "src/afcs.ts|566:21-566:53|LogicalOperator|s.gs !== null || prev.gs != null",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). `crossed` in verticalTransitions is used only in the capture condition, which also requires `glideValid` (Number.isFinite(s.gs)) and `s.gs !== null`. Number.isFinite(prev.gs) is false for null and undefined, so `prev.gs != null` adds nothing, and with s.gs null the capture is refused whatever `crossed` is."
+    },
+    {
+      "key": "src/afcs.ts|566:21-566:34|ConditionalExpression|true",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). `crossed` in verticalTransitions is used only in the capture condition, which also requires `glideValid` (Number.isFinite(s.gs)) and `s.gs !== null`. Number.isFinite(prev.gs) is false for null and undefined, so `prev.gs != null` adds nothing, and with s.gs null the capture is refused whatever `crossed` is."
+    },
+    {
+      "key": "src/gps-cdi.ts|51:17-51:41|ConditionalExpression|true",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). `i.selected !== undefined && SELECTED[i.selected] !== undefined`: with selected undefined, SELECTED[undefined] is undefined, so the second operand is already false."
+    },
+    {
+      "key": "src/gps-cdi.ts|54:60-54:69|ConditionalExpression|true",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). BASELINE survivor #21. `target` for phase 4 is read only as this.to, set in the phase-change block. The phase-4 branch never reads this.to or this.from, line 64 compares target with this.to only in phase 5, and leaving phase 4 passes through the phase-change block again, which overwrites this.to with the new phase's target. So phase 4's target (0, or undefined under the mutant) is never observed."
+    },
+    {
+      "key": "src/gps-cdi.ts|54:60-54:69|EqualityOperator|phase <= 4",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). BASELINE survivor #21. `target` for phase 4 is read only as this.to, set in the phase-change block. The phase-4 branch never reads this.to or this.from, line 64 compares target with this.to only in phase 5, and leaving phase 4 passes through the phase-change block again, which overwrites this.to with the new phase's target. So phase 4's target (0, or undefined under the mutant) is never observed."
+    },
+    {
+      "key": "src/gps-cdi.ts|60:48-60:54|ArrayDeclaration|[]",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). [fafFrom, fafD0] = [1, 2] when fafNm > 2 at a phase change. If the new phase is 4, the phase-4 branch in the same update also sees fafNm > 2 and sets [fullScale, fafFrom, fafD0] = [1, 1, 2]. Otherwise fafFrom and fafD0 are read only in phase 4, and entering phase 4 later goes through the phase-change block, which rewrites both."
+    },
+    {
+      "key": "src/gps-cdi.ts|64:11-64:22|ConditionalExpression|true",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). `phase === 5` replaced by true in `phase === 5 && target !== this.to`, reached only in phases 1, 2 and 5. In phases 1 and 2 target is CDI_SCALE[phase], constant within the phase, and this.to was set to it at the phase change, so `target !== this.to` is false there."
+    },
+    {
+      "key": "src/navigation.ts|24:42-24:57|EqualityOperator|groundspeed >= 0",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). `groundspeed && groundspeed > 0`: the two differ only at 0, where the first operand is already falsy."
+    },
+    {
+      "key": "src/navigation.ts|16:23-16:34|ConditionalExpression|false",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). legReadout with lat or lon undefined: bearingDistance then returns a NaN distance, and line 20 returns the blank readout, as the line 16 guard does."
+    },
+    {
+      "key": "src/navigation.ts|16:38-16:49|ConditionalExpression|false",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). legReadout with lat or lon undefined: bearingDistance then returns a NaN distance, and line 20 returns the blank readout, as the line 16 guard does."
+    },
+    {
+      "key": "src/radio.ts|55:29-55:52|ConditionalExpression|true",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). planTarget: for a string leg, `leg.role` and `leg.approach` are undefined, so `typeof leg !== \"string\" && leg.role === \"MISSED\"` is false and `typeof leg === \"string\" || !leg.approach` is true whatever the typeof test says (and a typeof compared with \"\" is never true)."
+    },
+    {
+      "key": "src/radio.ts|55:44-55:52|StringLiteral|\"\"",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). planTarget: for a string leg, `leg.role` and `leg.approach` are undefined, so `typeof leg !== \"string\" && leg.role === \"MISSED\"` is false and `typeof leg === \"string\" || !leg.approach` is true whatever the typeof test says (and a typeof compared with \"\" is never true)."
+    },
+    {
+      "key": "src/radio.ts|56:53-56:76|ConditionalExpression|false",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). planTarget: for a string leg, `leg.role` and `leg.approach` are undefined, so `typeof leg !== \"string\" && leg.role === \"MISSED\"` is false and `typeof leg === \"string\" || !leg.approach` is true whatever the typeof test says (and a typeof compared with \"\" is never true)."
+    },
+    {
+      "key": "src/radio.ts|56:68-56:76|StringLiteral|\"\"",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). planTarget: for a string leg, `leg.role` and `leg.approach` are undefined, so `typeof leg !== \"string\" && leg.role === \"MISSED\"` is false and `typeof leg === \"string\" || !leg.approach` is true whatever the typeof test says (and a typeof compared with \"\" is never true)."
+    },
+    {
+      "key": "src/radio.ts|78:10-78:25|ConditionalExpression|true",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). centerBearing: `b !== undefined && Number.isFinite(b)`; Number.isFinite(undefined) is false."
+    },
+    {
+      "key": "src/radio.ts|87:7-87:25|ConditionalExpression|true",
+      "class": "PROOF",
+      "reason": "Added in PROGRESS-1 (verification/mutation-survivors-1). bearingInfo: `freq !== undefined && isLocalizer(freq)`; isLocalizer(undefined) rounds NaN, and every comparison with NaN is false."
     }
   ]
 }
