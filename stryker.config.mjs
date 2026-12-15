@@ -1,9 +1,14 @@
 // StrykerJS configuration for the main mutation run. Scope and criticality: verification/mutation/scope.json.
 // Tooling notes and measurements: verification/mutation/TOOLING.md.
 // The generator (scripts/build-svg.mjs) has its own config: stryker.generator.config.mjs.
+import { readFileSync } from "node:fs";
+
 /** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
 export default {
-  mutate: ["src/**/*.ts", "vue/**/*.vue", "vue/**/*.ts"],
+  // MUTATION_MUTATE_FILE: a JSON array of mutate patterns with ranges, written by verification/mutation/sample.mjs.
+  mutate: process.env.MUTATION_MUTATE_FILE
+    ? JSON.parse(readFileSync(process.env.MUTATION_MUTATE_FILE, "utf8"))
+    : ["src/**/*.ts", "vue/**/*.vue", "vue/**/*.ts"],
   testRunner: "tap",
   tap: {
     testFiles: ["test/*.test.mjs"],

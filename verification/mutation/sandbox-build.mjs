@@ -10,8 +10,8 @@ import { basename, dirname, resolve } from "node:path";
 
 const sandbox = process.cwd();
 const root = resolve(sandbox, "../..");
-if (!basename(sandbox).startsWith("sandbox-") || basename(dirname(sandbox)) !== ".stryker-tmp" || !existsSync(resolve(root, "stryker.config.mjs"))) {
-  console.error(`sandbox-build: ${sandbox} is not a Stryker sandbox under .stryker-tmp; refusing to copy.`);
+if (!basename(sandbox).startsWith("sandbox-") || !basename(dirname(sandbox)).startsWith(".stryker-tmp") || !existsSync(resolve(root, "stryker.config.mjs"))) {
+  console.error(`sandbox-build: ${sandbox} is not a Stryker sandbox under .stryker-tmp*; refusing to copy.`);
   process.exit(1);
 }
 execFileSync(process.execPath, [createRequire(import.meta.url).resolve("typescript/bin/tsc"), "-p", "tsconfig.json"], { stdio: "inherit" });

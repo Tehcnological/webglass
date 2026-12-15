@@ -1,3 +1,5 @@
 node_modules/
 verification/reports/
-.stryker-tmp/
+.stryker-tmp*/
+verification/mutation/reports/mutation*.json
+verification/mutation/reports/stryker-*incremental.json
