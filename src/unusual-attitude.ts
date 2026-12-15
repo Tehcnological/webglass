@@ -2,9 +2,14 @@
 import type { Control } from "./bezel.js";
 import { mod } from "./page.js";
 
-/** Past +30° or -20° pitch, or past 65° bank. Bank is read the short way round, so 350 is 10° left. */
-export function unusualAttitude(pitch: number, roll: number): boolean {
-  return pitch > 30 || pitch < -20 || Math.abs(mod(roll + 180, 360) - 180) > 65;
+/**
+ * Past +30° or -20° pitch, or past 65° bank. Bank is read the short way round, so 350 is 10° left. With `was` (already
+ * decluttered), it stays until the attitude is back below 25° nose up, above 15° nose down and below 60° bank (FAA
+ * Instrument Flying Handbook FAA-H-8083-15B, 7-56).
+ */
+export function unusualAttitude(pitch: number, roll: number, was = false): boolean {
+  const bank = Math.abs(mod(roll + 180, 360) - 180);
+  return was ? pitch >= 25 || pitch <= -15 || bank >= 60 : pitch > 30 || pitch < -20 || bank > 65;
 }
 
 // The map and window keys: the inset map and the windows they open are gone. The FMS keys still work ALERTS and DME,

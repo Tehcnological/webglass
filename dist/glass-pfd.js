@@ -130,6 +130,8 @@ export class GlassPfd {
     /** The AFCS status alert box above the airspeed tape (PFT, AFCS, PTCH, ROLL, PTRM, RTRM, YTRM). */ alertBox;
     /** METERS: the selected altitude's text in the art's empty box, and the indicated altitude's box. */ selMeters;
     altMeters;
+    /** VS mode's reference: the box above the VSI and the bug on its scale. */ vsBox;
+    vsBug;
     /** The heading the lubber line box shows. */ hdgShown = null;
     get state() {
         return this.c.state;
@@ -279,6 +281,18 @@ export class GlassPfd {
         this.altMeters = ia.host.appendChild(document.createElementNS(NS, "g"));
         this.altMeters.innerHTML = `<rect x="${ia.x}" y="${ia.y - 27}" width="${ia.w}" height="25" fill="#000000" stroke="#ffffff"/>` +
             `<text x="${ia.x + ia.w / 2}" y="${ia.y - 8}" text-anchor="middle" font-size="18" fill="#ffffff"></text>`;
+        // VS reference (Nav III p.448): the selected vertical speed above the VSI and a cyan bug on its scale. FG1000 has no
+        // art for either, so they are drawn here, at the pointer's 0 fpm position, in the pointer's parent's coordinates.
+        const ptr = this.p.el("VSI"), host = ptr.parentNode;
+        const toHost = host.getCTM().inverse().multiply(ptr.getCTM()), pb = ptr.getBBox();
+        const a = new DOMPoint(pb.x, pb.y).matrixTransform(toHost), b = new DOMPoint(pb.x + pb.width, pb.y + pb.height).matrixTransform(toHost);
+        const zeroY = (a.y + b.y) / 2, left = Math.min(a.x, b.x), mid = (a.x + b.x) / 2, top = zeroY + vsiPointer(2250) - 30;
+        this.vsBug = host.appendChild(document.createElementNS(NS, "path"));
+        for (const [k, v] of Object.entries({ d: `M${left} ${zeroY - 8}h10v4l-6 4l6 4v4h-10Z`, fill: CYAN, stroke: "#000000", "stroke-width": "1" }))
+            this.vsBug.setAttribute(k, v);
+        this.vsBox = host.appendChild(document.createElementNS(NS, "g"));
+        this.vsBox.innerHTML = `<rect x="${mid - 34}" y="${top - 22}" width="68" height="26" fill="#000000" stroke="#ffffff" stroke-width="1.09"/>` +
+            `<text x="${mid}" y="${top - 2}" text-anchor="middle" font-size="20" fill="${CYAN}"></text>`;
         // Flashing AFCS annunciations (FG1000 draws none).
         svg.appendChild(document.createElementNS(NS, "style")).textContent =
             ".gcw-flash{animation:gcw-flash 1s steps(1) infinite}@keyframes gcw-flash{50%{visibility:hidden}}";
@@ -349,6 +363,7 @@ export class GlassPfd {
             this.updateAI(s.pitch, s.roll, s.slip);
         this.updateFD(s, !!failed.attitude);
         this.updateAfcs(s.afcs, failed.airspeed ? null : s.ias);
+        this.updateVsRef(s.afcs, !!failed.vsi);
         this.updateAirData(s, failed);
         this.p.show("SelectedALT", s.selectedAlt !== null);
         this.p.show("SelectedALT-bug", !failed.altitude && s.selectedAlt !== null);
@@ -385,6 +400,7 @@ export class GlassPfd {
             this.p.show(id, !!failed[f]);
         const aligning = this.c.aligning;
         this.p.show("Horizon", !failed.attitude);
+        this.p.show("SlipSkid", !failed.attitude); // IFH 7-56, Nav III Fig. 1-13: no slip/skid indicator without attitude
         this.p.show("HDG-text", !failed.heading);
         for (const t of this.roseLabels)
             t.style.display = failed.heading ? "none" : "inline";
@@ -773,6 +789,11 @@ export class GlassPfd {
         this.p.tf("Horizon", { ty: pitch * 6.849, rot: -roll, glide: true, center: [459, 282.8 - 6.849 * pitch] });
         this.p.tf("bankPointer", { rot: -roll });
         this.p.tf("SlipSkid", { tx: -20 * slip });
+        // IFH 7-55: some sky and some ground stay in view at any pitch. Past 47 degrees up and 27 down the sky, ground and
+        // horizon line stop while the pitch scale keeps moving, so the ladder still reads the true pitch at the symbol.
+        const pin = (clamp(pitch, -27, 47) - pitch) * 6.849;
+        for (const id of ["SkyAndGround", "HorizonLine"])
+            this.p.tf(id, { ty: pin });
         // The ladder moves inside the horizon; its window stays put on the screen. Only the horizon's own transform changes,
         // so this reads that attribute rather than the CTM (no layout, and no null while the display is hidden).
         const { clip, fromHorizon, fromScreen } = this.ladder;
@@ -832,7 +853,7 @@ export class GlassPfd {
     }
     updateFD({ fd, pitch, roll }, failed) {
         // Command bars disappear in an unusual attitude.
-        const on = !!fd && !failed && !unusualAttitude(pitch, roll);
+        const on = !!fd && !failed && !this.ua; // the controller's declutter state, with its recovery hysteresis
         this.p.show("FlightDirector", on);
         if (fd && on)
             this.p.tf("FlightDirector", { ty: -(fd.pitch - pitch) * 6.849, rot: -(roll - fd.roll), center: [459, 282.8] });
@@ -860,6 +881,19 @@ export class GlassPfd {
         const text = this.alertBox.lastElementChild;
         text.textContent = alert?.text ?? "";
         text.setAttribute("fill", AFCS_COLORS[alert?.color ?? "white"]);
+    }
+    /** VS mode: the reference to the nearest 100 fpm above the VSI and its bug (Nav III p.448), as the NXi draws them. */
+    updateVsRef(a, vsiFailed) {
+        const ref = a?.verticalActive.text === "VS" ? Number(a.verticalReference.text.replace(/[^\d-]/g, "")) : NaN;
+        const on = Number.isFinite(ref) && !this.ua;
+        this.vsBox.style.display = on ? "inline" : "none";
+        this.vsBug.style.display = on && !vsiFailed ? "inline" : "none";
+        if (!on)
+            return;
+        const text = this.vsBox.lastElementChild;
+        if (text.textContent !== String(ref))
+            text.textContent = String(ref);
+        this.vsBug.setAttribute("transform", `translate(0 ${vsiPointer(ref)})`);
     }
     /** The red X is translucent. Suppress the live data itself, including all tape-relative markers. */
     updateAirData(s, failed) {

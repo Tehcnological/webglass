@@ -104,6 +104,9 @@ jobs:
       # Checks that close gaps found by seeded behavioral defects (verification/defects/GAPS.md).
       - name: Gap checks (Chromium)
         run: node scripts/browser-check.mjs --browser=chromium --page=gaps.html
+      # Independent attitude and VSI checks, derived from the Garmin guides and FAA handbooks (verification/oracles/).
+      - name: Independent oracle checks (Chromium)
+        run: node scripts/browser-check.mjs --browser=chromium --page=oracle.html
 
       # Structural gate only (DOM mutations with unchanged state); timings are recorded, not gated, on shared runners.
       - name: Benchmark and structural performance gate

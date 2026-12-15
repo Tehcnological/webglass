@@ -9,6 +9,14 @@ Notable changes. The package is installed from GitHub, so a version here is the 
   - METERS draws the selected altitude in meters in its box and the indicated altitude in meters above the altitude readout (Nav III p.53, Fig. 2-8). The box was empty, because the art's element is a `rect`.
   - After STD BARO the barometric box reads STD BARO (Nav III p.54), until the BARO knob dials a setting.
   - The marker beacon box is blue (cyan) for the outer marker, yellow for the middle and white for the inner (Nav III p.74). It was white for all three.
+- Attitude and VSI, from findings of the independent oracle (`verification/oracles/attitude-vsi/FINDINGS.md`):
+  - VSI digits appear when the rate is greater than 100 fpm, not from 100 (Nav III p.55, NXi p.51; owner decision 2026-12-15). Exactly 100 fpm shows nothing; 101 to 124 fpm reads 100.
+  - NXi: the VSI failure X is red, as the Cessna NXi guide (190-02177-00 Table 1-1) shows. It was amber.
+  - NXi: the pitch ladder follows NXi p.48. Labels stop at 90 (100 and 110 appeared near ±90); 5° marks run only from 25° below to 45° above, and 2.5° marks only between ±20°.
+  - Classic: the slip/skid bar goes with an attitude failure (IFH 7-56, Nav III Fig. 1-13), as on the NXi.
+  - Both: some sky and some ground stay in view at any pitch (IFH 7-55). Past 47° up and 27° down the sky, ground and horizon line stop while the pitch scale keeps moving, so the ladder still reads the true pitch. Before, ±90° filled the view with one color.
+  - Classic: in VS mode the reference (nearest 100 fpm) shows in a box above the VSI with a cyan bug on its scale (Nav III p.448), as the NXi draws them. It was listed as not ported.
+  - Both: unusual-attitude declutter clears only below 25° up, above 15° down and below 60° bank (IFH 7-56); it was undone as soon as the entry limits were no longer exceeded. `unusualAttitude` takes an optional third argument, `was`.
 
 - Verification: a fail-closed test runner, an integrity check that measures each pull request against its base revision with the base's own tool and policy (removed tests, fewer or changed assertions, skips, weakened thresholds, protected files), the browser checks in CI under Playwright (Chromium per PR, Firefox and WebKit nightly), and a deterministic benchmark with a structural gate on DOM mutations while the state is unchanged. CI actions are pinned to commit SHAs, and a `ci` job aggregates the others. See `verification/README.md` and `verification/BASELINE.md`. No library code changed.
 

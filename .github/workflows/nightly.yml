@@ -35,6 +35,8 @@ jobs:
         run: node scripts/browser-check.mjs --browser=${{ matrix.browser }}
       - name: Gap checks (${{ matrix.browser }})
         run: node scripts/browser-check.mjs --browser=${{ matrix.browser }} --page=gaps.html
+      - name: Independent oracle checks (${{ matrix.browser }})
+        run: node scripts/browser-check.mjs --browser=${{ matrix.browser }} --page=oracle.html
 
   bench:
     runs-on: ubuntu-latest
