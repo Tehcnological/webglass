@@ -1,6 +1,8 @@
 # Specification conflict: map declutter levels
 
-Status: **owner decision needed.** The owner's rule (2026-12-15) is that Garmin takes precedence over FlightGear. Here, though, Garmin's own guides contradict themselves, identically in both profiles, so no reading can be called authoritative without a choice.
+Status: **decided 2026-12-15: follow the itemized tables for both profiles** (owner). Implemented in #67. The contradictions below stay on record.
+
+Original status: owner decision needed. The owner's rule (2026-12-15) is that Garmin takes precedence over FlightGear. Here, though, Garmin's own guides contradict themselves, identically in both profiles, so no reading can be called authoritative without a choice.
 
 ## Sources (text extracted from the downloaded PDFs; SHA-256 in verification/sources.json on #58)
 
