@@ -15,7 +15,8 @@ Baseline: commit `8948fb012c0f30c8c4f8289b4727938f87ce1900`. Measurements, known
 | Requirements registry and traceability | Not started. The W0 test inventory is the input. |
 | Sources and oracles, independent checks | Not started. |
 | Mutation testing (StrykerJS) | Not started. |
-| Seeded defects and blind holdouts | Not started. |
+| Seeded defects (`defects/`) | Runner done, after Sentry Bridge: exact-string edits in a disposable copy, the same gates as CI, detection only for the intended reason, a clean baseline first. 10 verification-tampering defects, all detected as intended. Behavioral defects pending an independently designed catalog. |
+| Blind holdouts | Procedure: a catalog kept outside the repository, run with `--catalog`. Not yet run. |
 | Weekly tier, release qualification | Not started. |
 
 ## Evidence classes
