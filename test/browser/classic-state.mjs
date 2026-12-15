@@ -13,7 +13,10 @@ import { GlassMfd, GlassPfd } from "../../dist/glass-pfd.js";
 const DIST = new URL("../../dist/glass-pfd.js", import.meta.url).href;
 const RECORD = new URLSearchParams(location.search).has("record");
 const ua = navigator.userAgent;
-export const engine = /Firefox\//.test(ua) ? "firefox" : /Chrome\//.test(ua) ? "chromium" : "webkit";
+// Text geometry depends on the platform's fonts, so the pins are recorded per platform and engine (win32-chromium,
+// linux-chromium, ...). CI runs Linux; a local Windows run checks its own recording.
+const platform = /Win/.test(navigator.platform) ? "win32" : /Mac/.test(navigator.platform) ? "darwin" : "linux";
+export const engine = `${platform}-${/Firefox\//.test(ua) ? "firefox" : /Chrome\//.test(ua) ? "chromium" : "webkit"}`;
 /** In record mode the pin and structural cases store what they measured here instead of comparing. */
 export const recorded = {};
 
