@@ -73,7 +73,9 @@
         ]
       ],
       "expect": [
-        "afcs.test.mjs :: BC"
+        "afcs.test.mjs :: BC",
+        "gaps-holdout-1.test.mjs :: BC: the flight director banks toward the back course",
+        "gaps-holdout-1.test.mjs :: BC: flown on its flight director"
       ]
     },
     {
@@ -134,7 +136,8 @@
       ],
       "expect": [
         "destroy",
-        "teardown"
+        "teardown",
+        "Gaps H09: destroy() leaves no timer"
       ]
     },
     {
@@ -149,7 +152,9 @@
         ]
       ],
       "expect": [
-        "direct-to.test.mjs :: cancel direct-to resumes"
+        "direct-to.test.mjs :: cancel direct-to resumes",
+        "gaps-holdout-1.test.mjs :: Cancel Direct-To NAV resumes the plan",
+        "gaps-holdout-1.test.mjs :: Cancel Direct-To NAV from the DIRECT TO window"
       ]
     }
   ]
