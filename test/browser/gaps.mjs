@@ -1,6 +1,7 @@
-// Closing browser checks for seeded-defect gaps B05, B11, B12, B38 and B44 (verification/defects/GAPS.md): what the
-// Classic PFD draws, measured with getBBox and getScreenCTM in the root SVG's user units; and for blind holdout gap H09
-// (verification/defects/HOLDOUT-1.md), what a destroyed display leaves running. Run with
+// Closing browser checks for seeded-defect gaps B05, B11, B12, B38 and B44 (verification/defects/GAPS.md) and the
+// Classic halves of holdout-3 gaps H3-09 and H3-12 (HOLDOUT-3.md): what the Classic PFD draws, measured with getBBox
+// and getScreenCTM in the root SVG's user units; and for blind holdout gap H09 (verification/defects/HOLDOUT-1.md),
+// what a destroyed display leaves running. Run with
 //   node scripts/browser-check.mjs --browser=chromium --page=gaps.html
 import { GlassMfd, GlassPfd } from "../../dist/glass-pfd.js";
 import { NxiMfd, NxiPfd } from "../../dist/nxi/index.js";
@@ -217,6 +218,78 @@ export const cases = {
       ET.removeEventListener = orig.remove;
     }
   },
+  // Blind holdout campaign 3 (verification/defects/HOLDOUT-3.md), the Classic halves; the NXi halves are node tests in
+  // test/gaps-holdout-3.test.mjs.
+  // H3-09. Nav III p.61: the DME Information Window "shows the DME label, tuning mode (NAV1, NAV2, or HOLD), frequency,
+  // and distance". p.122: "NAV1 - Pairs the DME frequency from the selected NAV1 frequency. NAV2 - Pairs the DME frequency
+  // from the selected NAV2 frequency", "only the VHF NAV frequency is shown", and the small FMS knob selects the mode in
+  // the DME Tuning Window. So frequency and distance both come from the radio DME TUNING names, its active frequency.
+  async "Gaps H3-09: Classic DME window shows the frequency and distance of the DME TUNING radio, NAV1 or NAV2"(mount) {
+    const { pfd, e, softkey } = classic(mount);
+    try {
+      const { spot } = controls(pfd.svg);
+      const inner = () => spot(SPOTS.findIndex(s => s.wheel === "FMS_INNER")).dispatchEvent(new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true }));
+      const radios = { nav1: { active: 113.9, standby: 110.1, id: "ABC" }, nav2: { active: 112.3, standby: 108.2, id: "XYZ" },
+        com1: { active: 118.1, standby: 119.1 }, com2: { active: 121.5, standby: 122 } };
+      pfd.set({ radios, bearings: { NAV1: { id: "ABC", bearing: 40, distance: 8.2 }, NAV2: { id: "XYZ", bearing: 200, distance: 23.4 } } });
+      softkey("PFD"); softkey("DME"); softkey("BACK");
+      check(shown(e("DME1")), "no DME window after PFD > DME");
+      const read = () => ["SRC", "FREQ", "DST"].map(f => e("DME1-" + f + "-text").textContent.trim());
+      const want = (src, freq, dst, why) => {
+        const [s, f, d] = read();
+        check(s === src && f === freq && d.replace(/\s/g, "") === dst, `${why}: window reads ${s} ${f} ${d}, expected ${src} ${freq} ${dst}`);
+      };
+      want("NAV1", "113.90", "8.2NM", "NAV1");
+      softkey("DME"); // the DME Tuning Window
+      inner();
+      want("NAV2", "112.30", "23.4NM", "DME TUNING NAV2");
+      pfd.set({ radios: { ...radios, nav2: { active: 115.6, standby: 112.3, id: "QRS" } } });
+      want("NAV2", "115.60", "23.4NM", "NAV2 swapped to 115.60");
+      inner();
+      want("NAV1", "113.90", "8.2NM", "back to NAV1");
+    } finally {
+      pfd.destroy();
+    }
+  },
+
+  // H3-12. Nav III p.41: the generic timer counts "from a specified time (HH:MM:SS)"; pp.50-51 (Figure 2-5): the PFD's
+  // Timer/References window holds it. Past an hour the minutes run 00 to 59 again: 1 h 5 min reads 01:05:00, never
+  // 01:65:00. The time is set with the small FMS knob (a minute a detent here) and counted on a fake Date.now.
+  async "Gaps H3-12: Classic TMR/REF timer reads HH:MM:SS past an hour, set by the knob and counting up"(mount) {
+    const real = Date.now;
+    let now = real();
+    Date.now = () => now;
+    const pfd = new GlassPfd(mount, { startup: 0, bezel: true });
+    try {
+      const { spot, click } = controls(pfd.svg);
+      const wheel = (control, n, shift = false) => spot(SPOTS.findIndex(s => s.wheel === control || s.shiftWheel === control))
+        .dispatchEvent(new WheelEvent("wheel", { deltaY: -100 * n, shiftKey: shift, bubbles: true, cancelable: true }));
+      const key = label => {
+        const i = [...Array(12).keys()].find(n => pfd.svg.querySelector('[id="SoftKey' + n + '"]')?.textContent.trim() === label);
+        check(i !== undefined, "no softkey " + label);
+        click(SPOTS.findIndex(s => s.click === "SOFTKEY" && s.value === i + 1));
+      };
+      pfd.set({ time: 5 * 3600 + 17 * 60 + 33 }); // the clock reads 05:17:33, apart from every timer value below
+      const texts = () => [...pfd.svg.querySelectorAll("text, tspan")].filter(shown).map(t => t.textContent.trim());
+      key("TMR/REF");
+      wheel("FMS_INNER", 65); // 65 minutes on the time field, where the window opens
+      check(texts().includes("01:05:00"), "65 min reads " + texts().filter(t => /\d+:\d+:\d+/.test(t)));
+      check(!texts().some(t => /:65:/.test(t)), "minutes not wrapped");
+      wheel("FMS_INNER", -65);
+      wheel("FMS_INNER", 2, true); // the large knob: dir, then START?
+      click(SPOTS.findIndex(s => s.click === "ENT"));
+      const start = now;
+      for (const [sec, want] of [[3599, "00:59:59"], [3600, "01:00:00"], [3725, "01:02:05"], [7322, "02:02:02"], [36000 + 59 * 60 + 1, "10:59:01"]]) {
+        now = start + sec * 1000;
+        pfd.set({});
+        check(texts().includes(want), `${sec} s: ${texts().filter(t => /\d+:\d+:\d+/.test(t))}, expected ${want}`);
+      }
+    } finally {
+      Date.now = real;
+      pfd.destroy();
+    }
+  },
+
   // Candidate defects C1 to C3 from verification/defects/GAPS.md, added unchanged once the display was fixed.
   async "Candidate C1: Classic METERS shows the selected and indicated altitude in meters"(mount) {
     const { pfd, softkey } = classic(mount);
