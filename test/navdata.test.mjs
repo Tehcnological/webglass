@@ -31,6 +31,16 @@ test("a navaid with an empty or missing ALT_CODE has no class", () => {
   assert.equal(cls("ZZZ"), "");
 });
 
+// NASR's VOR service volume code (NAV_BASE ALT_CODE): the legacy classes T, L and H, and the newer VOR Low (VL) and
+// VOR High (VH) of AIM 1-1-8 TBL 1-1-1, named as the G1000's VOR information pages name the class.
+test("every VOR service volume code has its class, legacy one-letter codes included", () => {
+  const pxr = rows.NAV_BASE.find((r) => r.NAV_ID === "PXR");
+  const codes = { ZZT: "T", ZZL: "L", ZZH: "H", ZVL: "VL", ZVH: "VH" };
+  const more = { ...rows, NAV_BASE: [...rows.NAV_BASE, ...Object.entries(codes).map(([id, c]) => copy(pxr, { NAV_ID: id, ALT_CODE: c }))] };
+  const cls = (id) => buildNasr("2026-10-29", more, []).navaids.find((n) => n[0] === id)[10];
+  assert.deepEqual(Object.keys(codes).map(cls), ["TERMINAL", "LOW ALT", "HIGH ALT", "LOW ALT", "HIGH ALT"]);
+});
+
 test("an airport with no FUEL_TYPES column has no fuel", () => {
   const p01 = rows.APT_BASE.find((r) => r.ARPT_ID === "P01");
   const more = { ...rows, APT_BASE: rows.APT_BASE.map((r) => (r === p01 ? copy(r, {}, "FUEL_TYPES") : r)) };
