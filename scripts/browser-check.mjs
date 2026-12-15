@@ -1,5 +1,6 @@
 // Runs the in-browser integration checks (test/browser/) in Playwright and fails closed: any FAIL row, page error,
-// console error, missing result, or fewer checks than the policy floor fails the run.
+// console error, missing result, or fewer checks than the policy floor fails the run. An UNSUPPORTED row (the engine
+// lacks a platform feature the check needs) passes only if the policy lists that feature for this engine.
 //   node scripts/browser-check.mjs [--browser=chromium|firefox|webkit] [--policy=verification/policy.json]
 import { readFile } from "node:fs/promises";
 import * as pw from "@playwright/test";
@@ -26,18 +27,21 @@ try {
 await browser.close();
 server.close();
 
-const rows = text.split("\n").filter(l => /^(PASS|FAIL) /.test(l));
+const rows = text.split("\n").filter(l => /^(PASS|FAIL|UNSUPPORTED) /.test(l));
 const problems = [...errors.map(e => "browser:error: " + e)];
-const known = new Set(policy.known_browser_failures?.[name] ?? []);
+const allowed = new Set(policy.unsupported_capabilities?.[name] ?? []), used = new Set();
 for (const l of rows) {
-  const check = l.slice(5);
-  if (l.startsWith("FAIL ") && !known.has(check)) problems.push("browser:failed: " + check);
-  if (l.startsWith("FAIL ") && known.has(check)) console.log("known baseline failure: " + check);
-  if (l.startsWith("PASS ") && known.has(check)) console.log("::notice::listed as a known failure but passed, remove it from the policy: " + check);
+  if (l.startsWith("FAIL ")) problems.push("browser:failed: " + l.slice(5));
+  if (l.startsWith("UNSUPPORTED ")) {
+    const [check, feature] = l.slice(12).split(" :: ");
+    if (allowed.has(feature)) { used.add(feature); console.log(`unsupported in ${name}, allowed by policy: ${feature}: ${check}`); }
+    else problems.push(`browser:unsupported: ${check} needs ${feature}, which the policy does not list for ${name}`);
+  }
 }
+for (const f of allowed) if (!used.has(f)) console.log(`::notice::${name} now supports ${f}; remove it from unsupported_capabilities`);
 if (status !== "passed" && status !== "failed") problems.push(`browser:status: ${status || "none"}`);
 if (rows.length < policy.thresholds.browser_checks.min) problems.push(`browser:count: ${rows.length} checks ran, policy floor ${policy.thresholds.browser_checks.min}`);
 console.log(text);
-console.log(`${name}: ${rows.filter(l => l.startsWith("PASS")).length}/${rows.length} passed`);
+console.log(`${name}: ${rows.filter(l => l.startsWith("PASS")).length}/${rows.length} passed, ${rows.filter(l => l.startsWith("UNSUPPORTED")).length} unsupported`);
 for (const p of problems) console.log(p);
 process.exitCode = problems.length ? 1 : 0;

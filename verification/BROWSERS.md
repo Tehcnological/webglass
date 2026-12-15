@@ -1,0 +1,14 @@
+# Supported-browser correctness
+
+Every failure the browser checks showed at baseline (`8948fb0`), how it was investigated, and its classification. The goal is that every check passes in every supported engine. A check reports UNSUPPORTED, never PASS, only when the engine lacks a platform feature it needs. `scripts/browser-check.mjs` accepts that only for features listed under `unsupported_capabilities` in the policy, each with evidence here. Failures are never listed.
+
+Engines: Playwright 1.66 builds of Chromium 160, Firefox and WebKit 27.2.
+
+| Check | Engine | Symptom | Classification | Resolution |
+|---|---|---|---|---|
+| Classic tapes: six-second trends, limits, rolling ink and negative altitude | Firefox | "trend length disagrees with altitude ticks" | Test harness defect | Firefox's `getBoundingClientRect` rounds SVG boxes outward to its 1/60 px layout unit, with errors up to 0.12 px (31.4333 vs 31.3770 px at 40 ft, 78.5667 vs 78.4424 px at 100 ft). The element's own geometry, `getBBox()` through `getScreenCTM()`, gives ratio 1.000000 in all three engines. The check now measures that way. Tolerance unchanged (0.001). |
+| Classic ADC: invalid tapes stay blank through updates and recover independently | WebKit | "TAS-text disagrees with NoASI" | Test harness defect | On an air data failure the TAS readout is emptied (`textContent` ""), which renders nothing. WebKit still reports a 28 px line-box height for an empty `<text>`, so "height > 0" is not a visibility test there. Empty text now counts as blank. Expectations unchanged. |
+| a muted and immediately restored continuous warning can still be silenced; AFCS sound fades at a deadline and a manual acknowledgement without a waveform step | Firefox | `ctx.suspend is not a function` | Unsupported environmental capability | Both checks interact with the player mid-render, which needs `OfflineAudioContext.suspend()`. Firefox never implemented it: MDN browser-compat-data (commit `8270bbf2a697`, 2026-12-14) lists `api.OfflineAudioContext.suspend` as firefox false, chrome 41, safari 9. `AfcsAudio` schedules against `ctx.currentTime`, and the scenarios depend on `ended` events firing between interactions, so pre-scheduling every interaction before rendering would test a different sequence. Firefox reports UNSUPPORTED for these two. They pass in Chromium, which the PR tier requires. |
+| the three AFCS sound checks | WebKit (Windows) | `Can't find variable: OfflineAudioContext` | Pending the Linux run | Safari ships `OfflineAudioContext` (safari 14.1 per the same data, 7 for `startRendering`). Playwright's Windows WebKit build lacks Web Audio. CI runs WebKit on Linux, and its result decides whether this is a capability entry or nothing. |
+
+Not product defects: none of the five baseline failures came from production code.
