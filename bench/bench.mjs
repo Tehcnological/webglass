@@ -1,10 +1,11 @@
 // Browser performance benchmark. Page side: mounts displays, drives a deterministic workload one frame at a time, and
 // records structural metrics (DOM mutations) next to timings. scripts/bench.mjs runs it in Playwright and adds CDP metrics.
 // The workload is part of the protected verification policy: do not shorten it or thin the dataset to improve a number.
-import { GlassPfd, GlassMfd } from "../dist/glass-pfd.js";
-import { NxiPfd, NxiMfd } from "../dist/nxi/index.js";
-
-const PROFILES = { classic: [GlassPfd, GlassMfd], nxi: [NxiPfd, NxiMfd] };
+// `dist` is the build under test: "../dist/" for this checkout, or another build copied in for an A/B comparison.
+async function profiles(dist) {
+  const [classic, nxi] = await Promise.all([import(dist + "glass-pfd.js"), import(dist + "nxi/index.js")]);
+  return { classic: [classic.GlassPfd, classic.GlassMfd], nxi: [nxi.NxiPfd, nxi.NxiMfd] };
+}
 
 // Deterministic PRNG (mulberry32) so every run sees the same dataset.
 function rng(seed) {
@@ -39,9 +40,10 @@ export function pfdState(n) {
   };
 }
 
-export function mfdState(n, points) {
+// The aircraft starts at `center` and moves about 0.0006 degrees per simulated second (105 kt), turning slowly.
+export function mfdState(n, extra, center = [33.4, -112]) {
   const t = n / 60;
-  return { heading: (t * 3) % 360, track: (t * 3 + 2) % 360, groundspeed: 105, lat: 33.4 + t * 0.0005, lon: -112 + t * 0.0003, range: 10, ...(points ? { points } : {}) };
+  return { heading: (t * 3) % 360, track: (t * 3 + 2) % 360, groundspeed: 105, lat: center[0] + t * 0.0005, lon: center[1] + t * 0.0003, range: 10, ...extra };
 }
 
 const frame = () => new Promise(requestAnimationFrame);
@@ -55,19 +57,33 @@ function summary(values) {
   return { n: s.length, mean: s.length ? sum / s.length : 0, p50: percentile(s, 0.5), p95: percentile(s, 0.95), p99: percentile(s, 0.99), max: s.at(-1) ?? 0 };
 }
 
-// Scenarios. Each returns per-frame update work; `same` repeats one state to measure unchanged-state mutations.
+// Scenarios. `same` repeats one state to measure unchanged-state mutations. `points` is a synthetic dataset size;
+// `fixture` a bench/fixtures/ file built from FAA NASR data (scripts/nasr-fixture.mjs), flown from its center.
 export const SCENARIOS = {
   "idle-pfd": { displays: ["pfd"], frames: 300, same: true },
   "idle-dual": { displays: ["pfd", "mfd"], frames: 300, same: true, points: 200 },
   "flight-pfd": { displays: ["pfd"], frames: 600 },
   "flight-dual": { displays: ["pfd", "mfd"], frames: 600, points: 200 },
   "flight-dual-dense": { displays: ["pfd", "mfd"], frames: 600, points: 5000 },
+  "flight-dual-nasr-kphx": { displays: ["pfd", "mfd"], frames: 600, fixture: "nasr-kphx-100" },
+  "flight-dual-nasr-kord": { displays: ["pfd", "mfd"], frames: 600, fixture: "nasr-kord-100" },
+  "flight-dual-nasr-kewr": { displays: ["pfd", "mfd"], frames: 600, fixture: "nasr-kewr-150" },
   "lifecycle-mount": { displays: ["pfd", "mfd"], frames: 0, mounts: 20, points: 200 },
 };
 
-export async function run(root, profile, name) {
-  const spec = SCENARIOS[name], [Pfd, Mfd] = PROFILES[profile];
-  const points = spec.points ? dataset(spec.points) : undefined;
+const fixtures = new Map();
+async function fixture(name) {
+  if (!fixtures.has(name)) fixtures.set(name, await (await fetch(new URL(`./fixtures/${name}.json`, import.meta.url))).json());
+  return fixtures.get(name);
+}
+
+// One measured pass. `frames` overrides the scenario's frame count (the runner's warmup uses a shorter pass).
+export async function run(root, profile, name, dist = "../dist/", frames) {
+  const spec = SCENARIOS[name], [Pfd, Mfd] = (await profiles(dist))[profile];
+  const fx = spec.fixture ? await fixture(spec.fixture) : null;
+  const nav = fx ? { points: fx.points, airways: fx.airways } : spec.points ? { points: dataset(spec.points) } : null;
+  const center = fx?.source.center;
+  const count = frames ?? spec.frames;
   root.replaceChildren();
   const mountMs = [];
   const mount = () => {
@@ -76,7 +92,7 @@ export async function run(root, profile, name) {
       const box = root.appendChild(document.createElement("div"));
       const t0 = performance.now();
       out[d] = d === "pfd" ? new Pfd(box, { bezel: true }) : new Mfd(box, { bezel: true });
-      if (d === "mfd" && points) out[d].set(mfdState(0, points));
+      if (d === "mfd" && nav) out[d].set(mfdState(0, nav, center));
       mountMs.push(performance.now() - t0);
     }
     return out;
@@ -101,11 +117,11 @@ export async function run(root, profile, name) {
 
   const setMs = [], frameMs = [], mutPerFrame = [];
   let last = await frame();
-  for (let n = 0; n < spec.frames; n++) {
+  for (let n = 0; n < count; n++) {
     const k = spec.same ? 0 : n + 1;
     const t0 = performance.now();
     units.pfd?.set(pfdState(k));
-    units.mfd?.set(mfdState(k));
+    units.mfd?.set(mfdState(k, {}, center));
     setMs.push(performance.now() - t0);
     const before = records;
     const now = await frame();
@@ -116,7 +132,7 @@ export async function run(root, profile, name) {
   }
   mo.disconnect(); po.disconnect();
   const result = {
-    profile, scenario: name, frames: spec.frames, points: spec.points ?? 0,
+    profile, scenario: name, frames: count, points: nav?.points.length ?? 0, fixture: spec.fixture ?? null,
     mountMs: summary(mountMs), setMs: summary(setMs), frameMs: summary(frameMs),
     mutationRecords: records, mutatedNodes: nodes, mutationRecordsPerFrame: summary(mutPerFrame),
     longTasks: long.length, longTaskMs: long.reduce((a, b) => a + b, 0),
