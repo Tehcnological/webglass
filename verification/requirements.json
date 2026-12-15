@@ -5731,7 +5731,7 @@
    "checks": [
     "test/airways-profile.test.mjs::airways: off, all, low only, high only; high drawn over low",
     "test/airways-profile.test.mjs::airways: low altitude up to a 200 nm map range, high up to 300",
-    "test/airways-profile.test.mjs::map symbols: airway fixes show past their layer's range, but declutter still removes them"
+    "test/airways-profile.test.mjs::map symbols: airway fixes show past their layer's range and at every declutter level"
    ],
    "implementation": [
     "src/map.ts"
@@ -7616,7 +7616,7 @@
    "criticality": "critical",
    "checks": [
     "test/toy-fly.test.mjs::toyFly is exported from the package's main entry",
-    "test/toy-fly.test.mjs::package.json exports glass-cockpit-web/afcs, with no runtime import of the displays"
+    "test/toy-fly.test.mjs::package.json exports webglass/afcs, with no runtime import of the displays"
    ],
    "implementation": [
     "package.json",
@@ -7660,7 +7660,7 @@
    "evidence": "requirement",
    "criticality": "standard",
    "checks": [
-    "test/toy-fly.test.mjs::package.json exports glass-cockpit-web/afcs, with no runtime import of the displays"
+    "test/toy-fly.test.mjs::package.json exports webglass/afcs, with no runtime import of the displays"
    ],
    "implementation": [
     "package.json"
@@ -7799,6 +7799,32 @@
    ],
    "exceptions": [
     "No check of the demo page itself."
+   ]
+  },
+  {
+   "id": "MAP-DCLTR-001",
+   "profile": "both",
+   "area": "map",
+   "description": "Map declutter levels follow Garmin's itemized tables: level 1 removes airports; level 2 also removes VORs, NDBs, intersections and user waypoints, except NAVAIDs and intersections that define an airway; airspace by class (Classic B and C at 2, D at 3; NXi B at 2, C and D at 3); the flight plan always shows.",
+   "source": {
+    "kind": "garmin-classic",
+    "ref": "Nav III 190-00498-08 Table 5-3 p.157; NXi 190-02177-00 Table 5-4 p.136"
+   },
+   "status": "specified",
+   "evidence": "independent",
+   "criticality": "critical",
+   "checks": [
+    "test/declutter-tables.test.mjs::airway-defining VORs, NDBs and intersections never declutter; an airport or user waypoint on an airway still does",
+    "test/declutter-tables.test.mjs::airspace classes declutter per profile: Classic B and C at level 2, D at 3; NXi B at Detail 2, C and D at Detail 1",
+    "test/gaps-map.test.mjs::declutter: each layer stays through its own level and goes at the next; the flight plan always shows",
+    "test/airways-profile.test.mjs::map symbols: airway fixes show past their layer's range and at every declutter level"
+   ],
+   "implementation": [
+    "src/map.ts",
+    "src/nxi/map-draw.ts"
+   ],
+   "exceptions": [
+    "Both guides' softkey prose contradicts the tables (level 1 \"declutters land data\"); the owner chose the tables on 2026-12-15 (verification/specs/MAP-DECLUTTER.md). Items the map does not draw (NEXRAD, TFRs, SUA, land data, obstacles) are not covered."
    ]
   }
  ],
