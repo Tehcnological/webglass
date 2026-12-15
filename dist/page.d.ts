@@ -1,3 +1,5 @@
+export declare function setAttr(e: Element, name: string, value: string): void;
+export declare function setStyle(e: Element, prop: "display" | "fill", value: string): void;
 export type Tf = {
     tx?: number;
     ty?: number;
