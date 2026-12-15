@@ -1,0 +1,185 @@
+{
+ "defects": [
+  {
+   "id": "H2-01",
+   "class": "boundary",
+   "description": "IDENT is accepted with the transponder OFF: pressing IDENT in OFF mode starts an 18 s IDNT on the readout, and a host switching the transponder to OFF no longer ends an IDNT in progress (only STBY does).",
+   "edits": [
+    [
+     "src/xpdr.ts",
+     "export const identWorks = (mode: XpdrMode) => mode !== \"STBY\" && mode !== \"OFF\";",
+     "export const identWorks = (mode: XpdrMode) => mode !== \"STBY\";"
+    ]
+   ]
+  },
+  {
+   "id": "H2-02",
+   "class": "missed-reset",
+   "description": "Setting a countdown time in TMR/REF no longer records it as the timer's initial time: after START, STOP, RESET? a countdown returns to 00:00:00 instead of the time the pilot set.",
+   "edits": [
+    [
+     "src/pfd-controller.ts",
+     "case \"time\": if (!t.running) t.initial = t.base = Math.max(0, t.base + d * 60); break;",
+     "case \"time\": if (!t.running) t.base = Math.max(0, t.base + d * 60); break;"
+    ]
+   ]
+  },
+  {
+   "id": "H2-03",
+   "class": "wrong-reversion",
+   "description": "When the navigation source changes under an active AFCS NAV mode (CDI switched, or a retune to or from a localizer), the mode reverts to Roll Hold keeping the current bank instead of rolling wings level.",
+   "edits": [
+    [
+     "src/afcs.ts",
+     "      if (navOn) this.rol(true);",
+     "      if (navOn) this.rol(false);"
+    ]
+   ]
+  },
+  {
+   "id": "H2-04",
+   "class": "wrong-branch",
+   "description": "Entering the GPS departure phase (DPRT) no longer snaps CDI full scale to 0.3 nm: the scale stays at whatever it was before (for example 2.0 or 1.0 nm), so the CDI is far less sensitive than annunciated.",
+   "edits": [
+    [
+     "src/gps-cdi.ts",
+     "      if (phase === 0 || phase === 3) this.fullScale = target;",
+     "      if (phase === 0) this.fullScale = target;"
+    ]
+   ]
+  },
+  {
+   "id": "H2-05",
+   "class": "stale-state",
+   "description": "Scrolling to a different procedure in PROC's SELECT APPROACH/ARRIVAL/DEPARTURE keeps the previous procedure's transition and runway indexes, so the new procedure opens on an arbitrary transition (or none) instead of its first.",
+   "edits": [
+    [
+     "src/procedures.ts",
+     "[this.apr, this.trans, this.rwy] = [clamp(this.apr + d, 0, Math.max(0, this.procs().length - 1)), 0, 0];",
+     "[this.apr, this.trans, this.rwy] = [clamp(this.apr + d, 0, Math.max(0, this.procs().length - 1)), this.trans, this.rwy];"
+    ]
+   ]
+  },
+  {
+   "id": "H2-06",
+   "class": "off-by-one",
+   "description": "Hold At Waypoint on the waypoint just before the active one (the leg's FROM fix) does not shift the active leg past the inserted hold, so the new hold leg becomes the active waypoint and sequencing suspends there.",
+   "edits": [
+    [
+     "src/nav.ts",
+     "activeLeg: at + 1 <= s.activeLeg ? s.activeLeg + 1 : s.activeLeg, ...vtfEdit(s.vtf, at + 1, s.activeLeg)",
+     "activeLeg: at + 1 < s.activeLeg ? s.activeLeg + 1 : s.activeLeg, ...vtfEdit(s.vtf, at + 1, s.activeLeg)"
+    ]
+   ]
+  },
+  {
+   "id": "H2-07",
+   "class": "sign-error",
+   "description": "Nearest lists (PFD NRST window and MFD NRST pages) apply magnetic variation with the wrong sign, so bearings to nearest airports, VORs, NDBs and intersections are off by twice the variation wherever it is not zero.",
+   "edits": [
+    [
+     "src/nav.ts",
+     "return { item, brg: mod(brg - magVar, 360), dist };",
+     "return { item, brg: mod(brg + magVar, 360), dist };"
+    ]
+   ]
+  },
+  {
+   "id": "H2-08",
+   "class": "off-by-one",
+   "description": "The large NAV and COM tuning knobs wrap one MHz early: the top whole MHz of each band (117 for NAV, 136 for COM) can no longer be dialed, stepping from 116 back to 108 and from 135 back to 118.",
+   "edits": [
+    [
+     "src/bezel.ts",
+     "(lo + mod(Math.floor(f / 1000) + d - lo, hi - lo + 1)) * 1000 + (f % 1000);",
+     "(lo + mod(Math.floor(f / 1000) + d - lo, hi - lo)) * 1000 + (f % 1000);"
+    ]
+   ]
+  },
+  {
+   "id": "H2-09",
+   "class": "unit-slip",
+   "description": "TRACK UP map orientation uses the magnetic track as a true direction: with nonzero magnetic variation the map is rotated wrong by the variation, while HDG UP and DTK UP stay correct.",
+   "edits": [
+    [
+     "src/map.ts",
+     "  if (s.orientation === \"TRACK UP\") return (s.track ?? s.heading) + v;",
+     "  if (s.orientation === \"TRACK UP\") return s.track ?? s.heading;"
+    ]
+   ]
+  },
+  {
+   "id": "H2-10",
+   "class": "wrong-source",
+   "description": "On a display failure the surviving unit flags the wrong radios invalid: a failed MFD crosses out NAV/COM 1 on the PFD instead of NAV/COM 2, and a failed PFD crosses out NAV/COM 2 on the MFD instead of NAV/COM 1.",
+   "edits": [
+    [
+     "src/display-backup.ts",
+     "return { pfd: one(pfd, mfd, 2), mfd: one(mfd, pfd, 1) };",
+     "return { pfd: one(pfd, mfd, 1), mfd: one(mfd, pfd, 2) };"
+    ]
+   ]
+  },
+  {
+   "id": "H2-11",
+   "class": "wrong-parent",
+   "description": "On the NXi PFD, Back (and the 45 s softkey timeout) from the SVT level goes to the top level instead of back to PFD Opt.",
+   "edits": [
+    [
+     "src/nxi/profile.ts",
+     "layout: \"maphsi\", pfdopt: \"top\", svt: \"pfdopt\",",
+     "layout: \"maphsi\", pfdopt: \"top\", svt: \"top\","
+    ]
+   ]
+  },
+  {
+   "id": "H2-12",
+   "class": "boundary",
+   "description": "Unusual attitude detection no longer reads bank the short way round: a host reporting roll as 0 to 360 degrees triggers the unusual attitude declutter in a gentle left bank (e.g. roll 350 is treated as 350 degrees of bank).",
+   "edits": [
+    [
+     "src/unusual-attitude.ts",
+     "const bank = Math.abs(mod(roll + 180, 360) - 180);",
+     "const bank = Math.abs(roll);"
+    ]
+   ],
+   "note": "Re-anchored 2026-12-15 after the IFH hysteresis rewrite of unusualAttitude (#63); the original edit text no longer existed. Same defect."
+  },
+  {
+   "id": "H2-13",
+   "class": "missed-reset",
+   "description": "RST FUEL on the engine SYSTEM page resets GAL REM to full but leaves GAL USED at its old total instead of zeroing it.",
+   "edits": [
+    [
+     "src/lean.ts",
+     "    this.used = 0;",
+     "    this.used += 0;"
+    ]
+   ]
+  },
+  {
+   "id": "H2-14",
+   "class": "unit-slip",
+   "description": "Glass.vue passes the kit's turn rate (standard-rate units) to the PFD as degrees per second without converting, so a standard-rate turn shows one third of standard rate on the turn rate indicator.",
+   "edits": [
+    [
+     "vue/Glass.vue",
+     "heading: s.heading, turnRate: s.turnRate * 3, headingBug: s.headingBug,",
+     "heading: s.heading, turnRate: s.turnRate, headingBug: s.headingBug,"
+    ]
+   ]
+  },
+  {
+   "id": "H2-15",
+   "class": "lifecycle",
+   "description": "Destroying a PFD that shares a host Startup (e.g. Cockpit.vue's reversionary PFD unmounting when DISPLAY BACKUP is released during alignment) stops the shared alignment instead of unsubscribing, so the remaining PFD never finishes aligning and keeps its attitude and heading flags.",
+   "edits": [
+    [
+     "src/pfd-controller.ts",
+     "    this.stopStartup();",
+     "    this.startup.stop();"
+    ]
+   ]
+  }
+ ]
+}
