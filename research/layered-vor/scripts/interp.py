@@ -213,6 +213,8 @@ def main():
                               who=who, L=L, cd=cd, seg=(s[k], s[k + 1]),
                               pts=[(P[i][1][0], P[i][1][1], s[i]) for i in range(A, B + 1)], mea=num(r['MIN_ENROUTE_ALT'])))
     out['cop'] = dict(counts=dict(cop), cop_inside_row_segment=dict(contain), named_facility_nearer=dict(nearer),
+                      national_shift_between_readings_nm=pct([abs(sp['L'] - 2 * sp['cd']) for sp in spans]),
+                      national_shift_frac_of_span=pct([abs(sp['L'] - 2 * sp['cd']) / sp['L'] for sp in spans]),
                       mag_course_dist_minus_geodesic_nm=pct(np.abs(dist_err)))
     # effect on #71's sample: airway points whose governing VOR changes between the readings
     sids = set(S)

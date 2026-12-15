@@ -1,0 +1,1659 @@
+{
+ "metrics": {
+  "station_5fold": {
+   "1_ssv": {
+    "published_unusable": {
+     "n": 328,
+     "usable": 0.8810975609756098,
+     "unusable": 0.11890243902439024,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_reception": 0.8810975609756098
+    },
+    "inferred": {
+     "n": 332,
+     "usable": 0.9969879518072289,
+     "unusable": 0.0030120481927710845,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0030120481927710845
+    },
+    "published_generic": {
+     "n": 1252,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 635,
+     "usable": 0.8472440944881889,
+     "unusable": 0.15275590551181104,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.15275590551181104
+    },
+    "uncertain": {
+     "n": 53,
+     "usable": 0.4716981132075472,
+     "unusable": 0.5283018867924528,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0
+    },
+    "uncertain_interval": {
+     "n": 61,
+     "usable_at_mea": 0.7049180327868853,
+     "usable_at_gnss_mea": 0.6557377049180327,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.5373692005847504,
+    "brier": 0.1462657243816254
+   },
+   "2_constraints": {
+    "published_unusable": {
+     "n": 328,
+     "usable": 0.8841463414634146,
+     "unusable": 0.0,
+     "unknown": 0.11585365853658537,
+     "uncertain_0p2_0p8": 0.0,
+     "false_reception": 0.8841463414634146
+    },
+    "inferred": {
+     "n": 332,
+     "usable": 0.9969879518072289,
+     "unusable": 0.0,
+     "unknown": 0.0030120481927710845,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_generic": {
+     "n": 1252,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 635,
+     "usable": 0.8944881889763779,
+     "unusable": 0.0,
+     "unknown": 0.10551181102362205,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "uncertain": {
+     "n": 53,
+     "usable": 0.6037735849056604,
+     "unusable": 0.0,
+     "unknown": 0.39622641509433965,
+     "uncertain_0p2_0p8": 0.0
+    },
+    "uncertain_interval": {
+     "n": 61,
+     "usable_at_mea": 1.0,
+     "usable_at_gnss_mea": 0.639344262295082,
+     "unknown_at_gnss_mea": 0.3442622950819672
+    },
+    "auc_pos_vs_restr": 0.5,
+    "brier": 0.11878001819336337
+   },
+   "3_p528": {
+    "published_unusable": {
+     "n": 328,
+     "usable": 0.9817073170731707,
+     "unusable": 0.018292682926829267,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.04573170731707317,
+     "false_reception": 0.9817073170731707
+    },
+    "inferred": {
+     "n": 332,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_generic": {
+     "n": 1252,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 635,
+     "usable": 0.988976377952756,
+     "unusable": 0.011023622047244094,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.03779527559055118,
+     "false_loss": 0.011023622047244094
+    },
+    "uncertain": {
+     "n": 53,
+     "usable": 0.7924528301886793,
+     "unusable": 0.20754716981132076,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.24528301886792453
+    },
+    "uncertain_interval": {
+     "n": 61,
+     "usable_at_mea": 0.9836065573770492,
+     "usable_at_gnss_mea": 0.8688524590163934,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.43013772409017464,
+    "brier": 0.1326314167923836
+   },
+   "4_p528_constraints": {
+    "published_unusable": {
+     "n": 328,
+     "usable": 0.9817073170731707,
+     "unusable": 0.018292682926829267,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.04573170731707317,
+     "false_reception": 0.9817073170731707
+    },
+    "inferred": {
+     "n": 332,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_generic": {
+     "n": 1252,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 635,
+     "usable": 0.9905511811023622,
+     "unusable": 0.009448818897637795,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.023622047244094488,
+     "false_loss": 0.009448818897637795
+    },
+    "uncertain": {
+     "n": 53,
+     "usable": 0.7924528301886793,
+     "unusable": 0.20754716981132076,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.24528301886792453
+    },
+    "uncertain_interval": {
+     "n": 61,
+     "usable_at_mea": 1.0,
+     "usable_at_gnss_mea": 0.8524590163934426,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.5424919486914562,
+    "brier": 0.12643008071219897
+   },
+   "5a_p528_l2doc_constraints": {
+    "published_unusable": {
+     "n": 328,
+     "usable": 0.9817073170731707,
+     "unusable": 0.018292682926829267,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.04573170731707317,
+     "false_reception": 0.9817073170731707
+    },
+    "inferred": {
+     "n": 332,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_generic": {
+     "n": 1252,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 635,
+     "usable": 0.9905511811023622,
+     "unusable": 0.009448818897637795,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.023622047244094488,
+     "false_loss": 0.009448818897637795
+    },
+    "uncertain": {
+     "n": 53,
+     "usable": 0.7924528301886793,
+     "unusable": 0.20754716981132076,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.24528301886792453
+    },
+    "uncertain_interval": {
+     "n": 61,
+     "usable_at_mea": 1.0,
+     "usable_at_gnss_mea": 0.8524590163934426,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.45385473570824036,
+    "brier": 0.13223342907085744
+   },
+   "5b_p528_l2fit_constraints": {
+    "published_unusable": {
+     "n": 328,
+     "usable": 0.9725609756097561,
+     "unusable": 0.027439024390243903,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.3567073170731707,
+     "false_reception": 0.9725609756097561
+    },
+    "inferred": {
+     "n": 332,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.018072289156626505,
+     "false_loss": 0.0
+    },
+    "published_generic": {
+     "n": 1252,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.865814696485623,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 635,
+     "usable": 0.9826771653543307,
+     "unusable": 0.01732283464566929,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.06456692913385827,
+     "false_loss": 0.01732283464566929
+    },
+    "uncertain": {
+     "n": 53,
+     "usable": 0.7735849056603774,
+     "unusable": 0.22641509433962265,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.3584905660377358
+    },
+    "uncertain_interval": {
+     "n": 61,
+     "usable_at_mea": 1.0,
+     "usable_at_gnss_mea": 0.8360655737704918,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.46062278108134846,
+    "brier": 0.12640856259541605
+   },
+   "6_terrain_l2fit_constraints": {
+    "published_unusable": {
+     "n": 328,
+     "usable": 0.7378048780487805,
+     "unusable": 0.2621951219512195,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.35060975609756095,
+     "false_reception": 0.7378048780487805
+    },
+    "inferred": {
+     "n": 332,
+     "usable": 0.9789156626506024,
+     "unusable": 0.02108433734939759,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.2289156626506024,
+     "false_loss": 0.02108433734939759
+    },
+    "published_generic": {
+     "n": 1252,
+     "usable": 0.9193290734824281,
+     "unusable": 0.08067092651757188,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.5007987220447284,
+     "false_loss": 0.08067092651757188
+    },
+    "published_specific": {
+     "n": 635,
+     "usable": 0.9921259842519685,
+     "unusable": 0.007874015748031496,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.04409448818897638,
+     "false_loss": 0.007874015748031496
+    },
+    "uncertain": {
+     "n": 53,
+     "usable": 0.7547169811320755,
+     "unusable": 0.24528301886792453,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.24528301886792453
+    },
+    "uncertain_interval": {
+     "n": 61,
+     "usable_at_mea": 1.0,
+     "usable_at_gnss_mea": 0.8524590163934426,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.6619948009980325,
+    "brier": 0.12747751029608553
+   }
+  },
+  "region_WEST": {
+   "1_ssv": {
+    "published_unusable": {
+     "n": 167,
+     "usable": 0.8922155688622755,
+     "unusable": 0.10778443113772455,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_reception": 0.8922155688622755
+    },
+    "inferred": {
+     "n": 160,
+     "usable": 0.99375,
+     "unusable": 0.00625,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.00625
+    },
+    "published_generic": {
+     "n": 289,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 203,
+     "usable": 0.916256157635468,
+     "unusable": 0.08374384236453201,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.08374384236453201
+    },
+    "uncertain": {
+     "n": 14,
+     "usable": 0.6428571428571429,
+     "unusable": 0.35714285714285715,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0
+    },
+    "uncertain_interval": {
+     "n": 10,
+     "usable_at_mea": 0.9,
+     "usable_at_gnss_mea": 0.8,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.5400885345872671,
+    "brier": 0.1961509157509157
+   },
+   "2_constraints": {
+    "published_unusable": {
+     "n": 167,
+     "usable": 0.8922155688622755,
+     "unusable": 0.0,
+     "unknown": 0.10778443113772455,
+     "uncertain_0p2_0p8": 0.0,
+     "false_reception": 0.8922155688622755
+    },
+    "inferred": {
+     "n": 160,
+     "usable": 0.99375,
+     "unusable": 0.0,
+     "unknown": 0.00625,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_generic": {
+     "n": 289,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 203,
+     "usable": 0.9408866995073891,
+     "unusable": 0.0,
+     "unknown": 0.059113300492610835,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "uncertain": {
+     "n": 14,
+     "usable": 0.6428571428571429,
+     "unusable": 0.0,
+     "unknown": 0.35714285714285715,
+     "uncertain_0p2_0p8": 0.0
+    },
+    "uncertain_interval": {
+     "n": 10,
+     "usable_at_mea": 1.0,
+     "usable_at_gnss_mea": 0.8,
+     "unknown_at_gnss_mea": 0.2
+    },
+    "auc_pos_vs_restr": 0.5,
+    "brier": 0.18904848715736042
+   },
+   "3_p528": {
+    "published_unusable": {
+     "n": 167,
+     "usable": 0.9880239520958084,
+     "unusable": 0.011976047904191617,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.029940119760479042,
+     "false_reception": 0.9880239520958084
+    },
+    "inferred": {
+     "n": 160,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_generic": {
+     "n": 289,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 203,
+     "usable": 0.9901477832512315,
+     "unusable": 0.009852216748768473,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0049261083743842365,
+     "false_loss": 0.009852216748768473
+    },
+    "uncertain": {
+     "n": 14,
+     "usable": 0.7857142857142857,
+     "unusable": 0.21428571428571427,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.21428571428571427
+    },
+    "uncertain_interval": {
+     "n": 10,
+     "usable_at_mea": 1.0,
+     "usable_at_gnss_mea": 1.0,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.5732706366408288,
+    "brier": 0.20212963741757306
+   },
+   "4_p528_constraints": {
+    "published_unusable": {
+     "n": 167,
+     "usable": 0.9880239520958084,
+     "unusable": 0.011976047904191617,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.029940119760479042,
+     "false_reception": 0.9880239520958084
+    },
+    "inferred": {
+     "n": 160,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_generic": {
+     "n": 289,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 203,
+     "usable": 0.9901477832512315,
+     "unusable": 0.009852216748768473,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0049261083743842365,
+     "false_loss": 0.009852216748768473
+    },
+    "uncertain": {
+     "n": 14,
+     "usable": 0.7857142857142857,
+     "unusable": 0.21428571428571427,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.21428571428571427
+    },
+    "uncertain_interval": {
+     "n": 10,
+     "usable_at_mea": 1.0,
+     "usable_at_gnss_mea": 1.0,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.543922890415488,
+    "brier": 0.20101691269758293
+   },
+   "5a_p528_l2doc_constraints": {
+    "published_unusable": {
+     "n": 167,
+     "usable": 0.9880239520958084,
+     "unusable": 0.011976047904191617,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.029940119760479042,
+     "false_reception": 0.9880239520958084
+    },
+    "inferred": {
+     "n": 160,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_generic": {
+     "n": 289,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 203,
+     "usable": 0.9901477832512315,
+     "unusable": 0.009852216748768473,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0049261083743842365,
+     "false_loss": 0.009852216748768473
+    },
+    "uncertain": {
+     "n": 14,
+     "usable": 0.7857142857142857,
+     "unusable": 0.21428571428571427,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.21428571428571427
+    },
+    "uncertain_interval": {
+     "n": 10,
+     "usable_at_mea": 1.0,
+     "usable_at_gnss_mea": 1.0,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.5932643914624738,
+    "brier": 0.20208132322936342
+   },
+   "5b_p528_l2fit_constraints": {
+    "published_unusable": {
+     "n": 167,
+     "usable": 0.9820359281437125,
+     "unusable": 0.017964071856287425,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.041916167664670656,
+     "false_reception": 0.9820359281437125
+    },
+    "inferred": {
+     "n": 160,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_generic": {
+     "n": 289,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.7093425605536332,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 203,
+     "usable": 0.9901477832512315,
+     "unusable": 0.009852216748768473,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.014778325123152709,
+     "false_loss": 0.009852216748768473
+    },
+    "uncertain": {
+     "n": 14,
+     "usable": 0.7857142857142857,
+     "unusable": 0.21428571428571427,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.21428571428571427
+    },
+    "uncertain_interval": {
+     "n": 10,
+     "usable_at_mea": 1.0,
+     "usable_at_gnss_mea": 1.0,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.5497961132948826,
+    "brier": 0.1726618216064382
+   },
+   "6_terrain_l2fit_constraints": {
+    "published_unusable": {
+     "n": 167,
+     "usable": 0.6287425149700598,
+     "unusable": 0.3712574850299401,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.4491017964071856,
+     "false_reception": 0.6287425149700598
+    },
+    "inferred": {
+     "n": 160,
+     "usable": 0.98125,
+     "unusable": 0.01875,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.21875,
+     "false_loss": 0.01875
+    },
+    "published_generic": {
+     "n": 289,
+     "usable": 0.726643598615917,
+     "unusable": 0.27335640138408307,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.328719723183391,
+     "false_loss": 0.27335640138408307
+    },
+    "published_specific": {
+     "n": 203,
+     "usable": 0.9852216748768473,
+     "unusable": 0.014778325123152709,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.024630541871921183,
+     "false_loss": 0.014778325123152709
+    },
+    "uncertain": {
+     "n": 14,
+     "usable": 0.7142857142857143,
+     "unusable": 0.2857142857142857,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.14285714285714285
+    },
+    "uncertain_interval": {
+     "n": 10,
+     "usable_at_mea": 1.0,
+     "usable_at_gnss_mea": 1.0,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.7578523933727637,
+    "brier": 0.1768748258570249
+   }
+  },
+  "region_NORTHEAST": {
+   "1_ssv": {
+    "published_unusable": {
+     "n": 52,
+     "usable": 0.7884615384615384,
+     "unusable": 0.21153846153846154,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_reception": 0.7884615384615384
+    },
+    "inferred": {
+     "n": 54,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_generic": {
+     "n": 289,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 151,
+     "usable": 0.7682119205298014,
+     "unusable": 0.23178807947019867,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.23178807947019867
+    },
+    "uncertain": {
+     "n": 19,
+     "usable": 0.3157894736842105,
+     "unusable": 0.6842105263157895,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0
+    },
+    "uncertain_interval": {
+     "n": 32,
+     "usable_at_mea": 0.59375,
+     "usable_at_gnss_mea": 0.59375,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.5703441295546559,
+    "brier": 0.1340263736263736
+   },
+   "2_constraints": {
+    "published_unusable": {
+     "n": 52,
+     "usable": 0.7884615384615384,
+     "unusable": 0.0,
+     "unknown": 0.21153846153846154,
+     "uncertain_0p2_0p8": 0.0,
+     "false_reception": 0.7884615384615384
+    },
+    "inferred": {
+     "n": 54,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_generic": {
+     "n": 289,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 151,
+     "usable": 0.8675496688741722,
+     "unusable": 0.0,
+     "unknown": 0.13245033112582782,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "uncertain": {
+     "n": 19,
+     "usable": 0.631578947368421,
+     "unusable": 0.0,
+     "unknown": 0.3684210526315789,
+     "uncertain_0p2_0p8": 0.0
+    },
+    "uncertain_interval": {
+     "n": 32,
+     "usable_at_mea": 1.0,
+     "usable_at_gnss_mea": 0.59375,
+     "unknown_at_gnss_mea": 0.40625
+    },
+    "auc_pos_vs_restr": 0.5,
+    "brier": 0.07959573815533981
+   },
+   "3_p528": {
+    "published_unusable": {
+     "n": 52,
+     "usable": 0.9615384615384616,
+     "unusable": 0.038461538461538464,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.09615384615384616,
+     "false_reception": 0.9615384615384616
+    },
+    "inferred": {
+     "n": 54,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_generic": {
+     "n": 289,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 151,
+     "usable": 0.9867549668874173,
+     "unusable": 0.013245033112582781,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.059602649006622516,
+     "false_loss": 0.013245033112582781
+    },
+    "uncertain": {
+     "n": 19,
+     "usable": 0.8421052631578947,
+     "unusable": 0.15789473684210525,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.15789473684210525
+    },
+    "uncertain_interval": {
+     "n": 32,
+     "usable_at_mea": 0.96875,
+     "usable_at_gnss_mea": 0.84375,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.40466365618187483,
+    "brier": 0.09899931580894235
+   },
+   "4_p528_constraints": {
+    "published_unusable": {
+     "n": 52,
+     "usable": 0.9615384615384616,
+     "unusable": 0.038461538461538464,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.09615384615384616,
+     "false_reception": 0.9615384615384616
+    },
+    "inferred": {
+     "n": 54,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_generic": {
+     "n": 289,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 151,
+     "usable": 0.9867549668874173,
+     "unusable": 0.013245033112582781,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.026490066225165563,
+     "false_loss": 0.013245033112582781
+    },
+    "uncertain": {
+     "n": 19,
+     "usable": 0.8421052631578947,
+     "unusable": 0.15789473684210525,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.15789473684210525
+    },
+    "uncertain_interval": {
+     "n": 32,
+     "usable_at_mea": 1.0,
+     "usable_at_gnss_mea": 0.84375,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.5851370289629398,
+    "brier": 0.09158785624438885
+   },
+   "5a_p528_l2doc_constraints": {
+    "published_unusable": {
+     "n": 52,
+     "usable": 0.9615384615384616,
+     "unusable": 0.038461538461538464,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.09615384615384616,
+     "false_reception": 0.9615384615384616
+    },
+    "inferred": {
+     "n": 54,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_generic": {
+     "n": 289,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 151,
+     "usable": 0.9867549668874173,
+     "unusable": 0.013245033112582781,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.026490066225165563,
+     "false_loss": 0.013245033112582781
+    },
+    "uncertain": {
+     "n": 19,
+     "usable": 0.8421052631578947,
+     "unusable": 0.15789473684210525,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.15789473684210525
+    },
+    "uncertain_interval": {
+     "n": 32,
+     "usable_at_mea": 1.0,
+     "usable_at_gnss_mea": 0.84375,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.4478744939271255,
+    "brier": 0.09835770657155715
+   },
+   "5b_p528_l2fit_constraints": {
+    "published_unusable": {
+     "n": 52,
+     "usable": 0.9230769230769231,
+     "unusable": 0.07692307692307693,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.4423076923076923,
+     "false_reception": 0.9230769230769231
+    },
+    "inferred": {
+     "n": 54,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.07407407407407407,
+     "false_loss": 0.0
+    },
+    "published_generic": {
+     "n": 289,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.7854671280276817,
+     "false_loss": 0.0
+    },
+    "published_specific": {
+     "n": 151,
+     "usable": 0.9867549668874173,
+     "unusable": 0.013245033112582781,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.059602649006622516,
+     "false_loss": 0.013245033112582781
+    },
+    "uncertain": {
+     "n": 19,
+     "usable": 0.8421052631578947,
+     "unusable": 0.15789473684210525,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.2631578947368421
+    },
+    "uncertain_interval": {
+     "n": 32,
+     "usable_at_mea": 1.0,
+     "usable_at_gnss_mea": 0.84375,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.4885938959825599,
+    "brier": 0.10024321282089863
+   },
+   "6_terrain_l2fit_constraints": {
+    "published_unusable": {
+     "n": 52,
+     "usable": 0.9423076923076923,
+     "unusable": 0.057692307692307696,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.23076923076923078,
+     "false_reception": 0.9423076923076923
+    },
+    "inferred": {
+     "n": 54,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.037037037037037035,
+     "false_loss": 0.0
+    },
+    "published_generic": {
+     "n": 289,
+     "usable": 0.9688581314878892,
+     "unusable": 0.031141868512110725,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.2768166089965398,
+     "false_loss": 0.031141868512110725
+    },
+    "published_specific": {
+     "n": 151,
+     "usable": 0.9867549668874173,
+     "unusable": 0.013245033112582781,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.026490066225165563,
+     "false_loss": 0.013245033112582781
+    },
+    "uncertain": {
+     "n": 19,
+     "usable": 0.8421052631578947,
+     "unusable": 0.15789473684210525,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.15789473684210525
+    },
+    "uncertain_interval": {
+     "n": 32,
+     "usable_at_mea": 1.0,
+     "usable_at_gnss_mea": 0.84375,
+     "unknown_at_gnss_mea": 0.0
+    },
+    "auc_pos_vs_restr": 0.5857988165680473,
+    "brier": 0.1015239745018006
+   }
+  },
+  "holdout_segments": {
+   "1_ssv": {
+    "published_specific": {
+     "n": 579,
+     "usable": 0.8721934369602763,
+     "unusable": 0.12780656303972365,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.12780656303972365
+    },
+    "uncertain": {
+     "n": 8,
+     "usable": 0.375,
+     "unusable": 0.625,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0
+    },
+    "uncertain_interval": {
+     "n": 60,
+     "usable_at_mea": 0.7,
+     "usable_at_gnss_mea": 0.65,
+     "unknown_at_gnss_mea": 0.0
+    }
+   },
+   "2_constraints": {
+    "published_specific": {
+     "n": 579,
+     "usable": 0.8203799654576857,
+     "unusable": 0.07599309153713299,
+     "unknown": 0.10362694300518134,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.07599309153713299
+    },
+    "uncertain": {
+     "n": 8,
+     "usable": 0.375,
+     "unusable": 0.0,
+     "unknown": 0.625,
+     "uncertain_0p2_0p8": 0.0
+    },
+    "uncertain_interval": {
+     "n": 60,
+     "usable_at_mea": 0.5166666666666667,
+     "usable_at_gnss_mea": 0.45,
+     "unknown_at_gnss_mea": 0.08333333333333333
+    }
+   },
+   "3_p528": {
+    "published_specific": {
+     "n": 579,
+     "usable": 0.9913644214162349,
+     "unusable": 0.008635578583765112,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.03454231433506045,
+     "false_loss": 0.008635578583765112
+    },
+    "uncertain": {
+     "n": 8,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0
+    },
+    "uncertain_interval": {
+     "n": 60,
+     "usable_at_mea": 0.9833333333333333,
+     "usable_at_gnss_mea": 0.8666666666666667,
+     "unknown_at_gnss_mea": 0.0
+    }
+   },
+   "4_p528_constraints": {
+    "published_specific": {
+     "n": 579,
+     "usable": 0.9153713298791019,
+     "unusable": 0.0846286701208981,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.02936096718480138,
+     "false_loss": 0.0846286701208981
+    },
+    "uncertain": {
+     "n": 8,
+     "usable": 1.0,
+     "unusable": 0.0,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0
+    },
+    "uncertain_interval": {
+     "n": 60,
+     "usable_at_mea": 0.6333333333333333,
+     "usable_at_gnss_mea": 0.48333333333333334,
+     "unknown_at_gnss_mea": 0.0
+    }
+   },
+   "5a_p528_l2doc_constraints": {
+    "published_specific": {
+     "n": 579,
+     "usable": 0.9153713298791019,
+     "unusable": 0.0846286701208981,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.02936096718480138,
+     "false_loss": 0.0846286701208981
+    },
+    "uncertain": {
+     "n": 8,
+     "usable": 0.5,
+     "unusable": 0.5,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0
+    },
+    "uncertain_interval": {
+     "n": 60,
+     "usable_at_mea": 0.6333333333333333,
+     "usable_at_gnss_mea": 0.48333333333333334,
+     "unknown_at_gnss_mea": 0.0
+    }
+   },
+   "5b_p528_l2fit_constraints": {
+    "published_specific": {
+     "n": 579,
+     "usable": 0.9084628670120898,
+     "unusable": 0.09153713298791019,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.6459412780656304,
+     "false_loss": 0.09153713298791019
+    },
+    "uncertain": {
+     "n": 8,
+     "usable": 0.5,
+     "unusable": 0.5,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0
+    },
+    "uncertain_interval": {
+     "n": 60,
+     "usable_at_mea": 0.6166666666666667,
+     "usable_at_gnss_mea": 0.48333333333333334,
+     "unknown_at_gnss_mea": 0.0
+    }
+   },
+   "6_terrain_l2fit_constraints": {
+    "published_specific": {
+     "n": 579,
+     "usable": 0.8842832469775475,
+     "unusable": 0.1157167530224525,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.16753022452504318,
+     "false_loss": 0.1157167530224525
+    },
+    "uncertain": {
+     "n": 8,
+     "usable": 0.5,
+     "unusable": 0.5,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.125
+    },
+    "uncertain_interval": {
+     "n": 60,
+     "usable_at_mea": 0.6333333333333333,
+     "usable_at_gnss_mea": 0.48333333333333334,
+     "unknown_at_gnss_mea": 0.0
+    }
+   }
+  },
+  "holdout_mra": {
+   "1_ssv": {
+    "published_specific": {
+     "n": 44,
+     "usable": 0.5454545454545454,
+     "unusable": 0.45454545454545453,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.45454545454545453
+    },
+    "uncertain": {
+     "n": 44,
+     "usable": 0.5,
+     "unusable": 0.5,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.0
+    }
+   },
+   "2_constraints": {
+    "published_specific": {
+     "n": 44,
+     "usable": 0.5909090909090909,
+     "unusable": 0.022727272727272728,
+     "unknown": 0.38636363636363635,
+     "uncertain_0p2_0p8": 0.0,
+     "false_loss": 0.022727272727272728
+    },
+    "uncertain": {
+     "n": 44,
+     "usable": 0.45454545454545453,
+     "unusable": 0.11363636363636363,
+     "unknown": 0.4318181818181818,
+     "uncertain_0p2_0p8": 0.0
+    }
+   },
+   "3_p528": {
+    "published_specific": {
+     "n": 44,
+     "usable": 0.9545454545454546,
+     "unusable": 0.045454545454545456,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.09090909090909091,
+     "false_loss": 0.045454545454545456
+    },
+    "uncertain": {
+     "n": 44,
+     "usable": 0.75,
+     "unusable": 0.25,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.29545454545454547
+    }
+   },
+   "4_p528_constraints": {
+    "published_specific": {
+     "n": 44,
+     "usable": 0.9318181818181818,
+     "unusable": 0.06818181818181818,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.09090909090909091,
+     "false_loss": 0.06818181818181818
+    },
+    "uncertain": {
+     "n": 44,
+     "usable": 0.6590909090909091,
+     "unusable": 0.3409090909090909,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.25
+    }
+   },
+   "5a_p528_l2doc_constraints": {
+    "published_specific": {
+     "n": 44,
+     "usable": 0.9318181818181818,
+     "unusable": 0.06818181818181818,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.09090909090909091,
+     "false_loss": 0.06818181818181818
+    },
+    "uncertain": {
+     "n": 44,
+     "usable": 0.6590909090909091,
+     "unusable": 0.3409090909090909,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.25
+    }
+   },
+   "5b_p528_l2fit_constraints": {
+    "published_specific": {
+     "n": 44,
+     "usable": 0.9318181818181818,
+     "unusable": 0.06818181818181818,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.3181818181818182,
+     "false_loss": 0.06818181818181818
+    },
+    "uncertain": {
+     "n": 44,
+     "usable": 0.6363636363636364,
+     "unusable": 0.36363636363636365,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.36363636363636365
+    }
+   },
+   "6_terrain_l2fit_constraints": {
+    "published_specific": {
+     "n": 44,
+     "usable": 0.9318181818181818,
+     "unusable": 0.06818181818181818,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.18181818181818182,
+     "false_loss": 0.06818181818181818
+    },
+    "uncertain": {
+     "n": 44,
+     "usable": 0.6363636363636364,
+     "unusable": 0.36363636363636365,
+     "unknown": 0.0,
+     "uncertain_0p2_0p8": 0.22727272727272727
+    }
+   }
+  }
+ },
+ "conflicts": {
+  "hidden_restriction_inside_input_airway_assurance": 4,
+  "positive_points_in_cone_not_scored": 832,
+  "assured_specific_but_p528_margin_below_0": 5
+ },
+ "l2_coefficients": {
+  "station_5fold": [
+   {
+    "False": [
+     -1.9773038699392285,
+     -0.3647450274810742,
+     -2.033729912249899,
+     0.38586052043474056,
+     1.0129362691386274
+    ],
+    "True": [
+     -1.173746926655182,
+     -0.9949663938391629,
+     -0.26615615138712334,
+     0.4318683748649098,
+     0.7026883783856719,
+     -1.0441748836468179,
+     0.08973811184016108
+    ]
+   },
+   {
+    "False": [
+     -2.1232909640532673,
+     -0.14578877778985064,
+     -2.1361519306962147,
+     0.49826280454267363,
+     1.1172214402769312
+    ],
+    "True": [
+     -1.3466107495499948,
+     -0.6710240024630778,
+     -0.3938984462586754,
+     0.5459767590421922,
+     0.7520550744482147,
+     -1.0316075842064718,
+     0.05171254939541177
+    ]
+   },
+   {
+    "False": [
+     -2.013918277527577,
+     -0.2509417501143127,
+     -1.6723504519221242,
+     0.33861417784282993,
+     0.809052203099276
+    ],
+    "True": [
+     -0.9696719193152934,
+     -1.1033218055000806,
+     -0.24576482274130476,
+     0.4328833842806962,
+     0.554926339280121,
+     -0.9218244522846027,
+     0.035054707502518656
+    ]
+   },
+   {
+    "False": [
+     -2.3344474427295245,
+     -0.07508759663486542,
+     -1.710045592298801,
+     0.4093923721626052,
+     1.1587778179973245
+    ],
+    "True": [
+     -1.2985990173076518,
+     -0.8046472985308872,
+     -0.22250019303133367,
+     0.48751147530941386,
+     0.7944749412396782,
+     -0.978470317647492,
+     -0.13351420601025335
+    ]
+   },
+   {
+    "False": [
+     -2.1674770331591477,
+     -0.3513186064440179,
+     -2.073552197148329,
+     0.5292173217689069,
+     1.2585079428776031
+    ],
+    "True": [
+     -1.2949719449581234,
+     -1.0212523910636915,
+     -0.5098920635668592,
+     0.5315292340283958,
+     0.9096739123703659,
+     -0.9937253152332,
+     -0.01962515539182625
+    ]
+   }
+  ],
+  "region_WEST": [
+   {
+    "False": [
+     -2.174947957849082,
+     -0.40580487899172957,
+     -0.9525195826281779,
+     0.23532855008545003,
+     0.6830412327205841
+    ],
+    "True": [
+     -1.3515956173833132,
+     -1.0682708919772141,
+     -0.3132422388745351,
+     0.34304171954369683,
+     0.6040452177078435,
+     -0.5258546448093956,
+     0.005551368021223737
+    ]
+   }
+  ],
+  "region_NORTHEAST": [
+   {
+    "False": [
+     -1.806259499928878,
+     -0.43266021562985735,
+     -2.5215790031061425,
+     0.5710444743405767,
+     1.0230411097696248
+    ],
+    "True": [
+     -1.0224757901818844,
+     -1.0294885096651687,
+     -0.8588883787168212,
+     0.5842946105819098,
+     0.6824793228275318,
+     -1.0080227415310294,
+     0.055705178071549816
+    ]
+   }
+  ],
+  "holdout_segments": [
+   {
+    "False": [
+     -1.3639680550592246,
+     -1.1479416096607737,
+     -0.6750306038168048,
+     0.16162388498221916,
+     1.0406304096695227
+    ],
+    "True": [
+     -0.8231206416259177,
+     -1.478739812510071,
+     0.4909822399824548,
+     0.26272321483607725,
+     0.7657924685527321,
+     -0.8135489756062114,
+     0.0027877250059718008
+    ]
+   }
+  ],
+  "holdout_mra": [
+   {
+    "False": [
+     -2.1941193221227113,
+     -0.13467130593011037,
+     -1.891030844973972,
+     0.42234654679787376,
+     1.0754508024245981
+    ],
+    "True": [
+     -1.283714117948986,
+     -0.8378334515001691,
+     -0.2981258866589156,
+     0.47327116720374585,
+     0.74853423907091,
+     -0.9782802295823255,
+     0.013892322726863601
+    ]
+   }
+  ]
+ },
+ "bootstrap_5b_vs_4": {
+  "false_reception_diff": -0.009146341463414642,
+  "fr_ci95": [
+   -0.019663151593295257,
+   0.0
+  ],
+  "false_loss_specific_diff": 0.007874015748031496,
+  "fl_ci95": [
+   0.0013773158659522297,
+   0.016605933388354213
+  ],
+  "n_draws": 2000,
+  "b2_pass": false
+ },
+ "bootstrap_6_vs_4": {
+  "false_reception_diff": -0.24390243902439024,
+  "fr_ci95": [
+   -0.34857807308970107,
+   -0.13633532837269507
+  ],
+  "false_loss_specific_diff": -0.0015748031496062992,
+  "fl_ci95": [
+   -0.010067537081946873,
+   0.0042313117066290545
+  ],
+  "n_draws": 2000,
+  "b2_pass": true
+ },
+ "bootstrap_5a_vs_4": {
+  "false_reception_diff": 0.0,
+  "fr_ci95": [
+   0.0,
+   0.0
+  ],
+  "false_loss_specific_diff": 0.0,
+  "fl_ci95": [
+   0.0,
+   0.0
+  ],
+  "n_draws": 2000,
+  "b2_pass": false
+ },
+ "physical_signal": {
+  "published_unusable": {
+   "n": 328,
+   "margin_p10": 9.655732849147425,
+   "margin_median": 12.808872562331857,
+   "frac_margin_below_0": 0.018292682926829267
+  },
+  "inferred": {
+   "n": 332,
+   "margin_p10": 18.711134789530828,
+   "margin_median": 22.607440431610698,
+   "frac_margin_below_0": 0.0
+  },
+  "published_generic": {
+   "n": 1252,
+   "margin_p10": 5.6451418692216775,
+   "margin_median": 6.369155414634747,
+   "frac_margin_below_0": 0.0
+  },
+  "published_specific": {
+   "n": 635,
+   "margin_p10": 9.65278000084804,
+   "margin_median": 26.255084621103023,
+   "frac_margin_below_0": 0.011023622047244094
+  },
+  "uncertain": {
+   "n": 114,
+   "margin_p10": -2.2363655858066718,
+   "margin_median": 19.35706637238708,
+   "frac_margin_below_0": 0.16666666666666666
+  },
+  "note": "nominal P.528 link margin (19.2 dBW EIRP, -123 dBW); no measured field strength exists to compare"
+ },
+ "receiver": {
+  "known": {
+   "1_ssv": {
+    "arcs": 327,
+    "in_sector_valid": 0.9240530477860858,
+    "in_sector_ident": 0.9240530477860858,
+    "out_sector_valid": 0.8582570249426433,
+    "first_in_sector_update_valid": 288,
+    "transitions_per_arc": 0.0
+   },
+   "3_p528": {
+    "arcs": 327,
+    "in_sector_valid": 0.9861288039631989,
+    "in_sector_ident": 0.9861288039631989,
+    "out_sector_valid": 0.9737329685691926,
+    "first_in_sector_update_valid": 321,
+    "transitions_per_arc": 0.0
+   },
+   "4_p528_constraints": {
+    "arcs": 327,
+    "in_sector_valid": 0.0,
+    "in_sector_ident": 0.9861288039631989,
+    "out_sector_valid": 0.9737329685691926,
+    "first_in_sector_update_valid": 0,
+    "transitions_per_arc": 1.963302752293578
+   },
+   "5b_p528_l2fit_constraints": {
+    "arcs": 327,
+    "in_sector_valid": 0.0,
+    "in_sector_ident": 0.9861288039631989,
+    "out_sector_valid": 0.9612248583640463,
+    "first_in_sector_update_valid": 0,
+    "transitions_per_arc": 1.944954128440367
+   }
+  },
+  "hidden": {
+   "1_ssv": {
+    "arcs": 327,
+    "in_sector_valid": 0.9240530477860858,
+    "in_sector_ident": 0.9240530477860858,
+    "out_sector_valid": 0.8582570249426433,
+    "first_in_sector_update_valid": 288,
+    "transitions_per_arc": 0.0
+   },
+   "3_p528": {
+    "arcs": 327,
+    "in_sector_valid": 0.9861288039631989,
+    "in_sector_ident": 0.9861288039631989,
+    "out_sector_valid": 0.9737329685691926,
+    "first_in_sector_update_valid": 321,
+    "transitions_per_arc": 0.0
+   },
+   "4_p528_constraints": {
+    "arcs": 327,
+    "in_sector_valid": 0.9861288039631989,
+    "in_sector_ident": 0.9861288039631989,
+    "out_sector_valid": 0.9737329685691926,
+    "first_in_sector_update_valid": 321,
+    "transitions_per_arc": 0.0
+   },
+   "5b_p528_l2fit_constraints": {
+    "arcs": 327,
+    "in_sector_valid": 0.9796486045724484,
+    "in_sector_ident": 0.9861288039631989,
+    "out_sector_valid": 0.9612248583640463,
+    "first_in_sector_update_valid": 318,
+    "transitions_per_arc": 0.0
+   }
+  },
+  "airways_at_mea": {
+   "3_p528": {
+    "updates": 45604,
+    "guidance_valid": 0.9976537145864398
+   },
+   "4_p528_constraints": {
+    "updates": 45604,
+    "guidance_valid": 0.9976537145864398
+   }
+  },
+  "note": "config 4 on airways uses the L1 signal for acquisition; the published assurance is not used to raise the signal. Config 2 has no signal model and cannot drive a receiver outside assured airspace."
+ },
+ "l4_self_test": true
+}
