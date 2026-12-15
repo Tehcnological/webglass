@@ -50,7 +50,7 @@
     "performance": {
       "max": {
         "idle_mutation_records_per_frame_p50": {
-          "classic": 25,
+          "classic": 0,
           "nxi": 0
         }
       }

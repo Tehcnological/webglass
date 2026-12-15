@@ -11,7 +11,7 @@ import { EisStrip } from "./eis.js";
 import SURROUND from "./svg/surround-mfd.js";
 import PAGE_SVGS from "./svg/mfd-pages.js";
 import { buildDisplay, type DisplayOptions } from "./display.js";
-import { Page } from "./page.js";
+import { Page, setAttr } from "./page.js";
 import { panMarkup, panProject } from "./pan.js";
 import { drawMap, mapGroup, profileView, rangeLabel, type MapGeometry } from "./map.js";
 import { Surround } from "./surround.js";
@@ -209,7 +209,7 @@ export class GlassMfd {
   // the window is empty of terrain; our own layout.
   private drawProfile(on: boolean) {
     this.profile.style.display = on ? "inline" : "none";
-    this.rangeBox.setAttribute("transform", on ? `translate(0 ${-PROFILE.h})` : "");
+    setAttr(this.rangeBox, "transform", on ? `translate(0 ${-PROFILE.h})` : "");
     if (!on) return;
     const s = this.c.state;
     const p = profileView(s.alt, s.range);
