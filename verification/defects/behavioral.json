@@ -73,8 +73,8 @@
       "edits": [
         [
           "src/glass-pfd.ts",
-          "`${Math.round(s.selectedAlt * 0.3048)}M`",
-          "`${Math.round(s.selectedAlt / 0.3048)}M`"
+          "`${Math.round(s.selectedAlt! * 0.3048)}M`",
+          "`${Math.round(s.selectedAlt! / 0.3048)}M`"
         ]
       ],
       "expect": [
@@ -524,7 +524,7 @@
       "edits": [
         [
           "src/profiles/classic.ts",
-          "k(\"STD BARO\", () => c.change({ baro: 29.92 }))",
+          "k(\"STD BARO\", () => { u.stdBaro = true; c.change({ baro: 29.92 }); })",
           "k(\"STD BARO\")"
         ]
       ],
@@ -573,8 +573,8 @@
       "edits": [
         [
           "src/glass-pfd.ts",
-          "for (const t of this.roseLabels) t.style.display = failed.heading ? \"none\" : \"inline\";",
-          "for (const t of this.roseLabels) t.style.display = \"inline\";"
+          "for (const t of this.roseLabels) setStyle(t, \"display\", failed.heading ? \"none\" : \"inline\");",
+          "for (const t of this.roseLabels) setStyle(t, \"display\", \"inline\");"
         ]
       ],
       "expect": [
