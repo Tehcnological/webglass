@@ -1,0 +1,19 @@
+{
+ "station": "EHK",
+ "node": "v26.15.0",
+ "updates": 2000000,
+ "ns_per_update": {
+  "M1_SSV": 117.3909,
+  "M2_FG": 151.0818,
+  "M3_P528": 169.99895,
+  "M4_ITM": 267.6257,
+  "M5_P528_cal": 204.79035,
+  "M6_hybrid_cal": 354.7826
+ },
+ "ns_geodesy_only": 79.3776,
+ "gzip_bytes": {
+  "p528_global": 22261,
+  "itm_station": 48914,
+  "ke_station": 23851
+ }
+}

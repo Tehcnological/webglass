@@ -1,0 +1,1032 @@
+{
+ "generated": "2026-12-15",
+ "nasr": {
+  "zip": "26_Nov_2026_CSV.zip",
+  "zip_sha256": "a533327422b14975c7b6a0987df4071cb8615351335e6a7bcf1a24d3b1daaa5e",
+  "cycle": "2026-11-26 (airways 2026-10-29)",
+  "files": {
+   "AWY_BASE.csv": "b4aae06174108cbc341c6aeb01e133024f19a8695920fa958e7c5370071ba65c",
+   "AWY_SEG_ALT.csv": "d404e5e3788ab6344e7c2de8454e6518d3a801b254e20a2d90b886dabc7beb2b",
+   "FIX_BASE.csv": "42c2b32bd38ae9a1c9e65f12451641ab21165215e19a3f7ad0b7f2fe15125aca",
+   "FIX_NAV.csv": "690d92656d8aa8e2c7f2ca180234f6bc56929e5defd19488157479d9bb203a85",
+   "NAV_BASE.csv": "49e032debe9918c2358357763ca09d5e734b304161aefa483dcff8f0a7fa3e5e",
+   "NAV_RMK.csv": "b1bf683a6e4bc3db258c6042b108accd2a18e4c7b97a253efdff7b91d3e9aa74"
+  }
+ },
+ "itu_p528_zip": {
+  "file": "P528-5.zip",
+  "sha256": "64c28ec344773effc08db62b2c02489099bb29f051daaddd85c6b96e64b8a204",
+  "note": "ITU copyright; read locally for validation only, not redistributed"
+ },
+ "reference_code": {
+  "p528": {
+   "url": "https://github.com/NTIA/p528",
+   "commit": "34c6e281ce9fe089ca06d915bb9061cb57750a52",
+   "license_file": "LICENSE.md",
+   "license_git_blob": "196d7d40393a5f54b5f56cddefd4552161c388fa",
+   "license": "NTIA software release: US Government work (17 U.S.C. 105), worldwide royalty-free grant; modified works should carry a change notice. Used unmodified (compiled only).",
+   "dll_sha256": "6efbdec8f558b2e0cdae193d1948a15b17911abb542f2dc996ee9c280bfa8a51"
+  },
+  "itm": {
+   "url": "https://github.com/NTIA/itm",
+   "commit": "62168e686e8af4a234cf3f8067d80b543a5d52ef",
+   "license_file": "LICENSE.md",
+   "license_git_blob": "196d7d40393a5f54b5f56cddefd4552161c388fa",
+   "license": "NTIA software release: US Government work (17 U.S.C. 105), worldwide royalty-free grant; modified works should carry a change notice. Used unmodified (compiled only).",
+   "dll_sha256": "b546f327e0ec2bf811b2f48d242d3c41da36bffae744171c167622b8c375cb9b"
+  }
+ },
+ "flightgear": {
+  "newnavradio": "flightgear@13b78725aefdc219852938b2f1c72bd3b085b59c src/Instrumentation/newnavradio.cxx",
+  "range_tables": {
+   "range.high": "fd333ed8006e865df4ea2097f87063a8911767b6d8a7190e8b3f33221bb1fd5b",
+   "range.low": "2e3690b0b65c69176a411e400f945bc862410aebbaee57589e69a627bb3ae368",
+   "range.term": "756fb019f91aaa93f967812ffeadc5163cfa38da7950af615abc3b833783ebe8"
+  },
+  "fgdata_commit": "6871bfbaf045cccea15e0b2957461b4141c0c25e",
+  "license": "GPL-2.0-or-later"
+ },
+ "terrain": {
+  "source": "USGS 3DEP 3DEPElevation ImageServer exportImage, 30 arc-second, int16 m",
+  "license": "USGS: public domain",
+  "retrieved": "2026-12-15",
+  "radius_nm": 120.0,
+  "total_bytes": 39706376,
+  "files": [
+   {
+    "id": "BOI",
+    "bbox": [
+     -118.95,
+     41.55,
+     -113.43333333333334,
+     45.55833333333333
+    ],
+    "size": [
+     662,
+     481
+    ],
+    "bytes": 787402,
+    "sha256": "02c289f08f4a59e87fed6bee96e5a4578221402f9cdb7e007b2d43b878a48d9e",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-118.95,41.55,-113.43333333333334,45.55833333333333&bboxSR=4326&imageSR=4326&size=662,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "CCR",
+    "bbox": [
+     -124.58333333333333,
+     36.041666666666664,
+     -119.5,
+     40.05
+    ],
+    "size": [
+     610,
+     481
+    ],
+    "bytes": 623538,
+    "sha256": "c53f4a0c1a5fad780a666d5d12ec6463381014f2aed06de1d055436a095dc368",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-124.58333333333333,36.041666666666664,-119.5,40.05&bboxSR=4326&imageSR=4326&size=610,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "CIM",
+    "bbox": [
+     -107.35833333333333,
+     34.49166666666667,
+     -102.38333333333333,
+     38.49166666666667
+    ],
+    "size": [
+     597,
+     480
+    ],
+    "bytes": 656306,
+    "sha256": "427817ca1f70d96d459c14fb8b8aa05e060661ab6f45b8e42595a83eeb37c421",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-107.35833333333333,34.49166666666667,-102.38333333333333,38.49166666666667&bboxSR=4326&imageSR=4326&size=597,480&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "DSD",
+    "bbox": [
+     -124.1,
+     42.25,
+     -118.50833333333333,
+     46.25833333333333
+    ],
+    "size": [
+     671,
+     481
+    ],
+    "bytes": 787402,
+    "sha256": "53bafc7f08ed5b065b7f007e71ba98fb90b3eeb76aed045f0ac85ee2666d5e26",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-124.1,42.25,-118.50833333333333,46.25833333333333&bboxSR=4326&imageSR=4326&size=671,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "EHK",
+    "bbox": [
+     -115.6,
+     35.78333333333333,
+     -110.53333333333333,
+     39.791666666666664
+    ],
+    "size": [
+     608,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "1ba0b0c2dcf4a0d6d90bc49cdb608723682b72b1150ec5187d928874f97d5b59",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-115.6,35.78333333333333,-110.53333333333333,39.791666666666664&bboxSR=4326&imageSR=4326&size=608,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "FHU",
+    "bbox": [
+     -112.70833333333333,
+     29.583333333333332,
+     -108.00833333333333,
+     33.59166666666667
+    ],
+    "size": [
+     564,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "11e9c7ce28013a13fabfed552a999a99c4523c4c75558dffb13b32b283b725e5",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-112.70833333333333,29.583333333333332,-108.00833333333333,33.59166666666667&bboxSR=4326&imageSR=4326&size=564,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "FQF",
+    "bbox": [
+     -107.225,
+     37.68333333333333,
+     -102.01666666666667,
+     41.69166666666666
+    ],
+    "size": [
+     625,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "18fb32a556f35df0580c801c8f3ed3a3250711565bc026b9724ec49f79202081",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-107.225,37.68333333333333,-102.01666666666667,41.69166666666666&bboxSR=4326&imageSR=4326&size=625,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "IMB",
+    "bbox": [
+     -122.52499999999999,
+     42.641666666666666,
+     -116.89999999999999,
+     46.65
+    ],
+    "size": [
+     675,
+     481
+    ],
+    "bytes": 787402,
+    "sha256": "493d1467c062f5ffd8fd2b09a2bbc57876a794388635ac287d60add79549bfef",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-122.52499999999999,42.641666666666666,-116.89999999999999,46.65&bboxSR=4326&imageSR=4326&size=675,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "LAR",
+    "bbox": [
+     -108.38333333333333,
+     39.333333333333336,
+     -103.05833333333334,
+     43.34166666666667
+    ],
+    "size": [
+     639,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "4aeddc0f4adfb35532b3e833b5ea83caf03e3f1b40f0b2177bee74f9048737e3",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-108.38333333333333,39.333333333333336,-103.05833333333334,43.34166666666667&bboxSR=4326&imageSR=4326&size=639,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "LCU",
+    "bbox": [
+     -116.50833333333333,
+     39.358333333333334,
+     -111.175,
+     43.36666666666667
+    ],
+    "size": [
+     640,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "b669f5fa924f41d7b9f2ac777af45c6931f2dd663eef563884ba21b5e2753540",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-116.50833333333333,39.358333333333334,-111.175,43.36666666666667&bboxSR=4326&imageSR=4326&size=640,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "LHS",
+    "bbox": [
+     -121.00833333333333,
+     32.68333333333333,
+     -116.14166666666667,
+     36.68333333333333
+    ],
+    "size": [
+     584,
+     480
+    ],
+    "bytes": 656306,
+    "sha256": "36bc89a305feb5fd076786ce8a254b902fc0e1c755ea30372d65121efad6b233",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-121.00833333333333,32.68333333333333,-116.14166666666667,36.68333333333333&bboxSR=4326&imageSR=4326&size=584,480&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "MZB",
+    "bbox": [
+     -119.60833333333333,
+     30.78333333333333,
+     -114.84166666666667,
+     34.78333333333333
+    ],
+    "size": [
+     572,
+     480
+    ],
+    "bytes": 590770,
+    "sha256": "93b7138ad36360d9d8515593ca7b362dfd44ace51b1c8858a60d34930e97dfb6",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-119.60833333333333,30.78333333333333,-114.84166666666667,34.78333333333333&bboxSR=4326&imageSR=4326&size=572,480&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "PVU",
+    "bbox": [
+     -114.34166666666667,
+     38.208333333333336,
+     -109.1,
+     42.21666666666667
+    ],
+    "size": [
+     629,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "11baf0aff94f23539803127ce8451661db94b8d23a42dd421d8048c9723e6733",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-114.34166666666667,38.208333333333336,-109.1,42.21666666666667&bboxSR=4326&imageSR=4326&size=629,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "SGD",
+    "bbox": [
+     -124.91666666666667,
+     36.175,
+     -119.825,
+     40.18333333333333
+    ],
+    "size": [
+     611,
+     481
+    ],
+    "bytes": 623538,
+    "sha256": "0e777deee8d816d50fb327eeb833bb64af86c0e0ce06a13b770ad711d08231a6",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-124.91666666666667,36.175,-119.825,40.18333333333333&bboxSR=4326&imageSR=4326&size=611,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "TRM",
+    "bbox": [
+     -118.56666666666666,
+     31.625,
+     -113.75833333333333,
+     35.63333333333333
+    ],
+    "size": [
+     577,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "227c606177a5a262e07283b7d90314aa97c97f03aa3ba9449dbf82f6c9103db6",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-118.56666666666666,31.625,-113.75833333333333,35.63333333333333&bboxSR=4326&imageSR=4326&size=577,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "ANW",
+    "bbox": [
+     -102.70833333333333,
+     40.56666666666666,
+     -97.275,
+     44.575
+    ],
+    "size": [
+     652,
+     481
+    ],
+    "bytes": 787402,
+    "sha256": "0bdc45f1de702ed38272949419886f79fae264e366d363fab441a1e34f9ae84a",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-102.70833333333333,40.56666666666666,-97.275,44.575&bboxSR=4326&imageSR=4326&size=652,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "BJB",
+    "bbox": [
+     -90.88333333333333,
+     41.416666666666664,
+     -85.36666666666666,
+     45.425
+    ],
+    "size": [
+     662,
+     481
+    ],
+    "bytes": 787402,
+    "sha256": "ffb099fc7ace027a82deae2164a755f74a9242cddfbd0cbde68d724ff51d9311",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-90.88333333333333,41.416666666666664,-85.36666666666666,45.425&bboxSR=4326&imageSR=4326&size=662,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "BUM",
+    "bbox": [
+     -97.04166666666667,
+     36.266666666666666,
+     -91.94166666666666,
+     40.275
+    ],
+    "size": [
+     612,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "9190c64c2715facebe0cb7db7c17129f8e3d7835d2d45b46e13a1cd7d82e8f3e",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-97.04166666666667,36.266666666666666,-91.94166666666666,40.275&bboxSR=4326&imageSR=4326&size=612,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "ECS",
+    "bbox": [
+     -107.08333333333333,
+     41.875,
+     -101.53333333333333,
+     45.88333333333333
+    ],
+    "size": [
+     666,
+     481
+    ],
+    "bytes": 787402,
+    "sha256": "e7a4f92bb5c24a68423eb6846246b80710acd7af5ecacb1a653072794bfd0130",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-107.08333333333333,41.875,-101.53333333333333,45.88333333333333&bboxSR=4326&imageSR=4326&size=666,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "EMG",
+    "bbox": [
+     -95.96666666666667,
+     30.4,
+     -91.225,
+     34.4
+    ],
+    "size": [
+     569,
+     480
+    ],
+    "bytes": 656306,
+    "sha256": "068782bb35e440bc0603c8a67e3702d8bbab39f6c7c0172133af0cf71fcf7635",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-95.96666666666667,30.4,-91.225,34.4&bboxSR=4326&imageSR=4326&size=569,480&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "EWO",
+    "bbox": [
+     -88.2,
+     35.625,
+     -83.15,
+     39.63333333333333
+    ],
+    "size": [
+     606,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "25debbac3e7990a532e336f4f4011d9f49bb1b67764253722aefb262e4ea9caf",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-88.2,35.625,-83.15,39.63333333333333&bboxSR=4326&imageSR=4326&size=606,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "LMN",
+    "bbox": [
+     -96.6,
+     38.59166666666667,
+     -91.33333333333333,
+     42.6
+    ],
+    "size": [
+     632,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "5140e0a5e4c9978ae8b04a5e3d68f239738cfaefdbc2c70b6dd8649a785057c6",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-96.6,38.59166666666667,-91.33333333333333,42.6&bboxSR=4326&imageSR=4326&size=632,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "LOA",
+    "bbox": [
+     -98.30833333333334,
+     29.125,
+     -93.625,
+     33.125
+    ],
+    "size": [
+     562,
+     480
+    ],
+    "bytes": 656306,
+    "sha256": "d717f30e208f47d56deac519e1dc11f77930c6811c3bf4c480f3e34cbe0cbc3d",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-98.30833333333334,29.125,-93.625,33.125&bboxSR=4326&imageSR=4326&size=562,480&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "MAF",
+    "bbox": [
+     -104.55,
+     30.008333333333333,
+     -99.83333333333333,
+     34.00833333333333
+    ],
+    "size": [
+     566,
+     480
+    ],
+    "bytes": 656306,
+    "sha256": "822511227ce6006db7034841381c4ab25d8ea83b15df418e86ba755c32d6dde3",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-104.55,30.008333333333333,-99.83333333333333,34.00833333333333&bboxSR=4326&imageSR=4326&size=566,480&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "MCI",
+    "bbox": [
+     -97.325,
+     37.28333333333333,
+     -92.15,
+     41.291666666666664
+    ],
+    "size": [
+     621,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "51286d55f69661edc740d0b0b1dcc06f6a2555f4a2b55febcec84e6a56fa4fe3",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-97.325,37.28333333333333,-92.15,41.291666666666664&bboxSR=4326&imageSR=4326&size=621,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "MMB",
+    "bbox": [
+     -102.36666666666666,
+     34.34166666666667,
+     -97.39166666666667,
+     38.35
+    ],
+    "size": [
+     597,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "f17954e32c5389b0d099a9b8c51948a95e42ebf884d19bc1e319b63b6c243597",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-102.36666666666666,34.34166666666667,-97.39166666666667,38.35&bboxSR=4326&imageSR=4326&size=597,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "ONL",
+    "bbox": [
+     -101.4,
+     40.46666666666667,
+     -95.975,
+     44.475
+    ],
+    "size": [
+     651,
+     481
+    ],
+    "bytes": 787402,
+    "sha256": "18c6cafa0e771d9621371151b57a8169fbe4010b371d5e4270d904a4d13384f1",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-101.4,40.46666666666667,-95.975,44.475&bboxSR=4326&imageSR=4326&size=651,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "PVW",
+    "bbox": [
+     -104.20833333333333,
+     32.083333333333336,
+     -99.375,
+     36.09166666666667
+    ],
+    "size": [
+     580,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "64b43e72d81fd3e4e88fd37656cdea122d61d408c2fcd3edc832846c4d270892",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-104.20833333333333,32.083333333333336,-99.375,36.09166666666667&bboxSR=4326&imageSR=4326&size=580,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "SBI",
+    "bbox": [
+     -96.34166666666667,
+     27.683333333333334,
+     -91.73333333333333,
+     31.691666666666666
+    ],
+    "size": [
+     553,
+     481
+    ],
+    "bytes": 558002,
+    "sha256": "04cccf035128a35493d7d2d732edf31d50895adff417ee1fd638066a3590564e",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-96.34166666666667,27.683333333333334,-91.73333333333333,31.691666666666666&bboxSR=4326&imageSR=4326&size=553,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "SPW",
+    "bbox": [
+     -97.94166666666666,
+     41.15833333333333,
+     -92.45833333333333,
+     45.166666666666664
+    ],
+    "size": [
+     658,
+     481
+    ],
+    "bytes": 787402,
+    "sha256": "929165bda64fec1d2b7dac201efdb64dbc3a87a522c11be74b9b4263a0bfc620",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-97.94166666666666,41.15833333333333,-92.45833333333333,45.166666666666664&bboxSR=4326&imageSR=4326&size=658,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "BZM",
+    "bbox": [
+     -83.70833333333333,
+     33.86666666666667,
+     -78.76666666666667,
+     37.875
+    ],
+    "size": [
+     593,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "14d56f1f9df544afd3c5d191f85665a2fb99d4e5df34a034be06c9adb4344391",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-83.70833333333333,33.86666666666667,-78.76666666666667,37.875&bboxSR=4326&imageSR=4326&size=593,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "CAE",
+    "bbox": [
+     -83.46666666666667,
+     31.858333333333334,
+     -78.64166666666667,
+     35.858333333333334
+    ],
+    "size": [
+     579,
+     480
+    ],
+    "bytes": 656306,
+    "sha256": "c26acce43783a576f44ec17d94d20d607b05a18c391242828dc2e7f8be9aee8c",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-83.46666666666667,31.858333333333334,-78.64166666666667,35.858333333333334&bboxSR=4326&imageSR=4326&size=579,480&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "DHP",
+    "bbox": [
+     -82.575,
+     23.8,
+     -78.125,
+     27.8
+    ],
+    "size": [
+     534,
+     480
+    ],
+    "bytes": 394162,
+    "sha256": "ef9d30197e926f12e84f11bf1154afdcc55df6ac2777dc5afd5b30e029c11104",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-82.575,23.8,-78.125,27.8&bboxSR=4326&imageSR=4326&size=534,480&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "EWN",
+    "bbox": [
+     -79.49166666666666,
+     33.06666666666666,
+     -74.6,
+     37.075
+    ],
+    "size": [
+     587,
+     481
+    ],
+    "bytes": 558002,
+    "sha256": "cd50523dc3cb9ddbb43a54350ee4fffb2bbb88aecdc647d7ec87fe1e1da2f429",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-79.49166666666666,33.06666666666666,-74.6,37.075&bboxSR=4326&imageSR=4326&size=587,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "GZG",
+    "bbox": [
+     -84.58333333333333,
+     34.825,
+     -79.575,
+     38.825
+    ],
+    "size": [
+     601,
+     480
+    ],
+    "bytes": 656306,
+    "sha256": "01c0c82015f702d31834a7df8aebedabccfcc1088f73857e9e93ba2a8b6726c1",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-84.58333333333333,34.825,-79.575,38.825&bboxSR=4326&imageSR=4326&size=601,480&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "HPW",
+    "bbox": [
+     -79.63333333333333,
+     35.325,
+     -74.6,
+     39.333333333333336
+    ],
+    "size": [
+     604,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "77ab98846bd0d1c9c4f9c390cedbbfddb23ca03b783770df4c12595c91370378",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-79.63333333333333,35.325,-74.6,39.333333333333336&bboxSR=4326&imageSR=4326&size=604,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "LFT",
+    "bbox": [
+     -94.30833333333334,
+     28.191666666666666,
+     -89.675,
+     32.2
+    ],
+    "size": [
+     556,
+     481
+    ],
+    "bytes": 492466,
+    "sha256": "f60153867cfe6989b7c87fd45c0a72bc237fd27f63cf065e2afe5a9ee26b4688",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-94.30833333333334,28.191666666666666,-89.675,32.2&bboxSR=4326&imageSR=4326&size=556,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "LSU",
+    "bbox": [
+     -93.61666666666666,
+     28.483333333333334,
+     -88.96666666666667,
+     32.49166666666667
+    ],
+    "size": [
+     558,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "cbacd8fa6437d291b4112771f68f06bdcdbd64572a1bf404d763cb8d051e139d",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-93.61666666666666,28.483333333333334,-88.96666666666667,32.49166666666667&bboxSR=4326&imageSR=4326&size=558,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "MCB",
+    "bbox": [
+     -92.6,
+     29.3,
+     -87.91666666666667,
+     33.30833333333333
+    ],
+    "size": [
+     562,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "da0d0f54aba180b8622018abd4460d1d24ba4a4915e1d080a78c3c6f5eb3579e",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-92.6,29.3,-87.91666666666667,33.30833333333333&bboxSR=4326&imageSR=4326&size=562,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "MLB",
+    "bbox": [
+     -82.90833333333333,
+     26.099999999999998,
+     -78.36666666666666,
+     30.108333333333334
+    ],
+    "size": [
+     545,
+     481
+    ],
+    "bytes": 394162,
+    "sha256": "e241ea29165a5a17834c9d6ee108a89417bd92a72a3ac97f189d5faf3af0b164",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-82.90833333333333,26.099999999999998,-78.36666666666666,30.108333333333334&bboxSR=4326&imageSR=4326&size=545,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "ODF",
+    "bbox": [
+     -85.73333333333333,
+     32.69166666666666,
+     -80.86666666666666,
+     36.7
+    ],
+    "size": [
+     584,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "98b21a6cd0d3989bb71d96caaddc76e785cc685eda0f0c055fa56448af901240",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-85.73333333333333,32.69166666666666,-80.86666666666666,36.7&bboxSR=4326&imageSR=4326&size=584,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "OKW",
+    "bbox": [
+     -89.64166666666667,
+     31.233333333333334,
+     -84.85833333333333,
+     35.24166666666667
+    ],
+    "size": [
+     574,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "3b2a2ad7a6afde2839961428cb151fee3726cf8dfa4d8d872f25cdbdfc7626f0",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-89.64166666666667,31.233333333333334,-84.85833333333333,35.24166666666667&bboxSR=4326&imageSR=4326&size=574,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "RQZ",
+    "bbox": [
+     -89.075,
+     32.791666666666664,
+     -84.19166666666666,
+     36.8
+    ],
+    "size": [
+     586,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "db64456c58edfd2850fb225037b2f17f1d7ab7cd7e29b20a10b55e5b992deb16",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-89.075,32.791666666666664,-84.19166666666666,36.8&bboxSR=4326&imageSR=4326&size=586,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "SOT",
+    "bbox": [
+     -85.51666666666667,
+     33.78333333333333,
+     -80.58333333333333,
+     37.791666666666664
+    ],
+    "size": [
+     592,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "2a8e6fd0fcb93179ed5a5eae13d9e14efd3a54f2e2521abdd948513281b0fdd2",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-85.51666666666667,33.78333333333333,-80.58333333333333,37.791666666666664&bboxSR=4326&imageSR=4326&size=592,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "SUG",
+    "bbox": [
+     -84.725,
+     33.4,
+     -79.80833333333334,
+     37.40833333333333
+    ],
+    "size": [
+     590,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "2c62b66e06db72da867c477f6926f81c4d40c31a94674a15c957ac5e1f23e18b",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-84.725,33.4,-79.80833333333334,37.40833333333333&bboxSR=4326&imageSR=4326&size=590,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "ART",
+    "bbox": [
+     -78.84166666666667,
+     41.95,
+     -73.28333333333333,
+     45.958333333333336
+    ],
+    "size": [
+     667,
+     481
+    ],
+    "bytes": 787402,
+    "sha256": "08ad36ae30440d27732d05afabe9a57ce41fda6ecd602a0e5a2e950d2ee40e98",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-78.84166666666667,41.95,-73.28333333333333,45.958333333333336&bboxSR=4326&imageSR=4326&size=667,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "BOS",
+    "bbox": [
+     -73.7,
+     40.358333333333334,
+     -68.28333333333333,
+     44.358333333333334
+    ],
+    "size": [
+     650,
+     480
+    ],
+    "bytes": 721866,
+    "sha256": "c35beff519e14063fefeda4a71779041138760f951f24047191101b5c703ad4b",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-73.7,40.358333333333334,-68.28333333333333,44.358333333333334&bboxSR=4326&imageSR=4326&size=650,480&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "CRI",
+    "bbox": [
+     -76.53333333333333,
+     38.608333333333334,
+     -71.25833333333333,
+     42.61666666666667
+    ],
+    "size": [
+     633,
+     481
+    ],
+    "bytes": 590770,
+    "sha256": "ec39b1d175e665f25141c6319426939cd4d58f3ccb8884c13629535e0b4a92cd",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-76.53333333333333,38.608333333333334,-71.25833333333333,42.61666666666667&bboxSR=4326&imageSR=4326&size=633,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "ENE",
+    "bbox": [
+     -73.36666666666666,
+     41.425,
+     -67.85833333333333,
+     45.425
+    ],
+    "size": [
+     661,
+     480
+    ],
+    "bytes": 754634,
+    "sha256": "a66825c02ed20036e10fea31fadae06edba4f8825099eba08661e71ed4097379",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-73.36666666666666,41.425,-67.85833333333333,45.425&bboxSR=4326&imageSR=4326&size=661,480&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "ETG",
+    "bbox": [
+     -80.8,
+     39.208333333333336,
+     -75.48333333333333,
+     43.21666666666667
+    ],
+    "size": [
+     638,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "c2992cd280e3439e723ab8ffc4f725c3da5a142188d8c7afa192ced2bf74ed86",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-80.8,39.208333333333336,-75.48333333333333,43.21666666666667&bboxSR=4326&imageSR=4326&size=638,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "FBC",
+    "bbox": [
+     -86.40833333333333,
+     38.95,
+     -81.10833333333333,
+     42.958333333333336
+    ],
+    "size": [
+     636,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "66041e174e1e1160f1edf2c7feff034d7f9bf047229485a4b0507204549e4ee1",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-86.40833333333333,38.95,-81.10833333333333,42.958333333333336&bboxSR=4326&imageSR=4326&size=636,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "FJC",
+    "bbox": [
+     -78.1,
+     38.725,
+     -72.81666666666666,
+     42.733333333333334
+    ],
+    "size": [
+     634,
+     481
+    ],
+    "bytes": 623538,
+    "sha256": "823864aa1151bce5ec2bc29de80be0294e9dc0c28a8df8f89557e4b3876e4594",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-78.1,38.725,-72.81666666666666,42.733333333333334&bboxSR=4326&imageSR=4326&size=634,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "FNT",
+    "bbox": [
+     -86.48333333333333,
+     40.96666666666667,
+     -81.00833333333333,
+     44.96666666666667
+    ],
+    "size": [
+     657,
+     480
+    ],
+    "bytes": 787402,
+    "sha256": "6c77271649d607358c7649a013f0f1f653f19ceb17a14812f6d8c22519c4ef18",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-86.48333333333333,40.96666666666667,-81.00833333333333,44.96666666666667&bboxSR=4326&imageSR=4326&size=657,480&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "HTO",
+    "bbox": [
+     -74.96666666666667,
+     38.916666666666664,
+     -69.66666666666667,
+     42.925
+    ],
+    "size": [
+     636,
+     481
+    ],
+    "bytes": 459698,
+    "sha256": "7dc45012a976da5286b519f6ff22e09364f4044e3693d82c9a9f004199fc61a3",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-74.96666666666667,38.916666666666664,-69.66666666666667,42.925&bboxSR=4326&imageSR=4326&size=636,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "HVQ",
+    "bbox": [
+     -84.325,
+     36.35,
+     -79.21666666666667,
+     40.35
+    ],
+    "size": [
+     613,
+     480
+    ],
+    "bytes": 656306,
+    "sha256": "c006382d742a1161d8ca3ad3a2d64ead847bf5e7983be035cb35ae7f1fda0489",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-84.325,36.35,-79.21666666666667,40.35&bboxSR=4326&imageSR=4326&size=613,480&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "MGW",
+    "bbox": [
+     -82.45833333333333,
+     37.55,
+     -77.26666666666667,
+     41.55833333333333
+    ],
+    "size": [
+     623,
+     481
+    ],
+    "bytes": 656306,
+    "sha256": "54fbe8ff1a9a6ce03c5e8f867e1367a1389ef986141b8f4e7ea06166a03f80d7",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-82.45833333333333,37.55,-77.26666666666667,41.55833333333333&bboxSR=4326&imageSR=4326&size=623,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "MOL",
+    "bbox": [
+     -81.64166666666667,
+     35.9,
+     -76.56666666666666,
+     39.9
+    ],
+    "size": [
+     609,
+     480
+    ],
+    "bytes": 656306,
+    "sha256": "493df7eb826d661449cc32198e2753466942de96b3386fba11c7090db2472c04",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-81.64166666666667,35.9,-76.56666666666666,39.9&bboxSR=4326&imageSR=4326&size=609,480&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "PUT",
+    "bbox": [
+     -74.53333333333333,
+     39.95,
+     -69.15,
+     43.958333333333336
+    ],
+    "size": [
+     646,
+     481
+    ],
+    "bytes": 689098,
+    "sha256": "65345b738c7bd05d601a884fe44128562aac238fe7373f18f1cfb44814e0f130",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-74.53333333333333,39.95,-69.15,43.958333333333336&bboxSR=4326&imageSR=4326&size=646,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "SEG",
+    "bbox": [
+     -79.525,
+     38.791666666666664,
+     -74.24166666666666,
+     42.791666666666664
+    ],
+    "size": [
+     634,
+     480
+    ],
+    "bytes": 656306,
+    "sha256": "1236b6e4a04032b58eb9f804246b8cd77534ffc8265eaafbd1b6eaf63a1af7c0",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-79.525,38.791666666666664,-74.24166666666666,42.791666666666664&bboxSR=4326&imageSR=4326&size=634,480&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   },
+   {
+    "id": "SLT",
+    "bbox": [
+     -80.64166666666667,
+     39.50833333333333,
+     -75.3,
+     43.516666666666666
+    ],
+    "size": [
+     641,
+     481
+    ],
+    "bytes": 787402,
+    "sha256": "7815da7e777af4cc42749aaab2d14aa08f5da4c2642c5d2732291e52f86a885e",
+    "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-80.64166666666667,39.50833333333333,-75.3,43.516666666666666&bboxSR=4326&imageSR=4326&size=641,481&format=tiff&pixelType=S16&noData=-32768&interpolation=RSP_BilinearInterpolation&f=image"
+   }
+  ]
+ },
+ "derived": {
+  "data/evidence.json": "6d4c2ad30690dc697c55985d08c15a668033a52d168c67a3a43eb89c14590109",
+  "data/provenance_terrain.json": "7f4e20bb178728de06d1f577fde181999a82e56ea2587c4923ed7e6a5ba5b547",
+  "data/restrictions_parsed.json": "41ef50fb6465d8a5ae37b4f02b93420d4061a3326843da75311246d6a8b9c674",
+  "data/sample.json": "70547fdd0dfecef5ad9535d41628991ddf9b88e878c57cc8b82e7a8f174b8223",
+  "data/station_features.json": "f1948b66f2303c851619b5b6157611dc28ec45a0c9a23fbb21daf727f20b4c9f",
+  "data/stations_all.json": "afac7f93de633ca2ad6031d6327bd018f80010efb6c6e1c146b853e1e2aaf853",
+  "results/bench.json": "25dadbfc6ed6b944960055bd36bb00d2ec9837e109e935af1620b168b1c205eb",
+  "results/comparison.json": "6593da2d4cd0f22f86c5b3deae6148ea5abaf9a7b00b3faa0a369276f65f17e1",
+  "results/double_counting.json": "5813e1300eccc294b8443a7ee1ebf14160c6e05a58f949330703a4513ae46f84",
+  "results/identifiability.json": "d049f666754437657e3f21139734ea215767b168eba5eaae8890be2896a422b7",
+  "results/ref_validation.json": "81a6babaa59f24eb9a6ecb434d957fb6e55e2a40895caf64dbe4359f997165fe",
+  "results/tables.json": "26fff68e1d461ce0adb38492761228c228e5f802d692291a7f6b36101530d18f"
+ }
+}
