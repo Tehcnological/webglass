@@ -43,6 +43,17 @@ jobs:
       - name: Fail-closed verification run
         run: node verification/run.mjs --report verification/reports/run.json
 
+      # The base revision's tests that this change left unchanged, run against this build: nothing added to a test file
+      # can reach the tests that already existed (verification/README.md, Integrity).
+      - name: Base revision's unchanged tests on this build
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch -q --no-tags --depth=1 origin "$BASE"
+          git worktree add --detach ../base "$BASE"
+          node verification/run.mjs --base ../base --report verification/reports/base-tests.json
+
       # Sites install this commit from GitHub without building, so dist/ and the generated src/svg/ have to match.
       - name: Committed dist/ and src/svg/ are current
         run: |

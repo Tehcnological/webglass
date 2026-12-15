@@ -17,10 +17,10 @@ const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i > 0 ?
 const ROOT = resolve(".");
 const catalog = JSON.parse(readFileSync(arg("catalog", "verification/defects/catalog.json"), "utf8"));
 const only = arg("only")?.split(",");
-const gates = arg("gates", "unit,integrity").split(",");
+const gates = arg("gates", "unit,base,integrity").split(",");
 const policy = JSON.parse(readFileSync("verification/policy.json", "utf8"));
 const trusted = snapshot(ROOT, policy);
-const SKIP = new Set([".git", "node_modules", "bench/results", "verification/reports", ".claude"]);
+const SKIP = new Set([".git", "node_modules", "bench/results", "verification/reports", ".claude", "test-base"]);
 
 function copyTree() {
   const dir = mkdtempSync(join(tmpdir(), "defect-"));
@@ -48,6 +48,14 @@ const GATES = {
   unit: dir => {
     // The trusted runner and reporter, measuring the copy.
     const r = sh(dir, process.execPath, [join(ROOT, "verification/run.mjs"), "--report", "run.json", "--policy", join(ROOT, "verification/policy.json")], 15 * 60e3);
+    if (r.error) return [`timeout or error: ${r.error.message}`];
+    if (r.status === 0) return [];
+    const lines = r.stdout.split("\n").filter(l => /^(failed|skipped|todo|missing-from-run|runner): /.test(l));
+    return lines.length ? lines : [`exit ${r.status}`];
+  },
+  // The trusted tree's unchanged tests against the copy's build, as PR CI's base-tests step does.
+  base: dir => {
+    const r = sh(dir, process.execPath, [join(ROOT, "verification/run.mjs"), "--base", ROOT, "--policy", join(ROOT, "verification/policy.json")], 15 * 60e3);
     if (r.error) return [`timeout or error: ${r.error.message}`];
     if (r.status === 0) return [];
     const lines = r.stdout.split("\n").filter(l => /^(failed|skipped|todo|missing-from-run|runner): /.test(l));

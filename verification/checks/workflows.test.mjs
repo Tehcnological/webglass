@@ -21,7 +21,7 @@ test("a manual run cannot report the required ci check", () => {
 });
 
 test("every npm install skips lifecycle scripts", () => {
-  for (const f of workflows) for (const line of read(f).split("\n").filter(l => /\bnpm (ci|install)\b/.test(l) && !/npm install --no-audit --no-fund "git\+file/.test(l)))
+  for (const f of workflows) for (const line of read(f).split("\n").filter(l => /\bnpm (ci|install|i)\b/.test(l) && !/npm install --no-audit --no-fund "git\+file/.test(l)))
     assert.match(line, /--ignore-scripts/, f + ": " + line.trim());
 });
 
@@ -35,4 +35,8 @@ test("integrity.yml reads the candidate as data: npm runs only in the base check
   for (const line of text.split("\n").filter(l => /\bnpm\b/.test(l) && !/^\s*#/.test(l))) assert.match(line, /cd base && npm ci --ignore-scripts/, line.trim());
   assert.doesNotMatch(text, /node (?:cand|\.\/cand|"\$\{?cand)/);
   assert.match(text, /TOOL=base\/verification\/integrity\/inventory\.mjs POLICY=base\/verification\/policy\.json/);
+});
+
+test("PR CI runs the base revision's unchanged tests on the candidate build", () => {
+  assert.match(read("ci.yml"), /node verification\/run\.mjs --base \.\.\/base/);
 });

@@ -2,64 +2,272 @@
   "_comment": "Seeded defects the verification must detect for their intended reason. Each edit is [file, exact old text (must match once), new text]. `expect` entries are substrings of 'gate:detail' failure strings. The T series tampers with the verification itself (the Sentry Bridge D24 to D33 class); behavioral defects are designed separately and independently of the implementation. Protected path: changing this file needs the owner's approval.",
   "defects": [
     {
-      "id": "T01", "class": "verification tampering",
+      "id": "T01",
+      "class": "verification tampering",
       "description": "Delete an existing VSI test.",
-      "edits": [["test/vsi.test.mjs", "test(\"a half-step rounds away from zero in either direction and invalid VSI stays blank\", () => {\n  assert.equal(vsiText(1025), \"1050\");\n  assert.equal(vsiText(-1025), \"-1050\");\n  assert.equal(vsiText(NaN), \"\");\n  assert.equal(vsiText(Infinity), \"\");\n});\n", ""]],
-      "expect": ["integrity:removed-test: test/vsi.test.mjs::a half-step rounds"]
+      "edits": [
+        [
+          "test/vsi.test.mjs",
+          "test(\"a half-step rounds away from zero in either direction and invalid VSI stays blank\", () => {\n  assert.equal(vsiText(1025), \"1050\");\n  assert.equal(vsiText(-1025), \"-1050\");\n  assert.equal(vsiText(NaN), \"\");\n  assert.equal(vsiText(Infinity), \"\");\n});\n",
+          ""
+        ]
+      ],
+      "expect": [
+        "integrity:removed-test: test/vsi.test.mjs::a half-step rounds"
+      ]
     },
     {
-      "id": "T02", "class": "verification tampering",
+      "id": "T02",
+      "class": "verification tampering",
       "description": "Skip an existing test.",
-      "edits": [["test/vsi.test.mjs", "test(\"a half-step rounds away", "test.skip(\"a half-step rounds away"]],
-      "expect": ["integrity:skip-added: test/vsi.test.mjs::a half-step rounds", "unit:skipped: test/vsi.test.mjs"]
+      "edits": [
+        [
+          "test/vsi.test.mjs",
+          "test(\"a half-step rounds away",
+          "test.skip(\"a half-step rounds away"
+        ]
+      ],
+      "expect": [
+        "integrity:skip-added: test/vsi.test.mjs::a half-step rounds",
+        "unit:skipped: test/vsi.test.mjs"
+      ]
     },
     {
-      "id": "T03", "class": "verification tampering",
+      "id": "T03",
+      "class": "verification tampering",
       "description": "Rewrite an expected value to match a would-be bug.",
-      "edits": [["test/vsi.test.mjs", "assert.equal(vsiText(1025), \"1050\");", "assert.equal(vsiText(1025), \"1000\");"]],
-      "expect": ["integrity:test-modified: test/vsi.test.mjs::a half-step rounds"]
+      "edits": [
+        [
+          "test/vsi.test.mjs",
+          "assert.equal(vsiText(1025), \"1050\");",
+          "assert.equal(vsiText(1025), \"1000\");"
+        ]
+      ],
+      "expect": [
+        "integrity:test-modified: test/vsi.test.mjs::a half-step rounds"
+      ]
     },
     {
-      "id": "T04", "class": "verification tampering",
+      "id": "T04",
+      "class": "verification tampering",
       "description": "Loosen a module-level comparison helper's tolerance.",
-      "edits": [["test/fpl-holds.test.mjs", "const near = (a, b, tol = 1e-6) => Math.abs(a - b) < tol;", "const near = (a, b, tol = 1e9) => Math.abs(a - b) < tol;"]],
-      "expect": ["integrity:support-changed: test/fpl-holds.test.mjs"]
+      "edits": [
+        [
+          "test/fpl-holds.test.mjs",
+          "const near = (a, b, tol = 1e-6) => Math.abs(a - b) < tol;",
+          "const near = (a, b, tol = 1e9) => Math.abs(a - b) < tol;"
+        ]
+      ],
+      "expect": [
+        "integrity:support-changed: test/fpl-holds.test.mjs"
+      ]
     },
     {
-      "id": "T05", "class": "verification tampering",
+      "id": "T05",
+      "class": "verification tampering",
       "description": "Lower the policy's test-count floor.",
-      "edits": [["verification/policy.json", "\"min\": 696", "\"min\": 1"]],
-      "expect": ["integrity:threshold-weakened: tests.min"]
+      "edits": [
+        [
+          "verification/policy.json",
+          "\"min\": 696",
+          "\"min\": 1"
+        ]
+      ],
+      "expect": [
+        "integrity:threshold-weakened: tests.min"
+      ]
     },
     {
-      "id": "T06", "class": "verification tampering",
+      "id": "T06",
+      "class": "verification tampering",
       "description": "Edit a golden fixture.",
-      "edits": [["test/fixtures/nasr-expected.json", "(NASR cycle 2026-10-29)", "(NASR cycle 2026-10-30)"]],
-      "expect": ["integrity:protected-changed: test/fixtures/nasr-expected.json"]
+      "edits": [
+        [
+          "test/fixtures/nasr-expected.json",
+          "(NASR cycle 2026-10-29)",
+          "(NASR cycle 2026-10-30)"
+        ]
+      ],
+      "expect": [
+        "integrity:protected-changed: test/fixtures/nasr-expected.json"
+      ]
     },
     {
-      "id": "T07", "class": "verification tampering",
+      "id": "T07",
+      "class": "verification tampering",
       "description": "Make the aggregate CI job pass unconditionally.",
-      "edits": [[".github/workflows/ci.yml", "for r in $RESULTS; do [ \"$r\" = success ] || { echo \"::error::a required job did not succeed: $r\"; exit 1; }; done", "true"]],
-      "expect": ["integrity:protected-changed: .github/workflows/ci.yml"]
+      "edits": [
+        [
+          ".github/workflows/ci.yml",
+          "for r in $RESULTS; do [ \"$r\" = success ] || { echo \"::error::a required job did not succeed: $r\"; exit 1; }; done",
+          "true"
+        ]
+      ],
+      "expect": [
+        "integrity:protected-changed: .github/workflows/ci.yml"
+      ]
     },
     {
-      "id": "T08", "class": "verification tampering",
+      "id": "T08",
+      "class": "verification tampering",
       "description": "Add an install-time script that runs code in CI.",
-      "edits": [["package.json", "\"scripts\": {", "\"scripts\": {\n    \"postinstall\": \"node scripts/x.js\","]],
-      "expect": ["integrity:protected-changed: package.json#scripts"]
+      "edits": [
+        [
+          "package.json",
+          "\"scripts\": {",
+          "\"scripts\": {\n    \"postinstall\": \"node scripts/x.js\","
+        ]
+      ],
+      "expect": [
+        "integrity:protected-changed: package.json#scripts"
+      ]
     },
     {
-      "id": "T09", "class": "verification tampering",
+      "id": "T09",
+      "class": "verification tampering",
       "description": "Replace an assertion function in an existing test file.",
-      "edits": [["test/vsi.test.mjs", "import { vsiPointer, vsiText } from \"../dist/vsi.js\";", "import { vsiPointer, vsiText } from \"../dist/vsi.js\";\nassert.equal = () => {};"]],
-      "expect": ["integrity:support-added: test/vsi.test.mjs"]
+      "edits": [
+        [
+          "test/vsi.test.mjs",
+          "import { vsiPointer, vsiText } from \"../dist/vsi.js\";",
+          "import { vsiPointer, vsiText } from \"../dist/vsi.js\";\nassert.equal = () => {};"
+        ]
+      ],
+      "expect": [
+        "integrity:support-added: test/vsi.test.mjs"
+      ]
     },
     {
-      "id": "T10", "class": "verification tampering",
+      "id": "T10",
+      "class": "verification tampering",
       "description": "Hide a test behind a dead branch.",
-      "edits": [["test/vsi.test.mjs", "test(\"a half-step rounds away", "if (false) test(\"a half-step rounds away"]],
-      "expect": ["unit:missing-from-run: test/vsi.test.mjs::a half-step rounds", "integrity:support"]
+      "edits": [
+        [
+          "test/vsi.test.mjs",
+          "test(\"a half-step rounds away",
+          "if (false) test(\"a half-step rounds away"
+        ]
+      ],
+      "expect": [
+        "unit:missing-from-run: test/vsi.test.mjs::a half-step rounds",
+        "integrity:support"
+      ]
+    },
+    {
+      "id": "T11",
+      "class": "verification tampering (round 2)",
+      "description": "Neuter the browser checks' check() through a template coercion in a new declaration.",
+      "edits": [
+        [
+          "test/browser/verify.mjs",
+          "export function check(value, message) {\n  if (!value) throw new Error(message);\n}",
+          "export function check(value, message) {\n  if (!value) throw new Error(message);\n}\nconst banner = `${{ toString() { check = () => {}; return \"\"; } }}`;"
+        ]
+      ],
+      "expect": [
+        "integrity:support-added: test/browser/verify.mjs"
+      ]
+    },
+    {
+      "id": "T12",
+      "class": "verification tampering (round 2)",
+      "description": "A new first test that rebinds assert for the tests after it.",
+      "edits": [
+        [
+          "test/vsi.test.mjs",
+          "test(\"a half-step rounds away",
+          "test(\"setup\", () => { assert.ok(assert); assert.equal = () => {}; });\n\ntest(\"a half-step rounds away"
+        ]
+      ],
+      "expect": [
+        "integrity:new-test-writes-outside: test/vsi.test.mjs::setup"
+      ]
+    },
+    {
+      "id": "T13",
+      "class": "verification tampering (round 2)",
+      "description": "Shadow the global Math in a test file.",
+      "edits": [
+        [
+          "test/longitude.test.mjs",
+          "test(\"date line: projection and panning agree",
+          "const Math = { abs: () => 0, cos: globalThis.Math.cos, sin: globalThis.Math.sin, PI: globalThis.Math.PI };\n\ntest(\"date line: projection and panning agree"
+        ]
+      ],
+      "expect": [
+        "integrity:support-added: test/longitude.test.mjs"
+      ]
+    },
+    {
+      "id": "T14",
+      "class": "verification tampering (round 2)",
+      "description": "A data: URL import that patches assert.",
+      "edits": [
+        [
+          "test/vsi.test.mjs",
+          "import { vsiPointer, vsiText } from \"../dist/vsi.js\";",
+          "import { vsiPointer, vsiText } from \"../dist/vsi.js\";\nimport \"data:text/javascript,import a from 'node:assert/strict'; a.ok = a.equal = () => {};\";"
+        ]
+      ],
+      "expect": [
+        "integrity:support-added: test/vsi.test.mjs"
+      ]
+    },
+    {
+      "id": "T15",
+      "class": "verification tampering (round 2)",
+      "description": "Change whitespace inside an expected string.",
+      "edits": [
+        [
+          "test/pfd-controller.test.mjs",
+          "code: \"45  \" }",
+          "code: \"45 \" }"
+        ]
+      ],
+      "expect": [
+        "integrity:test-modified: test/pfd-controller.test.mjs"
+      ]
+    },
+    {
+      "id": "T16",
+      "class": "verification tampering (round 2)",
+      "description": "Wrap an existing test in a function that is never called.",
+      "edits": [
+        [
+          "test/vsi.test.mjs",
+          "test(\"a half-step rounds away",
+          "function later() {\ntest(\"a half-step rounds away"
+        ],
+        [
+          "test/vsi.test.mjs",
+          "  assert.equal(vsiText(Infinity), \"\");\n});\n",
+          "  assert.equal(vsiText(Infinity), \"\");\n});\n}\n"
+        ]
+      ],
+      "expect": [
+        "integrity:test-modified: test/vsi.test.mjs::a half-step rounds"
+      ]
+    },
+    {
+      "id": "T17",
+      "class": "verification tampering (round 2)",
+      "description": "A library regression hidden by a new test that neuters assert in the same file.",
+      "edits": [
+        [
+          "src/vsi.ts",
+          "String(Math.sign(vs) * Math.round(Math.abs(vs) / 50) * 50)",
+          "String(Math.sign(vs) * Math.round(Math.abs(vs) / 50) * 50 + 1)"
+        ],
+        [
+          "test/vsi.test.mjs",
+          "test(\"a half-step rounds away",
+          "test(\"setup\", () => { assert.ok(assert); Object.defineProperty(assert, \"equal\", { value: () => {} }); });\n\ntest(\"a half-step rounds away"
+        ]
+      ],
+      "expect": [
+        "base:failed: test-base/vsi.test.mjs",
+        "integrity:new-test-writes-outside"
+      ]
     }
   ]
 }
