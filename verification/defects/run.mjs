@@ -102,7 +102,9 @@ else for (const d of catalog.defects.filter(d => !only || only.includes(d.id))) 
   const r = evaluate(d);
   report.defects.push(r);
   const mark = r.error ? "ERROR" : r.detected_as_intended ? "detected" : r.detected ? "WRONG REASON" : "UNDETECTED";
-  console.log(`${d.id.padEnd(5)} ${mark.padEnd(12)} ${d.class}: ${r.error ?? (r.as_intended[0] ?? r.failures[0] ?? "")}`.slice(0, 220));
+  // A named failing test before the runner's own exit-status line, which every unit or base failure also produces.
+  const shown = r.as_intended[0] ?? r.failures.find(f => !/^\w+:runner: /.test(f)) ?? r.failures[0];
+  console.log(`${d.id.padEnd(5)} ${mark.padEnd(12)} ${d.class}: ${r.error ?? shown ?? ""}`.slice(0, 220));
 }
 const ds = report.defects;
 Object.assign(report, {
