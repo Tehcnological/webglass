@@ -28,7 +28,7 @@ test("an attitude failure hides the horizon: sky, ground and pitch ladder, not t
 
 test("a heading failure hides the heading readout and the rose's labels, not its ticks", () => {
   assert.match(src, /this\.p\.show\("HDG-text", !failed\.heading\)/);
-  assert.match(src, /for \(const t of this\.roseLabels\) t\.style\.display = failed\.heading \? "none" : "inline"/);
+  assert.match(src, /for \(const t of this\.roseLabels\) setStyle\(t, "display", failed\.heading \? "none" : "inline"\)/);
   assert.match(src, /this\.roseLabels = \[\.\.\.this\.p\.el\("Marks"\)!\.querySelectorAll<SVGElement>\("text"\)\]/);
   const marks = group("Marks");
   const labels = [...marks.matchAll(/<text[\s\S]*?<\/text>/g)].map((t) => t[0].replace(/<[^>]*>/g, "").trim());

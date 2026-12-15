@@ -1,3 +1,16 @@
+// Write only on change, so a set() with an unchanged state costs no DOM mutation, style recalculation or layout.
+// The comparison reads the live DOM, never a cache, so a write from anywhere else can't make it skip a needed update.
+export function setAttr(e, name, value) {
+    if (e.getAttribute(name) !== value)
+        e.setAttribute(name, value);
+}
+// Inline style reads back normalized: browsers serialize "#00ffff" as "rgb(0, 255, 255)". Compare in both forms.
+const rgb = (v) => (/^#[0-9a-f]{6}$/i.test(v) ? `rgb(${parseInt(v.slice(1, 3), 16)}, ${parseInt(v.slice(3, 5), 16)}, ${parseInt(v.slice(5, 7), 16)})` : v);
+export function setStyle(e, prop, value) {
+    const style = e.style;
+    if (style[prop] !== value && style[prop] !== rgb(value))
+        style[prop] = value;
+}
 // Degrees. Chrome draws text under a pure translation on whole pixels, so moving numbers stepped while the lines beside
 // them glided. A rotation this small, under a tenth of a pixel across a label, lets the text move as smoothly.
 // Not in FG1000 (README "Where it follows the G1000 trainer").
@@ -46,7 +59,7 @@ export class Page {
         on &&= !this.hidden.has(name);
         const e = this.el(name);
         if (e)
-            e.style.display = on ? "inline" : "none";
+            setStyle(e, "display", on ? "inline" : "none");
     }
     text(name, value, color) {
         const e = this.el(name);
@@ -56,12 +69,12 @@ export class Page {
         if (target.textContent !== value)
             target.textContent = value;
         if (color)
-            target.style.fill = color;
+            setStyle(target, "fill", color);
     }
     fill(name, color) {
         const e = this.el(name);
         if (e)
-            e.style.fill = color;
+            setStyle(e, "fill", color);
     }
     tf(name, t) {
         const e = this.el(name);
@@ -80,7 +93,7 @@ export class Page {
             const [cx, cy] = t.center ?? this.center(e);
             out += ` rotate(${rot} ${cx} ${cy})`;
         }
-        e.setAttribute("transform", out.trim());
+        setAttr(e, "transform", out.trim());
     }
     // FlightGear's default rotation center: bounding box center plus Inkscape's offset (Inkscape's y points up).
     center(e) {

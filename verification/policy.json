@@ -14,8 +14,8 @@
   ],
   "test_files": [
     "test/*.test.mjs",
-    "test/browser/verify.mjs",
-    "verification/checks/**/*.mjs"
+    "verification/checks/**/*.mjs",
+    "test/browser/*.mjs"
   ],
   "protected_paths": [
     ".github/**",
@@ -37,7 +37,8 @@
     "scripts/browser-check.mjs",
     "verification/reporter.mjs",
     "scripts/serve.mjs",
-    "verification/harden.mjs"
+    "verification/harden.mjs",
+    "test/browser/*.html"
   ],
   "allowed_skips": [],
   "thresholds": {
@@ -50,7 +51,7 @@
     "performance": {
       "max": {
         "idle_mutation_records_per_frame_p50": {
-          "classic": 25,
+          "classic": 0,
           "nxi": 0
         }
       }
