@@ -348,6 +348,8 @@ test("H3-09 NXi DME window: the frequency follows DME TUNING, NAV1 or NAV2, and 
 // accepted with or without a leading zero; minutes and seconds are two digits. Both the Tmr/Ref window and the timer box
 // are checked. The Classic half is a browser case.
 const HMS = (h, m, s) => new RegExp(`>0?${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}<`, "g");
+// The LCL clock under the timer reads the fake clock as local time: on a UTC machine it reads 00:59:59 too, so it is dropped.
+const noLcl = (out) => out.replace(/(>LCL<\/text>\s*<text[^>]*>)[^<]*/, "$1");
 
 test("H3-12 NXi timer: past an hour the minutes wrap, set by the knob and counting up", () => {
   const { pfd, c, S, K, svg } = nxiScreen();
@@ -356,7 +358,7 @@ test("H3-12 NXi timer: past an hour the minutes wrap, set by the knob and counti
   for (let n = 0; n < 9 && pfd.windowView().field !== "time"; n++) K("FMS_OUTER");
   for (let n = 0; n < 65; n++) K("FMS_INNER"); // 65 minutes
   assert.equal(pfd.timerValue(), 65 * 60);
-  let out = svg();
+  let out = noLcl(svg());
   assert.equal(out.match(HMS(1, 5, 0))?.length, 2, "window and timer box read 1:05:00");
   assert.doesNotMatch(out, />0?[01]:65:00</);
   for (let n = 0; n < 65; n++) K("FMS_INNER", -1); // back to zero
@@ -364,7 +366,7 @@ test("H3-12 NXi timer: past an hour the minutes wrap, set by the knob and counti
   K("ENT"); // START?, counting up
   for (const [sec, h, m, s] of [[3599, 0, 59, 59], [3600, 1, 0, 0], [3725, 1, 2, 5], [7322, 2, 2, 2], [36000 + 59 * 60 + 1, 10, 59, 1]]) {
     c.run(sec * 1000 - c.now());
-    assert.equal(svg().match(HMS(h, m, s))?.length, 2, `${sec} s reads ${h}:${m}:${s}`);
+    assert.equal(noLcl(svg()).match(HMS(h, m, s))?.length, 2, `${sec} s reads ${h}:${m}:${s}`);
   }
 });
 
