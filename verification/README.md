@@ -8,8 +8,8 @@ Baseline: commit `8948fb012c0f30c8c4f8289b4727938f87ce1900`. Measurements, known
 
 | Component | State |
 |---|---|
-| Fail-closed runner (`run.mjs`) | Done. In PR CI. |
-| Integrity inventory, base-revision policy (`integrity/`) | Done, with self-tests. In PR CI. |
+| Fail-closed runner (`run.mjs`, `reporter.mjs`) | Done, with self-tests. In PR CI. |
+| Integrity inventory, base-revision policy (`integrity/`, `integrity.yml`) | Done, with self-tests. Runs from the base revision on `pull_request_target` and posts `verification/integrity`. |
 | Browser checks in CI (`scripts/browser-check.mjs`) | Chromium in PR CI. Firefox and WebKit nightly, with known baseline failures listed in the policy. |
 | Benchmark and structural performance gate (`bench/`, `scripts/bench.mjs`) | Done. Idle-mutation gate in PR CI. Timings recorded, not gated. |
 | Requirements registry and traceability | Not started. The W0 test inventory is the input. |
@@ -36,34 +36,56 @@ Agreement with FlightGear is not independent evidence for code ported from Fligh
 
 ## Integrity
 
-The policy ([policy.json](policy.json)) lists protected paths, test file globs, thresholds and allowed skips. In a pull request, the `integrity` job:
+The policy ([policy.json](policy.json)) lists protected paths, test file globs, thresholds and allowed skips. The design was hardened after an adversarial review of its first version ([reviews/pr49-ci-review-round1.md](reviews/pr49-ci-review-round1.md)), which showed that the candidate could control its own measurement.
 
-1. Checks out the base revision in a separate worktree.
-2. Runs the base revision's `integrity/inventory.mjs`, with the base revision's `policy.json`, against both trees. The candidate never supplies the yardstick. Sentry Bridge read the candidate's policy, which is a gap closed here.
-3. Fails on any of these unless the owner approved:
+[`.github/workflows/integrity.yml`](../.github/workflows/integrity.yml) judges every pull request from the base revision only:
+
+1. It runs on `pull_request_target`, so the workflow file is the base branch's. A pull request cannot remove or edit the job that judges it.
+2. It checks out GitHub's merge ref as data. Its first parent is the base the change would land on.
+3. It installs the base revision's dependencies with `--ignore-scripts`. It never installs, imports or executes anything from the candidate.
+4. It runs the base revision's `integrity/inventory.mjs`, with the base revision's `policy.json` and the base's `typescript`, against both trees.
+5. It posts the commit status `verification/integrity` on the pull request's head commit. Branch protection requires that status.
 
 | Violation | Meaning |
 |---|---|
-| `removed-test` | A test ID in base is gone. |
-| `fewer-assertions` | An existing test has fewer `assert.*` / `check(` calls. |
-| `assertion-changed` | An assertion of an existing test no longer appears verbatim (whitespace-normalized). This covers changed expected values, loosened tolerances, and a strict assertion replaced by a weaker one. |
-| `skip-added`, `only-added` | `test.skip`, `{ skip }`, `t.skip()`, `todo`, `.only` on an existing test. |
-| `new-test-skipped`, `new-test-without-assertions` | A new test that proves nothing. |
+| `removed-test` | A test in base is gone. Tests with computed names are tracked by their source expression. |
+| `test-modified` | Anything in an existing test's call changed: expected values, tolerances, an early `return`, an assertion moved into a dead closure, a weaker assertion. Whitespace is ignored. The report lists the assertions that disappeared. |
+| `support-changed` | A top-level statement of a test file changed or went away: imports (`node:assert/strict` to `node:assert`), helpers (a tolerance in `near()`), data tables a loop of tests reads, `describe` wrappers, the browser checks' `verify()` loop. Tests are cut out before hashing, so adding a test inside a `describe` changes nothing. |
+| `support-added` | A new top-level statement in an existing test file that can run code when the file loads, such as `assert.equal = () => {}`. Imports, function declarations, and declarations without calls or assignments are allowed growth. |
+| `skip-added`, `only-added`, `new-test-skipped` | `.skip`, `.todo`, `.only`, `{ skip }`, an options object passed as a variable or spread, `t.skip()`, `requires(...)`, and any of these on an enclosing `describe`. |
 | `threshold-weakened`, `threshold-removed` | A `min` lowered, a `max` raised, or a threshold deleted. |
-| `protected-changed`, `-added`, `-removed` | A protected file (workflows, policy, runner, fixtures, benchmark workload, oracle data) changed. |
+| `protected-changed`, `-added`, `-removed` | A protected file (workflows, policy, runner, reporter, local server, fixtures, benchmark workload, oracle data) changed, and `package.json#scripts`, because npm scripts decide what CI executes. Binary files are hashed byte for byte. |
 
-Routine growth needs no approval: new tests with assertions, extra assertions in an existing test, and source changes. Sentry Bridge hashes every test file, so every test edit there needs approval. Here, test files are measured per test instead of hashed. That keeps ordinary development practical while still catching each kind of weakening.
+Routine growth needs no approval: new test files, new tests in existing files, pure helper declarations, and all source changes. Editing an existing test needs approval, because that changes existing evidence.
 
-Approval means the owner's latest non-comment review on the exact head commit. On a PR the owner opened (GitHub forbids self-approval), the `verification-change-approved` label counts instead. A new push voids a review. Re-run the job after approving.
+`check` exits 0 when clean and 3 on violations. Any other exit is a tool error. It fails the status and can never be approved.
 
-Fail-closed runner: `run.mjs` runs every node:test file the policy names. It fails on any failure, cancellation, skip outside `allowed_skips`, todo, or a test count under the floor. It also fails if a statically named test did not appear in the run, such as a test hidden behind a dead branch.
+Approval: the owner comments `/approve-verification <head-sha>` on the pull request (the comment re-runs the check), or the owner's latest review on that exact head commit is APPROVED. The approval is bound to that commit, so a new push needs a new approval. No label can approve.
 
-### Known limits of the integrity design
+On a push to `main`, the same measurement runs against the first parent. Violations pass only if the merged pull request was approved for its final head commit. A direct push that changes verification turns `main` red.
 
-- Plain `pull_request` means the workflow file comes from the candidate. A hostile PR can edit `ci.yml` to skip the job. The edit is caught as `protected-changed` only if the job still runs, so this guard is advisory against a hostile author, as in Sentry Bridge. The real protection is branch protection requiring the `CI / ci` check together with review of `.github/` changes. See the owner-only actions below.
-- The TypeScript parser the base tool uses comes from the candidate's `node_modules`.
-- Assertion matching is textual. A refactor that renames a variable inside an assertion shows as `assertion-changed` and needs approval. That is deliberate: the alternative misses changed expectations.
-- On `push` to main, integrity runs and reports but does not fail, because the PR run held the approval decision.
+Bootstrap: the pull request that introduces this workflow (#49) cannot be judged by it, because its base has neither the workflow nor the tool. That pull request is judged by independent review instead ([reviews/](reviews/)), and merging it is the owner's explicit decision. The first push run after it reports "Bootstrap".
+
+Fail-closed runner (PR CI): [`run.mjs`](run.mjs) runs every node:test file through [`reporter.mjs`](reporter.mjs), which reports each test and suite with its file. The run fails on:
+
+- any failure, or any skip or todo on a test or a suite, outside `allowed_skips`;
+- a test count under the floor;
+- a statically listed test that did not pass in its own file. A same-named test in another file cannot stand in for it. Template names match by pattern, and computed names by count.
+
+[`checks/workflows.test.mjs`](checks/workflows.test.mjs) checks the workflows themselves:
+
+- `ci` needs every other job;
+- a manual run cannot report the required `ci` check;
+- every `npm ci` uses `--ignore-scripts`;
+- every action is pinned to a commit SHA;
+- `integrity.yml` runs npm only in the base checkout.
+
+### Known limits
+
+- PR CI (`ci.yml`, plain `pull_request`) runs the candidate's code by design, since it has to execute the tests. Code in `dist/` or a test could tamper with its own process at run time, for example by faking reporter output. Integrity cannot see that: it judges evidence statically. Such tampering is a visible source change for review, and mutation testing and the seeded-defect suite measure whether tests actually detect defects.
+- A new test that asserts nothing meaningful is not detectable statically. It shows as a warning when it has no direct assertion, and mutation testing measures it.
+- Matching is textual after whitespace normalization. Renaming a variable inside an existing test needs approval.
+- `pull_request_target` runs only for pull requests into a branch that has `integrity.yml`. A stack of pull requests on branches from before it gets no integrity status until it is retargeted.
 
 ## Performance gates
 
@@ -80,14 +102,15 @@ npm run verify                            # fail-closed run, includes verificati
 npx playwright install chromium firefox webkit
 npm run browser-check -- --browser=chromium
 npm run bench -- local --gate=verification/policy.json
-node verification/integrity/inventory.mjs snapshot --root <base-worktree> --policy <base-worktree>/verification/policy.json --out base.json
-node verification/integrity/inventory.mjs snapshot --root . --policy <base-worktree>/verification/policy.json --out cand.json
-node verification/integrity/inventory.mjs check --base base.json --cand cand.json
+git worktree add ../base origin/main && (cd ../base && npm ci --ignore-scripts)
+node ../base/verification/integrity/inventory.mjs snapshot --root ../base --policy ../base/verification/policy.json --out base.json
+node ../base/verification/integrity/inventory.mjs snapshot --root . --policy ../base/verification/policy.json --out cand.json
+node ../base/verification/integrity/inventory.mjs check --base base.json --cand cand.json   # exit 3: violations
 ```
 
 ## Owner-only actions
 
 These need repository admin rights and have not been applied. As read on 2026-12-14, `main` requires only the `build-and-test` check, with `enforce_admins` off:
 
-1. Branch protection on `main`: add `ci` (the aggregate job) to the required checks. Keep `build-and-test` until this lands, then `ci` alone covers it.
-2. Optionally create the `verification-change-approved` label, for owner-authored PRs that change protected paths.
+1. After #49 merges and `ci` and `verification/integrity` have each reported on a pull request, add both to the required checks on `main`. Keep `build-and-test` until then. The README's CI section has the command.
+2. Optional: turn on `enforce_admins`, so no admin push can skip the checks. A direct push that changes verification already turns `main` red.

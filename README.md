@@ -398,11 +398,14 @@ Layout:
 
 ## CI
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request to main, every push to main, and by hand. It uses standard GitHub-hosted runners, which are free for public repos, and no secrets. Actions are pinned to commit SHAs. The `ci` job fails unless every other job succeeded, so it is the one check to require:
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request to main, every push to main, and by hand. It uses standard GitHub-hosted runners, which are free for public repos, and no secrets. Actions are pinned to commit SHAs. The `ci` job fails unless every other job succeeded, so it is the check to require from this workflow:
 
 - `build-and-test`: `npm ci`, `npm test`, the fail-closed run (`verification/run.mjs`: no skips, no todos, a test count floor, every named test ran), then a rebuild of `dist/` and `src/svg/` that must match what is committed, and an install from git as a site does (imports `GlassPfd`, `GlassMfd`, `tuneNav` and the four `navdata` functions, fails if the main entry references `navdata`, checks the files in `vue/`).
 - `browser`: the in-browser checks in `test/browser/` in Chromium (Playwright), and the benchmark with its structural gate: DOM mutations while the state is unchanged.
-- `integrity`: measures the PR against its base revision, with the base's tool and policy. It fails on removed tests, fewer or changed assertions, new skips, weakened thresholds, or edits to protected files (workflows, policy, fixtures, benchmark workload), unless the owner approved. See [verification/README.md](verification/README.md).
+
+Every job installs with `npm ci --ignore-scripts`. A manual run's aggregate job is named `ci (manual run)`, so it can't stand in for the required check.
+
+[`.github/workflows/integrity.yml`](.github/workflows/integrity.yml) judges whether a pull request weakens verification evidence. It runs on `pull_request_target` from the base revision, reads the candidate's files as data without installing or running them, and posts the `verification/integrity` status on the head commit. It fails on removed or edited tests, changed test helpers or imports, new skips, weakened thresholds, or edits to protected files, unless the owner comments `/approve-verification <head-sha>`. See [verification/README.md](verification/README.md).
 
 [`.github/workflows/nightly.yml`](.github/workflows/nightly.yml) runs the browser checks in Chromium, Firefox and WebKit, and the benchmark unthrottled and at 4x CPU throttling.
 
@@ -421,7 +424,7 @@ A red check blocks merging only if branch protection requires it. These settings
 
 ```sh
 gh api -X PUT repos/Tehcnological/glass-cockpit-web/branches/main/protection --input - <<'EOF'
-{"required_status_checks":{"strict":false,"contexts":["ci"]},"enforce_admins":false,"required_pull_request_reviews":null,"restrictions":null}
+{"required_status_checks":{"strict":false,"contexts":["ci","verification/integrity"]},"enforce_admins":false,"required_pull_request_reviews":null,"restrictions":null}
 EOF
 ```
 

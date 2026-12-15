@@ -1,5 +1,5 @@
 {
-  "_comment": "Protected verification policy. CI reads the BASE revision's copy of this file to judge a pull request. Any change to it, or to a protected path, needs the owner's approval (see verification/README.md, Integrity). Thresholds under a 'min' key may only rise and under a 'max' key may only fall.",
+  "_comment": "Protected verification policy. The Integrity workflow reads the BASE revision's copy of this file to judge a pull request. Any change to it, or to a protected path, needs the owner's approval (see verification/README.md, Integrity). Thresholds under a 'min' key may only rise and under a 'max' key may only fall.",
   "version": 1,
   "baseline_commit": "8948fb012c0f30c8c4f8289b4727938f87ce1900",
   "reference": {
@@ -8,7 +8,6 @@
     "commit": "a9cf0804db421da99307f2c026e99de704bb3ced"
   },
   "owner": "Tehcnological",
-  "approval_label": "verification-change-approved",
   "node_test_files": [
     "test/*.test.mjs",
     "verification/checks/**/*.test.mjs"
@@ -35,12 +34,14 @@
     "bench/bench.mjs",
     "bench/index.html",
     "scripts/bench.mjs",
-    "scripts/browser-check.mjs"
+    "scripts/browser-check.mjs",
+    "verification/reporter.mjs",
+    "scripts/serve.mjs"
   ],
   "allowed_skips": [],
   "thresholds": {
     "tests": {
-      "min": 671
+      "min": 696
     },
     "browser_checks": {
       "min": 23
@@ -79,5 +80,6 @@
       "AFCS sound uses the two measured pitches, with a fixed deadline and late entry into the cycle",
       "Classic ADC: invalid tapes stay blank through updates and recover independently"
     ]
-  }
+  },
+  "approval_command": "/approve-verification <head-sha>"
 }

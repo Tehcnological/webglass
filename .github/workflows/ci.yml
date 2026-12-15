@@ -1,7 +1,8 @@
 name: CI
 
 # No path filters: a required check that never starts leaves its PR stuck waiting. See "CI" in README.md.
-# Make only the aggregate "CI / ci" job required in branch protection; it fails unless every job below succeeded.
+# Require the aggregate "ci" job in branch protection; it fails unless every job below succeeded. Also require the
+# "verification/integrity" status that integrity.yml posts. Every job installs with --ignore-scripts.
 on:
   pull_request:
     branches: [main]
@@ -32,7 +33,7 @@ jobs:
           cache: npm
 
       - name: Install
-        run: npm ci
+        run: npm ci --ignore-scripts # no install-time code from a pull request
 
       - name: Type check and unit tests
         run: npm test
@@ -83,7 +84,7 @@ jobs:
           cache: npm
 
       - name: Install
-        run: npm ci && npx playwright install --with-deps chromium
+        run: npm ci --ignore-scripts && npx playwright install --with-deps chromium
 
       # Real layout, input listeners, rendered styles and focus, in Chromium. Firefox and WebKit run nightly.
       - name: Browser checks (Chromium)
@@ -100,89 +101,12 @@ jobs:
           path: bench/results/
           retention-days: 30
 
-  # Weakened evidence (removed tests, fewer or changed assertions, skips, lowered thresholds, edited protected files) is
-  # measured by the BASE revision's inventory tool under the BASE revision's policy, so the candidate cannot change the
-  # yardstick. Plain pull_request: no secrets and a read-only token reach this job. See verification/README.md.
-  integrity:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install
-        run: npm ci
-
-      - name: Measure against the base revision
-        id: measure
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          mkdir -p verification/reports
-          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then BASE=$(git rev-parse HEAD^); fi
-          git worktree add --detach ../base "$BASE"
-          if [ ! -f ../base/verification/integrity/inventory.mjs ]; then
-            echo "::warning::The base revision has no integrity tool; this change is accepted only with the owner's approval."
-            echo "result=no-base-tool" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          node ../base/verification/integrity/inventory.mjs snapshot --root ../base --policy ../base/verification/policy.json --out ../base.json
-          node ../base/verification/integrity/inventory.mjs snapshot --root . --policy ../base/verification/policy.json --out ../cand.json
-          if node ../base/verification/integrity/inventory.mjs check --base ../base.json --cand ../cand.json --report verification/reports/integrity.json; then
-            echo "result=clean" >> "$GITHUB_OUTPUT"
-          else
-            echo "result=violations" >> "$GITHUB_OUTPUT"
-          fi
-
-      # Approval: the owner's latest non-comment review on this exact head commit, or, on a PR the owner opened (GitHub
-      # forbids approving your own PR), the approval label. A label is anyone's with write access, so it counts only there.
-      # A new push invalidates a review; re-run this job after approving.
-      - name: Owner approval for weakened or protected changes
-        if: steps.measure.outputs.result != 'clean'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RESULT: ${{ steps.measure.outputs.result }}
-          EVENT: ${{ github.event_name }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          AUTHOR: ${{ github.event.pull_request.user.login }}
-          OWNER: Tehcnological
-          LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'verification-change-approved') }}
-        run: |
-          if [ "$EVENT" != pull_request ]; then
-            # main is reached through reviewed pull requests; the PR run carried the approval decision.
-            echo "::warning::Verification changed on $EVENT; see the integrity artifact. The pull request run holds the approval decision."
-            exit 0
-          fi
-          latest=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" |
-            jq -rs --arg o "$OWNER" --arg h "$HEAD_SHA" 'add // [] | map(select(.user.login == $o and .commit_id == $h and .state != "COMMENTED")) | last | .state // "NONE"')
-          if [ "$latest" = APPROVED ] || { [ "$AUTHOR" = "$OWNER" ] && [ "$LABELLED" = true ]; }; then
-            echo "::warning::Verification changed ($RESULT) with the owner's approval; see the integrity artifact."
-          else
-            echo "::error::Tests, fixtures, thresholds or verification policy changed without the owner's approval ($RESULT). See the integrity artifact."
-            exit 1
-          fi
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: integrity
-          path: verification/reports/
-          retention-days: 90
-
+  # A manual run is named differently, so it can never stand in for the pull request's required "ci" check.
+  # Integrity is a separate, base-revision workflow (integrity.yml) that posts the "verification/integrity" status.
   ci:
+    name: ${{ github.event_name == 'workflow_dispatch' && 'ci (manual run)' || 'ci' }}
     if: always()
-    needs: [build-and-test, browser, integrity]
+    needs: [build-and-test, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -191,4 +115,5 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "$RESULTS"
+          [ -n "$RESULTS" ] || { echo "::error::no job results"; exit 1; }
           for r in $RESULTS; do [ "$r" = success ] || { echo "::error::a required job did not succeed: $r"; exit 1; }; done

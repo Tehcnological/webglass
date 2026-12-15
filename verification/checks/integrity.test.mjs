@@ -1,74 +1,122 @@
-// Self-tests for the integrity inventory: each weakening it exists to catch, and growth it must allow.
+// Self-tests for the integrity inventory: each weakening it exists to catch (including every bypass found in the PR #49
+// adversarial review, verification/reviews/pr49-ci-review-round1.md), and the growth it must allow.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { check, extractTests, globToRegExp } from "../integrity/inventory.mjs";
+import { check, extractTests, globToRegExp, snapshot, VIOLATIONS_EXIT } from "../integrity/inventory.mjs";
 
 const ts = createRequire(resolve("package.json"))("typescript");
-const BASE = `
-import { test } from "node:test";
+const BASE = `import { test } from "node:test";
+import assert from "node:assert/strict";
+const near = (a, b) => Math.abs(a - b) < 1e-8;
+const CASES = [1, 2];
 test("adds", () => { assert.equal(add(1, 2), 3); assert.equal(add(0, 0), 0); });
-test("wraps heading", () => { assert.ok(Math.abs(wrap(361) - 1) < 1e-9); });
-for (const x of [1, 2]) test(\`case \${x}\`, () => { assert.ok(x); });
+test("wraps heading", () => { assert.ok(near(wrap(361), 1)); });
+for (const x of CASES) test(\`case \${x}\`, () => { assert.ok(x); });
 `;
-const snap = (text, thresholds = { tests: { min: 3 } }) => ({ tests: extractTests(ts, "t.test.mjs", text), protected: {}, thresholds });
+const snap = text => { const x = extractTests(ts, "t.test.mjs", text); return { tests: x.tests, support: { "t.test.mjs": x.support }, protected: {}, thresholds: {} }; };
 const kinds = (a, b) => check(snap(a), snap(b)).violations.map(v => v.kind);
 
-test("extracts names, assertions and dynamic names", () => {
-  const t = extractTests(ts, "t.test.mjs", BASE);
-  assert.deepEqual(Object.keys(t), ["t.test.mjs::adds", "t.test.mjs::wraps heading", "t.test.mjs::`case ${x}`"]);
-  assert.equal(t["t.test.mjs::adds"].asserts, 2);
-  assert.equal(t["t.test.mjs::`case ${x}`"].dynamic, true);
+test("extracts names, dynamic names and the code around the tests", () => {
+  const x = extractTests(ts, "t.test.mjs", BASE);
+  assert.deepEqual(Object.keys(x.tests), ["t.test.mjs::adds", "t.test.mjs::wraps heading", "t.test.mjs::`case ${x}`"]);
+  assert.equal(x.tests["t.test.mjs::adds"].asserts, 2);
+  assert.equal(x.tests["t.test.mjs::`case ${x}`"].dynamic, true);
+  assert.deepEqual(x.support.map(s => s.text), ['import { test } from "node:test";', 'import assert from "node:assert/strict";',
+    "const near = (a, b) => Math.abs(a - b) < 1e-8;", "const CASES = [1, 2];", "for (const x of CASES) ;"]);
 });
 
-test("an unchanged tree has no violations", () => {
+test("an unchanged tree, or one with only whitespace changes, has no violations", () => {
   assert.deepEqual(kinds(BASE, BASE), []);
+  assert.deepEqual(kinds(BASE, BASE.replace("assert.equal(add(1, 2), 3);", "assert.equal(add(1, 2),\n    3);")), []);
 });
 
 test("a removed test is caught", () => {
   assert.deepEqual(kinds(BASE, BASE.replace(/test\("adds".*\n/, "")), ["removed-test"]);
 });
 
-test("a removed assertion is caught as fewer and as changed", () => {
-  assert.deepEqual(kinds(BASE, BASE.replace(" assert.equal(add(0, 0), 0);", "")), ["fewer-assertions", "assertion-changed"]);
+test("any edit inside an existing test is caught: expected value, early return, weaker assertion, dead closure", () => {
+  assert.deepEqual(kinds(BASE, BASE.replace("add(1, 2), 3", "add(1, 2), 4")), ["test-modified"]);
+  assert.deepEqual(kinds(BASE, BASE.replace('test("adds", () => {', 'test("adds", () => { return;')), ["test-modified"]);
+  assert.deepEqual(kinds(BASE, BASE.replace("assert.equal(add(1, 2), 3)", "assert.ok(add(1, 2))")), ["test-modified"]);
+  assert.deepEqual(kinds(BASE, BASE.replace("assert.ok(near(wrap(361), 1));", "() => assert.ok(near(wrap(361), 1));")), ["test-modified"]);
+  assert.deepEqual(kinds(BASE, BASE.replace(" assert.equal(add(0, 0), 0);", "")), ["test-modified"]);
 });
 
-test("a changed expected value is caught", () => {
-  assert.deepEqual(kinds(BASE, BASE.replace("add(1, 2), 3", "add(1, 2), 4")), ["assertion-changed"]);
+test("the code around the tests is protected: helper tolerance, assert import, loop data", () => {
+  assert.deepEqual(kinds(BASE, BASE.replace("< 1e-8", "< 1e9")), ["support-changed"]);
+  assert.deepEqual(kinds(BASE, BASE.replace("node:assert/strict", "node:assert")), ["support-changed"]);
+  assert.deepEqual(kinds(BASE, BASE.replace("const CASES = [1, 2];", "const CASES = [];")), ["support-changed"]);
 });
 
-test("a loosened tolerance is caught", () => {
-  assert.deepEqual(kinds(BASE, BASE.replace("< 1e-9", "< 1e-3")), ["assertion-changed"]);
+test("additions to an existing file: pure declarations are growth, anything that runs code is not", () => {
+  assert.deepEqual(kinds(BASE, BASE + "function helper(x) { return x * 2; }\nconst LIMIT = 5, f = y => y + 1;\n"), []);
+  assert.deepEqual(kinds(BASE, BASE + "assert.equal = () => {};\n"), ["support-added"]);
+  assert.deepEqual(kinds(BASE, BASE + "const x = (assert.ok = () => {});\n"), ["support-added"]);
+  assert.deepEqual(kinds(BASE, BASE + "const y = patch(assert);\n"), ["support-added"]);
 });
 
-test("a weaker assertion in place of a strict one is caught", () => {
-  assert.deepEqual(kinds(BASE, BASE.replace("assert.equal(add(1, 2), 3)", "assert.ok(add(1, 2))")), ["assertion-changed"]);
+test("skip, todo and only are caught in every spelling, including on a describe and through a variable", () => {
+  assert.deepEqual(kinds(BASE, BASE.replace('test("adds"', 'test.skip("adds"')), ["test-modified", "skip-added"]);
+  assert.deepEqual(kinds(BASE, BASE.replace('test("adds", ()', 'test("adds", { skip: true }, ()')), ["test-modified", "skip-added"]);
+  assert.deepEqual(kinds(BASE, BASE.replace('test("adds", ()', 'test("adds", opts, ()')), ["test-modified", "skip-added"]);
+  assert.deepEqual(kinds(BASE, BASE.replace('test("adds", ()', 'test("adds", { ...o }, ()')), ["test-modified", "skip-added"]);
+  assert.deepEqual(kinds(BASE, BASE.replace('test("adds"', 'test.only("adds"')), ["test-modified", "only-added"]);
+  const wrapped = BASE.replace(/(test\("adds".*\n)/, 'describe("s", { skip: true }, () => { $1 });\n');
+  assert.ok(kinds(BASE, wrapped).includes("skip-added"));
 });
 
-test("skip, todo and only are caught in every spelling", () => {
-  assert.deepEqual(kinds(BASE, BASE.replace('test("adds"', 'test.skip("adds"')), ["skip-added"]);
-  assert.deepEqual(kinds(BASE, BASE.replace('test("adds", ()', 'test("adds", { skip: true }, ()')), ["skip-added"]);
-  assert.deepEqual(kinds(BASE, BASE.replace("assert.equal(add(1, 2), 3);", "t.skip(); assert.equal(add(1, 2), 3);")), ["skip-added"]);
-  assert.deepEqual(kinds(BASE, BASE.replace('test("adds"', 'test.only("adds"')), ["only-added"]);
+test("tests with computed names are inventoried and their removal is caught", () => {
+  const base = BASE + "for (const n of NAMES) test(n, () => { assert.ok(n); });\n";
+  const x = extractTests(ts, "t.test.mjs", base);
+  assert.ok(x.tests["t.test.mjs::[expr n]"]?.dynamic);
+  assert.deepEqual(kinds(base, base.replace("for (const n of NAMES) test(n, () => { assert.ok(n); });\n", "")), ["removed-test", "support-changed"]);
 });
 
-test("new tests and extra assertions are allowed growth", () => {
-  const grown = BASE.replace("assert.equal(add(0, 0), 0);", "assert.equal(add(0, 0), 0); assert.equal(add(-1, 1), 0);") + 'test("new", () => { assert.equal(1, 1); });\n';
+test("new tests are growth; new skipped or only tests are caught; a new test without direct assertions is a warning", () => {
+  const grown = BASE + 'test("new", () => { assert.equal(1, 1); });\n';
   const r = check(snap(BASE), snap(grown));
   assert.deepEqual(r.violations, []);
-  assert.deepEqual(r.growth, { tests: 1, assertions: 2 });
-});
-
-test("a new test that is skipped or asserts nothing is caught", () => {
+  assert.deepEqual(r.growth, { tests: 1, assertions: 1 });
   assert.deepEqual(kinds(BASE, BASE + 'test.todo("later", () => { assert.ok(1); });\n'), ["new-test-skipped"]);
-  assert.deepEqual(kinds(BASE, BASE + 'test("empty", () => {});\n'), ["new-test-without-assertions"]);
+  assert.deepEqual(check(snap(BASE), snap(BASE + 'test("helper only", () => { verifyAll(); });\n')).warnings.map(w => w.kind), ["new-test-without-direct-assertions"]);
 });
 
-test("protected files: changed, added and removed", () => {
+test("browser cases and the harness around them: an edited verify() loop is caught", () => {
+  const src = 'export function check(v, m) { if (!v) throw new Error(m); }\nconst cases = { async "map clips"(mount) { check(a, "x"); } };\nexport async function verify() { for (const [n, f] of Object.entries(cases)) await f(); }\n';
+  const x = extractTests(ts, "verify.mjs", src);
+  assert.deepEqual(Object.keys(x.tests), ["verify.mjs::map clips"]);
+  const k = (a, b) => check({ tests: extractTests(ts, "verify.mjs", a).tests, support: { "verify.mjs": extractTests(ts, "verify.mjs", a).support }, protected: {}, thresholds: {} },
+    { tests: extractTests(ts, "verify.mjs", b).tests, support: { "verify.mjs": extractTests(ts, "verify.mjs", b).support }, protected: {}, thresholds: {} }).violations.map(v => v.kind);
+  assert.deepEqual(k(src, src.replace("await f();", "try { await f(); } catch {}")), ["support-changed"]);
+  assert.deepEqual(k(src, src.replace("if (!v) throw", "if (v === 0) throw")), ["support-changed"]);
+});
+
+test("protected files: changed, added and removed; package.json scripts are measured", () => {
   const a = { tests: {}, protected: { "x.json": "1", "y.json": "2" }, thresholds: {} };
   const b = { tests: {}, protected: { "x.json": "9", "z.json": "3" }, thresholds: {} };
   assert.deepEqual(check(a, b).violations.map(v => v.kind + " " + v.item), ["protected-changed x.json", "protected-removed y.json", "protected-added z.json"]);
+  const dir = mkdtempSync(join(tmpdir(), "inv-"));
+  writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "x", scripts: { test: "node --test" } }));
+  const one = snapshot(dir, { test_files: [], protected_paths: [], thresholds: {} });
+  writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "x", version: "2", scripts: { test: "node --test", postinstall: "node evil.js" } }));
+  const two = snapshot(dir, { test_files: [], protected_paths: [], thresholds: {} });
+  assert.deepEqual(check(one, two).violations.map(v => v.kind + " " + v.item), ["protected-changed package.json#scripts"]);
+});
+
+test("a protected file under a nested dist folder is measured; only the root dist is skipped", () => {
+  const dir = mkdtempSync(join(tmpdir(), "inv-"));
+  mkdirSync(join(dir, "verification/oracles/dist"), { recursive: true });
+  mkdirSync(join(dir, "dist"), { recursive: true });
+  writeFileSync(join(dir, "verification/oracles/dist/table.json"), "[]");
+  writeFileSync(join(dir, "dist/built.js"), "");
+  const s = snapshot(dir, { test_files: [], protected_paths: ["verification/**", "dist/**"], thresholds: {} });
+  assert.deepEqual(Object.keys(s.protected).sort(), ["package.json#scripts", "verification/oracles/dist/table.json"]);
 });
 
 test("thresholds: min may only rise, max may only fall, removal is weakening", () => {
@@ -80,9 +128,14 @@ test("thresholds: min may only rise, max may only fall, removal is weakening", (
   assert.deepEqual(t(base, { tests: { min: 10 }, perf: { max: {} } }), ["threshold-removed"]);
 });
 
-test("browser cases objects are inventoried with check() as the assertion", () => {
-  const t = extractTests(ts, "verify.mjs", 'const cases = { async "map clips"(mount) { check(a, "x"); check(b, "y"); }, plain() { check(c, "z"); } };');
-  assert.deepEqual(Object.fromEntries(Object.entries(t).map(([k, v]) => [k, v.asserts])), { "verify.mjs::map clips": 2, "verify.mjs::plain": 1 });
+test("check exits 3 on violations and 0 when clean, so CI can tell violations from a crash", () => {
+  const dir = mkdtempSync(join(tmpdir(), "inv-"));
+  const write = (n, o) => { writeFileSync(join(dir, n), JSON.stringify(o)); return join(dir, n); };
+  const clean = write("a.json", { tests: {}, protected: {}, thresholds: {} }), dirty = write("b.json", { tests: {}, protected: { x: "1" }, thresholds: {} });
+  const run = (b, c) => spawnSync(process.execPath, ["verification/integrity/inventory.mjs", "check", "--base", b, "--cand", c]).status;
+  assert.equal(run(clean, clean), 0);
+  assert.equal(run(clean, dirty), VIOLATIONS_EXIT);
+  assert.notEqual(run(clean, join(dir, "missing.json")), VIOLATIONS_EXIT);
 });
 
 test("globs: ** crosses directories, * does not", () => {
