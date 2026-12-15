@@ -23,7 +23,7 @@ page.on("console", m => m.type() === "error" && errors.push(m.text()));
 let text = "", status = "", total = null;
 try {
   await page.goto(`${server.url}/test/browser/${pageName}`);
-  await page.waitForFunction(() => document.querySelector("#results")?.dataset.status, null, { timeout: 120000 });
+  await page.waitForFunction(() => document.querySelector("#results")?.dataset.status, null, { timeout: 300000 } /* the heavy pages (classic-state) need minutes in Linux WebKit */);
   text = await page.textContent("#results");
   status = await page.getAttribute("#results", "data-status");
   total = await page.getAttribute("#results", "data-total");

@@ -110,3 +110,7 @@ after the optimization it becomes the check that the writes stopped.
   with the fallback font in a probe, even with another display mounted. Map labels correct themselves on the next
   redraw; the constructor's measurements stay. The harness keeps a display of the other kind mounted off screen in every
   document and lets each new display's font settle before its first `set()`, so these do not make the checks flaky.
+
+## Platforms (2026-12-15)
+
+Text geometry depends on the platform's fonts, so a pin recorded on Windows does not match Linux, where CI runs (89.01 vs 89.38 px for a text box). The fixture is keyed by platform and engine (`win32-chromium`, `linux-chromium`, and so on). The Linux entries were recorded in `mcr.microsoft.com/playwright:v1.66.0-noble`, the image family CI uses. A local run checks its own platform's entry. The page can take minutes in Linux WebKit, so `browser-check.mjs` waits up to 300 s for a page.
