@@ -370,9 +370,71 @@ export const cases = {
     } finally { pfd.destroy(); }
   },
 
+  // Structural oracle, source routing (verification/defects/STRUCTURAL-WEAKNESSES.md): every pairing of the DME TUNING
+  // source with each radio's failure flag, with distinct values per radio, so following the wrong radio's data or the
+  // wrong radio's failure is visible. Nav III p.61 (the DME window shows the selected radio's frequency and distance),
+  // p.122 (DME TUNING pairs the DME with NAV1 or NAV2). A failed receiver's data is not shown, as the HSI already treats
+  // it ("Classic HSI: ... receiver failures have distinct indications"). The other radio's failure must change nothing.
+  async "Structural: Classic DME window follows the DME TUNING radio's own distance and failure, never the other radio's"(mount) {
+    const { pfd, e, softkey } = classic(mount);
+    try {
+      const { spot } = controls(pfd.svg);
+      const inner = () => spot(SPOTS.findIndex(s => s.wheel === "FMS_INNER")).dispatchEvent(new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true }));
+      const radios = { nav1: { active: 113.9, standby: 110.1, id: "ABC" }, nav2: { active: 112.3, standby: 108.2, id: "XYZ" },
+        com1: { active: 118.1, standby: 119.1 }, com2: { active: 121.5, standby: 122 } };
+      const DIST = { NAV1: "8.2", NAV2: "23.4" }, FREQ = { NAV1: "113.90", NAV2: "112.30" };
+      pfd.set({ radios, bearings: { NAV1: { id: "ABC", bearing: 40, distance: 8.2 }, NAV2: { id: "XYZ", bearing: 200, distance: 23.4 } } });
+      softkey("PFD"); softkey("DME"); softkey("BACK");
+      const read = f => e("DME1-" + f + "-text").textContent.replace(/\s/g, "");
+      for (const src of ["NAV1", "NAV2"]) {
+        if (src === "NAV2") { softkey("DME"); inner(); }
+        check(read("SRC") === src, `source reads ${read("SRC")}, expected ${src}`);
+        for (const failed of [{}, { nav1: true }, { nav2: true }]) {
+          pfd.set({ failed });
+          const own = !!failed[src.toLowerCase()], other = src === "NAV1" ? "NAV2" : "NAV1", dst = read("DST");
+          const what = `${src} with ${Object.keys(failed)[0] ?? "nothing"} failed: distance reads ${dst}`;
+          check(read("FREQ") === FREQ[src], `${src}: frequency reads ${read("FREQ")}`);
+          check(!dst.includes(DIST[other]), what + `, the other radio's distance`);
+          check(own ? !dst.includes(DIST[src]) : dst === DIST[src] + "NM", what);
+        }
+        pfd.set({ failed: {} });
+      }
+    } finally { pfd.destroy(); }
+  },
+
+  // Structural oracle, drawn geometry (verification/defects/STRUCTURAL-WEAKNESSES.md): a bearing pointer points at the
+  // station. On the HSI the lubber line is straight up and relative bearing grows clockwise, so the pointer's drawn angle
+  // turns clockwise by exactly the relative bearing (bearing minus heading). The angle is the browser's own: the pointer's
+  // full screen transform, rose rotation included. The id only locates the pointer. With the station dead ahead it is
+  // upright (taller than wide); abeam, it lies across (wider than tall).
+  async "Structural: Classic BRG1 and BRG2 pointers turn clockwise by the station's relative bearing"(mount) {
+    const { pfd, e } = classic(mount);
+    try {
+      const radios = { ...pfd.state.radios, nav1: { active: 113.9, standby: 110.1, id: "ABC" }, nav2: { active: 112.3, standby: 108.2, id: "XYZ" } };
+      const angle = el => { const m = pfd.svg.getScreenCTM().inverse().multiply(el.getScreenCTM()); return Math.atan2(m.b, m.a) * 180 / Math.PI; };
+      const diff = (a, b) => ((a - b + 540) % 360) - 180;
+      for (const [brg, src] of [["BRG1", "NAV1"], ["BRG2", "NAV2"]]) for (const heading of [30, 200]) {
+        const at = rel => {
+          pfd.set({ heading, radios, brg1: "NAV1", brg2: "NAV2", bearings: { [src]: { id: src === "NAV1" ? "ABC" : "XYZ", bearing: (heading + rel) % 360, distance: 12 } } });
+          const el = e(brg + "-pointer");
+          check(el.getBoundingClientRect().width > 0, `${brg} pointer not drawn`);
+          return { a: angle(el), box: el.getBoundingClientRect() };
+        };
+        const ahead = at(0);
+        check(ahead.box.height > ahead.box.width, `${brg} heading ${heading}: station ahead, pointer not upright`);
+        const abeam = at(90);
+        check(abeam.box.width > abeam.box.height, `${brg} heading ${heading}: station abeam, pointer not across`);
+        for (const rel of [45, 90, 135, 225, 300]) {
+          const turn = diff(at(rel).a, ahead.a);
+          check(Math.abs(diff(turn, rel)) < 2, `${brg} heading ${heading}, relative bearing ${rel}: pointer turned ${turn.toFixed(1)}, expected ${rel} clockwise`);
+        }
+      }
+    } finally { pfd.destroy(); }
+  },
+
   // Structural oracle, magnetic variation (verification/defects/STRUCTURAL-WEAKNESSES.md): the Classic MFD's active flight
   // plan page, drawn by the DOM code test/magvar-surfaces.test.mjs cannot reach. PHAK chapter 16: magnetic = true minus
-  // east variation; Nav III p.190: the DTK column is each leg's magnetic desired track. Expected values come from the
+  // east variation; the DTK column is each leg's magnetic desired track (as test/magvar-surfaces.test.mjs states). Expected values come from the
   // spherical initial course computed here. Every unflown leg (the active one included) shows its DTK, and no leg shows
   // the course with the variation added.
   async "Structural: Classic MFD flight plan page draws each unflown leg's DTK as true minus east variation"(mount) {

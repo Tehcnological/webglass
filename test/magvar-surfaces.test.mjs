@@ -3,8 +3,8 @@
 // class (H2-07, H4-04) were sign slips on one surface that tests of another surface could not see.
 //
 // Sources: PHAK (FAA-H-8083-25C) chapter 16, Magnetic Variation: true to magnetic subtracts easterly variation and adds
-// westerly. README: `magVar` is east positive. Nav III Pilot's Guide p.190 and NXi p.180: the flight plan's DTK column
-// is the desired track of each leg, magnetic; the data bar's BRG and DTK are magnetic. So magnetic = true - magVar.
+// westerly. README: `magVar` is east positive, and bearings and courses are shown magnetic (as the NRST pages' contract
+// in src/nav.ts `nearest` and the H2-07 tests state). So magnetic = true - magVar for the DTK columns and data bar BRG.
 // The expected values come from the spherical initial course between the legs' ends, computed here, never from
 // production code. Every leg not yet flown (the active leg included) must show its DTK.
 import { test } from "node:test";
