@@ -1,0 +1,254 @@
+{
+ "mv_of_record_minus_wmm2025": {
+  "stats": {
+   "n": 783,
+   "median": 4.029199952769151,
+   "p10": 0.8302181771733999,
+   "p90": 6.306657758220556,
+   "max": 7.848171708407815
+  },
+  "signed": {
+   "n": 783,
+   "median": 4.005571266377418,
+   "p10": 0.6858738785199696,
+   "p90": 6.306657758220556,
+   "max": 7.848171708407815
+  },
+  "frac_ge2": 0.7790549169859514,
+  "frac_ge5": 0.3384418901660281,
+  "epoch_years": [
+   [
+    "1960s",
+    296
+   ],
+   [
+    "1980s",
+    151
+   ],
+   [
+    "1990s",
+    116
+   ],
+   [
+    "1970s",
+    73
+   ],
+   [
+    "2010s",
+    55
+   ],
+   [
+    "2020s",
+    50
+   ],
+   [
+    "2000s",
+    41
+   ],
+   [
+    "2030s",
+    1
+   ]
+  ]
+ },
+ "fix_nav_radial_residual_deg": {
+  "note": "true bearing VOR->fix from coordinates, minus variation, minus the published FIX_NAV radial",
+  "mv_of_record": {
+   "n": 17150,
+   "median": 0.07917076772581311,
+   "p10": 0.014183080304374585,
+   "p90": 0.1293941472925951,
+   "max": 179.98799969655175
+  },
+  "wmm2025_current": {
+   "n": 17150,
+   "median": 3.9644718196556283,
+   "p10": 0.944998739697323,
+   "p90": 6.3901117193812045,
+   "max": 176.8378410366548
+  },
+  "as_true": {
+   "n": 17150,
+   "median": 9.11230191934223,
+   "p10": 2.0228636304045837,
+   "p90": 16.982317795899952,
+   "max": 176.9368607299648
+  },
+  "within_0p6_record": 0.9918367346938776,
+  "within_0p6_wmm": 0.06093294460641399,
+  "within_0p6_true": 0.023032069970845483
+ },
+ "pr71_sample_datum_effect": {
+  "sample_mv_minus_wmm": {
+   "n": 60,
+   "median": 4.190642076715489,
+   "p10": 1.4564503620489395,
+   "p90": 6.157829989080152,
+   "max": 6.846062560200943
+  },
+  "total_points": {
+   "restr_neg": 327,
+   "restr_inside_pos": 251,
+   "restr_ceiling_pos": 81,
+   "ssv_pos": 989,
+   "mon_pos": 263,
+   "restr_facility": 1,
+   "mra_pos": 44,
+   "mra_soft_neg": 44,
+   "seg_mea_pos": 2559,
+   "seg_maa_neg": 45,
+   "seg_gnss_interval": 520,
+   "seg_moca_pos": 337
+  },
+  "flips": {
+   "wmm2025": {
+    "restr_ceiling_pos": 2,
+    "ssv_pos": 22,
+    "restr_neg": 67,
+    "mon_pos": 10,
+    "restr_inside_pos": 5,
+    "mra_pos": 1,
+    "mra_soft_neg": 1,
+    "seg_mea_pos": 42,
+    "seg_gnss_interval": 7
+   },
+   "true": {
+    "restr_ceiling_pos": 25,
+    "restr_inside_pos": 24,
+    "restr_neg": 88,
+    "ssv_pos": 53,
+    "mon_pos": 23,
+    "mra_pos": 4,
+    "mra_soft_neg": 4,
+    "seg_mea_pos": 145,
+    "seg_gnss_interval": 18,
+    "seg_moca_pos": 4
+   }
+  },
+  "flip_frac": {
+   "wmm2025": 0.028749313312580113,
+   "true": 0.07104925837758652
+  },
+  "restr_neg_points_falling_outside_their_sector": {
+   "wmm2025": 0.20489296636085627,
+   "true": 0.2691131498470948
+  }
+ },
+ "national_sector_misplacement": {
+  "clauses": 4630,
+  "width_deg": {
+   "n": 4630,
+   "median": 13.0,
+   "p10": 6.0,
+   "p90": 61.0,
+   "max": 360.0
+  },
+  "frac_of_sector_if_current_wmm_used": {
+   "n": 4630,
+   "median": 0.2539699229058273,
+   "p10": 0.03325583979604615,
+   "p90": 0.6654676011343764,
+   "max": 1.0
+  },
+  "frac_of_sector_if_read_as_true": {
+   "n": 4630,
+   "median": 0.631578947368421,
+   "p10": 0.09090909090909091,
+   "p90": 1.0,
+   "max": 1.0
+  }
+ },
+ "cop": {
+  "counts": {
+   "airway_unlocated": 54,
+   "rows": 427,
+   "named_B_next": 409,
+   "named_is_TO_POINT": 65,
+   "span_not_vor_bracketed": 7,
+   "named_other": 11
+  },
+  "cop_inside_row_segment": {
+   "from_named": 134,
+   "from_other": 139,
+   "both": 101,
+   "n": 409
+  },
+  "named_facility_nearer": {
+   "cd_lt_half_span": 239,
+   "n": 409
+  },
+  "national_shift_between_readings_nm": {
+   "n": 409,
+   "median": 18.911369104220967,
+   "p10": 5.021488335429183,
+   "p90": 50.77024066964164,
+   "max": 108.01185203273349
+  },
+  "national_shift_frac_of_span": {
+   "n": 409,
+   "median": 0.19541534928097934,
+   "p10": 0.06331234996840086,
+   "p90": 0.5180082583655924,
+   "max": 1.0457791116213888
+  },
+  "mag_course_dist_minus_geodesic_nm": {
+   "n": 9590,
+   "median": 0.024431655833264898,
+   "p10": 0.003510433088194276,
+   "p90": 0.11490556240314266,
+   "max": 711.7631987029795
+  }
+ },
+ "cop_effect_pr71_sample": {
+  "spans": 1,
+  "shift_nm": {
+   "n": 1,
+   "median": 10.685910556666386,
+   "p10": 10.685910556666386,
+   "p90": 10.685910556666386,
+   "max": 10.685910556666386
+  },
+  "frac_of_span": {
+   "n": 1,
+   "median": 0.09654264488519214,
+   "p10": 0.09654264488519214,
+   "p90": 0.09654264488519214,
+   "max": 0.09654264488519214
+  },
+  "examples": [
+   {
+    "awy": "V194",
+    "A": "SBI",
+    "B": "LFT",
+    "shift_nm": 10.685910556666386,
+    "span_nm": 110.68591055666641,
+    "mid_vs_pr71_nm": 5.342955278333193
+   }
+  ]
+ },
+ "gap_mra_encoding": {
+  "vj_segments": {
+   "rows": 11243,
+   "SIGNAL_GAP_FLAG=Y": 88,
+   "AWY_SEG_GAP_FLAG=Y": 160,
+   "MEA_GAP=U": 101,
+   "MEA_GAP=N": 169,
+   "SIGNAL_GAP_and_MEA_present": 88,
+   "MEA_GAP=U_and_MEA_present": 0,
+   "SIGNAL_GAP_and_remark_mentions_gap": 2,
+   "remark_UNUSABLE": 115,
+   "remark_names_radial": 44
+  },
+  "mra": {
+   "seg_rows_with_mra": 322,
+   "equals_FROM_fix_mra": 322,
+   "equals_TO_fix_mra": 9,
+   "mra_le_mea": 99
+  },
+  "mtr": {
+   "points": 5880,
+   "points_referencing_a_VOR": 5211
+  },
+  "mtr_note": "MTR_PT gives NAV_ID, NAVAID_BEARING, NAVAID_DIST only: point definition, no reception altitude or usability field"
+ }
+}
