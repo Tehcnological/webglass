@@ -12,7 +12,7 @@ Baseline: commit `8948fb012c0f30c8c4f8289b4727938f87ce1900`. Measurements, known
 | Integrity inventory, base-revision policy (`integrity/`, `integrity.yml`) | Done, with self-tests. Runs from the base revision on `pull_request_target` and posts `verification/integrity`. |
 | Browser checks in CI (`scripts/browser-check.mjs`) | Chromium in PR CI. Firefox and WebKit nightly, with known baseline failures listed in the policy. |
 | Benchmark and structural performance gate (`bench/`, `scripts/bench.mjs`) | Done. Idle-mutation gate in PR CI. Timings recorded, not gated. |
-| Requirements registry and traceability | Not started. The W0 test inventory is the input. |
+| Requirements registry and traceability | [requirements.json](requirements.json) (337 requirements, both profiles) and [TRACEABILITY.md](TRACEABILITY.md), checked by `checks/requirements.test.mjs`. Every product test maps to a requirement; 28 critical requirements have no check (`gaps`). |
 | Sources and oracles, independent checks | Not started. |
 | Mutation testing (StrykerJS) | Not started. |
 | Seeded defects (`defects/`) | Runner done, after Sentry Bridge: exact-string edits in a disposable copy, the same gates as CI, detection only for the intended reason, a clean baseline first. 10 verification-tampering defects, all detected as intended. Behavioral defects pending an independently designed catalog. |
