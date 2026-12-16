@@ -98,12 +98,14 @@ function rotation(el) {
   return m ? Math.atan2(m.b, m.a) * 180 / Math.PI : 0;
 }
 
-// Text runs: a text element, or each of its tspans when they are placed separately. Returns [element, string].
+// Text runs: a text element, or, when any of its tspans is placed on its own (x, y, dx or dy), each of its tspans.
+// Returns [element, string].
 function runs(svg) {
   const out = [];
   for (const t of svg.querySelectorAll("text")) {
-    const spans = [...t.children].filter(c => c.localName === "tspan" && (c.hasAttribute("x") || c.hasAttribute("y") || c.hasAttribute("dx") || c.hasAttribute("dy")));
-    if (spans.length) for (const s of spans) out.push([s, s.textContent]);
+    const spans = [...t.children].filter(c => c.localName === "tspan");
+    const placed = spans.some(c => c.hasAttribute("x") || c.hasAttribute("y") || c.hasAttribute("dx") || c.hasAttribute("dy"));
+    if (placed) for (const s of spans) out.push([s, s.textContent]);
     else out.push([t, t.textContent]);
   }
   return out;
@@ -166,3 +168,19 @@ export function legibleTexts(root, opts) {
 }
 
 export { SVGNS };
+
+// Points along a painted shape's outline, in the display's screen coordinates (relative to the root svg), sampled
+// evenly along its length. For geometry the bounding box cannot give: which way an arrow points, how many lines.
+export function pathPoints(root, el, n = 64) {
+  const svg = root.localName === "svg" ? root : root.querySelector("svg");
+  const view = svg.getBoundingClientRect();
+  if (typeof el.getTotalLength !== "function") return [];
+  const len = el.getTotalLength(), m = el.getScreenCTM();
+  if (!m || !(len > 0)) return [];
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const p = el.getPointAtLength(len * i / n), q = new DOMPoint(p.x, p.y).matrixTransform(m);
+    out.push({ x: q.x - view.left, y: q.y - view.top });
+  }
+  return out;
+}

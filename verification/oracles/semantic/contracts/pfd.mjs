@@ -208,7 +208,8 @@ const degMatch = (text, want) => { const m = /^(\d{3})°$/.exec(text); if (!m) r
 export function scenario(seed) {
   const r = rng(seed);
   const pick = r.pick;
-  const ias = +pick([r.between(20, 200), r.between(40, 160), 20, 63.5, 119.6, 99.4, r.between(150, 200)]).toFixed(1);
+  // From 25 kt: at the 20 kt floor only two labels are in view (a separate case would be needed to read that end).
+  const ias = +pick([r.between(25, 200), r.between(40, 160), 25.4, 63.5, 119.6, 99.4, r.between(150, 200)]).toFixed(1);
   const alt = Math.round(pick([r.between(-800, 25000), r.between(0, 12000), 4570, 9990, -40, 0, 18000]));
   const heading = +pick([r.between(0, 360), 359.7, 0.3, 90, 180, 270, r.between(0, 360)]).toFixed(1) % 360;
   return {

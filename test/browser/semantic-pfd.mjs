@@ -30,4 +30,10 @@ for (const profile of ["classic", "nxi"])
     mount => evaluate({ mount, create: (m, sc) => new UNIT[profile](m, { bezel: true, startup: 0, ...TMR.options(sc) }), profile, contract: TMR, page: "PFD TMR/REF",
       open: async d => { await open(d); pressSoftkey(d.svg, profile === "nxi" ? "Tmr/Ref" : "TMR/REF"); }, seeds: SEEDS(12, 3000), make: TMR.scenario, shrinkKeys: [] });
 
+// Bearing pointers and their information windows.
+import * as BRG from "../../verification/oracles/semantic/contracts/pfd-brg.mjs";
+for (const profile of ["classic", "nxi"])
+  cases[`Semantic PFD: ${profile} bearing pointers point to their stations, single and double line, with source, identifier and distance; NO DATA, ILS and off (generated scenarios)`] =
+    mount => evaluate({ mount, create: m => new UNIT[profile](m, { bezel: false, startup: 0 }), profile, contract: BRG, page: "PFD BRG", seeds: SEEDS(14, 6000), make: BRG.scenario, open, shrinkKeys: [] });
+
 export const verify = verifyCases(cases);

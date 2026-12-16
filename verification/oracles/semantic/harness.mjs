@@ -4,6 +4,14 @@ import { legibleTexts } from "./observe.mjs";
 import { report } from "./compare.mjs";
 import { shrink } from "./scenario.mjs";
 
+// Hit testing sees only what is inside the browser window: a display taller than the window is narrowed to fit.
+export function fit(mount, svg) {
+  const r = svg.getBoundingClientRect();
+  if (r.bottom <= innerHeight || r.height <= 0) return;
+  mount.style.flex = "none";
+  mount.style.width = Math.floor(r.width * Math.max(100, innerHeight - r.top - 2) / r.height) + "px";
+}
+
 export const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 export const SEEDS = (n, base = 1000) => Array.from({ length: n }, (_, i) => base + i * 7919);
 // ?survey runs every seed and reports each distinct failing assertion and field once, with a count.
@@ -17,6 +25,7 @@ export const SURVEY = typeof location !== "undefined" && new URLSearchParams(loc
 export async function evaluate({ mount, create, profile, contract, page, seeds, make, open, shrinkKeys = ["items"], observe = legibleTexts }) {
   const run = async (sc, seed) => {
     const d = create(mount, sc);
+    fit(mount, d.svg);
     try {
       d.set(contract.state(sc, profile));
       await open(d, sc);
