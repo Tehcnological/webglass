@@ -16,6 +16,9 @@ Where to start was decided by leverage, from the round 2b merged report: the MFD
 | --- | --- | --- | --- | --- |
 | NRST, first contract (lists, information boxes) | `mfd/nrst.ts`, `mfd/fg1000/nrst.ts`, `nxi/mfd-pages/nrst.ts` | 710 | 156 (22%) | 5.6 min |
 | NRST, second contract (+ cursor highlight, runway and frequency boxes, loading a frequency, VOR class, Nearest Frequencies page) | same | 710 | 299 (42%) | 9.8 min |
+| PFD tapes, rose, readouts, failures (first contract) | `glass-pfd.ts`, `nxi/pfd-draw.ts`, `nxi/pfd.ts` | 3,481 | 287 (8%) | about 1 h with dry run |
+| PFD + Nearest Airports and Timer/References windows | same | 3,481 | 457 (13%) | 57 min (shared run with WPT) |
+| WPT pages (independent author) | `mfd/wpt.ts`, `mfd/fg1000/wpt.ts`, `nxi/mfd-pages/wpt.ts` | 996 | 354 (36%) | (shared run) |
 
 ## The tier B exit in round 2b
 
