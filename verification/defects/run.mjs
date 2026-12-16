@@ -4,8 +4,10 @@
 // contains one of its `expect` entries. A build failure never counts. An unmodified copy runs first and must pass every
 // gate, so a flaky gate cannot pass for a detection.
 //
-//   node verification/defects/run.mjs [--catalog verification/defects/catalog.json] [--only D01,T02] [--gates unit,integrity,browser]
+//   node verification/defects/run.mjs [--catalog verification/defects/catalog.json] [--only D01,T02] [--gates unit,integrity,browser,semantic]
 //     [--report verification/reports/defects.json]
+// An entry with "control": true is a negative control: a change that keeps every displayed value, which must pass every
+// gate. A control that fails is a false alarm (the gates depend on something other than what is displayed).
 // A holdout catalog kept outside the repository can be passed with --catalog; its entries may omit `expect`.
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from "node:fs";
@@ -69,6 +71,12 @@ const GATES = {
     if (r.error) return [`timeout or error: ${r.error.message}`];
     return r.status === 0 ? [] : (r.stdout.split("\n").filter(l => /^browser:/.test(l)).map(l => l.replace(/^browser:/, "")) || [`exit ${r.status}`]);
   }),
+  // The trusted tree's semantic content checks (test/browser/semantic.html, verification/oracles/semantic/).
+  semantic: dir => {
+    const r = sh(dir, process.execPath, [join(ROOT, "scripts/browser-check.mjs"), "--browser=chromium", `--policy=${join(ROOT, "verification/policy.json")}`, "--page=semantic.html"], 20 * 60e3);
+    if (r.error) return [`timeout or error: ${r.error.message}`];
+    return r.status === 0 ? [] : (r.stdout.split("\n").filter(l => /^browser:/.test(l)).map(l => l.replace(/^browser:/, "")) || [`exit ${r.status}`]);
+  },
 };
 
 function evaluate(defect) {
@@ -101,13 +109,15 @@ if (!clean) console.log("baseline is not clean; no defect result is valid:", bas
 else for (const d of catalog.defects.filter(d => !only || only.includes(d.id))) {
   const r = evaluate(d);
   report.defects.push(r);
-  const mark = r.error ? "ERROR" : r.detected_as_intended ? "detected" : r.detected ? "WRONG REASON" : "UNDETECTED";
+  const mark = r.error ? "ERROR" : d.control ? (r.detected ? "FALSE ALARM" : "clean") : r.detected_as_intended ? "detected" : r.detected ? "WRONG REASON" : "UNDETECTED";
   // A named failing test before the runner's own exit-status line, which every unit or base failure also produces.
   const shown = r.as_intended[0] ?? r.failures.find(f => !/^\w+:runner: /.test(f)) ?? r.failures[0];
   console.log(`${d.id.padEnd(5)} ${mark.padEnd(12)} ${d.class}: ${r.error ?? shown ?? ""}`.slice(0, 220));
 }
-const ds = report.defects;
+const isControl = r => catalog.defects.find(d => d.id === r.id)?.control;
+const controls = report.defects.filter(isControl), ds = report.defects.filter(r => !isControl(r));
 Object.assign(report, {
+  controls: controls.length, false_alarms: controls.filter(r => r.detected || r.error).map(r => r.id),
   total: ds.length, detected: ds.filter(r => r.detected_as_intended).length,
   undetected: ds.filter(r => !r.detected && !r.error).map(r => r.id),
   detected_for_another_reason: ds.filter(r => r.detected && !r.detected_as_intended).map(r => r.id),
@@ -115,5 +125,5 @@ Object.assign(report, {
 });
 const out = arg("report");
 if (out) { mkdirSync(dirname(out), { recursive: true }); writeFileSync(out, JSON.stringify(report, null, 1) + "\n"); }
-console.log(`${report.detected}/${report.total} detected as intended; undetected ${report.undetected.join(",") || "none"}; wrong reason ${report.detected_for_another_reason.join(",") || "none"}; errors ${report.errors.join(",") || "none"}`);
-process.exitCode = clean && report.detected === report.total ? 0 : 1;
+console.log(`${report.detected}/${report.total} detected as intended; undetected ${report.undetected.join(",") || "none"}; wrong reason ${report.detected_for_another_reason.join(",") || "none"}; errors ${report.errors.join(",") || "none"}` + (controls.length ? `; controls ${controls.length - report.false_alarms.length}/${controls.length} clean, false alarms ${report.false_alarms.join(",") || "none"}` : ""));
+process.exitCode = clean && report.detected === report.total && !report.false_alarms.length ? 0 : 1;
