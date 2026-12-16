@@ -1,0 +1,36 @@
+# Semantic oracle findings
+
+Where a rendered display disagrees with its source. Each finding is recorded in its contract's `FINDINGS` list, which waives exactly one field of one assertion on the named profiles and pages, or accepts one exact alternative form. Nothing else is accepted in its place, so a further change in that field still fails. These are candidate defects for the owner to decide on. Production code has not been changed for any of them.
+
+Guide page numbers are printed page numbers (Nav III 190-00498-08 Rev. A; NXi 190-02177-00 Rev. A).
+
+## NRST pages (`contracts/nrst.mjs`)
+
+| Id | Profiles | Source says | Display shows |
+| --- | --- | --- | --- |
+| SEM-F1 | Classic | Bearings in three digits: `080°`, `050°` (Nav III Figure 5-37, also 5-40 and 5-44) | Bearings under 100° without leading zeros (`25°`). The NXi pads them. |
+| SEM-F2 | Classic | With no intersection in range, "text indicating that fact is displayed" (Nav III p.175) | Nothing. The NXi says so. |
+| SEM-F3 | Classic | The airport information box shows the city (Nav III Figure 5-37: `FT LEAVENWORTH`) | No city. The NXi shows it. |
+| SEM-F4 | Both | VOR and NDB information: "Facility Name/City" (Nav III Figures 5-42, 5-44) | No city |
+| SEM-F5 | NXi | The same, facility name | No facility name. The Classic shows it. |
+| SEM-F6 | Both | Reference VOR: "Bearing/Distance to VOR" (Nav III Figure 5-40) | The radial from the VOR to the intersection, the reciprocal direction. The guide's label may be loose: other Garmin units show the radial. Owner decision. |
+| SEM-F7 | Classic | User waypoint information: comment (Nav III Figure 5-46) | No comment. The NXi shows it. |
+| SEM-F8 | Both | VOR city with its region: `TOPEKA KS` (Nav III Figure 5-44) | No region |
+| SEM-F9 | Classic | VOR class and magnetic variation: `LOW ALTITUDE 5°E` (Nav III Figure 5-44) | Neither. The NXi shows both. |
+
+## PFD (`contracts/pfd.mjs`)
+
+| Id | Profiles | Source says | Display shows |
+| --- | --- | --- | --- |
+| SEM-P1 | Classic | A failed airspeed shows the red X with `AIRSPEED FAIL` (Nav III Figure 1-13) | The red X alone. The NXi guide's Table 1-1 shows the X alone, as the NXi does. |
+| SEM-P2 | Classic | A failed altitude shows the red X with `ALTITUDE FAIL` (Nav III Figure 1-13) | The red X alone |
+| SEM-P3 | Classic | The navigation source label (`GPS`, `VOR1`) on the HSI (Nav III pp.58-59) | The course pointer can be drawn over the label, hiding most of it. The guides do not say which is drawn on top. |
+
+## Not findings
+
+Readings the guides do not settle are not counted as findings. The contracts accept any of the forms the guides allow, and name the assumption:
+
+- Which runway shows first, and the order of an airport's frequencies, are not given. The contract takes the runway and frequency the display shows first, and checks that the cursor and the loaded frequency follow it.
+- When a list scrolls is not given. The contract accepts any window that holds the highlighted entry in nearest-first order.
+- The selected altitude's color is given only while alerting (Nav III p.75), so only its value is checked.
+- Which altitude hundred the leading digits show within one drum step of a rollover is a display convention, so either reading is accepted there.
