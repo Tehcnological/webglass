@@ -10,13 +10,13 @@ export const SEEDS = (n, base = 1000) => Array.from({ length: n }, (_, i) => bas
 export const SURVEY = typeof location !== "undefined" && new URLSearchParams(location.search).has("survey");
 
 // evaluate({ mount, create, contract, page, seeds, make, open, shrinkKeys })
-//   create(mount) -> display with set(), input(), svg and destroy(); a new one per scenario, so nothing carries
+//   create(mount, scenario) -> display with set(), input(), svg and destroy(); a new one per scenario, so nothing carries
 //     over between generated scenarios (leave-and-return and stale data get their own cases)
 //   make(seed) -> scenario; contract.state(scenario) -> set() patch; open(display, scenario) opens the page
 //   contract.check(texts, scenario, page, profile, R, selected) and optional contract.walk(scenario, seed, profile, page)
 export async function evaluate({ mount, create, profile, contract, page, seeds, make, open, shrinkKeys = ["items"], observe = legibleTexts }) {
   const run = async (sc, seed) => {
-    const d = create(mount);
+    const d = create(mount, sc);
     try {
       d.set(contract.state(sc, profile));
       await open(d, sc);

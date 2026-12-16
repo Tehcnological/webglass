@@ -1,0 +1,28 @@
+# Mutation qualification, round 3: semantic content oracles
+
+Branch `verification/semantic-oracles`, from `verification/mutation-round-2b` (`7eccd59`). Baseline of record: round 2b, critical 49.59% (14,435/29,107), overall 49.21% (14,488/29,440), 10,703 executed survivors, 4,249 uncovered.
+
+## Strategy
+
+Round 2b showed that executing code is not checking it: the page-coverage oracle ran about 1,060 more mutants and detected about 200. Round 3 checks what each page and instrument shows a pilot, field by field, against values computed independently from the scenario. The framework is in `verification/oracles/semantic/` (its README explains the five layers, the legibility rules and the evidence classes). One contract evaluates many seeded scenarios on both profiles; nothing is written per mutant.
+
+Where to start was decided by leverage, from the round 2b merged report: the MFD page families (Classic `mfd/*`, NXi `mfd-pages/*`, `kit`, `mfd-draw`) hold about 6,400 undetected mutants and show the same information on both profiles; the two PFDs hold about 3,100. So each contract is written once, for both profiles, with profile differences only where the two Garmin guides differ.
+
+## Measuring
+
+`targeted.mjs` runs the mutants a baseline left undetected in some files, in the browser, against some test modules only, from a worktree of a commit (so files being edited elsewhere cannot enter the run). It gives the marginal detection of one workstream without rerunning 29,447 mutants. The full campaign (`campaign.mjs`) stays the score of record and runs once the workstreams are integrated.
+
+| Workstream | Files | Baseline undetected | Detected now | Run time |
+| --- | --- | --- | --- | --- |
+| NRST, first contract (lists, information boxes) | `mfd/nrst.ts`, `mfd/fg1000/nrst.ts`, `nxi/mfd-pages/nrst.ts` | 710 | 156 (22%) | 5.6 min |
+| NRST, second contract (+ cursor highlight, runway and frequency boxes, loading a frequency, VOR class, Nearest Frequencies page) | same | 710 | 299 (42%) | 9.8 min |
+
+## The tier B exit in round 2b
+
+The round 2b campaign process exited at about 07:16 UTC during tier B shard 2, with no log line, no error output and no reboot. Findings:
+
+- The System and Application event logs hold nothing between 00:05 and 00:25 local time (07:05 to 07:25 UTC): no Application Error (a Node crash), no resource exhaustion warning, no service event.
+- The campaign process and the Stryker child it was blocked on stopped writing at the same instant (the log ends mid-progress line). A crash of the parent alone would have left the child writing; a crash of the child alone would have let the parent log the failure and retry. Both ended together: the process tree was terminated from outside.
+- The session's last activity was at 07:10:31 UTC, the end of a turn. At that point no background wait was registered for the campaign (its waiter had reached its 2-hour limit at about 06:56 and was not restarted, as the tool instructed). The restarted campaign, with a registered wait, ran to completion.
+
+The likely cause is the host ending the session's idle process tree, which a process started with PowerShell `Start-Process` from the session still belongs to. That is an inference from the timing and the evidence above, not a proof. Mitigation: a campaign runs with a registered background wait for its whole life. The campaign itself was not at fault: its shards are written under a temporary name and renamed only on a clean exit, so the restart reused every finished shard and redid only the interrupted one, and the merge accounted for all 29,447 mutants.

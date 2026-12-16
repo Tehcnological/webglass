@@ -24,6 +24,8 @@ Guide page numbers are printed page numbers (Nav III 190-00498-08 Rev. A; NXi 19
 | --- | --- | --- | --- |
 | SEM-P1 | Classic | A failed airspeed shows the red X with `AIRSPEED FAIL` (Nav III Figure 1-13) | The red X alone. The NXi guide's Table 1-1 shows the X alone, as the NXi does. |
 | SEM-P2 | Classic | A failed altitude shows the red X with `ALTITUDE FAIL` (Nav III Figure 1-13) | The red X alone |
+| SEM-P4 | Both | With the Timer/References window open, MENU opens its menu: All References On, All References Off, Restore Defaults (Nav III p.51, Figure 2-5) | MENU opens the PFD setup menu; the references menu is not there |
+| SEM-P5 | Both | On a speed's flag, the small FMS knob turns it ON clockwise and OFF counterclockwise (Nav III p.51) | Every click toggles the flag, in either direction: two counterclockwise clicks leave it ON |
 | SEM-P3 | Classic | The navigation source label (`GPS`, `VOR1`) on the HSI (Nav III pp.58-59) | The course pointer can be drawn over the label, hiding most of it. The guides do not say which is drawn on top. |
 
 ## Not findings

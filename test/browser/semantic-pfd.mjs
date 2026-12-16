@@ -22,3 +22,10 @@ for (const profile of ["classic", "nxi"]) {
   cases[`Semantic PFD: ${profile} Nearest Airports window with none in range says so`] =
     mount => evaluate({ ...base, mount, seeds: [11], make: seed => PNRST.scenario(seed, { count: 0 }) });
 }
+
+// The Timer/References window: speed references edited with the FMS knob and the window's menu, and their tags.
+import * as TMR from "../../verification/oracles/semantic/contracts/pfd-tmr.mjs";
+for (const profile of ["classic", "nxi"])
+  cases[`Semantic PFD: ${profile} Timer/References speeds, flags, knob edits, menu and tape tags (generated scenarios)`] =
+    mount => evaluate({ mount, create: (m, sc) => new UNIT[profile](m, { bezel: true, startup: 0, ...TMR.options(sc) }), profile, contract: TMR, page: "PFD TMR/REF",
+      open: async d => { await open(d); pressSoftkey(d.svg, profile === "nxi" ? "Tmr/Ref" : "TMR/REF"); }, seeds: SEEDS(20, 3000), make: TMR.scenario, shrinkKeys: [] });
