@@ -99,14 +99,17 @@ function rotation(el) {
 }
 
 // Text runs: a text element, or, when any of its tspans is placed on its own (x, y, dx or dy), each of its tspans.
-// Returns [element, string].
+// Returns [element, string, rect?].
 function runs(svg) {
   const out = [];
   for (const t of svg.querySelectorAll("text")) {
     const spans = [...t.children].filter(c => c.localName === "tspan");
     const placed = spans.some(c => c.hasAttribute("x") || c.hasAttribute("y") || c.hasAttribute("dx") || c.hasAttribute("dy"));
-    if (placed) for (const s of spans) out.push([s, s.textContent]);
-    else out.push([t, t.textContent]);
+    if (placed) {
+      for (const s of spans) out.push([s, s.textContent]);
+      // Text written directly in the element beside its tspans is a run too, measured with a Range.
+      for (const n of t.childNodes) if (n.nodeType === 3 && n.textContent.trim()) { const g = document.createRange(); g.selectNodeContents(n); out.push([t, n.textContent, g.getBoundingClientRect()]); }
+    } else out.push([t, t.textContent]);
   }
   return out;
 }
@@ -116,9 +119,9 @@ function runs(svg) {
 export function observeTexts(root, { pageColor = [0, 0, 0], minContrast = 2 } = {}) {
   const svg = root.localName === "svg" ? root : root.querySelector("svg");
   const view = svg.getBoundingClientRect();
-  return withHitTesting(() => runs(svg).map(([el, raw]) => {
+  return withHitTesting(() => runs(svg).map(([el, raw, rect]) => {
     const text = raw.replace(/\s+/g, " ").trim();
-    const r = el.getBoundingClientRect();
+    const r = rect ?? el.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const { fill } = paint(el);
     const color = fill ?? paint(el).stroke;
