@@ -252,7 +252,7 @@ export function check(texts, sc, page, profile, R, _sel, d) {
   if (failed === "airspeed") {
     R.check("FAIL-ASI", !asi, `airspeed failed, but a tape of ${asi?.values} still shows`, "tape");
     if (profile === "classic") R.check("FAIL-ASI", flag(texts, "AIRSPEED"), "airspeed failed, no AIRSPEED FAIL flag", "flag");
-    R.check("FAIL-ASI", redX(d, left), "airspeed failed, no red X over the tape", "x");
+    R.check("FAIL-ASI", redX(shapes, left), "airspeed failed, no red X over the tape", "x");
   } else if (R.check(failed ? "FAIL-ISOLATE" : "ASI-SCALE", asi, `no airspeed tape (ias ${sc.ias})`, "tape")) {
     R.check("ASI-SCALE", asi.b < 0 && (asi.items.length < 3 || asi.resid < 3), `airspeed tape not linear with higher speeds up (slope ${asi.b.toFixed(3)}, residual ${asi.resid.toFixed(1)} px)`, "linear");
     R.check("ASI-SCALE", asi.values.every((v, i) => !i || v - asi.values[i - 1] <= 30), `airspeed labels ${asi.values} skip more than the readout covers`, "step");
@@ -263,9 +263,9 @@ export function check(texts, sc, page, profile, R, _sel, d) {
     if (R.check("ASI-READ", ro && ro.value !== null, `no airspeed readout (ias ${sc.ias})`, "readout")) {
       if (!ro.rolling) R.check("ASI-READ", [ro.value, ...(ro.alternates ?? [])].some(v => Math.abs(v - shownIas) <= 1.5), `airspeed readout ${ro.value.toFixed(1)}, expected ${sc.ias}`, "readout");
       R.check("ASI-READ", Math.abs(asi.valueAt(ro.center) - shownIas) <= 1.5, `airspeed tape reads ${asi.valueAt(ro.center).toFixed(1)} at the pointer, expected ${shownIas}`, "tape");
-      const tv = trend(d, asi, ro.center, left);
+      const tv = trend(shapes, asi, ro.center, left);
       if (sc.iasTrend === 0) R.check("ASI-TREND", !tv, `airspeed trend vector shown with zero trend (to ${tv && asi.valueAt(tv.end).toFixed(1)})`, "absent");
-      else if (Math.abs(sc.iasTrend) > 1.5 && R.check("ASI-TREND", tv, `no airspeed trend vector for a ${sc.iasTrend} kt trend (center ${ro.center.toFixed(0)}, magenta: ${magentaNear(d, left).map(m => [m.x, m.y, m.w, m.h].map(Math.round))})`, "present")) {
+      else if (Math.abs(sc.iasTrend) > 1.5 && R.check("ASI-TREND", tv, `no airspeed trend vector for a ${sc.iasTrend} kt trend (center ${ro.center.toFixed(0)}, magenta: ${magentaNear(shapes, left).map(m => [m.x, m.y, m.w, m.h].map(Math.round))})`, "present")) {
         const want = shownIas + sc.iasTrend, got = asi.valueAt(tv.end);
         const lo = asi.valueAt(asi.yAt(asi.values[0]) + 200), hi = asi.valueAt(asi.yAt(asi.values.at(-1)) - 200);
         if (want >= 20 && want > lo + 3 && want < hi - 3) R.check("ASI-TREND", Math.abs(got - want) <= 1.5, `airspeed trend vector ends at ${got.toFixed(1)}, expected ${want.toFixed(1)}`, "end");
@@ -283,7 +283,7 @@ export function check(texts, sc, page, profile, R, _sel, d) {
   if (failed === "altitude") {
     R.check("FAIL-ALT", !alt, `altitude failed, but a tape of ${alt?.values} still shows`, "tape");
     if (profile === "classic") R.check("FAIL-ALT", flag(texts, "ALTITUDE"), "altitude failed, no ALTITUDE FAIL flag", "flag");
-    R.check("FAIL-ALT", redX(d, right), "altitude failed, no red X over the tape", "x");
+    R.check("FAIL-ALT", redX(shapes, right), "altitude failed, no red X over the tape", "x");
   } else if (R.check(failed ? "FAIL-ISOLATE" : "ALT-SCALE", alt, `no altitude tape (alt ${sc.alt})`, "tape")) {
     R.check("ALT-SCALE", alt.b < 0 && alt.resid < 3, `altitude tape not linear with higher altitudes up (residual ${alt.resid.toFixed(1)} px)`, "linear");
     R.check("ALT-SCALE", alt.values.every((v, i) => !i || v - alt.values[i - 1] <= 300), `altitude labels ${alt.values} skip more than the readout covers`, "step");
@@ -291,9 +291,9 @@ export function check(texts, sc, page, profile, R, _sel, d) {
     if (R.check("ALT-READ", ro && ro.value !== null, `no altitude readout (alt ${sc.alt})`, "readout")) {
       if (!ro.rolling) R.check("ALT-READ", [ro.value, ...(ro.alternates ?? [])].some(v => Math.abs(v - sc.alt) <= 10.5), `altitude readout ${ro.value.toFixed(0)}, expected ${sc.alt}`, "readout");
       R.check("ALT-READ", Math.abs(alt.valueAt(ro.center) - sc.alt) <= 15, `altitude tape reads ${alt.valueAt(ro.center).toFixed(0)} at the pointer, expected ${sc.alt}`, "tape");
-      const tv = trend(d, alt, ro.center, right);
+      const tv = trend(shapes, alt, ro.center, right);
       if (sc.altTrend === 0) R.check("ALT-TREND", !tv, "altitude trend vector shown with zero trend", "absent");
-      else if (Math.abs(sc.altTrend) > 15 && R.check("ALT-TREND", tv, `no altitude trend vector for a ${sc.altTrend} ft trend (center ${ro.center.toFixed(0)}, magenta: ${magentaNear(d, right).map(m => [m.x, m.y, m.w, m.h].map(Math.round))})`, "present")) {
+      else if (Math.abs(sc.altTrend) > 15 && R.check("ALT-TREND", tv, `no altitude trend vector for a ${sc.altTrend} ft trend (center ${ro.center.toFixed(0)}, magenta: ${magentaNear(shapes, right).map(m => [m.x, m.y, m.w, m.h].map(Math.round))})`, "present")) {
         const want = sc.alt + sc.altTrend, got = alt.valueAt(tv.end);
         if (Math.abs(sc.altTrend) < 250) R.check("ALT-TREND", Math.abs(got - want) <= 15, `altitude trend vector ends at ${got.toFixed(0)}, expected ${want}`, "end");
       }
@@ -307,7 +307,7 @@ export function check(texts, sc, page, profile, R, _sel, d) {
   const hdgBox = texts.filter(t => /^\d{3}°$/.test(t.text) && rose.fit && Math.abs(t.cx - rose.fit.cx) < rose.fit.r * 0.35 && t.cy < rose.fit.cy - rose.fit.r * 0.8);
   if (failed === "heading") {
     if (profile === "classic") R.check("FAIL-HDG", texts.some(t => t.text === "HDG" && colorName(t.color) === "yellow"), "heading failed, no yellow HDG flag", "flag");
-    else R.check("FAIL-HDG", redX(d, t => t.cx > W * 0.3 && t.cx < W * 0.6 && t.w < W * 0.15), "heading failed, no red X over the heading box", "flag");
+    else R.check("FAIL-HDG", redX(shapes, t => t.cx > W * 0.3 && t.cx < W * 0.6 && t.w < W * 0.15), "heading failed, no red X over the heading box", "flag");
     R.check("FAIL-HDG", !texts.some(t => degMatch(t.text, sc.heading) && t.h > 30 && !texts.some(u => u.text === "HDG" && level(u, t))), `heading failed, but the heading ${deg3(sc.heading)} still shows`, "value");
   } else {
     if (R.check(failed ? "FAIL-ISOLATE" : "HSI-ROSE", rose.fit, `rose labels not found (${rose.labels.map(l => l.text)})`, "labels")) {
@@ -341,15 +341,15 @@ function flag(texts, word) {
 }
 
 // A red X: two red strokes crossing each other over the region.
-function redX(d, region) {
-  const shapes = observeShapes(d.svg).filter(s => s.shown && colorName(s.stroke ?? s.fill) === "red" && region(s) && s.w > 30 && s.h > 30);
+function redX(all, region) {
+  const shapes = all.filter(s => s.shown && colorName(s.stroke ?? s.fill) === "red" && region(s) && s.w > 30 && s.h > 30);
   return shapes.length >= 1;
 }
 
-const magentaNear = (d, region) => observeShapes(d.svg).filter(s => s.shown && region(s) && (colorName(s.fill) === "magenta" || colorName(s.stroke) === "magenta"));
+const magentaNear = (all, region) => all.filter(s => s.shown && region(s) && (colorName(s.fill) === "magenta" || colorName(s.stroke) === "magenta"));
 // The magenta trend vector beside a tape: a thin vertical magenta shape with one end at the pointer's center line.
-function trend(d, tape, center, region) {
-  const shapes = observeShapes(d.svg).filter(s => s.shown && region(s) && (colorName(s.fill) === "magenta" || colorName(s.stroke) === "magenta") && s.w < tape.labelH * 0.5 && s.h > 2 && s.cx > tape.x - tape.labelH * 3 && s.cx < tape.right + tape.labelH * 3);
+function trend(all, tape, center, region) {
+  const shapes = all.filter(s => s.shown && region(s) && (colorName(s.fill) === "magenta" || colorName(s.stroke) === "magenta") && s.w < tape.labelH * 0.5 && s.h > 2 && s.cx > tape.x - tape.labelH * 3 && s.cx < tape.right + tape.labelH * 3);
   for (const s of shapes) {
     const top = s.y, bottom = s.y + s.h;
     const tol = tape.labelH * 0.2;

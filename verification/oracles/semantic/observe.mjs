@@ -24,11 +24,17 @@ const lum = c => {
 };
 export const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
+// Within one observation, an element's own style is read once (CACHE is set by withHitTesting).
+let CACHE = null;
+function ownShown(n) {
+  if (CACHE?.has(n)) return CACHE.get(n);
+  const s = getComputedStyle(n);
+  const v = !(s.display === "none" || s.visibility === "hidden" || s.visibility === "collapse" || parseFloat(s.opacity) === 0);
+  CACHE?.set(n, v);
+  return v;
+}
 function styleShown(el) {
-  for (let n = el; n && n.nodeType === 1; n = n.parentNode) {
-    const s = getComputedStyle(n);
-    if (s.display === "none" || s.visibility === "hidden" || s.visibility === "collapse" || parseFloat(s.opacity) === 0) return false;
-  }
+  for (let n = el; n && n.nodeType === 1; n = n.parentNode) if (!ownShown(n)) return false;
   return true;
 }
 
@@ -67,6 +73,8 @@ function covers(n) {
   return !!rgb(getComputedStyle(n).backgroundColor) && styleShown(n);
 }
 function onTop(x, y, el) {
+  const top = document.elementFromPoint(x, y);
+  if (top && (top === el || el.contains(top))) return true;
   for (const n of document.elementsFromPoint(x, y)) {
     if (n === el || el.contains(n)) return true;
     if (n.contains(el)) continue;
@@ -81,7 +89,8 @@ function withHitTesting(fn) {
   const st = document.createElement("style");
   st.textContent = "svg, svg * { pointer-events: auto !important; }";
   document.head.append(st);
-  try { return fn(); } finally { st.remove(); }
+  CACHE = new Map();
+  try { return fn(); } finally { st.remove(); CACHE = null; }
 }
 
 function rotation(el) {
@@ -116,7 +125,9 @@ export function observeTexts(root, { pageColor = [0, 0, 0], minContrast = 2 } = 
     // Hit-test a grid of points across the run: it is legible if at least 40% of them show it on top. A line or a
     // pointer drawn across a label leaves it readable; a box over most of it does not.
     let hit = false;
-    if (item.shown) {
+    // Fast path: the middle and both thirds of the center line all show it.
+    if (item.shown && [0.5, 0.25, 0.75].every(f => onTop(r.left + r.width * f, cy, el))) hit = true;
+    else if (item.shown) {
       const pts = [];
       for (const fy of [0.5, 0.3, 0.7]) for (const fx of [0.5, 0.1, 0.9, 0.3, 0.7, 0.2, 0.8]) pts.push([fx, fy]);
       const need = Math.ceil(pts.length * 0.4);
@@ -127,7 +138,8 @@ export function observeTexts(root, { pageColor = [0, 0, 0], minContrast = 2 } = 
         if (off > pts.length - need) break;
       }
     }
-    const bg = item.shown ? background(cx, cy, el, pageColor) : pageColor;
+    // The background is only needed for legible candidates, where it decides contrast and highlighting.
+    const bg = item.shown && hit ? background(cx, cy, el, pageColor) : pageColor;
     item.background = bg;
     item.legible = item.shown && hit && contrast(color, bg) >= minContrast;
     return item;

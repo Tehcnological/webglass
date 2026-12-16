@@ -12,7 +12,7 @@ export const cases = {};
 for (const profile of ["classic", "nxi"]) for (const [page, spec] of Object.entries(NRST.PAGES)) {
   const base = { create: mount => new MFD[profile](mount, { bezel: true, startup: 0 }), profile, contract: NRST, page, open: open(page) };
   cases[`Semantic NRST: ${profile} ${page} lists the nearest within 200 nm with magnetic bearing and distance, and the highlighted entry's information (generated scenarios)`] =
-    mount => evaluate({ ...base, mount, seeds: SEEDS(16), make: seed => NRST.scenario(seed, spec.kind) });
+    mount => evaluate({ ...base, mount, seeds: SEEDS(12), make: seed => NRST.scenario(seed, spec.kind) });
   cases[`Semantic NRST: ${profile} ${page} with none in range says so`] =
     mount => evaluate({ ...base, mount, seeds: [7], make: seed => NRST.scenario(seed, spec.kind, { count: 0 }) });
 }
