@@ -1,0 +1,67 @@
+// Browser-side harness for semantic contracts: run a contract over generated scenarios on a display, minimize a
+// failing scenario, and report its seed. Displays are passed in (the harness does not import the code under test).
+import { legibleTexts } from "./observe.mjs";
+import { report } from "./compare.mjs";
+import { shrink } from "./scenario.mjs";
+
+export const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+export const SEEDS = (n, base = 1000) => Array.from({ length: n }, (_, i) => base + i * 7919);
+// ?survey runs every seed and reports each distinct failing assertion and field once, with a count.
+export const SURVEY = typeof location !== "undefined" && new URLSearchParams(location.search).has("survey");
+
+// evaluate({ mount, create, contract, page, seeds, make, open, shrinkKeys })
+//   create(mount) -> display with set(), input(), svg and destroy(); a new one per scenario, so nothing carries
+//     over between generated scenarios (leave-and-return and stale data get their own cases)
+//   make(seed) -> scenario; contract.state(scenario) -> set() patch; open(display, scenario) opens the page
+//   contract.check(texts, scenario, page, profile, R, selected) and optional contract.walk(scenario, seed, profile, page)
+export async function evaluate({ mount, create, profile, contract, page, seeds, make, open, shrinkKeys = ["items"], observe = legibleTexts }) {
+  const run = async (sc, seed) => {
+    const d = create(mount);
+    try {
+      d.set(contract.state(sc, profile));
+      await open(d, sc);
+      await frame();
+      const R = report(contract, profile, page);
+      contract.check(observe(d.svg), sc, page, profile, R, 0, d);
+      for (const step of contract.walk?.(sc, seed, profile, page) ?? []) {
+        if (R.errors.length) break;
+        if (step.softkey) pressSoftkey(d.svg, step.softkey);
+        for (const i of step.inputs ?? []) d.input(i);
+        if (step.set) d.set(step.set);
+        await frame();
+        const n = R.errors.length;
+        contract.check(observe(d.svg), step.scenario ?? sc, page, profile, R, step.selected ?? 0, d, step);
+        for (const e of R.errors.slice(n)) e.m += ` (after ${step.what})`;
+      }
+      return R;
+    } finally { d.destroy(); }
+  };
+  const survey = new Map();
+  for (const seed of seeds) {
+    const sc = make(seed);
+    const R = await run(sc, seed);
+    if (!R.errors.length) continue;
+    if (SURVEY) {
+      for (const e of R.errors) { const k = e.id + ":" + (e.field ?? ""); if (!survey.has(k)) survey.set(k, { n: 0, seed, m: e.m }); survey.get(k).n++; }
+      continue;
+    }
+    const small = shrinkKeys.length ? await shrink(sc, shrinkKeys, async s => (await run(s, seed)).errors.length > 0) : sc;
+    const Rs = small === sc ? R : await run(small, seed);
+    (Rs.errors.length ? Rs : R).done(`(${profile} ${page} seed ${seed}; minimized scenario ${JSON.stringify(Rs.errors.length ? small : sc)})`);
+  }
+  if (survey.size) throw new Error([...survey.values()].map(v => `${v.n}x seed ${v.seed}: ${v.m}`).join("\n"));
+}
+
+// Press the bezel softkey under a label, as a pilot does: find the label on the screen's softkey row and click the
+// bezel button straight below it. The button is the bezel's hotspot nearest under the label.
+export function pressSoftkey(svg, label) {
+  const view = svg.getBoundingClientRect();
+  const t = legibleTexts(svg).filter(x => x.text.toUpperCase() === label.toUpperCase()).sort((a, b) => b.cy - a.cy)[0];
+  if (!t) throw new Error(`no softkey labeled ${label}`);
+  const cx = view.left + t.cx, bottom = view.top + t.y + t.h;
+  const spot = [...svg.querySelectorAll("[data-spot]")].map(el => ({ el, r: el.getBoundingClientRect() }))
+    .filter(s => s.r.top >= bottom - 2 && s.r.left - 4 <= cx && s.r.right + 4 >= cx && s.r.height < 120)
+    .sort((a, b) => a.r.top - b.r.top)[0];
+  if (!spot) throw new Error(`no bezel button under softkey ${label}`);
+  spot.el.dispatchEvent(new MouseEvent("click", { bubbles: true, button: 0 }));
+}

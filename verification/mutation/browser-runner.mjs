@@ -18,7 +18,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 // Each check module and the runner page scripts/browser-check.mjs opens for it. The runner serves that page without its
 // module script (same styles, same root element), then runs the module itself.
-export const MODULES = { "test/browser/verify.mjs": "index.html", "test/browser/gaps.mjs": "gaps.html", "test/browser/oracle-attitude-vsi.mjs": "oracle.html", "test/browser/classic-state.mjs": "classic-state.html" };
+export const MODULES = { "test/browser/verify.mjs": "index.html", "test/browser/gaps.mjs": "gaps.html", "test/browser/oracle-attitude-vsi.mjs": "oracle.html", "test/browser/classic-state.mjs": "classic-state.html", "test/browser/semantic.mjs": "semantic.html" };
 const HARNESS = "/test/browser/__mutation__";
 const SETUP = "(setup)";
 const TIMES = ".webglass-browser-times.json"; // in the sandbox (the workers' working directory)
@@ -85,7 +85,9 @@ export class BrowserTestRunner {
   static inject = tokens(commonTokens.options, commonTokens.logger);
   constructor(options, log) {
     this.log = log;
-    this.modules = Object.keys(MODULES);
+    // WEBGLASS_BROWSER_MODULES (comma-separated) restricts a targeted run to some modules (verification/mutation/targeted.mjs).
+    const only = process.env.WEBGLASS_BROWSER_MODULES?.split(",").filter(Boolean);
+    this.modules = Object.keys(MODULES).filter(m => !only || only.includes(m));
     this.timeoutMs = options.webglassBrowser?.dryRunTimeoutMs ?? 30 * 60000;
   }
   capabilities() { return { reloadEnvironment: true }; }
