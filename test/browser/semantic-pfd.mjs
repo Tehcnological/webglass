@@ -1,7 +1,7 @@
-// Semantic PFD cases (verification/oracles/semantic/contracts/pfd.mjs), on both PFD profiles. Run through semantic.html.
+// Semantic PFD cases (verification/oracles/semantic/contracts/pfd.mjs), on both PFD profiles. Run through semantic-pfd.html.
 import { GlassPfd } from "../../dist/glass-pfd.js";
 import { NxiPfd } from "../../dist/nxi/index.js";
-import { evaluate, SEEDS } from "../../verification/oracles/semantic/harness.mjs";
+import { evaluate, SEEDS, verifyCases } from "../../verification/oracles/semantic/harness.mjs";
 import * as PFD from "../../verification/oracles/semantic/contracts/pfd.mjs";
 
 const UNIT = { classic: GlassPfd, nxi: NxiPfd };
@@ -29,3 +29,5 @@ for (const profile of ["classic", "nxi"])
   cases[`Semantic PFD: ${profile} Timer/References speeds, flags, knob edits, menu and tape tags (generated scenarios)`] =
     mount => evaluate({ mount, create: (m, sc) => new UNIT[profile](m, { bezel: true, startup: 0, ...TMR.options(sc) }), profile, contract: TMR, page: "PFD TMR/REF",
       open: async d => { await open(d); pressSoftkey(d.svg, profile === "nxi" ? "Tmr/Ref" : "TMR/REF"); }, seeds: SEEDS(12, 3000), make: TMR.scenario, shrinkKeys: [] });
+
+export const verify = verifyCases(cases);

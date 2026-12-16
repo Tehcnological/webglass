@@ -65,3 +65,20 @@ export function pressSoftkey(svg, label) {
   if (!spot) throw new Error(`no bezel button under softkey ${label}`);
   spot.el.dispatchEvent(new MouseEvent("click", { bubbles: true, button: 0 }));
 }
+
+// A case module's verify(root): each case on a new mount, every failure reported. ?grep=<text> (manual runs) runs only
+// the cases whose names contain it. The cases object is read when verify runs, so a runner may wrap its entries first.
+export function verifyCases(cases) {
+  const grep = typeof location !== "undefined" ? new URLSearchParams(location.search).get("grep") : null;
+  return async root => {
+    await document.fonts.ready; // the first observation must not see a fallback font's metrics
+    const results = [];
+    for (const [test, fn] of Object.entries(cases)) {
+      if (grep && !test.includes(grep)) continue;
+      const mount = document.createElement("div");
+      root.replaceChildren(mount);
+      try { await fn(mount); results.push({ test }); } catch (error) { results.push({ test, error: error.stack ?? String(error) }); }
+    }
+    return results;
+  };
+}

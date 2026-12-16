@@ -118,16 +118,18 @@
   {
    "id": "S05",
    "class": "occluded",
-   "description": "NXi: every distance in nautical miles covered by an opaque black box drawn after it.",
+   "description": "NXi: every degree value covered by an opaque black box drawn after it (values drawn as a number and a separate unit, such as distances, are not affected).",
    "edits": [
     [
      "src/nxi/kit.ts",
      "`<text x=\"${x}\" y=\"${y}\" font-size=\"${size}\" style=\"fill:${fill}\" text-anchor=\"${anchor}\"${cls ? ` class=\"${cls}\"` : \"\"}>${s}</text>`;",
-     "`<text x=\"${x}\" y=\"${y}\" font-size=\"${size}\" style=\"fill:${fill}\" text-anchor=\"${anchor}\"${cls ? ` class=\"${cls}\"` : \"\"}>${s}</text>` + (/NM$/.test(String(s)) ? `<rect x=\"${+x - (anchor === \"end\" ? +size * 5 : anchor === \"middle\" ? +size * 2.5 : 2)}\" y=\"${+y - +size}\" width=\"${+size * 5 + 4}\" height=\"${+size * 1.4}\" fill=\"#000000\"/>` : \"\");"
+     "`<text x=\"${x}\" y=\"${y}\" font-size=\"${size}\" style=\"fill:${fill}\" text-anchor=\"${anchor}\"${cls ? ` class=\"${cls}\"` : \"\"}>${s}</text>` + (/°$/.test(String(s)) ? `<rect x=\"${+x - (anchor === \"end\" ? +size * 3 : anchor === \"middle\" ? +size * 1.5 : 2)}\" y=\"${+y - +size}\" width=\"${+size * 3 + 4}\" height=\"${+size * 1.4}\" fill=\"#000000\"/>` : \"\");"
     ]
    ],
    "expect": [
-    "Semantic NRST: nxi"
+    "Semantic NRST: nxi",
+    "Semantic PFD: nxi",
+    "Semantic WPT: nxi"
    ]
   }
  ]

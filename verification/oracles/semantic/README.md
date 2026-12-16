@@ -12,10 +12,10 @@ Every check passes through five separate layers:
 | 4. Extraction | `observe.mjs`, `read.mjs` | What a pilot can read: legible text runs and painted shapes, with screen position, color, rotation, and layout found by geometry (a row is the runs level with an anchor; a box's contents are the runs under its label). |
 | 5. Comparison | `compare.mjs` | Each mismatch tagged with its contract assertion and field. Findings (known, documented disagreements) waive one field or accept one exact alternative form. Everything else fails. |
 
-`harness.mjs` runs a contract over many seeds on a display, minimizes a failing scenario and reports its seed. Browser cases are in `test/browser/semantic-*.mjs`, run through `test/browser/semantic.html`:
+`harness.mjs` runs a contract over many seeds on a display, minimizes a failing scenario and reports its seed. Browser cases are in `test/browser/semantic-*.mjs`, each with its own runner page (so each stays inside the runner's time limit):
 
 ```sh
-node scripts/browser-check.mjs --browser=chromium --page=semantic.html
+node scripts/browser-check.mjs --browser=chromium --page=semantic-nrst.html   # also semantic-wpt, semantic-aux, semantic-pfd
 ```
 
 ## What counts as legible
@@ -43,7 +43,7 @@ A finding records where the display disagrees with a source. It names the assert
 1. Read the guide pages for the page or instrument. Note each displayed item and its format, with the page number.
 2. Write `contracts/<name>.mjs` exporting `assertions`, `FINDINGS`, `scenario(seed, ...)`, `state(scenario, profile)`, `check(texts, scenario, page, profile, R, selected)` and, for control behavior, `walk(scenario, seed, profile, page)`.
 3. Compute every expected value in the contract or `model.mjs` from the scenario. Do not read or import the library to find out what it shows. Observing the rendered page as a black box, to learn where things are drawn, is allowed.
-4. Add `test/browser/semantic-<name>.mjs` and import its `cases` in `test/browser/semantic.mjs`.
+4. Add `test/browser/semantic-<name>.mjs` (exporting `cases` and `verify = verifyCases(cases)`) and its page `semantic-<name>.html`, and add both to `verification/mutation/browser-runner.mjs` and the defects runner's semantic gate.
 5. Run with `?survey` (see `harness.mjs`) to see every distinct mismatch across all seeds at once, then decide for each one whether the contract is wrong (fix it, citing the source) or the display is (add a finding).
 
 `verification/checks/oracle-independence.test.mjs` fails if anything in this directory names the library's source, build output or Vue components.

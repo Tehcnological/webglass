@@ -1,7 +1,7 @@
-// Semantic NRST cases (verification/oracles/semantic/contracts/nrst.mjs), on both MFD profiles. Run through semantic.html.
+// Semantic NRST cases (verification/oracles/semantic/contracts/nrst.mjs), on both MFD profiles. Run through semantic-nrst.html.
 import { GlassMfd } from "../../dist/glass-mfd.js";
 import { NxiMfd } from "../../dist/nxi/index.js";
-import { evaluate, SEEDS } from "../../verification/oracles/semantic/harness.mjs";
+import { evaluate, SEEDS, verifyCases } from "../../verification/oracles/semantic/harness.mjs";
 import * as NRST from "../../verification/oracles/semantic/contracts/nrst.mjs";
 
 const MFD = { classic: GlassMfd, nxi: NxiMfd };
@@ -21,3 +21,5 @@ for (const profile of ["classic", "nxi"]) {
   cases[`Semantic NRST: ${profile} ${page} shows the nearest ARTCC and FSS with bearing, distance and frequency, and weather stations nearest first (generated scenarios)`] =
     mount => evaluate({ create: m => new MFD[profile](m, { bezel: true, startup: 0 }), profile, contract: NRST, page, open: open(page), mount, seeds: SEEDS(12), make: seed => NRST.scenario(seed, "STN"), shrinkKeys: ["stations"] });
 }
+
+export const verify = verifyCases(cases);

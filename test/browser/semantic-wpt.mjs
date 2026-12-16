@@ -1,7 +1,7 @@
-// Semantic WPT cases (verification/oracles/semantic/contracts/wpt.mjs), on both MFD profiles. Run through semantic.html.
+// Semantic WPT cases (verification/oracles/semantic/contracts/wpt.mjs), on both MFD profiles. Run through semantic-wpt.html.
 import { GlassMfd } from "../../dist/glass-mfd.js";
 import { NxiMfd } from "../../dist/nxi/index.js";
-import { evaluate, SEEDS } from "../../verification/oracles/semantic/harness.mjs";
+import { evaluate, SEEDS, verifyCases } from "../../verification/oracles/semantic/harness.mjs";
 import * as WPT from "../../verification/oracles/semantic/contracts/wpt.mjs";
 
 const MFD = { classic: GlassMfd, nxi: NxiMfd };
@@ -19,3 +19,5 @@ for (const profile of ["classic", "nxi"]) for (const [page, spec] of Object.entr
   if (spec.kind === "APT") cases[`Semantic WPT: ${profile} ${page} opens on the flight plan's destination`] =
     mount => evaluate({ ...base, mount, seeds: SEEDS(2, 4000), make: seed => WPT.scenario(seed, spec.kind, { plan: true }) });
 }
+
+export const verify = verifyCases(cases);
