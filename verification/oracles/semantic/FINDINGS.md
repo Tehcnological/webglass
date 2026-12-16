@@ -45,6 +45,17 @@ Guide page numbers are printed page numbers (Nav III 190-00498-08 Rev. A; NXi 19
 | WPT-F11 | Classic | A COMMENT box (Nav III Figure 5-45) | The comment under the identifier, no box |
 | WPT-F12 | Classic | REFERENCE WAYPOINTS box (Nav III Figure 5-45) | Labeled REFERENCE |
 
+## AUX pages (`contracts/aux-pages.mjs`, independent author)
+
+38 findings, each listed with its guide page in the contract's `FINDINGS`. In short:
+
+- Trip Planning: a later leg shows that leg alone rather than from the present position along the plan (Nav III p.250, Figure 5-105); a flown leg shows numbers instead of dashes; DIS keeps tenths above 99.9 nm; ETE over an hour prints `1:43` (Classic figure `04:17`, NXi `4+59`); ESA always dashed; calibrated airspeed dashed in automatic mode; no page mode or flight plan number; NXi fuel unit `GL` for `GAL`; indicated altitude rounded to 100 ft; Classic endurance over 100 h cut short.
+- Data bar: options the guides list are not offered (Classic: XTK, ESA, FOD, MSA, TAS, VSR; NXi also DEST, DTG, FLT).
+- System Setup: Classic has no MAG VAR row; Classic SYSTEM CDI dashed.
+- GPS Status and System Status: accuracy figures dashed, no sky view or signal bars, NXi no solution; no LRU versions, database information dashed, no LRU or ARFRM softkeys.
+- Utility: Classic MENU opens no page menu (README says it does), so the resets cannot be reached; Classic departure time shows seconds.
+- Invalid input: a NaN position, speed, altitude or track prints `NaN` (`S NaN°00NaN'`, `NaNFT`) and the displays log SVG attribute errors; a host `dtk` or `ete` that is not a number prints `NaN°`, `NaN:NaN`. These two cases run with `?invalid` only, as the logged errors fail the runner page.
+
 ## Not findings
 
 Readings the guides do not settle are not counted as findings. The contracts accept any of the forms the guides allow, and name the assumption:
