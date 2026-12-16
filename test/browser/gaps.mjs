@@ -432,6 +432,63 @@ export const cases = {
     } finally { pfd.destroy(); }
   },
 
+  // Structural oracle, page coverage (verification/mutation/BROWSER.md: no browser check visited most Classic MFD pages,
+  // so about 1,500 mutants in their drawing code had no coverage at all). Every page of every group is opened with one
+  // data set, and checked against properties computed here from that data:
+  // - each page's title starts with its group's name (MAP, WPT, AUX, FPL, LST, NRST: the Pilot's Guide's page groups)
+  //   and no two pages share a title;
+  // - the NRST lists are the injected airports, VORs, NDBs, intersections and user waypoints in order of distance from
+  //   the aircraft (spherical distance computed here), nearest at the top (Nav III, NRST pages);
+  // - the active flight plan lists the plan's waypoints in order, top to bottom;
+  // - NEAREST FREQUENCIES shows the injected center and weather frequencies.
+  // Pages are opened through the controller: paging with the FMS knobs is checked by the node tests.
+  async "Structural: every Classic MFD page opens with its group's title, NRST lists by distance and the plan in order"(mount) {
+    const m = new GlassMfd(mount, { bezel: true, startup: 0 });
+    try {
+      const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+      const HERE = { lat: 33.42, lon: -112.02 };
+      const at = [[33.80, -111.70], [33.10, -111.50], [33.30, -112.60], [33.95, -112.08], [33.55, -112.20]];
+      const L = "ABCDE";
+      const pts = at.flatMap(([lat, lon], i) => [{ id: "VQ" + L[i], type: "VOR", lat, lon, freq: "113.90" }, { id: "NQ" + L[i], type: "NDB", lat, lon, freq: "338" },
+        { id: "FQ" + L[i] + "X", type: "FIX", lat, lon }, { id: "UQ" + L[i], type: "WPT", lat, lon }]);
+      const apts = at.map(([lat, lon], i) => ({ id: "KQ" + L[i], name: "FIELD " + L[i], lat, lon, elev: 1234, city: "TOWN", runways: [{ id: "09-27", length: 6000, width: 100, surface: "ASPHALT" }], freqs: [], approaches: [] }));
+      const stations = at.slice(0, 2).flatMap(([lat, lon], i) => [{ type: "ARTCC", id: "Z" + i, name: "CENTER", lat, lon, freq: "133.650" }, { type: "WX", id: "W" + i, name: "ATIS", lat, lon, freq: "126.025" }]);
+      const ROUTE = ["KQA", "VQB", "FQCX", "KQD"];
+      m.set({ points: pts, airports: apts, stations, ...HERE, magVar: 0, route: [...ROUTE], activeLeg: 1, directFrom: null, vtf: false });
+      const dist = ([lat, lon]) => { const r = Math.PI / 180; return Math.acos(Math.min(1, Math.sin(HERE.lat * r) * Math.sin(lat * r) + Math.cos(HERE.lat * r) * Math.cos(lat * r) * Math.cos((lon - HERE.lon) * r))); };
+      const byDistance = [...at.keys()].sort((a, b) => dist(at[a]) - dist(at[b])).map(i => L[i]);
+      // Visible texts, top to bottom then left to right.
+      const texts = () => [...m.svg.querySelectorAll("text")].map(n => ({ n, r: n.getBoundingClientRect() })).filter(x => x.r.width > 0 && x.n.textContent.trim())
+        .sort((a, b) => a.r.y - b.r.y || a.r.x - b.r.x).map(x => x.n.textContent.trim());
+      const order = (t, ids) => t.filter(x => ids.includes(x)).filter((x, i, a) => a.indexOf(x) === i);
+      const PREFIX = { MapPageGroup: "MAP", WPTPageGroup: "WPT", AuxPageGroup: "AUX", FPLPageGroup: "FPL", LstPageGroup: "LST", NrstPageGroup: "NRST" };
+      const NRST = { NearestAirports: "KQ", NearestVOR: "VQ", NearestNDB: "NQ", NearestUserWaypoints: "UQ" };
+      const titles = new Map();
+      for (const g of m.c.profile.groups) for (const page of g.pages) {
+        m.c.go(g.group, page);
+        await frame();
+        const t = texts(), title = t.find(x => x.startsWith(PREFIX[g.group] + " - "));
+        check(title, `${page}: no title starting ${PREFIX[g.group]} - `);
+        check(!titles.has(title), `${page} has ${titles.get(title)}'s title ${title}`);
+        titles.set(title, page);
+        if (NRST[page]) {
+          const want = byDistance.map(c => NRST[page] + c), got = order(t, want);
+          check(got.join() === want.join(), `${page} lists ${got}, expected nearest first ${want}`);
+        }
+        if (page === "NearestIntersections") {
+          const want = byDistance.map(c => "FQ" + c + "X"), got = order(t, want);
+          check(got.join() === want.join(), `${page} lists ${got}, expected nearest first ${want}`);
+        }
+        if (page === "ActiveFlightPlanNarrow") {
+          const got = order(t, ROUTE);
+          check(got.join() === ROUTE.join(), `active flight plan lists ${got}, expected ${ROUTE}`);
+        }
+        if (page === "NearestFrequencies") for (const f of ["133.650", "126.025"]) check(t.includes(f), `${page} lacks ${f}`);
+      }
+      check(titles.size === m.c.profile.groups.reduce((a, g) => a + g.pages.length, 0), "a page was not visited");
+    } finally { m.destroy(); }
+  },
+
   // Structural oracle, magnetic variation (verification/defects/STRUCTURAL-WEAKNESSES.md): the Classic MFD's active flight
   // plan page, drawn by the DOM code test/magvar-surfaces.test.mjs cannot reach. PHAK chapter 16: magnetic = true minus
   // east variation; the DTK column is each leg's magnetic desired track (as test/magvar-surfaces.test.mjs states). Expected values come from the
