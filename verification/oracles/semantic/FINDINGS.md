@@ -28,6 +28,23 @@ Guide page numbers are printed page numbers (Nav III 190-00498-08 Rev. A; NXi 19
 | SEM-P5 | Both | On a speed's flag, the small FMS knob turns it ON clockwise and OFF counterclockwise (Nav III p.51) | Every click toggles the flag, in either direction: two counterclockwise clicks leave it ON |
 | SEM-P3 | Classic | The navigation source label (`GPS`, `VOR1`) on the HSI (Nav III pp.58-59) | The course pointer can be drawn over the label, hiding most of it. The guides do not say which is drawn on top. |
 
+## WPT pages (`contracts/wpt.mjs`, independent author)
+
+| Id | Profiles | Source says | Display shows |
+| --- | --- | --- | --- |
+| WPT-F1 | Both | With a flight plan loaded, the airport page opens on the destination (Nav III p.167) | The nearest airport, or the one the aircraft is at |
+| WPT-F2 to F4 | NXi | Usage type, region and fuel (NXi Figure 5-26: Public, N CEN USA, AVGAS) | None of the three |
+| WPT-F5 | Classic | The surface type, HARD SURFACE (Nav III Figure 5-33, p.168) | The published surface (ASPHALT) |
+| WPT-F13 | NXi | Gravel, dirt and water as their own surface types (NXi p.147) | TURF SURFACE for all three |
+| WPT-F14 | NXi | A water runway's surface | None |
+| WPT-F6 | Both | VOR class as LOW ALTITUDE, HIGH ALTITUDE or TERMINAL (Nav III p.178) | The class code (L). The NXi's NRST page spells it out. |
+| WPT-F7 | Both | NDB frequency to one decimal (Nav III Figure 5-41: 521.0) | Whole kHz as given (338) |
+| WPT-F8 | Classic | Bearings in three digits (Nav III Figures 5-37, 5-40) | No leading zeros (36°), as SEM-F1 |
+| WPT-F9 | Both | The user waypoint list shows each waypoint's comment (Nav III Figure 5-45) | Its distance |
+| WPT-F10 | Both | USED WPTS n / 1000 (Nav III Figure 5-45) | Missing |
+| WPT-F11 | Classic | A COMMENT box (Nav III Figure 5-45) | The comment under the identifier, no box |
+| WPT-F12 | Classic | REFERENCE WAYPOINTS box (Nav III Figure 5-45) | Labeled REFERENCE |
+
 ## Not findings
 
 Readings the guides do not settle are not counted as findings. The contracts accept any of the forms the guides allow, and name the assumption:
