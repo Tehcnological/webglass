@@ -29,6 +29,10 @@ export const assertions = [
   { id: "HSI-BUG", evidence: "independent", text: "The selected heading shows as HDG and three digits", source: "Nav III Figure 1-13 (HDG 360°), p.58" },
   { id: "HSI-CRS", evidence: "independent", text: "The selected course shows as three digits, labeled DTK on GPS and CRS on a NAV source", source: "Nav III Figure 1-13 (DTK 191°), pp.58-59" },
   { id: "HSI-SRC", evidence: "independent", text: "The navigation source shows on the HSI: GPS in magenta, VOR1/LOC1 in green", source: "Nav III pp.58-59; NXi pp.54-55" },
+  { id: "HSI-CDI-DOTS", evidence: "independent", text: "The CDI's four deviation dots lie on a line through the rose's center, square to the course, two each side, evenly spaced", source: "Nav III pp.57-58, Figure 2-14; IFH ch.6 (HSI)" },
+  { id: "HSI-CDI-DEV", evidence: "independent", text: "The deviation bar sits the deviation's number of dots from the center, toward the course (right of center when the course is to the right)", source: "Nav III pp.57-58; IFH ch.6 (HSI: the bar shows where the course lies)" },
+  { id: "HSI-CRS-PTR", evidence: "independent", text: "The course pointer's head points to the selected course on the rose, in the source's color (magenta GPS, green VOR/LOC)", source: "Nav III pp.57-59; IFH ch.6" },
+  { id: "HSI-CDI-INVALID", evidence: "requirement", text: "With the deviation invalid, no deviation bar", source: "README (CDI removed when invalid); Nav III p.62 shows no bar with no signal" },
   { id: "FAIL-ASI", evidence: "independent", text: "Failed airspeed: no airspeed values and a red X over the tape (Classic: with AIRSPEED FAIL; NXi: the X alone); values return on recovery", source: "Nav III Figure 1-13; NXi Table 1-1 (p.12)" },
   { id: "FAIL-ALT", evidence: "independent", text: "Failed altitude: no altitude values and a red X over the tape (Classic: with ALTITUDE FAIL; NXi: the X alone), the baro setting stays; values return on recovery", source: "Nav III Figure 1-13; NXi Table 1-1 (p.12)" },
   { id: "FAIL-HDG", evidence: "independent", text: "Failed heading: Classic a yellow HDG flag over the rose, NXi a red X over the heading box; no heading value in the box; heading returns on recovery", source: "Nav III Figure 1-13; NXi Table 1-1 (p.12)" },
@@ -56,7 +60,7 @@ export function joinAdjacent(items) {
     used.add(a);
     for (;;) {
       const tol = h => Math.min(h, cur.h);
-      const next = sorted.find(b => !used.has(b) && Math.abs(b.cy - cur.cy) < tol(b.h) * 0.3 && b.x >= cur.x + cur.w - tol(b.h) * 0.25 && b.x <= cur.x + cur.w + tol(b.h) * 0.3 && colorName(b.color) === colorName(cur.color));
+      const next = sorted.find(b => !used.has(b) && Math.abs(b.cy - cur.cy) < tol(b.h) * 0.3 && b.x >= cur.x + cur.w - tol(b.h) * 0.25 && b.x <= cur.x + cur.w + tol(b.h) * 0.45 && colorName(b.color) === colorName(cur.color));
       if (!next) break;
       used.add(next);
       cur = { ...cur, text: cur.text + next.text, w: next.x + next.w - cur.x, parts: [...cur.parts, next] };
@@ -218,6 +222,8 @@ export function scenario(seed) {
     headingBug: Math.round(r.between(0, 359)),
     course: Math.round(r.between(0, 359)),
     cdiSource: pick(["GPS", "NAV1"]),
+    cdiDots: +pick([0, r.between(-2.2, 2.2), r.between(-1, 1), 2, -1.5]).toFixed(2),
+    cdiValid: r.chance(0.85),
     failure: pick(["airspeed", "altitude", "heading"]),
     recover: { ias: +r.between(40, 180).toFixed(1), alt: Math.round(r.between(0, 15000)), heading: +r.between(0, 359).toFixed(1) },
   };
@@ -226,7 +232,7 @@ export function scenario(seed) {
 export function state(sc) {
   return {
     pitch: 0, roll: 0, vsi: 0, ias: sc.ias, iasTrend: sc.iasTrend, tas: sc.tas, alt: sc.alt, altTrend: sc.altTrend, selectedAlt: sc.selectedAlt, baro: sc.baro,
-    heading: sc.heading, headingBug: sc.headingBug, course: sc.course, cdiSource: sc.cdiSource, cdiValid: true, cdiDots: 0, failed: {},
+    heading: sc.heading, headingBug: sc.headingBug, course: sc.course, cdiSource: sc.cdiSource, cdiValid: sc.cdiValid ?? true, cdiDots: sc.cdiDots ?? 0, failed: {},
   };
 }
 
@@ -316,6 +322,7 @@ export function check(texts, sc, page, profile, R, _sel, d) {
       R.check("HSI-HDG", hdgBox.some(t => degMatch(t.text, sc.heading)), `heading box shows ${hdgBox.map(t => t.text)}, expected ${deg3(sc.heading)}`, "value");
     }
   }
+  if (failed !== "heading") checkCdi(shapes, texts, sc, rose, R);
   const nearRose = t => rose.fit && Math.hypot(t.cx - rose.fit.cx, t.cy - rose.fit.cy) < rose.fit.r * 2.2;
   const bug = texts.find(t => t.text === "HDG" && colorName(t.color) !== "yellow" && (nearRose(t) || !rose.fit));
   const bugVal = bug && texts.filter(t => level(t, bug) && t.x > bug.x).sort((a, b) => a.x - b.x)[0];
@@ -328,6 +335,39 @@ export function check(texts, sc, page, profile, R, _sel, d) {
   const isSrc = t => (typeof src.text === "string" ? t.text === src.text : src.text.test(t.text)) && colorName(t.color) === src.color && (!rose.fit || Math.hypot(t.cx - rose.fit.cx, t.cy - rose.fit.cy) < rose.fit.r);
   const covered = () => observeTexts(d.svg).some(t => t.shown && !t.legible && isSrc(t));
   R.form("HSI-SRC", texts.some(isSrc), !texts.some(isSrc) && covered(), `navigation source ${sc.cdiSource} not shown in ${src.color}${rose.fit ? " inside the rose" : ""}`, "source");
+}
+
+// The CDI (Nav III pp.57-58): dots, deviation bar and course pointer head, by geometry around the rose's center.
+function checkCdi(shapes, texts, sc, rose, R) {
+  if (!rose.fit) return;
+  const { cx, cy, r } = rose.fit;
+  const srcColor = sc.cdiSource === "GPS" ? "magenta" : "green";
+  const dir = (sc.course - sc.heading) * Math.PI / 180; // clockwise from up
+  const ux = Math.sin(dir), uy = -Math.cos(dir);        // along the course
+  const ax = Math.cos(dir), ay = Math.sin(dir);         // square to it, to the right
+  const dots = shapes.filter(s => s.shown && (colorName(s.fill) === "white" || (!s.fill && colorName(s.stroke) === "white")) && s.w < r * 0.2 && s.w > r * 0.03 && Math.abs(s.w - s.h) < s.w * 0.25 && Math.hypot(s.cx - cx, s.cy - cy) < r * 0.75)
+    .map(s => ({ s, along: (s.cx - cx) * ax + (s.cy - cy) * ay, off: (s.cx - cx) * ux + (s.cy - cy) * uy }))
+    .filter(d => Math.abs(d.off) < r * 0.05 && Math.abs(d.along) > r * 0.05);
+  if (!R.check("HSI-CDI-DOTS", dots.length === 4, `${dots.length} deviation dots square to the course ${sc.course} (heading ${sc.heading}), expected 4`, "count")) return;
+  const pos = dots.map(d => d.along).sort((a, b) => a - b), spacing = (pos[3] - pos[0]) / 4;
+  R.check("HSI-CDI-DOTS", pos.every((p, i) => Math.abs(p - [-2, -1, 1, 2][i] * spacing) < spacing * 0.1), `deviation dots at ${pos.map(p => (p / spacing).toFixed(2))} dot spacings, expected -2,-1,1,2`, "spacing");
+  // The deviation bar: a long, thin shape of the source's color, parallel to the course, off the center line.
+  const bars = shapes.filter(s => s.shown && (colorName(s.stroke) === srcColor || colorName(s.fill) === srcColor) && Math.max(s.w, s.h) > r * 0.4 && Math.hypot(s.cx - cx, s.cy - cy) < r * 0.6)
+    .map(s => ({ s, along: (s.cx - cx) * ax + (s.cy - cy) * ay }))
+    .filter(b => Math.abs(b.along) > spacing * 0.08);
+  if (!sc.cdiValid) { R.check("HSI-CDI-INVALID", !bars.length, `deviation invalid, but a bar shows ${(bars[0]?.along / spacing).toFixed(2)} dots off center`, "bar"); return; }
+  const want = Math.max(-2.4, Math.min(2.4, sc.cdiDots));
+  if (Math.abs(want) > 0.15) {
+    const best = bars.sort((a, b) => Math.abs(a.along / spacing - want) - Math.abs(b.along / spacing - want))[0];
+    R.check("HSI-CDI-DEV", best && Math.abs(best.along / spacing - want) < 0.12, `deviation bar ${best ? (best.along / spacing).toFixed(2) : "missing"} dots, expected ${want} (course ${sc.course}, heading ${sc.heading})`, "offset");
+  }
+  // The course pointer's head: a filled shape of the source color on the course line, toward the course.
+  const heads = shapes.filter(s => s.shown && colorName(s.fill) === srcColor && Math.max(s.w, s.h) < r * 0.45)
+    .map(s => ({ s, along: (s.cx - cx) * ux + (s.cy - cy) * uy, off: (s.cx - cx) * ax + (s.cy - cy) * ay }))
+    .filter(h => Math.abs(h.off) < r * 0.08);
+  // Another filled shape of that color can lie on the line behind the center (the NXi draws one), so only the head's
+  // presence toward the course is required.
+  R.check("HSI-CRS-PTR", heads.some(h => h.along > r * 0.3), `course pointer head not toward the course ${sc.course} (heading ${sc.heading}): heads at ${heads.map(h => (h.along / r).toFixed(2))} radii along it`, "head");
 }
 
 // A failure flag: the word (AIRSPEED, ALTITUDE) with FAIL, as one run, a few runs, or letters stacked vertically.
