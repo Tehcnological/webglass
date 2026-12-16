@@ -579,7 +579,8 @@
       ],
       "expect": [
         "attitude-heading-failure.test.mjs :: a heading failure hides",
-        "browser:failed: Classic HSI"
+        "browser:failed: Classic HSI",
+        "browser:failed: Gaps B36"
       ]
     },
     {

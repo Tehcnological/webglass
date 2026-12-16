@@ -1,4 +1,5 @@
-// Closing browser checks for seeded-defect gaps B05, B11, B12, B38 and B44 (verification/defects/GAPS.md) and the
+// Closing browser checks for seeded-defect gaps B05, B11, B12, B38 and B44 (verification/defects/GAPS.md), B36 (rose
+// labels on a heading failure, until now caught only by a source-text test), and the
 // Classic halves of holdout-3 gaps H3-09 and H3-12 (HOLDOUT-3.md): what the Classic PFD draws, measured with getBBox
 // and getScreenCTM in the root SVG's user units; and for blind holdout gap H09 (verification/defects/HOLDOUT-1.md),
 // what a destroyed display leaves running. Run with
@@ -318,6 +319,212 @@ export const cases = {
         check(fills().some(f => hue[m](f.match(/\d+/g).map(Number))), m + " fills: " + fills().join(" "));
       }
     } finally { pfd.destroy(); }
+  },
+
+  // IFH (FAA-H-8083-15B) Figure 7-73 and the G1000 Pilot's Guide's AHRS failure: with heading invalid the compass rose
+  // keeps its graduations but loses its cardinal and numeric labels, so it cannot be read as a heading. B36 was caught
+  // only by a source-text test (attitude-heading-failure.test.mjs); this checks what is drawn. It finds the rose by what a
+  // pilot sees, not by element ids: the visible N, 3, 6, E ... 33 texts, which sit on one circle, and the visible
+  // non-text shape spanning that circle (the graduations).
+  async "Gaps B36: Classic heading failure removes the compass rose's labels, keeping its graduations"(mount) {
+    mount.style.flex = "0 0 900px"; // the whole display inside the viewport, so every label can be hit-tested
+    const pfd = new GlassPfd(mount, { startup: 0 });
+    try {
+      const LABELS = new Set(["N", "3", "6", "E", "12", "15", "S", "21", "24", "W", "30", "33"]);
+      // Drawn and not clipped away: the browser's own hit test at its center finds it (a clipped pitch ladder label that
+      // overlaps the rose's box does not count).
+      const visible = n => {
+        const r = n.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0) || n.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false) return false;
+        return n instanceof SVGTextElement ? document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2).some(h => h === n || n.contains(h)) : true;
+      };
+      const mid = n => { const r = n.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height }; };
+      const labels = () => [...pfd.svg.querySelectorAll("text")].filter(n => LABELS.has(n.textContent.trim()) && visible(n));
+      pfd.set({ heading: 0, failed: {} });
+      // The rose's center: an N opposite an S and an E opposite a W whose midpoints coincide. Other texts that happen to
+      // read "3" or "N" elsewhere on the display are not on that circle.
+      const of = t => labels().filter(n => n.textContent.trim() === t).map(mid);
+      let cx, cy, r;
+      for (const n of of("N")) for (const s of of("S")) for (const e of of("E")) for (const w of of("W")) {
+        const a = { x: (n.x + s.x) / 2, y: (n.y + s.y) / 2 }, b = { x: (e.x + w.x) / 2, y: (e.y + w.y) / 2 };
+        const rr = (Math.hypot(n.x - s.x, n.y - s.y) + Math.hypot(e.x - w.x, e.y - w.y)) / 4;
+        if (Math.hypot(a.x - b.x, a.y - b.y) < 0.1 * rr) [cx, cy, r] = [(a.x + b.x) / 2, (a.y + b.y) / 2, rr];
+      }
+      check(r > 0, "no compass rose (N, E, S and W on one circle) with a valid heading");
+      const radius = p => Math.hypot(p.x - cx, p.y - cy);
+      const onRose = p => Math.abs(radius(p) - r) < 0.15 * r;
+      const before = labels().filter(n => onRose(mid(n)));
+      check(new Set(before.map(n => n.textContent.trim())).size === 12, "rose labels with a valid heading: " + before.map(n => n.textContent.trim()));
+      const graduations = () => [...pfd.svg.querySelectorAll("path, line, polyline, polygon, circle, g")].some(n => {
+        if (!visible(n) || n.querySelector?.("text")) return false;
+        const m = mid(n);
+        return Math.hypot(m.x - cx, m.y - cy) < 0.2 * r && m.w > 1.6 * r && m.h > 1.6 * r;
+      });
+      check(graduations(), "no graduated ring around the rose labels with a valid heading");
+      pfd.set({ failed: { heading: true } });
+      const after = labels().filter(n => onRose(mid(n)));
+      check(after.length === 0, "rose labels still drawn with heading failed: " + after.map(n => n.textContent.trim()));
+      check(graduations(), "graduations removed with the labels");
+      pfd.set({ failed: {} });
+      check(labels().filter(n => onRose(mid(n))).length === 12, "rose labels not restored when heading recovers");
+    } finally { pfd.destroy(); }
+  },
+
+  // Structural oracle, source routing (verification/defects/STRUCTURAL-WEAKNESSES.md): every pairing of the DME TUNING
+  // source with each radio's failure flag, with distinct values per radio, so following the wrong radio's data or the
+  // wrong radio's failure is visible. Nav III p.61 (the DME window shows the selected radio's frequency and distance),
+  // p.122 (DME TUNING pairs the DME with NAV1 or NAV2). A failed receiver's data is not shown, as the HSI already treats
+  // it ("Classic HSI: ... receiver failures have distinct indications"). The other radio's failure must change nothing.
+  async "Structural: Classic DME window follows the DME TUNING radio's own distance and failure, never the other radio's"(mount) {
+    const { pfd, e, softkey } = classic(mount);
+    try {
+      const { spot } = controls(pfd.svg);
+      const inner = () => spot(SPOTS.findIndex(s => s.wheel === "FMS_INNER")).dispatchEvent(new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true }));
+      const radios = { nav1: { active: 113.9, standby: 110.1, id: "ABC" }, nav2: { active: 112.3, standby: 108.2, id: "XYZ" },
+        com1: { active: 118.1, standby: 119.1 }, com2: { active: 121.5, standby: 122 } };
+      const DIST = { NAV1: "8.2", NAV2: "23.4" }, FREQ = { NAV1: "113.90", NAV2: "112.30" };
+      pfd.set({ radios, bearings: { NAV1: { id: "ABC", bearing: 40, distance: 8.2 }, NAV2: { id: "XYZ", bearing: 200, distance: 23.4 } } });
+      softkey("PFD"); softkey("DME"); softkey("BACK");
+      const read = f => e("DME1-" + f + "-text").textContent.replace(/\s/g, "");
+      for (const src of ["NAV1", "NAV2"]) {
+        if (src === "NAV2") { softkey("DME"); inner(); }
+        check(read("SRC") === src, `source reads ${read("SRC")}, expected ${src}`);
+        for (const failed of [{}, { nav1: true }, { nav2: true }]) {
+          pfd.set({ failed });
+          const own = !!failed[src.toLowerCase()], other = src === "NAV1" ? "NAV2" : "NAV1", dst = read("DST");
+          const what = `${src} with ${Object.keys(failed)[0] ?? "nothing"} failed: distance reads ${dst}`;
+          check(read("FREQ") === FREQ[src], `${src}: frequency reads ${read("FREQ")}`);
+          check(!dst.includes(DIST[other]), what + `, the other radio's distance`);
+          check(own ? !dst.includes(DIST[src]) : dst === DIST[src] + "NM", what);
+        }
+        pfd.set({ failed: {} });
+      }
+    } finally { pfd.destroy(); }
+  },
+
+  // Structural oracle, drawn geometry (verification/defects/STRUCTURAL-WEAKNESSES.md): a bearing pointer points at the
+  // station. On the HSI the lubber line is straight up and relative bearing grows clockwise, so the pointer's drawn angle
+  // turns clockwise by exactly the relative bearing (bearing minus heading). The angle is the browser's own: the pointer's
+  // full screen transform, rose rotation included. The id only locates the pointer. With the station dead ahead it is
+  // upright (taller than wide); abeam, it lies across (wider than tall).
+  async "Structural: Classic BRG1 and BRG2 pointers turn clockwise by the station's relative bearing"(mount) {
+    const { pfd, e } = classic(mount);
+    try {
+      const radios = { ...pfd.state.radios, nav1: { active: 113.9, standby: 110.1, id: "ABC" }, nav2: { active: 112.3, standby: 108.2, id: "XYZ" } };
+      const angle = el => { const m = pfd.svg.getScreenCTM().inverse().multiply(el.getScreenCTM()); return Math.atan2(m.b, m.a) * 180 / Math.PI; };
+      const diff = (a, b) => ((a - b + 540) % 360) - 180;
+      for (const [brg, src] of [["BRG1", "NAV1"], ["BRG2", "NAV2"]]) for (const heading of [30, 200]) {
+        const at = rel => {
+          pfd.set({ heading, radios, brg1: "NAV1", brg2: "NAV2", bearings: { [src]: { id: src === "NAV1" ? "ABC" : "XYZ", bearing: (heading + rel) % 360, distance: 12 } } });
+          const el = e(brg + "-pointer");
+          check(el.getBoundingClientRect().width > 0, `${brg} pointer not drawn`);
+          return { a: angle(el), box: el.getBoundingClientRect() };
+        };
+        const ahead = at(0);
+        check(ahead.box.height > ahead.box.width, `${brg} heading ${heading}: station ahead, pointer not upright`);
+        const abeam = at(90);
+        check(abeam.box.width > abeam.box.height, `${brg} heading ${heading}: station abeam, pointer not across`);
+        for (const rel of [45, 90, 135, 225, 300]) {
+          const turn = diff(at(rel).a, ahead.a);
+          check(Math.abs(diff(turn, rel)) < 2, `${brg} heading ${heading}, relative bearing ${rel}: pointer turned ${turn.toFixed(1)}, expected ${rel} clockwise`);
+        }
+      }
+    } finally { pfd.destroy(); }
+  },
+
+  // Structural oracle, page coverage (verification/mutation/BROWSER.md: no browser check visited most Classic MFD pages,
+  // so about 1,500 mutants in their drawing code had no coverage at all). Every page of every group is opened with one
+  // data set, and checked against properties computed here from that data:
+  // - each page's title starts with its group's name (MAP, WPT, AUX, FPL, LST, NRST: the Pilot's Guide's page groups)
+  //   and no two pages share a title;
+  // - the NRST lists are the injected airports, VORs, NDBs, intersections and user waypoints in order of distance from
+  //   the aircraft (spherical distance computed here), nearest at the top (Nav III, NRST pages);
+  // - the active flight plan lists the plan's waypoints in order, top to bottom;
+  // - NEAREST FREQUENCIES shows the injected center and weather frequencies.
+  // Pages are opened through the controller: paging with the FMS knobs is checked by the node tests.
+  async "Structural: every Classic MFD page opens with its group's title, NRST lists by distance and the plan in order"(mount) {
+    const m = new GlassMfd(mount, { bezel: true, startup: 0 });
+    try {
+      const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+      const HERE = { lat: 33.42, lon: -112.02 };
+      const at = [[33.80, -111.70], [33.10, -111.50], [33.30, -112.60], [33.95, -112.08], [33.55, -112.20]];
+      const L = "ABCDE";
+      const pts = at.flatMap(([lat, lon], i) => [{ id: "VQ" + L[i], type: "VOR", lat, lon, freq: "113.90" }, { id: "NQ" + L[i], type: "NDB", lat, lon, freq: "338" },
+        { id: "FQ" + L[i] + "X", type: "FIX", lat, lon }, { id: "UQ" + L[i], type: "WPT", lat, lon }]);
+      const apts = at.map(([lat, lon], i) => ({ id: "KQ" + L[i], name: "FIELD " + L[i], lat, lon, elev: 1234, city: "TOWN", runways: [{ id: "09-27", length: 6000, width: 100, surface: "ASPHALT" }], freqs: [], approaches: [] }));
+      const stations = at.slice(0, 2).flatMap(([lat, lon], i) => [{ type: "ARTCC", id: "Z" + i, name: "CENTER", lat, lon, freq: "133.650" }, { type: "WX", id: "W" + i, name: "ATIS", lat, lon, freq: "126.025" }]);
+      const ROUTE = ["KQA", "VQB", "FQCX", "KQD"];
+      m.set({ points: pts, airports: apts, stations, ...HERE, magVar: 0, route: [...ROUTE], activeLeg: 1, directFrom: null, vtf: false });
+      const dist = ([lat, lon]) => { const r = Math.PI / 180; return Math.acos(Math.min(1, Math.sin(HERE.lat * r) * Math.sin(lat * r) + Math.cos(HERE.lat * r) * Math.cos(lat * r) * Math.cos((lon - HERE.lon) * r))); };
+      const byDistance = [...at.keys()].sort((a, b) => dist(at[a]) - dist(at[b])).map(i => L[i]);
+      // Visible texts, top to bottom then left to right.
+      const texts = () => [...m.svg.querySelectorAll("text")].map(n => ({ n, r: n.getBoundingClientRect() })).filter(x => x.r.width > 0 && x.n.textContent.trim())
+        .sort((a, b) => a.r.y - b.r.y || a.r.x - b.r.x).map(x => x.n.textContent.trim());
+      const order = (t, ids) => t.filter(x => ids.includes(x)).filter((x, i, a) => a.indexOf(x) === i);
+      const PREFIX = { MapPageGroup: "MAP", WPTPageGroup: "WPT", AuxPageGroup: "AUX", FPLPageGroup: "FPL", LstPageGroup: "LST", NrstPageGroup: "NRST" };
+      const NRST = { NearestAirports: "KQ", NearestVOR: "VQ", NearestNDB: "NQ", NearestUserWaypoints: "UQ" };
+      const titles = new Map();
+      for (const g of m.c.profile.groups) for (const page of g.pages) {
+        m.c.go(g.group, page);
+        await frame();
+        const t = texts(), title = t.find(x => x.startsWith(PREFIX[g.group] + " - "));
+        check(title, `${page}: no title starting ${PREFIX[g.group]} - `);
+        check(!titles.has(title), `${page} has ${titles.get(title)}'s title ${title}`);
+        titles.set(title, page);
+        if (NRST[page]) {
+          const want = byDistance.map(c => NRST[page] + c), got = order(t, want);
+          check(got.join() === want.join(), `${page} lists ${got}, expected nearest first ${want}`);
+        }
+        if (page === "NearestIntersections") {
+          const want = byDistance.map(c => "FQ" + c + "X"), got = order(t, want);
+          check(got.join() === want.join(), `${page} lists ${got}, expected nearest first ${want}`);
+        }
+        if (page === "ActiveFlightPlanNarrow") {
+          const got = order(t, ROUTE);
+          check(got.join() === ROUTE.join(), `active flight plan lists ${got}, expected ${ROUTE}`);
+        }
+        if (page === "NearestFrequencies") for (const f of ["133.650", "126.025"]) check(t.includes(f), `${page} lacks ${f}`);
+      }
+      check(titles.size === m.c.profile.groups.reduce((a, g) => a + g.pages.length, 0), "a page was not visited");
+    } finally { m.destroy(); }
+  },
+
+  // Structural oracle, magnetic variation (verification/defects/STRUCTURAL-WEAKNESSES.md): the Classic MFD's active flight
+  // plan page, drawn by the DOM code test/magvar-surfaces.test.mjs cannot reach. PHAK chapter 16: magnetic = true minus
+  // east variation; the DTK column is each leg's magnetic desired track (as test/magvar-surfaces.test.mjs states). Expected values come from the
+  // spherical initial course computed here. Every unflown leg (the active one included) shows its DTK, and no leg shows
+  // the course with the variation added.
+  async "Structural: Classic MFD flight plan page draws each unflown leg's DTK as true minus east variation"(mount) {
+    const wrap = d => ((d % 360) + 360) % 360;
+    const course = (a, b) => {
+      const r = Math.PI / 180, [p1, p2, dl] = [a.lat * r, b.lat * r, (b.lon - a.lon) * r];
+      return wrap(Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) / r);
+    };
+    const shownDeg = d => String(Math.round(wrap(d)) % 360 || 360).padStart(3, "0") + "°";
+    const P = (id, lat, lon) => ({ id, type: "FIX", lat, lon });
+    const points = [P("AAAAA", 33.0, -112.0), P("BBBBB", 33.62, -111.71), P("CCCCC", 33.31, -110.95), P("DDDDD", 32.55, -111.33), P("EEEEE", 32.71, -112.57), P("FFFFF", 33.40, -112.43)];
+    const m = new GlassMfd(mount, { bezel: true });
+    const { click } = controls(m.svg);
+    try {
+      let opened = false;
+      for (const magVar of [12.2, -9.3, 17.2]) {
+        m.set({ points, airports: [], lat: 33.5, lon: -111.3, magVar, route: points.map(p => p.id), activeLeg: 2, directFrom: null, vtf: false });
+        if (!opened) { click(SPOTS.findIndex(s => s.click === "FPL")); opened = true; }
+        // A leg's row: the visible texts level with its waypoint's identifier (the plan's table, wherever it is drawn).
+        const visible = [...m.svg.querySelectorAll("text")].filter(n => n.getBoundingClientRect().width > 0);
+        const row = id => {
+          const name = visible.find(n => n.textContent.trim() === id);
+          check(name, `${id} not in the flight plan`);
+          const r = name.getBoundingClientRect(), y = r.y + r.height / 2;
+          return visible.filter(n => { const q = n.getBoundingClientRect(); return Math.abs(q.y + q.height / 2 - y) < r.height / 2 && q.x > r.x; }).map(n => n.textContent.trim());
+        };
+        for (let i = 2; i < points.length; i++) {
+          const c = course(points[i - 1], points[i]), want = shownDeg(c - magVar), wrong = shownDeg(c + magVar), texts = row(points[i].id);
+          check(texts.includes(want), `${points[i].id} row ${texts} lacks DTK ${want} with variation ${magVar}`);
+          check(!texts.includes(wrong), `${points[i].id} row shows ${wrong}, the variation added, with variation ${magVar}`);
+        }
+      }
+    } finally { m.destroy(); }
   }
 };
 
