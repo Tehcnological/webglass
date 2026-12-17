@@ -16,6 +16,10 @@ const POINTERS: [string, "fuelFlow" | "oilPressure" | "oilTemp" | "egt" | "vacuu
 /** A readout to `d` decimals, or dashes for a value that is not a finite number (verification/specs/INPUT-VALIDITY.md). */
 export const engineText = (v: number, d = 0, dash = "---") => (Number.isFinite(v) ? v.toFixed(d) : dash);
 
+/** Hides a pointer for an invalid value, and shows it again only if it was hidden: a strip with valid values writes no
+ * display style it never needed (test/browser/classic-state.mjs pins the written elements). */
+const pointer = (eis: Page, name: string, ok: boolean) => { if (!ok || eis.el(name)?.style.display === "none") eis.show(name, ok); };
+
 /** EIS.updateData, into the strip's page. Departures from FG1000: ENG HRS shows four digits before the point (Nav III
  * Figure 3-10, 0000.3; FG1000 prints 0.3), and a value that is not a finite number dashes its readout and removes its
  * pointer (input validity policy) where FG1000 would print NaN and park the pointer. */
@@ -25,11 +29,11 @@ export function drawEis(eis: Page, e: Engine) {
   eis.text("EBusVolts", engineText(e.volts, 1, "--.-")); // FG1000 shows the main bus on both
   eis.text("EngineHours", Number.isFinite(e.engineHours) ? e.engineHours.toFixed(1).padStart(6, "0") : "----.-");
   for (const [name, k, min, max] of POINTERS) {
-    eis.show(name, Number.isFinite(e[k]));
+    pointer(eis, name, Number.isFinite(e[k]));
     if (Number.isFinite(e[k])) eis.tf(name, { tx: ((clamp(e[k], min, max) - min) / (max - min)) * 135 });
   }
   // PFD.RotatingElement: 0-3000 RPM over 260°, about the needle's hub (its Inkscape transform center).
-  eis.show("RPMPointer", Number.isFinite(e.rpm));
+  pointer(eis, "RPMPointer", Number.isFinite(e.rpm));
   if (Number.isFinite(e.rpm)) eis.tf("RPMPointer", { rot: (clamp(e.rpm, 0, 3000) / 3000) * 260 });
 }
 
