@@ -1,0 +1,101 @@
+{
+ "_comment": "The node phase RuntimeError mutants of campaign-6f0f125b7c0043b4 (b9b767d), reproduced as seeded edits. Run: node verification/defects/run.mjs --catalog <this> --gates unit",
+ "defects": [
+  {
+   "id": "RE1",
+   "class": "ArrowFunction",
+   "description": "src/bezel.ts:54:16 ArrowFunction -> () => undefined; node phase: RuntimeError (test/xpdr-ident.test.mjs)",
+   "edits": [
+    [
+     "src/bezel.ts",
+     "(l: Spot[\"box\"], r: Spot[\"box\"], click: Control, size: number) => [turn(l, k, click, -1, size), turn(r, k, click, 1, size)]",
+     "() => undefined"
+    ]
+   ]
+  },
+  {
+   "id": "RE2",
+   "class": "ArrowFunction",
+   "description": "src/bezel.ts:61:18 ArrowFunction -> () => undefined; node phase: RuntimeError (test/xpdr-ident.test.mjs)",
+   "edits": [
+    [
+     "src/bezel.ts",
+     "(box: Spot[\"box\"], h: number, v: number): Spot => ({\n  box, click: \"JOYSTICK_HORIZONTAL\", value: h, also: { control: \"JOYSTICK_VERTICAL\", value: v },\n  arrow: \"drawn\", dir: (Math.atan2(v, h) * 180) / Math.PI, size: 0.6,\n})",
+     "() => undefined"
+    ]
+   ]
+  },
+  {
+   "id": "RE3",
+   "class": "ArrowFunction",
+   "description": "src/bezel.ts:99:5 ArrowFunction -> () => undefined; node phase: RuntimeError (test/xpdr-ident.test.mjs)",
+   "edits": [
+    [
+     "src/bezel.ts",
+     "(x, i): Spot => ({ box: [x, 830, x + 60, 875], click: \"SOFTKEY\", value: i + 1 })",
+     "() => undefined"
+    ]
+   ]
+  },
+  {
+   "id": "RE4",
+   "class": "ObjectLiteral",
+   "description": "src/bezel.ts:123:10 ObjectLiteral -> {}; node phase: RuntimeError (test/xpdr-ident.test.mjs)",
+   "edits": [
+    [
+     "src/bezel.ts",
+     "{ box: [x - 25, y - 20, x + 25, y + 20], click, label: click.replace(\"_\", \" \") }",
+     "{}"
+    ]
+   ]
+  },
+  {
+   "id": "RE5",
+   "class": "ObjectLiteral",
+   "description": "src/map-setup.ts:33:3 ObjectLiteral -> {}; node phase: RuntimeError (test/unusual-attitude.test.mjs)",
+   "edits": [
+    [
+     "src/map-setup.ts",
+     "{\n    name: \"Map\",\n    rows: [\n      { label: \"ORIENTATION\", value: (s) => ORIENTATION_VALUES[ORIENTATIONS.indexOf(s.orientation)], step: (s, d) => ({ orientation: pick(ORIENTATIONS, s.orientation, d) }) },\n      grey(\"AUTO ZOOM\"), grey(\"LAND DATA\"),\n      // shortcut: TRACK VECTOR's on/off and look-ahead time are one field; the real unit has two.\n      {\n        label: \"TRACK VECTOR\",\n        value: (s) => (s.trackVector === 0 ? \"Off\" : s.trackVector < 120 ? `On ${s.trackVector} sec` : `On ${s.trackVector / 60} min`),\n        step: (s, d) => ({ trackVector: pick(TRACK_VECTOR, s.trackVector, d) }),\n      },\n      grey(\"WIND VECTOR\"), grey(\"NAV RANGE RING\"), grey(\"TOPO DATA\"), grey(\"FUEL RNG (RSV)\"), grey(\"FIELD OF VIEW\"),\n    ],\n  }",
+     "{}"
+    ]
+   ]
+  },
+  {
+   "id": "RE6",
+   "class": "ObjectLiteral",
+   "description": "src/map-setup.ts:47:3 ObjectLiteral -> {}; node phase: RuntimeError (test/unusual-attitude.test.mjs)",
+   "edits": [
+    [
+     "src/map-setup.ts",
+     "{\n    name: \"Airways\",\n    rows: [\n      { label: \"AIRWAYS\", value: (s) => AIRWAY_MODES[s.airways], step: (s, d) => ({ airways: Math.max(0, Math.min(3, s.airways + d)) }) },\n      airwayRange(\"LO\", \"LOW ALT AIRWAY\"), airwayRange(\"HI\", \"HI ALT AIRWAY\"),\n    ],\n  }",
+     "{}"
+    ]
+   ]
+  },
+  {
+   "id": "RE7",
+   "class": "ObjectLiteral",
+   "description": "src/map-setup.ts:55:3 ObjectLiteral -> {}; node phase: RuntimeError (test/unusual-attitude.test.mjs)",
+   "edits": [
+    [
+     "src/map-setup.ts",
+     "{ name: \"Profile\", rows: [grey(\"PROFILE WINDS\")] }",
+     "{}"
+    ]
+   ]
+  },
+  {
+   "id": "RE8",
+   "class": "ArrowFunction",
+   "description": "src/nxi/mfd-profile.ts:38:105 ArrowFunction -> () => undefined; node phase: RuntimeError (test/nxi-mfd-visual.test.mjs)",
+   "edits": [
+    [
+     "src/nxi/mfd-profile.ts",
+     "([k2, v]) => [k2, v.replace(/^[^-–]+[-–] /, \"\").replace(/ 1$/, \"\")]",
+     "() => undefined"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,85 @@
+[
+ {
+  "id": "RE1",
+  "mutant": "src/bezel.ts:54:16 ArrowFunction -> () => undefined",
+  "tscErrors": [
+   "error TS2322: Type 'undefined' is not assignable to type 'Spot[]'.\r",
+   "error TS2554: Expected 0 arguments, but got 4.\r"
+  ],
+  "test": "test/xpdr-ident.test.mjs",
+  "testExit": 1,
+  "error": "TypeError: outer is not iterable"
+ },
+ {
+  "id": "RE2",
+  "mutant": "src/bezel.ts:61:18 ArrowFunction -> () => undefined",
+  "tscErrors": [
+   "error TS2322: Type 'Spot | { box: [number, number, number, number]; wheel: \"RANGE\"; click: \"RANGE\"; value: number; arrow: \"printed\"; } | { box: [number, number, number, number]; wheel: \"RANGE\"; click: \"RANGE\"; value: number; arrow: \"printed\"; } | undefined' is not assignable to type 'Spot'.\r",
+   "error TS2322: Type 'Spot | { box: [number, number, number, number]; wheel: \"RANGE\"; click: \"RANGE\"; value: number; arrow: \"printed\"; } | { box: [number, number, number, number]; wheel: \"RANGE\"; click: \"RANGE\"; value: number; arrow: \"printed\"; } | undefined' is not assignable to type 'Spot'.\r"
+  ],
+  "test": "test/xpdr-ident.test.mjs",
+  "testExit": 1,
+  "error": "TypeError: Cannot read properties of undefined (reading 'wheel')"
+ },
+ {
+  "id": "RE3",
+  "mutant": "src/bezel.ts:99:5 ArrowFunction -> () => undefined",
+  "tscErrors": [
+   "error TS2322: Type 'undefined' is not assignable to type 'Spot'.\r",
+   "error TS2322: Type 'Spot | { box: [number, number, number, number]; wheel: \"RANGE\"; click: \"RANGE\"; value: number; arrow: \"printed\"; } | { box: [number, number, number, number]; wheel: \"RANGE\"; click: \"RANGE\"; value: number; arrow: \"printed\"; } | undefined' is not assignable to type 'Spot'.\r"
+  ],
+  "test": "test/xpdr-ident.test.mjs",
+  "testExit": 1,
+  "error": "TypeError: Cannot read properties of undefined (reading 'wheel')"
+ },
+ {
+  "id": "RE4",
+  "mutant": "src/bezel.ts:123:10 ObjectLiteral -> {}",
+  "tscErrors": [
+   "error TS2741: Property 'box' is missing in type '{}' but required in type 'Spot'.\r"
+  ],
+  "test": "test/xpdr-ident.test.mjs",
+  "testExit": 1,
+  "error": "TypeError: Cannot read properties of undefined (reading '0')"
+ },
+ {
+  "id": "RE5",
+  "mutant": "src/map-setup.ts:33:3 ObjectLiteral -> {}",
+  "tscErrors": [
+   "error TS2739: Type '{}' is missing the following properties from type '{ name: string; rows: SetupRow[]; }': name, rows\r"
+  ],
+  "test": "test/unusual-attitude.test.mjs",
+  "testExit": 1,
+  "error": "TypeError: Cannot read properties of undefined (reading 'length')"
+ },
+ {
+  "id": "RE6",
+  "mutant": "src/map-setup.ts:47:3 ObjectLiteral -> {}",
+  "tscErrors": [
+   "error TS2739: Type '{}' is missing the following properties from type '{ name: string; rows: SetupRow[]; }': name, rows\r"
+  ],
+  "test": "test/unusual-attitude.test.mjs",
+  "testExit": 1,
+  "error": "TypeError: Cannot read properties of undefined (reading 'length')"
+ },
+ {
+  "id": "RE7",
+  "mutant": "src/map-setup.ts:55:3 ObjectLiteral -> {}",
+  "tscErrors": [
+   "error TS2739: Type '{}' is missing the following properties from type '{ name: string; rows: SetupRow[]; }': name, rows\r"
+  ],
+  "test": "test/unusual-attitude.test.mjs",
+  "testExit": 1,
+  "error": "TypeError: Cannot read properties of undefined (reading 'length')"
+ },
+ {
+  "id": "RE8",
+  "mutant": "src/nxi/mfd-profile.ts:38:105 ArrowFunction -> () => undefined",
+  "tscErrors": [
+   "error TS2769: No overload matches this call.\r"
+  ],
+  "test": "test/nxi-mfd-visual.test.mjs",
+  "testExit": 1,
+  "error": "TypeError: Iterator value undefined is not an entry object"
+ }
+]
