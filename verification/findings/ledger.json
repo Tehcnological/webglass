@@ -1398,28 +1398,6 @@
    "status": "open"
   },
   {
-   "id": "SEM-P1",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "pfd"
-   ],
-   "assertion": "FAIL-ASI",
-   "source": "Nav III Figure 1-13; NXi Table 1-1 (p.12)",
-   "expected": "Failed airspeed: no airspeed values and a red X over the tape (Classic: with AIRSPEED FAIL; NXi: the X alone); values return on recovery",
-   "current": "Classic: a failed airspeed shows the red X without the AIRSPEED FAIL legend of Nav III Figure 1-13",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "A failed airspeed lacks the AIRSPEED FAIL legend",
-   "evidence": "strong: Nav III Figure 1-13",
-   "correction": "Draw the legend over the red X (Classic)",
-   "classificationName": "Confirmed defect",
-   "feature": "pfd",
-   "verification": "Contract pfd assertion FAIL-ASI: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "SEM-P3",
    "profiles": [
     "classic",
@@ -1440,28 +1418,6 @@
    "classificationName": "Documentation ambiguity",
    "feature": "pfd",
    "verification": "Contract pfd assertion HSI-SRC: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-P2",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "pfd"
-   ],
-   "assertion": "FAIL-ALT",
-   "source": "Nav III Figure 1-13; NXi Table 1-1 (p.12)",
-   "expected": "Failed altitude: no altitude values and a red X over the tape (Classic: with ALTITUDE FAIL; NXi: the X alone), the baro setting stays; values return on recovery",
-   "current": "Classic: a failed altitude shows the red X without the ALTITUDE FAIL legend of Nav III Figure 1-13",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "A failed altitude lacks the ALTITUDE FAIL legend",
-   "evidence": "strong: Nav III Figure 1-13",
-   "correction": "Draw the legend over the red X (Classic)",
-   "classificationName": "Confirmed defect",
-   "feature": "pfd",
-   "verification": "Contract pfd assertion FAIL-ALT: remove the finding when corrected; the case must then pass without it",
    "status": "open"
   },
   {
@@ -1530,6 +1486,627 @@
    "classificationName": "Probable defect, more evidence needed",
    "feature": "radios",
    "verification": "Contract radios assertion RAD-FAIL-BLANK: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E1",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "GAUGE-DIAL",
+   "source": "Nav III p.84, Figure 3-5 (tachometer dial, 0 and 3000 at its ends); NXi Figure 3-3",
+   "expected": "A dial's needle points to its value between the dial's end labels, interpolated by angle along the arc; past an end it stays at that end",
+   "current": "Classic: the RPM needle sweeps farther than its arc. Against the arc's end labels it reads about 70 rpm high at 0 and grows to over 200 high: at 2500 rpm it points at the start of the red arc, at 2700 near 2900, at 3000 past the arc's end onto the 3000 label (Nav III Figure 3-5: the needle reads its value on the dial)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Classic RPM needle reads up to 200 rpm high against its own arc",
+   "evidence": "strong: Nav III Figure 3-5",
+   "correction": "Scale the needle to the arc's end labels",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion GAUGE-DIAL: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E2",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "READ-OILP",
+   "source": "Nav III Figure 3-10 (72.6); NXi Figure 3-3 (72.6)",
+   "expected": "The OIL PSI readout is the oil pressure to one decimal",
+   "current": "The OIL PSI readout is in whole psi (60, 73); both guides show it to one decimal (Nav III Figure 3-10, NXi Figure 3-3: 72.6)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "OIL PSI in whole psi",
+   "evidence": "strong: Nav III Figure 3-10, NXi Figure 3-3 (72.6)",
+   "correction": "One decimal",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion READ-OILP: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E3",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "READ-HRS",
+   "source": "Nav III Figure 3-10 (0000.3, 182T), Figure 3-5 (4382.5); NXi Figure 3-3 (0001.0)",
+   "expected": "ENG HRS is the engine hours to one decimal, four digits before the point",
+   "current": "Classic: ENG HRS has no leading zeros (12.3, 0.3); the guides show four digits before the point (Nav III Figure 3-10: 0000.3; NXi Figure 3-3: 0001.0)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Classic ENG HRS without leading zeros",
+   "evidence": "strong: Nav III Figure 3-10 (0000.3)",
+   "correction": "Four digits before the point",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion READ-HRS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E4",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "PRESENT",
+   "source": "Nav III Figures 3-5, 3-8, 3-10 (Model 172S); NXi Figure 3-3 (Model 172S)",
+   "expected": "Each page shows the 172S's instruments: ENGINE the RPM dial with its readout, FFLOW, OIL PRES, OIL TEMP, EGT, VAC and FUEL QTY gauges, ENG HRS and bus volts; SYSTEM the RPM dial, OIL PSI, OIL °F and FFLOW readouts, FUEL QTY and volts; LEAN (Classic) the RPM dial, FFLOW, the EGT and CHT bars and readouts, FUEL QTY",
+   "current": "NXi: no ENG HRS on the engine strip; NXi Figure 3-3 (Model 172S Engine Display) shows ENG HRS 0001.0",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "NXi engine strip has no ENG HRS",
+   "evidence": "strong: NXi Figure 3-3",
+   "correction": "Show ENG HRS",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "eis",
+   "verification": "Contract eis assertion PRESENT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E5",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "PRESENT",
+   "source": "Nav III Figures 3-5, 3-8, 3-10 (Model 172S); NXi Figure 3-3 (Model 172S)",
+   "expected": "Each page shows the 172S's instruments: ENGINE the RPM dial with its readout, FFLOW, OIL PRES, OIL TEMP, EGT, VAC and FUEL QTY gauges, ENG HRS and bus volts; SYSTEM the RPM dial, OIL PSI, OIL °F and FFLOW readouts, FUEL QTY and volts; LEAN (Classic) the RPM dial, FFLOW, the EGT and CHT bars and readouts, FUEL QTY",
+   "current": "NXi: no VAC gauge on the engine strip; NXi Figure 3-3 (Model 172S) and Nav III Figure 3-5 show it",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "NXi engine strip has no VAC gauge",
+   "evidence": "strong: NXi Figure 3-3",
+   "correction": "Draw the VAC gauge",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "eis",
+   "verification": "Contract eis assertion PRESENT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E6",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "PRESENT",
+   "source": "Nav III Figures 3-5, 3-8, 3-10 (Model 172S); NXi Figure 3-3 (Model 172S)",
+   "expected": "Each page shows the 172S's instruments: ENGINE the RPM dial with its readout, FFLOW, OIL PRES, OIL TEMP, EGT, VAC and FUEL QTY gauges, ENG HRS and bus volts; SYSTEM the RPM dial, OIL PSI, OIL °F and FFLOW readouts, FUEL QTY and volts; LEAN (Classic) the RPM dial, FFLOW, the EGT and CHT bars and readouts, FUEL QTY",
+   "current": "NXi: the Engine System page has no RPM dial and no FUEL QTY gauge; NXi Figure 3-3 (Engine System Display) shows both",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "NXi Engine System page lacks the RPM dial and fuel gauge",
+   "evidence": "strong: NXi Figure 3-3",
+   "correction": "Draw both",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "eis",
+   "verification": "Contract eis assertion PRESENT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E7",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "COLOR",
+   "source": "Nav III p.81 (readouts change color with the level of the condition), Figures 3-5, 3-8, 3-10 (normal readouts white); POH Figure 2-3",
+   "expected": "Classic: a readout whose value is in a red band reads red, in a yellow band yellow, otherwise white; bands from POH Figure 2-3 (RPM red above 2700, OIL PRES red below 20 and above 115, OIL TEMP red above 245, FUEL yellow below 5)",
+   "current": "Classic: readouts stay white in a red or yellow band (RPM above 2700, OIL PSI below 20 or above 115, OIL °F above 245); Nav III p.81: readouts change color with the level of the condition",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Classic readouts stay white in a caution or warning band",
+   "evidence": "strong: Nav III p.81",
+   "correction": "Color readouts by band",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion COLOR: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E8",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "COLOR-NXI",
+   "source": "Nav III p.81 carried to the NXi; NXi p.71, p.88, Figure 3-3",
+   "expected": "NXi: the same readout colors (amber for yellow). The NXi guide says only that the displays flash (p.71) and that a caution or warning is issued in the band (p.88); its Figure 3-3 shows normal readouts white",
+   "current": "NXi: readouts in the normal range are green; NXi Figure 3-3 shows them white (2200, 72.6, 170)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "NXi normal-range readouts green",
+   "evidence": "strong: NXi Figure 3-3 (white)",
+   "correction": "White in the normal range",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion COLOR-NXI: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E9",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "COLOR-NXI",
+   "source": "Nav III p.81 carried to the NXi; NXi p.71, p.88, Figure 3-3",
+   "expected": "NXi: the same readout colors (amber for yellow). The NXi guide says only that the displays flash (p.71) and that a caution or warning is issued in the band (p.88); its Figure 3-3 shows normal readouts white",
+   "current": "NXi: a readout past its gauge's end turns white again (RPM above 2700, OIL PSI above 115, OIL °F above 250), though the value is past the POH's limit (Figure 2-3: maximum operating limit is the lower end of the red arc)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "NXi readout past its gauge's end turns white",
+   "evidence": "strong: POH Figure 2-3 (past the red line)",
+   "correction": "Keep the warning color past the end",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion COLOR-NXI: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E10",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "COLOR-NXI",
+   "source": "Nav III p.81 carried to the NXi; NXi p.71, p.88, Figure 3-3",
+   "expected": "NXi: the same readout colors (amber for yellow). The NXi guide says only that the displays flash (p.71) and that a caution or warning is issued in the band (p.88); its Figure 3-3 shows normal readouts white",
+   "current": "NXi: readout colors follow the strip's own bands where they differ from POH Figure 2-3: OIL PSI amber from 20 to 50 and 90 to 115 (unmarked in the POH), fuel red below 2 gal (POH yellow 0 to 5, red line at 0)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "NXi readout colors follow strip bands that differ from the POH",
+   "evidence": "strong: POH Figure 2-3",
+   "correction": "Bands per the POH (with SEM-E21, SEM-E22)",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion COLOR-NXI: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E11",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "READ-EGT",
+   "source": "README (egt as 0 to 1 of the gauge)",
+   "expected": "An EGT readout beside an EGT gauge reads the gauge's value at `egt` (0 to 1 of the gauge) between its end labels, in whole degrees",
+   "current": "NXi: `egt` maps to 1100 to 1600 F on a dial labeled 1100 to 1700 (egt 1 reads 1600, not the gauge's end); README: egt is 0 to 1 of the gauge",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "NXi egt maps to 1100 to 1600 on a 1100 to 1700 dial",
+   "evidence": "requirement: README egt definition",
+   "correction": "Map 0 to 1 onto the whole dial",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion READ-EGT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E12",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "GAUGE-EGT",
+   "source": "README (egt as 0 to 1 of the gauge)",
+   "expected": "The EGT gauge's pointer sits `egt` (0 to 1) of the way along the gauge, at an end past 0 or 1",
+   "current": "NXi: the EGT needle follows the same 1100 to 1600 mapping on its 1100 to 1700 dial (consistent with its readout, SEM-E11)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "As SEM-E11, the needle",
+   "evidence": "requirement: README egt definition",
+   "correction": "As SEM-E11",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion GAUGE-EGT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E13",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "COLOR",
+   "source": "Nav III p.81 (readouts change color with the level of the condition), Figures 3-5, 3-8, 3-10 (normal readouts white); POH Figure 2-3",
+   "expected": "Classic: a readout whose value is in a red band reads red, in a yellow band yellow, otherwise white; bands from POH Figure 2-3 (RPM red above 2700, OIL PRES red below 20 and above 115, OIL TEMP red above 245, FUEL yellow below 5)",
+   "current": "Classic LEAN: the selected cylinder's EGT and CHT readouts are cyan; Nav III Figure 3-8 shows them white, with only the cylinder number in light blue (p.89)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Classic LEAN EGT and CHT readouts cyan",
+   "evidence": "strong: Nav III Figure 3-8, p.89",
+   "correction": "White, cylinder number light blue",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion COLOR: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E15",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "MARK-CLASSIC",
+   "source": "Nav III Figure 3-5 and p.84 (band order); POH 172SPHCUS-00 Figure 2-3 (values)",
+   "expected": "Classic: the same bands. The Nav III guide's 172S figure draws these bands (RPM green, white, red; OIL PRES red, green, red with no yellow; FUEL red, yellow, green), but the Nav III POH is not available: its values are taken from the NXi POH (same IO-360-L2A engine)",
+   "current": "Classic RPM arc against its 0 and 3000 end labels: green about 1810 to 2520, red about 2620 to 3000 (POH Figure 2-3: green 2100 to 2500 at sea level, red 2700 to 3000; Nav III p.84: green top 2500 below 4700 ft)",
+   "handling": "waived field",
+   "classification": 2,
+   "consequence": "Classic RPM arc bands differ from the 172S POH",
+   "evidence": "medium: NXi POH Figure 2-3; the Nav III POH is not at hand",
+   "correction": "Check against the Nav III POH, then mark per it",
+   "classificationName": "Probable defect, more evidence needed",
+   "feature": "eis",
+   "verification": "Contract eis assertion MARK-CLASSIC: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E16",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "MARK-CLASSIC",
+   "source": "Nav III Figure 3-5 and p.84 (band order); POH 172SPHCUS-00 Figure 2-3 (values)",
+   "expected": "Classic: the same bands. The Nav III guide's 172S figure draws these bands (RPM green, white, red; OIL PRES red, green, red with no yellow; FUEL red, yellow, green), but the Nav III POH is not available: its values are taken from the NXi POH (same IO-360-L2A engine)",
+   "current": "Classic OIL TEMP: the pointer's scale runs 0 to about 245 °F, green from about 46 to 237 and red 237 to 245 on it (POH: green 100 to 245, red 245 to 250)",
+   "handling": "waived field",
+   "classification": 2,
+   "consequence": "Classic oil temperature scale and bands differ from the 172S POH",
+   "evidence": "medium: as SEM-E15",
+   "correction": "As SEM-E15",
+   "classificationName": "Probable defect, more evidence needed",
+   "feature": "eis",
+   "verification": "Contract eis assertion MARK-CLASSIC: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E17",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "MARK-CLASSIC",
+   "source": "Nav III Figure 3-5 and p.84 (band order); POH 172SPHCUS-00 Figure 2-3 (values)",
+   "expected": "Classic: the same bands. The Nav III guide's 172S figure draws these bands (RPM green, white, red; OIL PRES red, green, red with no yellow; FUEL red, yellow, green), but the Nav III POH is not available: its values are taken from the NXi POH (same IO-360-L2A engine)",
+   "current": "Classic OIL PRES: the pointer's scale runs 0 to about 115 psi, red 0 to about 18, green about 55 to 88, red about 111 to 115 (POH: red 0 to 20, green 50 to 90, red 115 to 120)",
+   "handling": "waived field",
+   "classification": 2,
+   "consequence": "Classic oil pressure scale and bands differ from the 172S POH",
+   "evidence": "medium: as SEM-E15",
+   "correction": "As SEM-E15",
+   "classificationName": "Probable defect, more evidence needed",
+   "feature": "eis",
+   "verification": "Contract eis assertion MARK-CLASSIC: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E18",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "MARK-CLASSIC",
+   "source": "Nav III Figure 3-5 and p.84 (band order); POH 172SPHCUS-00 Figure 2-3 (values)",
+   "expected": "Classic: the same bands. The Nav III guide's 172S figure draws these bands (RPM green, white, red; OIL PRES red, green, red with no yellow; FUEL red, yellow, green), but the Nav III POH is not available: its values are taken from the NXi POH (same IO-360-L2A engine)",
+   "current": "Classic FUEL QTY (ticks 0, 10, 20): red 0 to about 1.1, yellow to about 3.7, green to about 26.2 (POH: red line at 0, yellow 0 to 5, green 5 to 24)",
+   "handling": "waived field",
+   "classification": 2,
+   "consequence": "Classic fuel bands differ from the 172S POH",
+   "evidence": "medium: as SEM-E15",
+   "correction": "As SEM-E15",
+   "classificationName": "Probable defect, more evidence needed",
+   "feature": "eis",
+   "verification": "Contract eis assertion MARK-CLASSIC: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E19",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "MARK-CLASSIC",
+   "source": "Nav III Figure 3-5 and p.84 (band order); POH 172SPHCUS-00 Figure 2-3 (values)",
+   "expected": "Classic: the same bands. The Nav III guide's 172S figure draws these bands (RPM green, white, red; OIL PRES red, green, red with no yellow; FUEL red, yellow, green), but the Nav III POH is not available: its values are taken from the NXi POH (same IO-360-L2A engine)",
+   "current": "Classic FFLOW: green 0 to about 11.3 gph on its 0 to 20 scale (POH: green 0 to 12; Nav III Figure 3-5 draws it to about 11 as well)",
+   "handling": "waived field",
+   "classification": 6,
+   "consequence": "Classic fuel flow green to about 11.3 gph where the POH marks 0 to 12; the Nav III figure draws about 11",
+   "evidence": "weak: figure and POH differ",
+   "correction": "None until the Nav III POH settles it",
+   "classificationName": "Documentation ambiguity",
+   "feature": "eis",
+   "verification": "Contract eis assertion MARK-CLASSIC: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E20",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "MARK",
+   "source": "POH 172SPHCUS-00 Figure 2-3 (p.2-7); sea level as the MFD has no altitude input",
+   "expected": "NXi: each gauge's colored bands are the POH's: RPM green 2100 to 2500 (sea level) and red 2700 to 3000; OIL TEMP green 100 to 245, red 245 to 250; OIL PRES red 0 to 20, green 50 to 90, red 115 to 120; FUEL QTY red line at 0, yellow 0 to 5, green 5 to 24; FFLOW green 0 to 12; no other bands; each scale reaches its bands",
+   "current": "NXi RPM dial ends at 2700: green 2100 to 2700 with a red line at 2700 (POH Figure 2-3: green 2100 to 2500 at sea level, red arc 2700 to 3000; NXi Figure 3-3 labels the dial 0 to 3000)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi RPM dial ends at 2700, no 2700 to 3000 red arc",
+   "evidence": "strong: POH Figure 2-3, NXi Figure 3-3 (0 to 3000)",
+   "correction": "Dial to 3000 with the red arc",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion MARK: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E21",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "MARK",
+   "source": "POH 172SPHCUS-00 Figure 2-3 (p.2-7); sea level as the MFD has no altitude input",
+   "expected": "NXi: each gauge's colored bands are the POH's: RPM green 2100 to 2500 (sea level) and red 2700 to 3000; OIL TEMP green 100 to 245, red 245 to 250; OIL PRES red 0 to 20, green 50 to 90, red 115 to 120; FUEL QTY red line at 0, yellow 0 to 5, green 5 to 24; FFLOW green 0 to 12; no other bands; each scale reaches its bands",
+   "current": "NXi OIL PSI: amber 20 to 50 and 90 to 115, and the scale ends at 115 with a red line, so the POH's upper red arc 115 to 120 is missing (POH: red 0 to 20, green 50 to 90, red 115 to 120, no yellow)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi oil pressure amber arcs and no upper red arc",
+   "evidence": "strong: POH Figure 2-3",
+   "correction": "Bands per the POH",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion MARK: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E22",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "MARK",
+   "source": "POH 172SPHCUS-00 Figure 2-3 (p.2-7); sea level as the MFD has no altitude input",
+   "expected": "NXi: each gauge's colored bands are the POH's: RPM green 2100 to 2500 (sea level) and red 2700 to 3000; OIL TEMP green 100 to 245, red 245 to 250; OIL PRES red 0 to 20, green 50 to 90, red 115 to 120; FUEL QTY red line at 0, yellow 0 to 5, green 5 to 24; FFLOW green 0 to 12; no other bands; each scale reaches its bands",
+   "current": "NXi FUEL QTY: red 0 to 2, amber 2 to 5, green 5 to 26 on a 0 to 26 scale (POH: red line at 0, yellow 0 to 5, green 5 to 24)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi fuel red 0 to 2, amber 2 to 5, green to 26",
+   "evidence": "strong: POH Figure 2-3",
+   "correction": "Red line at 0, yellow 0 to 5, green 5 to 24",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion MARK: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E23",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "FAIL-X",
+   "source": "Nav III p.81; NXi p.71, Table 1-1 (p.12, engine instrumentation fields)",
+   "expected": "An engine value that is not a finite number is invalid data: a red X across its instrument, no readout and no pointer reading a value",
+   "current": "No red X across an engine instrument whose value is not a finite number (Nav III p.81; NXi p.71 and Table 1-1); the readout goes blank instead",
+   "handling": "waived field",
+   "classification": 7,
+   "consequence": "No red X over an engine instrument with invalid data",
+   "evidence": "strong: Nav III p.81; README Not ported lists the engine invalid flags",
+   "correction": "Port the invalid flags (owner decision)",
+   "classificationName": "Intentional documented approximation",
+   "feature": "eis",
+   "verification": "Contract eis assertion FAIL-X: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E24",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "FAIL-X",
+   "source": "Nav III p.81; NXi p.71, Table 1-1 (p.12, engine instrumentation fields)",
+   "expected": "An engine value that is not a finite number is invalid data: a red X across its instrument, no readout and no pointer reading a value",
+   "current": "An invalid (non-finite) value leaves a pointer reading a value: Classic parks the pointer or needle at a scale end (NaN at the low end, Infinity at the high end); the NXi removes it for NaN but parks it at an end for Infinity, and its fuel column empties (reads 0) for NaN",
+   "handling": "waived field",
+   "classification": 7,
+   "consequence": "An invalid value parks a pointer at a scale end",
+   "evidence": "strong: as SEM-E23",
+   "correction": "Remove the pointer with the invalid flag",
+   "classificationName": "Intentional documented approximation",
+   "feature": "eis",
+   "verification": "Contract eis assertion FAIL-X: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E25",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "FAIL-X",
+   "source": "Nav III p.81; NXi p.71, Table 1-1 (p.12, engine instrumentation fields)",
+   "expected": "An engine value that is not a finite number is invalid data: a red X across its instrument, no readout and no pointer reading a value",
+   "current": "An infinite engine value prints as Infinity or -Infinity in its readout (Classic RPM, ENG HRS, volts, OIL PSI and the fuel calculator from fuel flow; NXi RPM, EGT, OIL PSI, fuel), and the NXi prints NaN for volts (Classic SYSTEM for OIL °F); the guides show a red X for invalid data (Nav III p.81; NXi Table 1-1)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Infinity and NaN printed in engine readouts",
+   "evidence": "strong: input validity policy, Nav III p.81",
+   "correction": "Dash or flag non-finite values",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion FAIL-X: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E26",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "LEAN-DEFAULT",
+   "source": "Nav III pp.88-89 (by default, the hottest cylinder)",
+   "expected": "Classic LEAN: the selected cylinder is by default the hottest (highest EGT)",
+   "current": "Classic LEAN opens on cylinder 1 whichever is hottest; Nav III pp.88-89: the selected cylinder is by default the hottest",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Classic LEAN opens on cylinder 1, not the hottest",
+   "evidence": "strong: Nav III pp.88-89",
+   "correction": "Select the hottest cylinder by default",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion LEAN-DEFAULT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E27",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis",
+    "eis"
+   ],
+   "assertion": "GAUGE-LINEAR",
+   "source": "Nav III Figure 3-5 (OIL PRES, OIL TEMP, VAC unlabeled); interpretation",
+   "expected": "An unlabeled bar's pointer moves linearly with its value, higher values right (or up), and past an end stays at that end (the guides draw these bars without numbers)",
+   "current": "NXi reversionary PFD: the fuel columns have no level pointers (only the readouts), where the MFD's strip has them; NXi p.89: the Engine Display in reversionary mode is identical to the MFD's",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "NXi reversionary fuel columns have no pointers",
+   "evidence": "strong: NXi p.89 (identical to the MFD)",
+   "correction": "Draw the pointers",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "eis",
+   "verification": "Contract eis assertion GAUGE-LINEAR: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E28",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "FAIL-X",
+   "source": "Nav III p.81; NXi p.71, Table 1-1 (p.12, engine instrumentation fields)",
+   "expected": "An engine value that is not a finite number is invalid data: a red X across its instrument, no readout and no pointer reading a value",
+   "current": "NXi: a NaN RPM, EGT, fuel flow, oil pressure, oil temperature or fuel quantity is written into the SVG (rotate(NaN), path data MNaN): Chromium and WebKit log an error, and the pointer vanishes only because the attribute is invalid. Not exercised by the cases (the console error fails the whole runner page): those fields get infinite values on the NXi",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi NaN engine values written into SVG attributes",
+   "evidence": "strong: console errors in Chromium and WebKit",
+   "correction": "Guard non-finite values (input validity policy)",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion FAIL-X: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E14",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "LEAN-SEL",
+   "source": "Nav III p.88 (CYL SLCT cycles, the number in light blue); NXi p.86",
+   "expected": "LEAN: one cylinder number is highlighted as selected under each bar graph; CYL SLCT moves the selection to the next cylinder, after 4 back to 1, and the readouts follow",
+   "current": "Classic LEAN: the CHT bar graph has no cylinder numbers under it; Nav III Figure 3-8 numbers both graphs",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "Classic LEAN CHT graph without cylinder numbers",
+   "evidence": "strong: Nav III Figure 3-8",
+   "correction": "Number the CHT graph",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "eis",
+   "verification": "Contract eis assertion LEAN-SEL: remove the finding when corrected; the case must then pass without it",
    "status": "open"
   },
   {
