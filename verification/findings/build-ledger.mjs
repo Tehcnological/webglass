@@ -4,7 +4,7 @@
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const CONTRACTS = ["nrst", "wpt", "aux-pages", "fpl", "pfd", "pfd-nrst", "pfd-tmr", "pfd-brg", "radios", "eis", "map"];
+const CONTRACTS = ["nrst", "wpt", "aux-pages", "fpl", "pfd", "pfd-nrst", "pfd-tmr", "pfd-brg", "radios", "eis", "map", "afcs"];
 const CLASSES = { 1: "Confirmed defect", 2: "Probable defect, more evidence needed", 3: "Missing portion of a supported feature", 4: "Unimplemented feature", 5: "Aircraft configuration difference", 6: "Documentation ambiguity", 7: "Intentional documented approximation" };
 // [classification, consequence, evidence strength, correction]
 const D = (c, consequence, evidence, correction) => ({ classification: c, consequence, evidence, correction });
@@ -122,6 +122,9 @@ const DECISIONS = {
   "MAP-F12": D(3, "PFD inset annunciates NORTH UP when the navigation map is HDG UP", "strong: Nav III p.141, NXi p.123", "The inset follows the navigation map's orientation"),
   "MAP-F13": D(3, "PFD inset stays north up when the navigation map is HDG UP", "strong: Nav III p.141, NXi p.123", "As MAP-F12"),
   "MAP-F14": D(1, "NXi Map Settings offers DTK UP", "strong: NXi pp.119, 122 (three orientations)", "Offer North, Track and Heading up on the NXi"),
+  "SEM-A1": D(1, "After navigation signal loss the lateral field flashes ROL in yellow instead of the lost mode", "strong: Nav III Fig 7-4 (VOR yellow), NXi Fig 7-3 (GPS yellow)", "Flash the lost mode in yellow, then the default mode"),
+  "SEM-A2": D(1, "Classic VS reference is a signed number without the direction arrow", "strong: Nav III Figs 7-2, 7-8", "Arrow before the digits, as the NXi draws it"),
+  "SEM-A3": D(1, "Classic command bars drawn over the aircraft symbol", "strong: Nav III p.443 (the bars do not override the symbol)", "Draw the aircraft symbol over the command bars"),
   "SEM-P3": D(6, "The course pointer can hide the navigation source label", "weak: the guides do not say which is on top", "None until a source says which is drawn on top"),
   "SEM-P4": D(3, "TMR/REF window has no page menu (All References On/Off, Restore Defaults)", "strong: Nav III p.51", "Open the references menu with MENU while the window is open"),
   "SEM-P5": D(1, "The flag toggles on every click: two counterclockwise clicks leave it ON", "strong: Nav III p.51", "Clockwise ON, counterclockwise OFF"),

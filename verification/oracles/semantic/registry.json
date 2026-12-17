@@ -772,6 +772,72 @@
     "requirement": 3
    },
    "minCases": 27
+  },
+  {
+   "id": "SEM-AFCS",
+   "status": "registered",
+   "contracts": [
+    "contracts/afcs.mjs"
+   ],
+   "module": "test/browser/semantic-afcs.mjs",
+   "page": "semantic-afcs.html",
+   "author": "independent (AFCS)",
+   "environments": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "expect": "pass",
+   "cases": [
+    "Semantic AFCS: classic flight director activation (Table 7-1), mode keys pressed again revert to ROL/PIT, FD key off and disabled with the autopilot, references and NOSE UP/DN (generated scenarios)",
+    "Semantic AFCS: classic selected altitude capture: ALTS armed, ALTS and ALT flashing green with the selected altitude as reference, steady after 10 s, ALT knob during capture (generated scenarios)",
+    "Semantic AFCS: classic navigation mode armed beyond one dot and captured inside it (flashing green 10 s), signal loss reverting to wings-level roll hold with a flashing yellow annunciation (generated scenarios)",
+    "Semantic AFCS: classic autopilot engaged green, CWS white, manual disconnect flashing yellow 5 s and cancelled by AP DISC, automatic disconnect flashing red until acknowledged (generated scenarios)",
+    "Semantic AFCS: classic command bars on the aircraft symbol at the commanded pitch and bank read on the pitch ladder (hold references, NOSE UP/DN, HDG), removed with FD off, unusual attitude and failed attitude (generated scenarios)",
+    "Semantic AFCS: nxi flight director activation (Table 7-1), mode keys pressed again revert to ROL/PIT, FD key off and disabled with the autopilot, references and NOSE UP/DN (generated scenarios)",
+    "Semantic AFCS: nxi selected altitude capture: ALTS armed, ALTS and ALT flashing green with the selected altitude as reference, steady after 10 s, ALT knob during capture (generated scenarios)",
+    "Semantic AFCS: nxi navigation mode armed beyond one dot and captured inside it (flashing green 10 s), signal loss reverting to wings-level roll hold with a flashing yellow annunciation (generated scenarios)",
+    "Semantic AFCS: nxi autopilot engaged green, CWS white, manual disconnect flashing yellow 5 s and cancelled by AP DISC, automatic disconnect flashing red until acknowledged (generated scenarios)",
+    "Semantic AFCS: nxi command bars on the aircraft symbol at the commanded pitch and bank read on the pitch ladder (hold references, NOSE UP/DN, HDG), removed with FD off, unusual attitude and failed attitude (generated scenarios)"
+   ],
+   "requirements": [
+    "AF-LAYOUT",
+    "AF-COLOR",
+    "AF-ACTIVATE",
+    "AF-ALTS-ARM",
+    "AF-GS-ARM",
+    "AF-NAV-ARM",
+    "AF-REVERT",
+    "AF-FD-KEY",
+    "AF-REF",
+    "AF-VS-DIR",
+    "AF-NOSE",
+    "AF-NOSE-DIR",
+    "AF-TAPE-REF",
+    "AF-CAPTURE",
+    "AF-CAPTURE-WHEN",
+    "AF-ALT-KNOB",
+    "AF-NAV-CAPTURE",
+    "AF-LOST",
+    "AF-AP",
+    "AF-AP-MANUAL",
+    "AF-AP-AUTO",
+    "AF-FLASH",
+    "AF-BARS",
+    "AF-BARS-UNDER",
+    "AF-BARS-DECLUTTER",
+    "AF-BARS-ATT",
+    "AF-GEOM",
+    "AF-GEOM-FD",
+    "AF-CMD-HOLD",
+    "AF-CMD-LIMIT",
+    "AF-HDG-TURN"
+   ],
+   "evidence": {
+    "independent": 27,
+    "requirement": 4
+   },
+   "minCases": 10
   }
  ]
 }

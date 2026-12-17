@@ -78,6 +78,14 @@ Guide page numbers are printed page numbers (Nav III 190-00498-08 Rev. A; NXi 19
 | MAP-F12, F13 | Both | Other maps follow the Navigation Map's orientation (Nav III p.141, NXi p.123) | The PFD inset stays NORTH UP |
 | MAP-F14 | NXi | Three orientations: North, Track, Heading up (NXi pp.119, 122) | DTK UP offered too |
 
+## AFCS and flight director (`contracts/afcs.mjs`, independent author)
+
+| Id | Profiles | Source says | Display shows |
+| --- | --- | --- | --- |
+| SEM-A1 | Both | After loss of the navigation signal the lost mode flashes yellow (Nav III Fig 7-4: VOR; NXi Fig 7-3: GPS) | ROL flashes yellow |
+| SEM-A2 | Classic | The VS reference with a direction arrow before the digits (Nav III Figs 7-2, 7-8) | A signed number (`-700FPM`), no arrow. The NXi draws the arrow. |
+| SEM-A3 | Classic | The command bars do not override the aircraft symbol (Nav III p.443) | The bars are drawn over it; just below it they hide most of a wing. The NXi draws the symbol on top. |
+
 ## Withdrawn
 
 - SEM-P1, SEM-P2 (Classic AIRSPEED FAIL and ALTITUDE FAIL legends missing): the legends are drawn, as yellow glyph outlines from the FG1000 art, which the extractor could not read as text. The contract now also accepts a column of at least twelve legible letter-sized yellow or red shapes over the X (`glyphLegend`): weaker than reading the words, and an extraction case checks that hiding them fails.
