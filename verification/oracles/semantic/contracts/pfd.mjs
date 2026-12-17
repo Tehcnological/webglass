@@ -10,7 +10,7 @@
 //   NXi 190-02177-00 Rev. A: pp.46-47 airspeed, p.50 altimeter, p.53 HSI, Table 1-1 (p.12) failure flags.
 
 import { wrap360 } from "../model.mjs";
-import { colorName, level } from "../read.mjs";
+import { colorName, level, boxAround } from "../read.mjs";
 import { observeShapes, observeTexts, pathPoints } from "../observe.mjs";
 import { rng } from "../scenario.mjs";
 
@@ -291,7 +291,13 @@ export function check(texts, sc, page, profile, R, _sel, d) {
 
   // Altitude.
   const alt = readTape(texts, { step: 100, region: right, span: 600 });
-  const baro = texts.find(t => t.text.toUpperCase() === sc.baro.toFixed(2) + "IN");
+  // The baro setting is under the tape (Nav III Figure 1-13): below its lowest label and within its width, or below the
+  // failure X where the tape was.
+  const xs = shapes.filter(s => s.shown && colorName(s.stroke ?? s.fill) === "red" && right(s) && s.w > 20 && s.h > 20);
+  const xb = xs.length && { y: Math.min(...xs.map(s => s.y)), b: Math.max(...xs.map(s => s.y + s.h)), l: Math.min(...xs.map(s => s.x)), r: Math.max(...xs.map(s => s.x + s.w)) };
+  const under = alt ? { top: alt.yAt(alt.values[0]), l: alt.x - alt.labelH * 2, r: alt.right + alt.labelH * 4 }
+    : xb ? { top: xb.y + (xb.b - xb.y) * 0.8, l: xb.l - 40, r: xb.r + 40 } : null;
+  const baro = texts.find(t => t.text.toUpperCase() === sc.baro.toFixed(2) + "IN" && right(t) && (!under || (t.cy > under.top && t.cx > under.l && t.cx < under.r)));
   R.check(failed === "altitude" ? "FAIL-ALT" : "ALT-BARO", baro, `baro setting ${sc.baro.toFixed(2)}IN not shown${failed === "altitude" ? " under the failed altimeter" : ""}`, "baro");
   if (failed === "altitude") {
     R.check("FAIL-ALT", !alt, `altitude failed, but a tape of ${alt?.values} still shows`, "tape");
@@ -313,7 +319,15 @@ export function check(texts, sc, page, profile, R, _sel, d) {
     }
   }
   // The guides give the selected altitude's colors only while alerting (Nav III p.75), so only its value is checked.
-  if (sc.selectedAlt !== null && failed !== "altitude") R.check("ALT-SEL", texts.some(t => t.text === String(sc.selectedAlt) && right(t) && (!alt || t.cy < alt.yAt(alt.values.at(-1)))), `selected altitude ${sc.selectedAlt} not shown above the tape`, "value");
+  // In its own box (not a tape label), the box above the tape's topmost label.
+  if (sc.selectedAlt !== null && failed !== "altitude") {
+    const top = alt && alt.yAt(alt.values.at(-1));
+    const sel = texts.filter(t => t.text === String(sc.selectedAlt) && right(t) && !alt?.items.some(l => l.parts.includes(t))).find(t => {
+      const b = boxAround(shapes, t);
+      return b && (alt ? t.cy < top && b.y + b.h <= top + alt.labelH * 0.5 : true);
+    });
+    R.check("ALT-SEL", sel, `selected altitude ${sc.selectedAlt} not shown in a box above the tape`, "value");
+  }
 
   // Heading.
   const rose = readRose(texts, sc.heading);

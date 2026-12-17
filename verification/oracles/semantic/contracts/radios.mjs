@@ -109,7 +109,9 @@ export function check(texts, sc, page, profile, R, _sel, d, step) {
     const r = m.radios[key];
     if (key.startsWith("nav") ? !navOk(r.standby) || !navOk(r.active) : !comOk(r.standby) || !comOk(r.active)) continue; // never by construction
     const failed = m.failed === key;
-    const left = key.startsWith("nav"), side = t => (left ? t.cx < W / 2 : t.cx > W / 2);
+    // The radio boxes run across the top (Nav III Figure 4-1): their rows lie in the top eighth of the unit, bezel
+    // included (measured 0.09 at most), so a same-format frequency elsewhere (a NRST frequency box) is not taken.
+    const left = key.startsWith("nav"), side = t => (left ? t.cx < W / 2 : t.cx > W / 2) && t.cy < H * 0.125;
     const act = find(key, r.active).filter(side), stb = find(key, r.standby).filter(side);
     if (failed) {
       // The X over this radio's own row (where its frequencies were read before the failure): red strokes running

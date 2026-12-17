@@ -11,12 +11,16 @@ import { GlassPfd } from "../../dist/glass-pfd.js";
 import { GlassMfd } from "../../dist/glass-mfd.js";
 import { NxiPfd } from "../../dist/nxi/index.js";
 import { observeTexts, observeShapes, legibleTexts } from "../../verification/oracles/semantic/observe.mjs";
-import { rowRight } from "../../verification/oracles/semantic/read.mjs";
+import { rowRight, frameAround } from "../../verification/oracles/semantic/read.mjs";
 import { report } from "../../verification/oracles/semantic/compare.mjs";
 import { fit, frame, verifyCases } from "../../verification/oracles/semantic/harness.mjs";
 import * as PFD from "../../verification/oracles/semantic/contracts/pfd.mjs";
 import * as NRST from "../../verification/oracles/semantic/contracts/nrst.mjs";
 import * as RAD from "../../verification/oracles/semantic/contracts/radios.mjs";
+import * as PNRST from "../../verification/oracles/semantic/contracts/pfd-nrst.mjs";
+import * as FPL from "../../verification/oracles/semantic/contracts/fpl.mjs";
+import { NxiMfd } from "../../dist/nxi/index.js";
+import { pressSoftkey } from "../../verification/oracles/semantic/harness.mjs";
 import { nearest } from "../../verification/oracles/semantic/model.mjs";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -211,6 +215,41 @@ cases["Association: PFD altitude tape and readout covered by a gradient-filled b
   } finally { d.destroy(); }
 };
 
+for (const profile of ["classic", "nxi"]) {
+  cases[`Association: ${profile} PFD baro setting gone from under the tape and drawn above it fails ALT-BARO`] = async mount => {
+    const sc = { ...PFD.scenario(500), failed: undefined };
+    const d = await pfd(mount, profile, sc);
+    try {
+      control(check(PFD, d, sc, "PFD", profile));
+      const want = sc.baro.toFixed(2) + "IN";
+      const runs = observeTexts(d.svg).filter(t => t.legible && t.text.toUpperCase() === want);
+      if (!runs.length) throw new Error(`setup: ${want} not found`);
+      for (const r of runs) r.el.style.display = "none";
+      const texts = legibleTexts(d.svg), w = W(d);
+      const alt = PFD.readTape(texts, { step: 100, region: t => t.cx > w * 0.55 && t.cx < w * 0.85, span: 600 });
+      const y = alt.yAt(alt.values.at(-1)) + 30, h = alt.labelH;
+      onTop(d.svg, `<rect x="${alt.x + 60}" y="${y}" width="${h * 5}" height="${h}" fill="#000"/><text x="${alt.x + 62}" y="${y + h * 0.8}" font-family="sans-serif" font-size="${h * 0.75}" fill="#0ff">${want}</text>`);
+      const errs = check(PFD, d, sc, "PFD", profile).filter(e => e.id === "ALT-BARO");
+      if (!errs.length) throw new Error(`the baro setting ${want} is gone from under the tape and drawn beside its top, and the contract accepts it`);
+    } finally { d.destroy(); }
+  };
+  cases[`Association: ${profile} PFD selected altitude gone from its box and drawn unboxed above the tape fails ALT-SEL`] = async mount => {
+    const sc = { ...PFD.scenario(500), failed: undefined, selectedAlt: 9900 };
+    const d = await pfd(mount, profile, sc);
+    try {
+      control(check(PFD, d, sc, "PFD", profile));
+      const runs = observeTexts(d.svg).filter(t => t.legible && t.text === "9900");
+      if (!runs.length) throw new Error("setup: selected altitude 9900 not found");
+      const r0 = runs.sort((a, b) => a.cy - b.cy)[0];
+      r0.el.style.display = "none";
+      // Same value, same height, a box-width to the left, on the bare background (no box around it).
+      onTop(d.svg, `<text x="${r0.x - r0.w * 1.6}" y="${r0.y + r0.h * 0.8}" font-family="sans-serif" font-size="${r0.h * 0.75}" fill="#0ff">9900</text>`);
+      const errs = check(PFD, d, sc, "PFD", profile).filter(e => e.id === "ALT-SEL");
+      if (!errs.length) throw new Error("the selected altitude is gone from its box and drawn unboxed, and the contract accepts it");
+    } finally { d.destroy(); }
+  };
+}
+
 cases["Association: NXi PFD airspeed 'failed' as a translucent red box over a still readable tape fails FAIL-ASI"] = async mount => {
   const sc = PFD.scenario(500 + 7919);
   const d = await pfd(mount, "nxi", sc);
@@ -270,6 +309,78 @@ cases["Association: classic PFD NAV1 'failed' with a red X over NAV2 and NAV1's 
   } finally { d.destroy(); }
 };
 
+cases["Association: classic PFD COM2 frequencies gone from the radio row and drawn mid-display fail RAD-FIELDS"] = async mount => {
+  const sc = RAD.scenario(5000, { unit: "PFD" });
+  const d = new GlassPfd(mount, { bezel: true, startup: 0 });
+  try {
+    fit(mount, d.svg);
+    d.set(RAD.state(sc));
+    d.set({});
+    await frame();
+    control(check(RAD, d, sc, "classic PFD", "classic"));
+    const w = W(d), h = d.svg.getBoundingClientRect().height;
+    const want = [sc.radios.com2.active, sc.radios.com2.standby].map(v => v.toFixed(3));
+    const runs = observeTexts(d.svg).filter(t => t.legible && want.includes(t.text) && t.cx > w / 2);
+    if (runs.length < 2) throw new Error(`setup: COM2 ${want} not found`);
+    for (const r of runs) r.el.style.display = "none";
+    // The same pair, in the same order and color, level with each other, halfway down the display.
+    const y = h * 0.5;
+    onTop(d.svg, runs.map(r => `<rect x="${r.x - 2}" y="${y}" width="${r.w + 4}" height="${r.h}" fill="#000"/><text x="${r.x}" y="${y + r.h * 0.8}" font-family="sans-serif" font-size="${r.h * 0.75}" fill="rgb(${r.color})">${r.text}</text>`).join(""));
+    const errs = check(RAD, d, sc, "classic PFD", "classic").filter(e => e.id === "RAD-FIELDS" && e.field === "com2");
+    if (!errs.length) throw new Error("COM2's frequencies are gone from the radio boxes and drawn mid-display, and the contract accepts them");
+  } finally { d.destroy(); }
+};
+
+cases["Association: classic PFD Nearest window bearing gone from its row and drawn level with it outside the window fails the PNRST checks"] = async mount => {
+  const sc = PNRST.scenario(2000);
+  const d = new GlassPfd(mount, { bezel: true, startup: 0 });
+  try {
+    fit(mount, d.svg);
+    d.set(PNRST.state(sc, "classic"));
+    await document.fonts.ready;
+    d.set({});
+    await frame();
+    pressSoftkey(d.svg, "NRST");
+    await frame();
+    control(check(PNRST, d, sc, "PFD NRST", "classic"));
+    const texts = legibleTexts(d.svg), ids = new Set(sc.items.map(p => p.id));
+    const win = frameAround(observeShapes(d.svg), [texts.find(t => t.text === "NEAREST AIRPORTS")]);
+    const row = texts.filter(t => ids.has(t.text)).sort((a, b) => a.cy - b.cy)[1];
+    const b = observeTexts(d.svg).find(t => t.legible && /^\d{3}°$/.test(t.text) && Math.abs(t.cy - row.cy) < row.h * 0.45 && t.x > row.x);
+    if (!win || !row || !b) throw new Error("setup: window, row or bearing not found");
+    b.el.style.display = "none";
+    const x = win.x + win.w + 20;
+    onTop(d.svg, `<rect x="${x}" y="${b.y}" width="${b.w + 8}" height="${b.h}" fill="#000"/><text x="${x + 4}" y="${b.y + b.h * 0.8}" font-family="sans-serif" font-size="${b.h * 0.75}" fill="#fff">${b.text}</text>`);
+    const errs = check(PNRST, d, sc, "PFD NRST", "classic").filter(e => /^PNRST-/.test(e.id));
+    if (!errs.length) throw new Error(`${row.text}'s bearing ${b.text} is gone from the window and drawn outside it, and the contract accepts it`);
+  } finally { d.destroy(); }
+};
+
+cases["Association: NXi FPL wide view ETE value drawn in the ETA column band fails FPL-WIDE (one column per cell)"] = async mount => {
+  const sc = FPL.scenario(13000, { fuel: true, simple: true, n: 4, active: 1 });
+  const d = new NxiMfd(mount, { bezel: true, startup: 0 });
+  try {
+    fit(mount, d.svg);
+    d.set(FPL.state(sc, "nxi"));
+    await frame();
+    d.input({ control: "FPL", value: 1 }); await frame();
+    pressSoftkey(d.svg, "View"); await frame(); pressSoftkey(d.svg, "Wide"); await frame();
+    control(check(FPL, d, sc, "WIDE", "nxi"));
+    const texts = legibleTexts(d.svg);
+    const eta = texts.find(t => t.text === "ETA"), ete = eta && texts.find(t => t.text === "ETE" && Math.abs(t.cy - eta.cy) < eta.h * 0.5);
+    if (!ete || !eta) throw new Error("setup: no ETE/ETA headings");
+    // An ETE cell (mm:ss) under the ETE heading, in a row below the headings.
+    const cell = observeTexts(d.svg).filter(t => t.legible && /^\d{1,2}:\d{2}$/.test(t.text) && t.cy > ete.cy + ete.h && Math.abs(t.cx - ete.cx) < ete.w + ete.h)[0];
+    if (!cell) throw new Error(`setup: no ETE cell (ETE at ${Math.round(ete.cx)},${Math.round(ete.cy)} w${Math.round(ete.w)}; times ${texts.filter(t => /:/.test(t.text)).map(t => t.text + "@" + Math.round(t.cx) + "," + Math.round(t.cy)).join(" ")})`);
+    cell.el.style.display = "none";
+    // Its value moved right, just past the midpoint between the ETE and ETA headings, still within the old slack.
+    const x = (ete.cx + eta.cx) / 2 + 2;
+    onTop(d.svg, `<text x="${x}" y="${cell.y + cell.h * 0.8}" font-family="sans-serif" font-size="${cell.h * 0.75}" fill="rgb(${cell.color})">${cell.text}</text>`);
+    const errs = check(FPL, d, sc, "WIDE", "nxi").filter(e => e.id === "FPL-WIDE" || e.id === "FPL-WIDE-FMT");
+    if (!errs.length) throw new Error(`ETE ${cell.text} drawn in the ETA column's band is still read as ETE, and the contract accepts it`);
+  } finally { d.destroy(); }
+};
+
 // NRST: the selected airport's information is read anywhere outside the list rows.
 async function nrstAirports(mount) {
   const sc = NRST.scenario(1000, "APT");
@@ -307,6 +418,46 @@ cases["Association: NRST bearings exchanged between two list rows are caught (ro
     brg[0].el.textContent = b; brg[1].el.textContent = a;
     const errs = check(NRST, d, sc, "NearestAirports", "classic").filter(e => e.id === "NRST-BRG");
     if (!errs.length) throw new Error("bearings exchanged between rows, and the contract accepts them");
+  } finally { d.destroy(); }
+};
+
+cases["Association: NRST row bearing missing from the list and shown level with it outside the list's frame fails NRST-BRG"] = async mount => {
+  const { sc, d } = await nrstAirports(mount);
+  try {
+    control(check(NRST, d, sc, "NearestAirports", "classic"));
+    const texts = observeTexts(d.svg).filter(i => i.legible);
+    const { column } = NRST.listColumn(texts, sc);
+    const s = column[1];
+    const b = rowRight(texts, s).find(c => /^\d{1,3}°$/.test(c.text));
+    if (!b) throw new Error("setup: row bearing not found");
+    b.el.style.display = "none";
+    // The same bearing level with the row, past the list's right edge (over the bezel), where no list cell is.
+    const box = frameAround(observeShapes(d.svg), column);
+    if (!box) throw new Error("setup: no list frame");
+    const right = box.x + box.w;
+    onTop(d.svg, `<rect x="${right + 30}" y="${s.y}" width="70" height="${s.h}" fill="#000"/><text x="${right + 34}" y="${s.y + s.h * 0.8}" font-family="sans-serif" font-size="${s.h * 0.7}" fill="#fff">${b.text}</text>`);
+    const errs = check(NRST, d, sc, "NearestAirports", "classic").filter(e => e.id === "NRST-BRG");
+    if (!errs.length) throw new Error(`${s.text}'s bearing ${b.text} is gone from its row and drawn outside the list, and the contract accepts it`);
+  } finally { d.destroy(); }
+};
+cases["Association: Nearest Frequencies FSS frequency moved out of its box, level with it, fails NRST-FREQ-FSS"] = async mount => {
+  const sc = NRST.scenario(1000, "STN");
+  const d = new GlassMfd(mount, { bezel: true, startup: 0 });
+  try {
+    fit(mount, d.svg);
+    d.set(NRST.state(sc, "classic"));
+    d.c.go("NrstPageGroup", "NearestFrequencies");
+    await frame();
+    control(check(NRST, d, sc, "NearestFrequencies", "classic"));
+    const fss = nearest(sc.here, sc.stations.filter(s => s.type === "FSS"), sc.magVar)[0];
+    const f = observeTexts(d.svg).filter(i => i.legible && i.text === fss.freq);
+    if (!f.length) throw new Error(`setup: FSS frequency ${fss.freq} not found`);
+    for (const r of f) r.el.style.display = "none";
+    // The same frequency on the map, at the box's height: inside the vertical band, outside the box.
+    const r0 = f[0], w = W(d);
+    onTop(d.svg, `<rect x="${w * 0.35}" y="${r0.y}" width="100" height="${r0.h}" fill="#000"/><text x="${w * 0.35 + 4}" y="${r0.y + r0.h * 0.8}" font-family="sans-serif" font-size="${r0.h * 0.75}" fill="#fff">${fss.freq}</text>`);
+    const errs = check(NRST, d, sc, "NearestFrequencies", "classic").filter(e => e.id === "NRST-FREQ-FSS" && e.field === "frequency");
+    if (!errs.length) throw new Error(`FSS frequency ${fss.freq} is gone from its box and drawn on the map, and the contract accepts it`);
   } finally { d.destroy(); }
 };
 

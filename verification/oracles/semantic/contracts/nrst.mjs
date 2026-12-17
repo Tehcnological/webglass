@@ -7,7 +7,7 @@
 //   NXi 190-02177-00 Rev. A: pp.151-152 airports; p.155 intersections; p.157 NDBs; p.159 VORs; p.163 user waypoints.
 
 import { nearest, ambiguousOrder, degreesMatch, distanceMatches, shownDegrees, distanceNm, courseTrue, toMagnetic, NEAREST } from "../model.mjs";
-import { degrees, nm, feet, latlon, rowRight, row, highlighted, boxAround, colorName } from "../read.mjs";
+import { degrees, nm, feet, latlon, rowRight, row, highlighted, boxAround, colorName, frameAround } from "../read.mjs";
 import { observeShapes, observeTexts } from "../observe.mjs";
 import { rng, ids, spread } from "../scenario.mjs";
 
@@ -181,12 +181,14 @@ export function check(texts, sc, page, profile, R, selected = 0, d, step) {
     R.check("NRST-HL", highlighted(c) === on, `${page}: ${c.text} ${on ? "is not" : "is"} highlighted with the cursor ${step.cursor ? "on row " + (selected + 1) : "off"}`);
   }
 
-  // Each listed entry's bearing and distance, read from its row.
+  // Each listed entry's bearing and distance, read from its row inside the list's frame.
   const listCells = new Set(column);
+  const frame = d && frameAround(observeShapes(d.svg), column);
+  if (d) R.check("NRST-BRG", frame, `${page}: no frame drawn around the list ${got}, so its rows cannot be bounded`, "frame");
   for (const s of column) {
     const exp = want[rank.get(s.text)];
     if (!exp) continue;
-    const cells = rowRight(texts, s);
+    const cells = rowRight(texts, s, frame ? frame.x + frame.w : Infinity);
     const b = cells.map(c => ({ c, d: degrees(c.text) })).find(x => x.d);
     const d = cells.map(c => ({ c, d: nm(c.text) })).find(x => x.d);
     if (b) listCells.add(b.c);
@@ -310,15 +312,20 @@ function checkBox(texts, sc, page, R, sel, d, step) {
 }
 
 // Nearest Frequencies (Nav III Figure 4-12): nearest ARTCC and FSS, each with bearing, distance and frequency; WX list.
-function checkFrequencies(texts, sc, profile, R) {
+function checkFrequencies(texts, sc, profile, R, d) {
   const page = FREQ_PAGE.page;
+  const shapes = d ? observeShapes(d.svg) : [];
+  // A box's values sit inside the frame drawn around its name (or identifiers); with none drawn, nothing is bounded.
+  const inside = (f, t) => !f || (t.x >= f.x - 0.5 && t.x + t.w <= f.x + f.w + 0.5 && t.y >= f.y - 0.5 && t.y + t.h <= f.y + f.h + 0.5);
   for (const type of ["ARTCC", "FSS"]) {
     const id = `NRST-FREQ-${type}`;
     const near = nearest(sc.here, sc.stations.filter(s => s.type === type), sc.magVar)[0];
     if (!near) continue;
     const name = texts.find(t => t.text.toUpperCase().replace(/^\d+\s+/, "") === near.name.toUpperCase());
     if (!R.check(id, name, `${page}: nearest ${type} ${near.name} not shown`, "name")) continue;
-    const below = texts.filter(t => t.cy > name.cy && t.cy < name.cy + name.h * 4.5);
+    const box = frameAround(shapes, [name]);
+    if (d) R.check(id, box, `${page}: no frame drawn around ${type} ${near.name}`, "frame");
+    const below = texts.filter(t => t.cy > name.cy && t.cy < name.cy + name.h * 4.5 && inside(box, t));
     const b = below.map(t => degrees(t.text)).find(Boolean), dd = below.map(t => nm(t.text)).find(Boolean);
     R.check(id, b && degreesMatch(b.value, near.brgMag), `${page}: ${type} ${near.name} bearing ${b?.value}, expected ${shownDegrees(near.brgMag)}`, "bearing");
     R.check(id, dd && distanceMatches(dd.value, near.dist, dd.decimals ? 10 ** -dd.decimals : 1), `${page}: ${type} ${near.name} distance ${dd?.value}, expected ${near.dist.toFixed(2)}`, "distance");
@@ -326,10 +333,11 @@ function checkFrequencies(texts, sc, profile, R) {
   }
   const wx = nearest(sc.here, sc.stations.filter(s => s.type === "WX"), sc.magVar);
   const shown = wx.map(w => texts.find(t => t.text === w.id)).filter(Boolean);
+  const wxBox = frameAround(shapes, shown);
   for (const [i, w] of wx.slice(0, 3).entries()) {
     const at = texts.find(t => t.text === w.id);
     if (!R.check("NRST-FREQ-WX", at, `${page}: weather station ${w.id} (rank ${i + 1}) not shown`, "id")) continue;
-    R.check("NRST-FREQ-WX", rowRight(texts, at).some(c => c.text === w.freq), `${page}: ${w.id} frequency ${w.freq} not shown level with it`, "frequency");
+    R.check("NRST-FREQ-WX", rowRight(texts, at, wxBox ? wxBox.x + wxBox.w : Infinity).some(c => c.text === w.freq), `${page}: ${w.id} frequency ${w.freq} not shown level with it`, "frequency");
   }
   for (let i = 1; i < shown.length; i++) R.check("NRST-FREQ-WX", shown[i].cy > shown[i - 1].cy || ambiguousOrder(wx[i], wx[i - 1]), `${page}: weather stations not nearest first`, "order");
 }

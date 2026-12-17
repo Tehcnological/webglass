@@ -3,7 +3,8 @@
 // the length of the longest runway. Three airports at a time, nearest first.
 
 import { nearest, ambiguousOrder, degreesMatch, distanceMatches, shownDegrees } from "../model.mjs";
-import { degrees, nm, feet, rowRight, highlighted } from "../read.mjs";
+import { degrees, nm, feet, rowRight, highlighted, frameAround } from "../read.mjs";
+import { observeShapes } from "../observe.mjs";
 import * as NRST from "./nrst.mjs";
 
 export const assertions = [
@@ -37,6 +38,13 @@ export function walk(sc) {
 }
 
 export function check(texts, sc, page, profile, R, _sel, d, step) {
+  // The window (Nav III Figure 5-35, NXi Figure 5-28): the frame drawn around its title. Its list: identifiers of the
+  // scenario's airports inside it that have a bearing level with them, inside it too.
+  const title = texts.find(t => /^nearest airports$/i.test(t.text));
+  const win = title && frameAround(observeShapes(d.svg), [title]);
+  if (!R.check("PNRST-ORDER", win, `no Nearest Airports window (title ${title ? "without a frame" : "missing"})`, "window")) return;
+  const inWin = t => t.x >= win.x - 0.5 && t.x + t.w <= win.x + win.w + 0.5 && t.y >= win.y - 0.5 && t.y + t.h <= win.y + win.h + 0.5;
+  texts = texts.filter(inWin);
   if (step?.kind === "cursor") return checkCursor(texts, sc, R, step);
   const want = nearest(sc.here, sc.items, sc.magVar);
   const ids = new Set(sc.items.map(p => p.id));
@@ -44,7 +52,6 @@ export function check(texts, sc, page, profile, R, _sel, d, step) {
     R.check("PNRST-EMPTY", texts.some(t => /^NONE WITHIN 200 ?NM$/i.test(t.text)), "no airport within 200 nm, and NONE WITHIN 200NM is not shown", "message");
     return;
   }
-  // The window's list: identifiers of the scenario's airports that have a bearing level with them.
   const rows = texts.filter(t => ids.has(t.text) && rowRight(texts, t).some(c => degrees(c.text))).sort((a, b) => a.cy - b.cy);
   const got = rows.map(r => r.text), rank = new Map(want.map((p, i) => [p.id, i]));
   const k = Math.min(3, want.length);
