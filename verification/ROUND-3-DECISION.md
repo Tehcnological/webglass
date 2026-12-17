@@ -2,13 +2,15 @@
 
 For the owner's verification decision on #83 (verification) and #85 (production fixes). Both stay drafts until the owner decides. Nothing here approves, merges or releases anything.
 
+**Closed on 2026-12-17.** The owner decided (section 8): #83 and #85 are merged, release 0.2.0 is prepared, and the mutation campaign is deferred.
+
 Status on 2026-12-17: everything in Round 3 is closed except the full mutation campaign, which is running (section 1). Its scores go into section 1 when it finishes; nothing else in this package depends on them.
 
 ## 0. Summary
 
 | Item | Status | Evidence |
 | --- | --- | --- |
-| Full Round 3 mutation campaign | **Running.** Node phase complete and reused; browser phase in progress, standalone | Section 1 |
+| Full Round 3 mutation campaign | **Deferred** (owner, 2026-12-17). Node phase complete; browser shard 1 of 14 complete; results kept | Sections 1 and 8 |
 | Startup-failure (RuntimeError) mutants | Closed: all 8 reproduced, dispositions recorded | `mutation/STARTUP-FAILURES.md` |
 | B36 replacement | Closed: subsumption shown (7/7, controls 3/3), then removed | `defects/B36-REPLACEMENT.md` |
 | NXi engine colours and markings | Preserved unchanged; 6 findings recorded as disputed | Section 4 |
@@ -70,3 +72,25 @@ Combined branch (#85 with #83 merged in):
 3. The NXi engine colours and markings (section 4), when authoritative references are chosen.
 4. The other disputed findings: FPL-F16 and the class 6 ambiguities.
 5. Whether to accept a campaign result below the acceptance objectives as the Round 3 measurement, or hold Round 3 open.
+
+## 8. Owner decisions and closure (2026-12-17)
+
+The owner directed an intermediate release and a development pause. Decisions:
+
+| Item | Decision |
+| --- | --- |
+| B36 replacement | Approved and done (section 2) |
+| The eight invalid-program mutants | Excluded from both denominators, with the sensitivity analysis kept (`mutation/STARTUP-FAILURES.md`) |
+| The five proposed equivalents | Not approved: they stay survivors |
+| NXi engine colours and markings | Preserved; the disputed findings stay open until the references are reconciled |
+| Unresolved and disputed findings | Kept in the backlog (`findings/RECONCILIATION.md`, `RESUMING.md`); none is release-blocking |
+| Round 3 mutation completion and the objectives | **Deferred: not waived, not passed** |
+
+What happened:
+
+- **#83 and #85 merged into main in dependency order:** 75aa652, then 51cca52. Both had passing build-and-test, browser, ci and license/cla checks.
+  - The `verification/integrity` workflow could not judge either PR. For #83 it was not on main yet. For #85 it was refused at startup, because GitHub restricts `pull_request_target` on public repositories until an Actions policy allows it, which is an owner setting.
+  - The base revision's integrity tool was instead run locally on each PR, and every flagged item was reviewed. The PR descriptions have the details.
+- **The release smoke run found one defect in #85, fixed before merging (6e5fd46):** the Classic engine strip wrote `display: inline` on valid pointers. That broke the `classic-state` regression pin in all three engines.
+- **Final production review:** no blockers, and 3 minor items (backlog).
+- **The mutation campaign:** deferred, not waived and not passed. It stopped because the WMI-launched runner had no PATH: Stryker could not run `taskkill` to stop its workers, so every shard exited 1 after testing all its mutants. The node phase is complete. Browser shard 1 of 14 is complete (its second attempt; the first attempt's report was deleted by the retry). The rest has not run. The results, checkpoints and logs are kept: `RESUMING.md`, "Mutation campaign".

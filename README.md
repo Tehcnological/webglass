@@ -1,6 +1,6 @@
 # WebGlass
 
-WebGlass by skycake. Formerly webglass; the repository moved from `Tehcnological/webglass`, and GitHub redirects the old URLs.
+WebGlass by skycake. Formerly glass-cockpit-web; the repository moved from `Tehcnological/glass-cockpit-web`, and GitHub redirects the old URLs.
 
 [![CI](https://github.com/Tehcnological/webglass/actions/workflows/ci.yml/badge.svg)](https://github.com/Tehcnological/webglass/actions/workflows/ci.yml)
 [![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](LICENSE)
@@ -36,6 +36,8 @@ npm install github:Tehcnological/webglass#<commit>
 ```
 
 To update, run the same command with the new commit.
+
+Releases are tagged: `#v0.2.0` installs 0.2.0. See [CHANGELOG.md](CHANGELOG.md) for each release's notes and known limitations.
 
 | Import | What it is |
 | --- | --- |
@@ -371,6 +373,8 @@ npx serve .
 ## Develop
 
 Needs Node 22 or newer.
+
+Development is paused after 0.2.0. Start from [RESUMING.md](RESUMING.md): the state at the pause, open owner decisions and the backlog.
 
 ```sh
 npm install
