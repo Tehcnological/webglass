@@ -43,6 +43,7 @@ export interface ProcLeg {
     lon: number;
     /** "IF", "TF", "CF", "DF", "RF" ... as published. */ type: string;
     /** Feet, with "+" at or above, "-" at or below, "" at; null none. */ alt: string | null;
+    /** A between window's upper altitude (at or below), feet; `alt` is then its floor ("3000+"). */ ceiling?: number;
     /** Fix role: initial, intermediate, final approach, missed approach point, missed approach. */ role?: "IAF" | "IF" | "FAF" | "MAP" | "MISSED";
 }
 /** An approach, departure or arrival, with its transitions, as the PROC key lists and loads them. */

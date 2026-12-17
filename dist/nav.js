@@ -69,9 +69,10 @@ export function approachPoints(p, transition) {
     const legs = [...(p.transitions[transition] ?? []), ...p.legs];
     return legs
         .filter(once)
-        .map((l) => ({ id: l.fix, type: "WPT", lat: l.lat, lon: l.lon, alt: l.alt, role: l.role, approach: p.name }));
+        .map((l) => ({ id: l.fix, type: "WPT", lat: l.lat, lon: l.lon, alt: l.alt, ...ceil(l), role: l.role, approach: p.name }));
 }
 const once = (l, i, legs) => i === 0 || l.fix !== legs[i - 1].fix;
+const ceil = (l) => (l.ceiling !== undefined ? { ceiling: l.ceiling } : {});
 /** A procedure's fixes as flight plan points: an approach's as `approachPoints`; a SID's from `runway` through its common
  * legs to `transition`, a STAR's from `transition` through them to `runway`, marked `departure` or `arrival` with its
  * name (a fix shared by two parts once). An unknown runway or transition adds none. */
@@ -81,7 +82,7 @@ export function procedurePoints(p, transition = "", runway = "") {
     const [t, r] = [p.transitions[transition] ?? [], p.runways?.[runway] ?? []];
     const legs = p.kind === "SID" ? [...r, ...p.legs, ...t] : [...t, ...p.legs, ...r];
     const mark = p.kind === "SID" ? { departure: p.name } : { arrival: p.name };
-    return legs.filter(once).map((l) => ({ id: l.fix, type: "WPT", lat: l.lat, lon: l.lon, alt: l.alt, ...mark }));
+    return legs.filter(once).map((l) => ({ id: l.fix, type: "WPT", lat: l.lat, lon: l.lon, alt: l.alt, ...ceil(l), ...mark }));
 }
 /** Whether the GPS may fly an approach (by `approachName`'s names): RNAV (GPS) and GPS approaches. The rest ask NOT APPROVED FOR GPS. */
 export function gpsApproved(name) {

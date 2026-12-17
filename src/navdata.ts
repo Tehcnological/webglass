@@ -19,7 +19,8 @@ export interface Nasr {
   airways?: [id: Airway["id"], type: Airway["type"], points: [id: string, type: "VOR" | "NDB" | "FIX"][]][];
 }
 
-export type CifpLeg = [fix: string, lat: number, lon: number, type: string, alt: string | null, role: ProcLeg["role"] | null];
+/** `ceiling`, a between (B) window's upper altitude in feet, `alt` then holding its floor; absent in records built before it. */
+export type CifpLeg = [fix: string, lat: number, lon: number, type: string, alt: string | null, role: ProcLeg["role"] | null, ceiling?: number];
 /**
  * An approach (four elements, as records built before SIDs and STARs have them), or a SID or STAR: `transitions` are
  * then its en route transitions, `legs` its common legs and `runways` its runway transitions ("RW30", "RW13B").
@@ -78,7 +79,8 @@ export function near(data: Nasr, cifp: Cifp, lat: number, lon: number, range: nu
   const apts = data.airports.filter((a) => inRange(a[3], a[4]));
   const procedures: Procedure[] = [];
   const ids = new Set(apts.map((a) => a[1] || a[0]));
-  const leg = ([fix, la, lo, type, alt, role]: CifpLeg): ProcLeg => ({ fix, lat: la, lon: lo, type, alt, ...(role && { role }) });
+  const leg = ([fix, la, lo, type, alt, role, ceiling]: CifpLeg): ProcLeg =>
+    ({ fix, lat: la, lon: lo, type, alt, ...(role && { role }), ...(ceiling !== undefined && { ceiling }) });
   const legsOf = (r: Record<string, CifpLeg[]>) => Object.fromEntries(Object.entries(r).map(([t, l]) => [t, l.map(leg)]));
   for (const [airport, name, trans, legs, kind, runways] of cifp.procedures) {
     if (!ids.has(airport)) continue;
@@ -179,12 +181,18 @@ function cifpFixKey(l: string, airport: string, fix: string): string {
   return sec[0] === "P" ? `${sec}|${airport}|${fix}` : `${sec}|${fix}|${l.slice(34, 36)}`;
 }
 
-/** A leg's altitude constraint, as the chart gives it; flight levels in feet. */
-function cifpAlt(l: string): string | null {
+/**
+ * A leg's altitude constraint, as the chart gives it, flight levels in feet: [alt, ceiling]. ARINC 424-18 5.29 "B" is at
+ * or above Altitude (2) and at or below Altitude (1) (BRUSR ONE: "cross BRUSR at/above 13000 and at/below 17000" is
+ * "B 17000 13000"); `alt` is then the floor with "+" and `ceiling` the upper altitude.
+ */
+function cifpAlt(l: string): [string | null, number | undefined] {
   const [desc, alt1, alt2] = [l[82], l.slice(84, 89).trim(), l.slice(89, 94).trim()];
   const ft = (a: string) => (/^\d+$/.test(a) ? Number(a) : /^FL\d+$/.test(a) ? Number(a.slice(2)) * 100 : null);
   const [a1, a2] = [ft(alt1), ft(alt2)];
-  return a1 === null ? null : desc === "B" && a2 !== null ? `${a2}+` : `${a1}${desc === "+" || desc === "-" ? desc : ""}`;
+  if (a1 === null) return [null, undefined];
+  if (desc === "B" && a2 !== null) return [`${a2}+`, a1];
+  return [`${a1}${desc === "+" || desc === "-" ? desc : ""}`, undefined];
 }
 
 /** Waypoint description code, 4th character: the fix's role on the way in. */
@@ -215,7 +223,9 @@ export function parseCifp(text: string): Cifp["procedures"] {
     const pos = at.get(cifpFixKey(l, airport, fix));
     if (!pos) continue;
     const role: CifpLeg[5] = kind ? null : p.missed ? "MISSED" : cifpRole(l);
-    const leg: CifpLeg = [fix, pos[0], pos[1], l.slice(47, 49), cifpAlt(l), role];
+    const [alt, ceiling] = cifpAlt(l);
+    const leg: CifpLeg = [fix, pos[0], pos[1], l.slice(47, 49), alt, role];
+    if (ceiling !== undefined) leg.push(ceiling);
     if (rwy) rwy.push(leg);
     else if (kind) (!trans || trans === "ALL" ? p[3] : (p[2][trans] ??= [])).push(leg);
     else if (l[19] === "A") (p[2][trans || "VECTORS"] ??= []).push(leg);

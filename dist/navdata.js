@@ -44,7 +44,7 @@ export function near(data, cifp, lat, lon, range) {
     const apts = data.airports.filter((a) => inRange(a[3], a[4]));
     const procedures = [];
     const ids = new Set(apts.map((a) => a[1] || a[0]));
-    const leg = ([fix, la, lo, type, alt, role]) => ({ fix, lat: la, lon: lo, type, alt, ...(role && { role }) });
+    const leg = ([fix, la, lo, type, alt, role, ceiling]) => ({ fix, lat: la, lon: lo, type, alt, ...(role && { role }), ...(ceiling !== undefined && { ceiling }) });
     const legsOf = (r) => Object.fromEntries(Object.entries(r).map(([t, l]) => [t, l.map(leg)]));
     for (const [airport, name, trans, legs, kind, runways] of cifp.procedures) {
         if (!ids.has(airport))
@@ -150,12 +150,20 @@ function cifpFixKey(l, airport, fix) {
     const sec = l.slice(36, 38);
     return sec[0] === "P" ? `${sec}|${airport}|${fix}` : `${sec}|${fix}|${l.slice(34, 36)}`;
 }
-/** A leg's altitude constraint, as the chart gives it; flight levels in feet. */
+/**
+ * A leg's altitude constraint, as the chart gives it, flight levels in feet: [alt, ceiling]. ARINC 424-18 5.29 "B" is at
+ * or above Altitude (2) and at or below Altitude (1) (BRUSR ONE: "cross BRUSR at/above 13000 and at/below 17000" is
+ * "B 17000 13000"); `alt` is then the floor with "+" and `ceiling` the upper altitude.
+ */
 function cifpAlt(l) {
     const [desc, alt1, alt2] = [l[82], l.slice(84, 89).trim(), l.slice(89, 94).trim()];
     const ft = (a) => (/^\d+$/.test(a) ? Number(a) : /^FL\d+$/.test(a) ? Number(a.slice(2)) * 100 : null);
     const [a1, a2] = [ft(alt1), ft(alt2)];
-    return a1 === null ? null : desc === "B" && a2 !== null ? `${a2}+` : `${a1}${desc === "+" || desc === "-" ? desc : ""}`;
+    if (a1 === null)
+        return [null, undefined];
+    if (desc === "B" && a2 !== null)
+        return [`${a2}+`, a1];
+    return [`${a1}${desc === "+" || desc === "-" ? desc : ""}`, undefined];
 }
 /** Waypoint description code, 4th character: the fix's role on the way in. */
 const cifpRole = (l) => ("ACD".includes(l[42]) ? "IAF" : "BI".includes(l[42]) ? "IF" : l[42] === "F" ? "FAF" : l[42] === "M" ? "MAP" : null);
@@ -188,7 +196,10 @@ export function parseCifp(text) {
         if (!pos)
             continue;
         const role = kind ? null : p.missed ? "MISSED" : cifpRole(l);
-        const leg = [fix, pos[0], pos[1], l.slice(47, 49), cifpAlt(l), role];
+        const [alt, ceiling] = cifpAlt(l);
+        const leg = [fix, pos[0], pos[1], l.slice(47, 49), alt, role];
+        if (ceiling !== undefined)
+            leg.push(ceiling);
         if (rwy)
             rwy.push(leg);
         else if (kind)

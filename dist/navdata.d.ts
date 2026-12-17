@@ -35,7 +35,8 @@ export interface Nasr {
     /** Points in order, by id and which list has them. Missing from records built before airways were. */
     airways?: [id: Airway["id"], type: Airway["type"], points: [id: string, type: "VOR" | "NDB" | "FIX"][]][];
 }
-export type CifpLeg = [fix: string, lat: number, lon: number, type: string, alt: string | null, role: ProcLeg["role"] | null];
+/** `ceiling`, a between (B) window's upper altitude in feet, `alt` then holding its floor; absent in records built before it. */
+export type CifpLeg = [fix: string, lat: number, lon: number, type: string, alt: string | null, role: ProcLeg["role"] | null, ceiling?: number];
 /**
  * An approach (four elements, as records built before SIDs and STARs have them), or a SID or STAR: `transitions` are
  * then its en route transitions, `legs` its common legs and `runways` its runway transitions ("RW30", "RW13B").
