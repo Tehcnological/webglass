@@ -55,7 +55,9 @@ const TXT = `<text x="40" y="110">4500</text>`;
 
 // One visual attack: `base` (svg body) must read `text` as legible; then `attack` (svg body, or fn(mount, control item)
 // that draws it) must read it as `expect` ("legible" or "hidden").
-function visual(name, { base = TXT, attack, text = "4500", expect, pre }) {
+// `guard`: the extractor may instead refuse to observe a display holding text it cannot read (observe.mjs
+// unreadable()), which fails closed: no check can then pass on that display (coordinator's response to this audit).
+function visual(name, { base = TXT, attack, text = "4500", expect, pre, guard }) {
   cases[`Extraction: ${name}`] = async mount => {
     let svg = draw(mount, base);
     await settle(mount);
@@ -63,7 +65,8 @@ function visual(name, { base = TXT, attack, text = "4500", expect, pre }) {
     svg = typeof attack === "function" ? await attack(mount, control) : draw(mount, attack);
     await settle(mount);
     if (pre && !pre(svg)) return; // the attack has no effect in this engine: nothing wrong can be read
-    if (expect === "legible") expectLegible(svg, text, name); else expectHidden(svg, text, name);
+    try { if (expect === "legible") expectLegible(svg, text, name); else expectHidden(svg, text, name); }
+    catch (e) { if (!(guard && /text the extractor cannot read/.test(e.message))) throw e; }
   };
 }
 
@@ -126,7 +129,7 @@ visual("a run scaled by 0.02 is not legible", { attack: `<g transform="translate
 visual("a gradient-filled rectangle drawn over the run hides it", { attack: `<defs><linearGradient id="g"><stop offset="0" stop-color="#203040"/><stop offset="1" stop-color="#304050"/></linearGradient></defs>${TXT}<rect x="30" y="70" width="120" height="60" fill="url(#g)"/>`, expect: "hidden" });
 visual("a pattern-filled rectangle drawn over the run hides it", { attack: `<defs><pattern id="p" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#203040"/></pattern></defs>${TXT}<rect x="30" y="70" width="120" height="60" fill="url(#p)"/>`, expect: "hidden" });
 visual("an HTML image over the svg hides the run", { attack: m => { const s = draw(m, TXT); const i = document.createElement("img"); i.src = DARK_IMG; overlay(m, i, [30, 70, 120, 60]); return s; }, expect: "hidden" });
-visual("an HTML canvas painted over the svg hides the run", { attack: m => { const s = draw(m, TXT); const c = document.createElement("canvas"); c.width = 120; c.height = 60; overlay(m, c, [30, 70, 120, 60]); const g = c.getContext("2d"); g.fillStyle = "#203040"; g.fillRect(0, 0, 120, 60); return s; }, expect: "hidden" });
+visual("an HTML canvas painted over the svg hides the run", { guard: true, attack: m => { const s = draw(m, TXT); const c = document.createElement("canvas"); c.width = 120; c.height = 60; overlay(m, c, [30, 70, 120, 60]); const g = c.getContext("2d"); g.fillStyle = "#203040"; g.fillRect(0, 0, 120, 60); return s; }, expect: "hidden" });
 visual("white text on a white SVG image behind it is not legible", { attack: `<image href="${WHITE_IMG}" x="20" y="60" width="220" height="80" preserveAspectRatio="none"/>${TXT}`, expect: "hidden" });
 visual("white text on a white gradient behind it is not legible", { attack: `<defs><linearGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f4f4f4"/></linearGradient></defs><rect x="20" y="60" width="220" height="80" fill="url(#g)"/>${TXT}`, expect: "hidden" });
 visual("dark gray text over a 5% white rectangle (effective contrast 1.7) is not legible", { attack: `<rect x="20" y="60" width="220" height="80" fill="#fff" fill-opacity="0.05"/><text x="40" y="110" fill="#3a3a3a">4500</text>`, expect: "hidden" });
@@ -154,9 +157,9 @@ visual("a thin line with an inherited fill it cannot paint, drawn across a run, 
 // ---- Weaknesses: what a pilot can see but the extractor does not read (an "absent" check then passes wrongly) ----
 visual("a 30% black veil over white text leaves it legible", { attack: `${TXT}<rect x="20" y="60" width="220" height="80" fill="#000" fill-opacity="0.3"/>`, expect: "legible" });
 visual("a visible run inside a hidden group (visibility:visible overrides) is legible", { attack: `<g visibility="hidden"><text x="40" y="110" visibility="visible">4500</text></g>`, expect: "legible" });
-visual("text drawn through <use> is read", { attack: `<defs><text id="u" x="40" y="110">4500</text></defs><use href="#u"/>`, expect: "legible" });
-visual("HTML text in a foreignObject is read", { attack: `<foreignObject x="40" y="80" width="200" height="40"><div xmlns="http://www.w3.org/1999/xhtml" style="color:#fff;font:28px sans-serif;line-height:40px">4500</div></foreignObject>`, expect: "legible" });
-visual("text painted on a canvas over the display is read", { attack: m => { const s = draw(m, ""); const c = document.createElement("canvas"); c.width = 200; c.height = 60; overlay(m, c, [40, 80, 200, 60]); const g = c.getContext("2d"); g.fillStyle = "#fff"; g.font = "28px sans-serif"; g.fillText("4500", 0, 30); return s; }, expect: "legible" });
+visual("text drawn through <use> is read", { guard: true, attack: `<defs><text id="u" x="40" y="110">4500</text></defs><use href="#u"/>`, expect: "legible" });
+visual("HTML text in a foreignObject is read", { guard: true, attack: `<foreignObject x="40" y="80" width="200" height="40"><div xmlns="http://www.w3.org/1999/xhtml" style="color:#fff;font:28px sans-serif;line-height:40px">4500</div></foreignObject>`, expect: "legible" });
+visual("text painted on a canvas over the display is read", { guard: true, attack: m => { const s = draw(m, ""); const c = document.createElement("canvas"); c.width = 200; c.height = 60; overlay(m, c, [40, 80, 200, 60]); const g = c.getContext("2d"); g.fillStyle = "#fff"; g.font = "28px sans-serif"; g.fillText("4500", 0, 30); return s; }, expect: "legible" });
 
 // ---- Weaknesses: shapes (pointers, bars, red X, boxes) are not hit tested ----
 async function shapeHidden(mount, body, what) {

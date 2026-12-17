@@ -14,7 +14,7 @@
 //   Figure 1-13: a red X over a failed NAV or COM field (GIA 63W).
 
 import { colorName, boxAround } from "../read.mjs";
-import { observeShapes } from "../observe.mjs";
+import { observeShapes, pathPoints } from "../observe.mjs";
 import { rng } from "../scenario.mjs";
 
 export const assertions = [
@@ -25,12 +25,15 @@ export const assertions = [
   { id: "RAD-XFER", evidence: "independent", text: "The transfer key swaps the tuned radio's standby and active", source: "Nav III p.100 items 2, 7" },
   { id: "RAD-TUNE", evidence: "independent", text: "The large knob tunes the standby's MHz, the small knob its kHz: 50 kHz a click for NAV, 25 kHz for COM", source: "Nav III p.100 items 3, 6; p.110; AIM 1-1-3" },
   { id: "RAD-TOGGLE", evidence: "independent", text: "Pushing the knob moves the tuning box to the other radio, whose standby the knobs then tune", source: "Nav III p.100 items 3, 6" },
-  { id: "RAD-FAIL", evidence: "independent", text: "A failed NAV or COM radio's field is crossed with a red X", source: "Nav III Figure 1-13" },
+  { id: "RAD-FAIL", evidence: "independent", text: "A failed NAV or COM radio's field is crossed with a red X, over that radio's own row", source: "Nav III Figure 1-13" },
+  { id: "RAD-FAIL-BLANK", evidence: "requirement", text: "A failed radio's frequencies are no longer readable", source: "Interpretation of Nav III Figure 1-13 (the figure's crossed fields show no values); a failed receiver's data is invalid" },
 ];
 
 // Findings for the NXi standby colors: README states the untuned standby is gray on the NXi (NXi guide PDF 21, 118);
 // the Nav III guide says white. Profile difference, not a finding: the NXi standby color is not checked.
-export const FINDINGS = [];
+export const FINDINGS = [
+  { id: "SEM-R1", assertion: "RAD-FAIL-BLANK", profiles: ["classic"], waive: true, text: "Classic: a failed radio's frequencies stay readable under its red X (the NXi blanks them)" },
+];
 
 const navF = v => v.toFixed(2), comF = v => v.toFixed(3);
 const navOk = v => v >= 108 && v <= 117.95, comOk = v => v >= 118 && v <= 136.975;
@@ -106,8 +109,13 @@ export function check(texts, sc, page, profile, R, _sel, d, step) {
     const left = key.startsWith("nav"), side = t => (left ? t.cx < W / 2 : t.cx > W / 2);
     const act = find(key, r.active).filter(side), stb = find(key, r.standby).filter(side);
     if (failed) {
-      const red = shapes.filter(s => s.shown && colorName(s.stroke ?? s.fill) === "red" && side(s) && s.cy < H * 0.15);
-      R.check("RAD-FAIL", red.length > 0, `${key} failed: no red X over its field${ctx}`, key);
+      // The X over this radio's own row (where its frequencies were read before the failure): red strokes running
+      // both diagonals across that row; and its frequencies no longer readable.
+      const row = m.rowBox?.[key];
+      const red = shapes.filter(s => s.shown && colorName(s.stroke ?? s.fill) === "red" && side(s) && (!row || (Math.abs(s.cy - row.cy) < row.h * 0.35 && s.x < row.x1 && s.x + s.w > row.x0)) && s.legible);
+      const signs = new Set(red.flatMap(s => { const p = pathPoints(d.svg, s.el, 24), out = []; for (let i = 1; i < p.length; i++) { const dx = p[i].x - p[i - 1].x, dy = p[i].y - p[i - 1].y; if (Math.abs(dx) > 1 && Math.abs(dy) > 0.5) out.push(Math.sign(dx * dy)); } return out; }));
+      R.check("RAD-FAIL", row && signs.size === 2, `${key} failed: no red X crossing its own row${ctx}`, key);
+      R.check("RAD-FAIL-BLANK", !act.length && !stb.length, `${key} failed, but its frequencies still read ${[...act, ...stb].map(t => t.text)}${ctx}`, key);
       continue;
     }
     if (!R.check("RAD-FIELDS", act.length && stb.length, `${key}: active ${freqText(key, r.active)} ${act.length ? "" : "missing"} / standby ${freqText(key, r.standby)} ${stb.length ? "" : "missing"}${ctx}`, key)) continue;
@@ -116,6 +124,7 @@ export function check(texts, sc, page, profile, R, _sel, d, step) {
     if (!R.check("RAD-FIELDS", pair, `${key}: active and standby not on one row${ctx}`, key)) continue;
     const [a, s] = pair;
     rows[key] = a.cy;
+    (m.rowBox ??= {})[key] = { cy: a.cy, h: Math.max(a.h, s.h), x0: Math.min(a.x, s.x), x1: Math.max(a.x + a.w, s.x + s.w) };
     R.check("RAD-FIELDS", left ? s.cx < a.cx : a.cx < s.cx, `${key}: ${left ? "standby not left of active" : "active not left of standby"}${ctx}`, key + "-order");
     // Colors.
     const selNav = sc.cdiSource === "NAV1" ? "nav1" : sc.cdiSource === "NAV2" ? "nav2" : null;

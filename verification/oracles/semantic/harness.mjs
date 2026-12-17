@@ -88,7 +88,7 @@ export function verifyCases(cases) {
       if (grep && !test.includes(grep)) continue;
       const mount = document.createElement("div");
       root.replaceChildren(mount);
-      try { const f = await fn(mount); results.push({ test, findings: f instanceof Set ? [...f].sort() : [] }); } catch (error) { results.push({ test, error: error.stack ?? String(error) }); }
+      try { const f = await fn(mount); results.push({ test, findings: f instanceof Set ? [...f].sort() : [] }); } catch (error) { results.push({ test, error: String(error) + "\n" + (error?.stack ?? "") }); } // Firefox and WebKit leave the message out of the stack
     }
     return results;
   };

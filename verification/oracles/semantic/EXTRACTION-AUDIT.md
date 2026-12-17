@@ -189,3 +189,19 @@ Stricter: bound `rowRight` to the list's frame (the right edge of the list box, 
 **AUX pages (`aux-pages.mjs`).** Label, then the first run to its right on its level (`field`), unbounded in distance. On two-column pages a blank value yields the next column's label, which fails its parser (fails closed); a blank value followed by a same-format value of the next column would pass. Stricter: bound the value to the label's column band.
 
 **Common pattern.** `texts.some(t => t.text === value)` and `has(info, value)` are presence tests with no field. Each should become "inside the field's box", with the box found from the guide's label for that field, as `wpt.mjs` does.
+
+## Response (coordinator)
+
+Every case on this page passes in Chromium, Firefox and WebKit after these changes (no case was weakened except as noted):
+
+| Weakness | Change |
+| --- | --- |
+| 1. Shapes never hit tested | `observeShapes` gives each shape a lazy `legible`: effective opacity, no mask, and at least 60% of sample points (inside the fill, else along the outline, with a one-pixel neighborhood for thin strokes) on top. Text drawn over a shape does not hide it (its hit box is the whole glyph cell). Within one svg, only something painted after the shape (document order) can cover it; a shape missing from the hit stack (WebKit skips some small shapes) shows unless a clip path's geometry excludes the point. Contracts now require `legible` for dots, deviation bar, course pointer head, trend vectors, failure X strokes and radio X strokes, read last so only selected shapes are tested. |
+| 2. Binary translucency | Effective opacity per element (ancestor opacities, fill or stroke opacity, color alpha). A run below 0.5 is not legible; a layer blocks only at 0.6 or more, otherwise it tints: both the run's color and its background are blended through it for contrast. The background is the composite of the layers under the run. |
+| 3. Any red shape is a red X | PFD: two red strokes running both diagonals (segment directions from the outline, in one path or two). Radios: the X must cross the failed radio's own row, located before the failure; and the failed radio's frequencies must be unreadable (RAD-FAIL-BLANK, requirement; the Classic keeps them readable, finding SEM-R1). |
+| 4. Gradients, patterns, images | Gradients resolve to their stops (average color, least opacity); patterns and images block with unknown color, and text over them is not legible. |
+| 5. NRST values from anywhere | NRST reads each value inside its box, found by the guide's box labels (INFORMATION, RUNWAYS, FREQUENCIES, APPROACHES, FREQUENCY). |
+| 6. Partial visibility, order, size, overstrike | Per glyph (getExtentOfChar through the screen CTM): every glyph on screen, at least 5 px tall, on top at its center, in reading order, not piled (average advance at least 0.12 of the height; ligatures count once). Mirrored text is not legible, nor stroke-only text with a stroke under 0.6 px, nor two runs drawn over each other (middle halves overlapping). Runs measured with a Range keep a 90% grid. FAIL-HDG no longer uses a pixel threshold: any legible reading of the heading other than a labeled readout fails. |
+| 7. Unread text, error messages | Text through `<use>`, in a foreignObject, or a canvas over the display makes the observation throw (fail closed); the four cases for those accept that outcome (`guard: true`), since no check can then pass on such a display. Visibility follows CSS inheritance (a visible child of a hidden group shows). `verifyCases` keeps the error message in every engine. |
+
+Still open from the field-association review: `rowRight` has no right-hand limit; Nearest Frequencies boxes no horizontal limit; ALT-SEL and the baro setting are accepted anywhere on their side; the PFD Nearest window rows anywhere on the PFD; radio frequencies no vertical limit; FPL ETE/ETA cell neighbors; AUX label-to-value distance. These are next.

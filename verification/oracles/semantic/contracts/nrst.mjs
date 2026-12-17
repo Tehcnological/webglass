@@ -8,7 +8,7 @@
 
 import { nearest, ambiguousOrder, degreesMatch, distanceMatches, shownDegrees, distanceNm, courseTrue, toMagnetic, NEAREST } from "../model.mjs";
 import { degrees, nm, feet, latlon, rowRight, row, highlighted, boxAround, colorName } from "../read.mjs";
-import { observeShapes } from "../observe.mjs";
+import { observeShapes, observeTexts } from "../observe.mjs";
 import { rng, ids, spread } from "../scenario.mjs";
 
 // Pages, with how many entries each guide says are visible at once.
@@ -115,6 +115,16 @@ export function state(sc) {
 const latLonOk = (texts, axis, want) => texts.some(t => { const v = latlon(t.text); return v && v.axis === axis && Math.abs(v.value - want) <= 0.0051 / 60 + 1e-9; });
 const has = (texts, s) => texts.some(t => t.text.toUpperCase() === String(s).toUpperCase());
 
+// The runs inside a box: below its label, above the next box label under it, and from the label's left edge rightward.
+const BOX_LABELS = /^(NEAREST AIRPORTS|NEAREST VOR|NEAREST NDB|NEAREST INT|INFORMATION|RUNWAYS|FREQUENCIES|FREQUENCY|APPROACHES|REFERENCE VOR|LOCATION)$/i;
+export function boxed(texts, name) {
+  const label = texts.find(t => t.text.toUpperCase() === name);
+  if (!label) return null;
+  const next = texts.filter(t => BOX_LABELS.test(t.text) && t !== label && t.cy > label.cy + label.h * 0.5 && Math.abs(t.x - label.x) < label.h * 3).sort((a, b) => a.cy - b.cy)[0];
+  const bottom = next ? next.cy - next.h * 0.3 : Infinity;
+  return texts.filter(t => t !== label && t.cy > label.cy + label.h * 0.3 && t.cy < bottom && t.x > label.x - label.h * 2);
+}
+
 // The list as shown: the column where most identifiers line up (map labels elsewhere are allowed).
 export function listColumn(texts, sc) {
   const allIds = new Set(sc.items.map(p => p.id));
@@ -128,6 +138,7 @@ export function listColumn(texts, sc) {
 // Check one rendered page. `texts` are the legible runs (observe.mjs), `profile` "classic" or "nxi", `selected` the
 // index (in the nearest list) of the highlighted entry.
 export function check(texts, sc, page, profile, R, selected = 0, d, step) {
+  const display = d;
   if (page === FREQ_PAGE.page) return checkFrequencies(texts, sc, profile, R, d, step);
   const spec = PAGES[page];
   if (step?.focus === "box") {
@@ -178,7 +189,9 @@ export function check(texts, sc, page, profile, R, selected = 0, d, step) {
     const d = cells.map(c => ({ c, d: nm(c.text) })).find(x => x.d);
     if (b) listCells.add(b.c);
     if (d) listCells.add(d.c);
-    if (R.check("NRST-BRG", b, `${page}: ${s.text} has no bearing (row: ${cells.map(c => c.text)})`)) {
+    // On a miss, say why the extractor did not read the row's bearing (diagnostic only).
+    const why = () => display ? observeTexts(display.svg).filter(t => !t.legible && degrees(t.text) && Math.abs(t.cy - s.cy) < s.h * 0.6).map(t => `${t.text}: ${t.why}`).join("; ") : "";
+    if (R.check("NRST-BRG", b, `${page}: ${s.text} has no bearing (row: ${cells.map(c => c.text)}${b ? "" : `; unread: ${why()}`})`)) {
       R.check("NRST-BRG", degreesMatch(b.d.value, exp.brgMag), `${page}: ${s.text} bearing ${b.c.text}, expected ${String(shownDegrees(exp.brgMag)).padStart(3, "0")}° (${exp.brgMag.toFixed(2)} magnetic, variation ${sc.magVar})`);
       R.form("NRST-BRG-FMT", b.d.padded, b.c.text, `${page}: ${s.text} bearing ${b.c.text} is not three digits`);
     }
@@ -188,45 +201,56 @@ export function check(texts, sc, page, profile, R, selected = 0, d, step) {
     }
   }
 
-  // The selected entry's information, read anywhere legible outside the list rows.
+  // The selected entry's information, each value inside its own box, found by the box labels the guides show
+  // (Nav III Figure 5-37: INFORMATION, RUNWAYS, FREQUENCIES, APPROACHES; Figure 5-44: INFORMATION, FREQUENCY; the
+  // NXi's in mixed case). A value elsewhere (a map label, another box) does not count.
   const sel = want[selected];
   if (!sel) return;
-  const info = texts.filter(t => !listCells.has(t));
-  const miss = (id, what, field) => R.fail(id, `${page}: selected ${sel.id} (row ${selected + 1}): ${what} not shown`, field);
+  const rest = texts.filter(t => !listCells.has(t));
+  const box = name => boxed(rest, name);
+  const miss = (id, what, field) => R.fail(id, `${page}: selected ${sel.id} (row ${selected + 1}): ${what} not shown in its box`, field);
+  const infoBox = box("INFORMATION") ?? [];
+  let info = infoBox;
   if (sc.kind === "APT") {
     if (!has(info, sel.name)) miss("NRST-APT-INFO", `facility name ${sel.name}`, "name");
     if (!has(info, sel.city)) miss("NRST-APT-INFO", `city ${sel.city}`, "city");
     if (!info.some(t => feet(t.text)?.value === sel.elev)) miss("NRST-APT-INFO", `elevation ${sel.elev}FT`, "elevation");
     const rw = sel.runways[step?.runway ?? 0];
+    info = box("RUNWAYS") ?? [];
     if (!has(info, rw.id)) miss("NRST-APT-RWY", `runway ${rw.id}`, "designation");
     // Figure 5-37 shows the surface as a category (HARD SURFACE); the published surface itself is accepted too.
     const cat = /ASPH|CONC/.test(rw.surface) ? /^HARD( SURFACE)?$/i : /^(TURF|SOFT|GRASS)( SURFACE)?$/i;
     if (!has(info, rw.surface) && !info.some(t => cat.test(t.text))) miss("NRST-APT-RWY", `surface ${rw.surface}`, "surface");
     const dims = new RegExp(`^${rw.length}\\s*FT\\s*[xX×]\\s*${rw.width}\\s*FT$`, "i");
     if (!info.some(t => dims.test(t.text)) && !info.some(t => dims.test(row(info, t).map(c => c.text).join(" ")))) miss("NRST-APT-RWY", `${rw.length}FT x ${rw.width}FT`, "dimensions");
+    info = box("FREQUENCIES") ?? [];
     for (const f of sel.freqs.slice(0, 3)) {
       const use = info.find(t => t.text.toUpperCase() === f.use);
       R.check("NRST-APT-FREQ", use && rowRight(info, use).some(c => c.text === f.freq), `${page}: selected ${sel.id}: ${f.use} ${f.freq} not shown level`, "frequency");
     }
+    info = box("APPROACHES") ?? [];
     for (const a of sel.approaches.slice(0, 3)) if (!info.some(t => t.text.toUpperCase().endsWith(a))) miss("NRST-APT-APR", `approach ${a}`, "approach");
   }
   if (sc.kind === "VOR" || sc.kind === "NDB") {
+    info = infoBox;
     if (!has(info, sel.name)) miss("NRST-NAVAID-INFO", `facility name ${sel.name}`, "name");
     if (!has(info, sel.city)) miss("NRST-NAVAID-INFO", `city ${sel.city}`, "city");
-    if (!has(info, sel.freq)) miss("NRST-NAVAID-INFO", `frequency ${sel.freq}`, "frequency");
+    if (!has(box("FREQUENCY") ?? [], sel.freq)) miss("NRST-NAVAID-INFO", `frequency ${sel.freq}`, "frequency");
     if (sel.region && !info.some(t => t.text.toUpperCase() === `${sel.city} ${sel.region}`)) miss("NRST-REGION", `city and region ${sel.city} ${sel.region}`, "region");
   }
   if (sc.kind === "VOR") {
+    info = infoBox;
     const cls = { H: "HIGH ALTITUDE", L: "LOW ALTITUDE", T: "TERMINAL" }[sel.cls];
     if (!has(info, cls)) miss("NRST-VOR-CLASS", `class ${cls}`, "class");
     const mv = `${Math.abs(Math.round(sel.magVar))}°${sel.magVar < 0 ? "W" : "E"}`;
     if (!has(info, mv)) miss("NRST-VOR-CLASS", `magnetic variation ${mv}`, "magvar");
   }
   if (sc.kind !== "APT") {
+    info = sc.kind === "VOR" || sc.kind === "NDB" ? infoBox : rest;
     if (!latLonOk(info, "lat", sel.lat)) miss("NRST-LATLON", `latitude ${sel.lat}`, "lat");
     if (!latLonOk(info, "lon", sel.lon)) miss("NRST-LATLON", `longitude ${sel.lon}`, "lon");
   }
-  if (sc.kind === "WPT" && !has(info, sel.name)) miss("NRST-USER-INFO", `comment ${sel.name}`, "comment");
+  if (sc.kind === "WPT" && !has(rest, sel.name)) miss("NRST-USER-INFO", `comment ${sel.name}`, "comment");
   if (sc.kind === "FIX" && sc.vors.length) {
     const ref = [...sc.vors].sort((a, b) => distanceNm(sel, a) - distanceNm(sel, b))[0];
     const at = info.find(t => t.text === ref.id);

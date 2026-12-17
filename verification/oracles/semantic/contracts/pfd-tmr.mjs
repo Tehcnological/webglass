@@ -8,6 +8,7 @@
 
 import { readTape, joinAdjacent } from "./pfd.mjs";
 import { highlighted, colorName } from "../read.mjs";
+import { observeTexts } from "../observe.mjs";
 import { rng } from "../scenario.mjs";
 
 export const assertions = [
@@ -95,7 +96,8 @@ export function check(texts, sc, page, profile, R, _sel, d, step) {
     if (!R.check(step?.kind === "menu" ? "TMR-MENU" : "TMR-ROWS", row, `no ${n} row in the window${step ? " after " + step.what : ""}`, n)) continue;
     const id = step?.kind === "menu" ? "TMR-MENU" : step?.kind === "edit" && sc.focus?.[0] === n ? (sc.focus[1] === "speed" ? "TMR-EDIT" : "TMR-FLAG") : "TMR-ROWS";
     R.check(id, row.speed === m.speed, `${n} shows ${row.speed}KT, expected ${m.speed}KT${step ? " after " + step.what : ""}`, n);
-    const flagMsg = `${n} flag ${row.flag === null ? "missing" : row.flag ? "ON" : "OFF"}, expected ${m.on ? "ON" : "OFF"}`;
+    const unread = () => d ? observeTexts(d.svg).filter(t => !t.legible && /^(ON|OFF)$/i.test(t.text) && Math.abs(t.cy - row.label.cy) < row.label.h * 0.6).map(t => `${t.text}: ${t.why}`).join("; ") : "";
+    const flagMsg = `${n} flag ${row.flag === null ? `missing (unread: ${unread()})` : row.flag ? "ON" : "OFF"}, expected ${m.on ? "ON" : "OFF"}`;
     if (m.flagEdit && id === "TMR-FLAG") {
       // SEM-P5's form: toggled once per click. When the display shows it, carry on from what it shows.
       if (R.form("TMR-FLAG", row.flag === m.on, row.flag === m.toggled && row.flag !== m.on, flagMsg, "direction") && row.flag !== m.on) m.on = row.flag;
