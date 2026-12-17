@@ -48,6 +48,7 @@ export const assertions = [
   { id: "NRST-REGION", evidence: "independent", text: "VOR and NDB city shows with its region", source: "Nav III Figure 5-44 (TOPEKA KS)" },
   { id: "NRST-HL", evidence: "independent", text: "With the cursor in a list, the highlighted entry alone shows highlighted; with the cursor removed, nothing is", source: "Nav III pp.172, 175, 177, 179 (flashing cursor highlights)" },
   { id: "NRST-RWY-SEL", evidence: "independent", text: "RNWY puts the cursor in the runway box; the FMS knob selects the next runway, whose designation, surface and dimensions then show", source: "Nav III p.173" },
+  { id: "NRST-RWY-ARROW", evidence: "requirement", text: "With the cursor on the runway, an arrow beside it shows each side with more runways to scroll to, and none at either end", source: "Nav III Figure 5-37 (15-33 with an arrow, one runway of several); the arrow's meaning is read from the figure" },
   { id: "NRST-TUNE", evidence: "independent", text: "FREQ puts the cursor on a frequency; ENT loads the highlighted frequency into the standby field (COM for airports, NAV for VORs), in the tuning box", source: "Nav III pp.107-108, 116 (Figures 4-9, 4-23)" },
   { id: "NRST-FREQ-ARTCC", evidence: "independent", text: "Nearest Frequencies: the nearest ARTCC's name, bearing and distance to it, and its frequency", source: "Nav III Figure 4-12" },
   { id: "NRST-FREQ-FSS", evidence: "independent", text: "Nearest Frequencies: the nearest FSS's name, bearing and distance to it, and its frequency", source: "Nav III Figure 4-12" },
@@ -65,6 +66,7 @@ export const FINDINGS = [
   { id: "SEM-F4", assertion: "NRST-NAVAID-INFO", field: "city", profiles: ["classic", "nxi"], waive: true, text: "Nearest VOR and NDB information omits the city" },
   { id: "SEM-F5", assertion: "NRST-NAVAID-INFO", field: "name", profiles: ["nxi"], waive: true, text: "NXi Nearest VOR and NDB information omits the facility name" },
   { id: "SEM-F6", assertion: "NRST-INT-REF-BRG", field: "bearing", accept: true, text: "The reference VOR's bearing is the radial from the VOR to the intersection; the guide's label reads Bearing/Distance to VOR" },
+  { id: "SEM-F10", assertion: "NRST-RWY-ARROW", profiles: ["nxi"], waive: true, text: "NXi Nearest Airports draws the runway scroll arrows on both sides whatever runways remain (a single-runway airport shows both)" },
   { id: "SEM-F8", assertion: "NRST-REGION", field: "region", profiles: ["classic", "nxi"], waive: true, text: "VOR and NDB information omits the region after the city" },
   { id: "SEM-F9", assertion: "NRST-VOR-CLASS", profiles: ["classic"], waive: true, text: "Classic Nearest VOR information omits the class and magnetic variation" },
   { id: "SEM-F7", assertion: "NRST-USER-INFO", field: "comment", profiles: ["classic"], waive: true, text: "Classic Nearest User Waypoints omits the comment" },
@@ -279,6 +281,14 @@ function checkBox(texts, sc, page, R, sel, d, step) {
       R.check("NRST-HL", highlighted(des), `${page}: runway ${rw.id} not highlighted with the cursor in the runway box`, "runway");
       const dims = new RegExp(`^${rw.length}\\s*FT\\s*[xX×]\\s*${rw.width}\\s*FT$`, "i");
       R.check("NRST-RWY-SEL", texts.some(t => dims.test(t.text) || dims.test(row(texts, t).map(c => c.text).join(" "))), `${page}: ${rw.id} dimensions ${rw.length}FT x ${rw.width}FT not shown`, "dimensions");
+      // More runways to scroll to are marked by an arrow on that side of the designation (Figure 5-37: 15-33 with an
+      // arrow); none at the end of the list. An arrow: a small legible mark (shape or glyph) level with it.
+      const shapes = observeShapes(d.svg);
+      const mark = side => texts.some(t => /^[<>\u2039\u203a\u25c4\u25ba\u25c0\u25b6]$/.test(t.text) && Math.abs(t.cy - des.cy) < des.h * 0.5 && (side > 0 ? t.x > des.x + des.w - 1 : t.x + t.w < des.x + 1) && Math.abs(t.cx - (side > 0 ? des.x + des.w : des.x)) < des.h * 3) ||
+        shapes.some(s => s.shown && s.w > 2 && s.h > 2 && s.w < des.h * 1.2 && s.h < des.h * 1.2 && Math.abs(s.cy - des.cy) < des.h * 0.5 && (side > 0 ? s.x >= des.x + des.w - 1 : s.x + s.w <= des.x + 1) && Math.abs(s.cx - (side > 0 ? des.x + des.w : des.x)) < des.h * 3 && s.legible);
+      const more = step.runway < sel.runways.length - 1, fewer = step.runway > 0;
+      R.check("NRST-RWY-ARROW", mark(1) === more, `${page}: ${rw.id} (${step.runway + 1} of ${sel.runways.length}): ${more ? "no" : "an"} arrow to a next runway`, "right");
+      R.check("NRST-RWY-ARROW", mark(-1) === fewer, `${page}: ${rw.id} (${step.runway + 1} of ${sel.runways.length}): ${fewer ? "no" : "an"} arrow to a previous runway`, "left");
     }
     for (const other of sel.runways.filter((_, i) => i !== step.runway)) R.check("NRST-RWY-SEL", !texts.some(t => t.text === other.id), `${page}: runway ${other.id} still shown after selecting ${rw.id} (one runway at a time)`, "stale");
   }

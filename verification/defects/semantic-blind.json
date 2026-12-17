@@ -1,0 +1,389 @@
+{
+ "_comment": "Blind semantic self-test catalog (24 defects), designed by an independent agent that could not see the oracles, run against the frozen oracle commit cd0db36: initial blind detection 19/24 (SB03, SB09, SB13, SB21, SB23 missed). Exposed after that run and kept as regression evidence; blind_initial records each defect's first result, expect the case that detects it now. See SEMANTIC-BLIND.md.",
+ "defects": [
+  {
+   "id": "SB01",
+   "class": "incorrect displayed value",
+   "description": "Classic MFD NRST - NEAREST AIRPORTS: the runway dimensions read the length twice, so a 10300ft x 150ft runway shows 10300ft x 10300ft.",
+   "edits": [
+    [
+     "src/mfd/fg1000/nrst.ts",
+     "`${r.length}ft x ${r.width}ft`",
+     "`${r.length}ft x ${r.length}ft`"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic NRST: classic NearestAirports"
+   ]
+  },
+  {
+   "id": "SB02",
+   "class": "incorrect displayed value",
+   "description": "AUX - TRIP PLANNING (both profiles): fuel EFFICIENCY is fuel flow over groundspeed instead of groundspeed over fuel flow, so 120 kt at 10 gph reads 0.1 NM/GL instead of 12.0.",
+   "edits": [
+    [
+     "src/trip-planning.ts",
+     "efficiency: ff > 0 && gs > 0 ? gs / ff : null,",
+     "efficiency: ff > 0 && gs > 0 ? ff / gs : null,"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic AUX: classic Trip"
+   ]
+  },
+  {
+   "id": "SB03",
+   "class": "incorrect displayed value",
+   "description": "Classic PFD TMR/REF window: the generic timer's direction reads DN while it counts up and UP while it counts down.",
+   "edits": [
+    [
+     "src/glass-pfd.ts",
+     "{ text: v.up ? \"UP\" : \"DN\", field: \"dir\", right: 200 },",
+     "{ text: v.up ? \"DN\" : \"UP\", field: \"dir\", right: 200 },"
+    ]
+   ],
+   "blind_initial": "undetected",
+   "expect": [
+    "Semantic PFD: classic Timer/References"
+   ]
+  },
+  {
+   "id": "SB04",
+   "class": "incorrect units or unit conversion",
+   "description": "MFD data bar GS field (both profiles): groundspeed is converted to statute mph but still labeled kts/KT, so 120 kt reads 138.",
+   "edits": [
+    [
+     "src/aux-pages.ts",
+     "case \"GS\": return `${Math.round(s.groundspeed)}kts`;",
+     "case \"GS\": return `${Math.round(s.groundspeed * 1.15078)}kts`;"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic AUX: classic Trip"
+   ]
+  },
+  {
+   "id": "SB05",
+   "class": "incorrect units or unit conversion",
+   "description": "WPT - VOR and NDB INFORMATION (both profiles): the Nearest Airport bearing is true instead of magnetic (magnetic variation dropped), off by the local variation.",
+   "edits": [
+    [
+     "src/mfd/page.ts",
+     "return nearest(s.airports, p.lat, p.lon, s.magVar, 1)[0] ?? null;",
+     "return nearest(s.airports, p.lat, p.lon, 0, 1)[0] ?? null;"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic WPT: classic NDBInfo"
+   ]
+  },
+  {
+   "id": "SB06",
+   "class": "missing field",
+   "description": "NXi MFD WPT - Airport Information: the Airport box no longer shows the airport elevation (FT) beside the longitude.",
+   "edits": [
+    [
+     "src/nxi/mfd-pages/wpt.ts",
+     "t(X, 185, latLon(a.lon, \"E\", \"W\"), 20, \"#ffffff\") + valUnit(R, 185, Math.round(a.elev), 20, \"FT\", 14, \"#ffffff\");",
+     "t(X, 185, latLon(a.lon, \"E\", \"W\"), 20, \"#ffffff\");"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic WPT: nxi AirportInfo"
+   ]
+  },
+  {
+   "id": "SB07",
+   "class": "missing field",
+   "description": "NXi PFD bearing information windows (BRG1 and BRG2): the distance to the station is never drawn, even with a DME distance available.",
+   "edits": [
+    [
+     "src/nxi/pfd.ts",
+     "brg: b.bearing, dis: b.distance?.toFixed(1), noData:",
+     "brg: b.bearing, noData:"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic PFD: nxi bearing"
+   ]
+  },
+  {
+   "id": "SB08",
+   "class": "incorrect color",
+   "description": "Classic NAV radio box (PFD and MFD): the CDI source's active frequency is white and the other NAV's active is green (with GPS CDI both are green).",
+   "edits": [
+    [
+     "src/surround.ts",
+     "nav.active.toFixed(2), navSource === n ? GREEN : WHITE",
+     "nav.active.toFixed(2), navSource === n ? WHITE : GREEN"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic radios: classic PFD"
+   ]
+  },
+  {
+   "id": "SB09",
+   "class": "incorrect color",
+   "description": "NXi COM radio box (PFD and MFD): the standby frequency inside the tuning box is gray and the other standby is white (reversed).",
+   "edits": [
+    [
+     "src/nxi/kit.ts",
+     "t(L.sb, y, stby[i], L.fs, tune === i + 1 ? \"#ffffff\" : LINE_GRAY, \"end\")",
+     "t(L.sb, y, stby[i], L.fs, tune === i + 1 ? LINE_GRAY : \"#ffffff\", \"end\")"
+    ]
+   ],
+   "blind_initial": "undetected",
+   "expect": [
+    "Semantic radios: nxi"
+   ]
+  },
+  {
+   "id": "SB10",
+   "class": "incorrect geometry",
+   "description": "Classic PFD HSI: the BRG1 and BRG2 pointers are mirrored about the lubber line (rotated heading minus bearing), so a station 40 degrees right points 40 degrees left.",
+   "edits": [
+    [
+     "src/glass-pfd.ts",
+     "{ rot: b.bearing - s.heading }",
+     "{ rot: s.heading - b.bearing }"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic PFD: classic bearing"
+   ]
+  },
+  {
+   "id": "SB11",
+   "class": "incorrect geometry",
+   "description": "NXi PFD HSI: the CDI deviation bar moves 40 px per dot instead of 32, so 1 dot of deviation shows at 1.25 dots and full scale runs past the outer dot.",
+   "edits": [
+    [
+     "src/nxi/pfd.ts",
+     "dev: cdiOk ? (32 * Math.max(-2.4, Math.min(2.4, s.cdiDots))) : null",
+     "dev: cdiOk ? (40 * Math.max(-2.4, Math.min(2.4, s.cdiDots))) : null"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic PFD: nxi tapes"
+   ]
+  },
+  {
+   "id": "SB12",
+   "class": "incorrect visibility",
+   "description": "PFD bearing pointers (both profiles): with a NAV radio tuned to an ILS/localizer frequency, the bearing pointer window stays up (with NO DATA or a pointer) instead of being removed.",
+   "edits": [
+    [
+     "src/radio.ts",
+     "  if (freq !== undefined && isLocalizer(freq)) return null;\n",
+     ""
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic PFD: classic bearing"
+   ]
+  },
+  {
+   "id": "SB13",
+   "class": "incorrect visibility",
+   "description": "Classic MFD NRST - NEAREST AIRPORTS: the right arrow beside the runway identifier shows on the last runway (and on single-runway airports), suggesting more runways.",
+   "edits": [
+    [
+     "src/mfd/fg1000/nrst.ts",
+     "this.p.show(\"RunwayIDRight\", !!a && v.rwy < a.runways.length - 1);",
+     "this.p.show(\"RunwayIDRight\", !!a && v.rwy <= a.runways.length - 1);"
+    ]
+   ],
+   "blind_initial": "undetected",
+   "expect": [
+    "Semantic NRST: classic NearestAirports"
+   ]
+  },
+  {
+   "id": "SB14",
+   "class": "swapped data sources",
+   "description": "Classic PFD: the BRG2 pointer and its window follow the BRG1 source (copy-paste), so BRG2 shows BRG1's station, bearing and distance, and BRG2 OFF does not remove it while BRG1 is on.",
+   "edits": [
+    [
+     "src/glass-pfd.ts",
+     "this.updateBRG(\"BRG2\", s.brg2, s, !!failed.heading)",
+     "this.updateBRG(\"BRG2\", s.brg1, s, !!failed.heading)"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic PFD: classic bearing"
+   ]
+  },
+  {
+   "id": "SB15",
+   "class": "swapped data sources",
+   "description": "Classic MFD AUX - TRIP PLANNING: SUNRISE shows the sunset time and SUNSET the sunrise time.",
+   "edits": [
+    [
+     "src/mfd/fg1000/aux-group.ts",
+     "{ label: \"SUNRISE\", value: or(sun.rise, clock, \"__:__\") }, { label: \"SUNSET\", value: or(sun.set, clock, \"__:__\") },",
+     "{ label: \"SUNRISE\", value: or(sun.set, clock, \"__:__\") }, { label: \"SUNSET\", value: or(sun.rise, clock, \"__:__\") },"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic AUX: classic Trip"
+   ]
+  },
+  {
+   "id": "SB16",
+   "class": "incorrect rounding",
+   "description": "Classic MFD NRST and WPT pages: bearings are truncated instead of rounded (124.7 degrees reads 124), in the NRST lists, the reference VOR radial and the nearest airport bearing.",
+   "edits": [
+    [
+     "src/mfd/fg1000/panel.ts",
+     "`${Math.round(b) % 360}°`",
+     "`${Math.floor(b) % 360}°`"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic NRST: classic NearestAirports"
+   ]
+  },
+  {
+   "id": "SB17",
+   "class": "incorrect rounding",
+   "description": "NXi MFD NRST and WPT pages: distances are truncated to the tenth instead of rounded (12.37 nm reads 12.3).",
+   "edits": [
+    [
+     "src/nxi/mfd-pages/page.ts",
+     "valUnit(x, y, d == null ? gaps(\"__._\") : d.toFixed(1), size,",
+     "valUnit(x, y, d == null ? gaps(\"__._\") : (Math.trunc(d * 10) / 10).toFixed(1), size,"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic NRST: nxi NearestAirports"
+   ]
+  },
+  {
+   "id": "SB18",
+   "class": "stale information",
+   "description": "Classic PFD altitude tape: the hundreds labels are written only on the first draw, so after the altitude changes the tape keeps the old labels (e.g. reads 0, 100, 200 around 5500 ft) while the readout is right.",
+   "edits": [
+    [
+     "src/glass-pfd.ts",
+     "if (central !== this.labeledAltitude) {",
+     "if (this.labeledAltitude === undefined) {"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic PFD: classic tapes"
+   ]
+  },
+  {
+   "id": "SB19",
+   "class": "stale information",
+   "description": "Classic MFD COM radio box: after selecting COM2 (pushing the COM knob) the cyan tuning box stays on COM1; only the NAV box follows the selection.",
+   "edits": [
+    [
+     "src/glass-mfd.ts",
+     "for (const r of [\"nav\", \"com\"] as const) if (this.surround.sel[r] !== u.sel[r]) this.surround.toggle(r);",
+     "for (const r of [\"nav\"] as const) if (this.surround.sel[r] !== u.sel[r]) this.surround.toggle(r);"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic radios: classic MFD"
+   ]
+  },
+  {
+   "id": "SB20",
+   "class": "incorrect failure behavior",
+   "description": "Classic radio boxes (PFD and MFD): the COM red X follows the NAV radio's failure, so a COM failure is not flagged and a NAV failure also crosses out the COM.",
+   "edits": [
+    [
+     "src/surround.ts",
+     "this.p.show(`Comm${n}Failed`, !!failed[`com${n}`]);",
+     "this.p.show(`Comm${n}Failed`, !!failed[`nav${n}`]);"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic radios: classic PFD"
+   ]
+  },
+  {
+   "id": "SB21",
+   "class": "incorrect failure behavior",
+   "description": "NXi PFD: with the airspeed failed, the TAS box still shows a live true airspeed under the red X tape.",
+   "edits": [
+    [
+     "src/nxi/pfd-draw.ts",
+     "(s.tas == null || F.ias || !Number.isFinite(s.tas) ? \"\" :",
+     "(s.tas == null || !Number.isFinite(s.tas) ? \"\" :"
+    ]
+   ],
+   "blind_initial": "undetected",
+   "expect": [
+    "Semantic PFD: nxi tapes"
+   ]
+  },
+  {
+   "id": "SB22",
+   "class": "incorrect active or selected state",
+   "description": "NXi NAV radio box (PFD and MFD): the cyan tuning box is drawn on NAV2 while NAV1 is selected (and on neither with NAV2 selected); the swap arrow stays right.",
+   "edits": [
+    [
+     "src/nxi/kit.ts",
+     "return (tune === i + 1 ? tuneRect(L.box, i, L.dy) : \"\") + t(L.sb, y, stby[i], L.fs)",
+     "return (tune === i ? tuneRect(L.box, i, L.dy) : \"\") + t(L.sb, y, stby[i], L.fs)"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic NRST: nxi NearestVOR"
+   ]
+  },
+  {
+   "id": "SB23",
+   "class": "incorrect active or selected state",
+   "description": "Classic PFD Nearest Airports window: once the list scrolls (cursor on the third airport or later) the cursor highlight lands on the wrong row or none.",
+   "edits": [
+    [
+     "src/glass-pfd.ts",
+     "!!n && top + row === cursor",
+     "!!n && row === cursor"
+    ]
+   ],
+   "blind_initial": "undetected",
+   "expect": [
+    "Semantic PFD: classic Nearest Airports window"
+   ]
+  },
+  {
+   "id": "SB24",
+   "class": "incorrect active or selected state",
+   "description": "Classic MFD AUX - SYSTEM SETUP: the cursor highlight is one field below the field the knob is actually changing.",
+   "edits": [
+    [
+     "src/mfd/fg1000/aux-group.ts",
+     "cur: v.crsr && i === v.at ? \"value\" as const : undefined",
+     "cur: v.crsr && i === v.at + 1 ? \"value\" as const : undefined"
+    ]
+   ],
+   "blind_initial": "detected",
+   "expect": [
+    "Semantic AUX: classic the"
+   ]
+  }
+ ]
+}

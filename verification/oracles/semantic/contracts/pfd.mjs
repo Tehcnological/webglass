@@ -34,6 +34,7 @@ export const assertions = [
   { id: "HSI-CRS-PTR", evidence: "independent", text: "The course pointer's head points to the selected course on the rose, in the source's color (magenta GPS, green VOR/LOC)", source: "Nav III pp.57-59; IFH ch.6" },
   { id: "HSI-CDI-INVALID", evidence: "requirement", text: "With the deviation invalid, no deviation bar", source: "README (CDI removed when invalid); Nav III p.62 shows no bar with no signal" },
   { id: "FAIL-ASI", evidence: "independent", text: "Failed airspeed: no airspeed values and a red X over the tape (Classic: with AIRSPEED FAIL; NXi: the X alone); values return on recovery", source: "Nav III Figure 1-13; NXi Table 1-1 (p.12)" },
+  { id: "FAIL-ASI-TAS", evidence: "requirement", text: "Failed airspeed: no true airspeed value either", source: "README (a failed airspeed blanks TAS); TAS is computed from the failed air data" },
   { id: "FAIL-ALT", evidence: "independent", text: "Failed altitude: no altitude values and a red X over the tape (Classic: with ALTITUDE FAIL; NXi: the X alone), the baro setting stays; values return on recovery", source: "Nav III Figure 1-13; NXi Table 1-1 (p.12)" },
   { id: "FAIL-HDG", evidence: "independent", text: "Failed heading: Classic a yellow HDG flag over the rose, no rose labels (graduations only) and the course pointer unturned, straight up; NXi a red X over the heading box; no heading value in the box, also while the heading keeps changing; the HDG and CRS readouts and the other instruments still update; the rose returns, turned to the latest heading, on recovery", source: "Nav III Figure 1-13; IFH FAA-H-8083-15B Figure 7-73 (p.7-58); NXi Table 1-1 (p.12)" },
   { id: "FAIL-ISOLATE", evidence: "independent", text: "A failure removes only its own instrument's values: the others still read correctly", source: "Nav III Figure 1-13 (each flag names its LRU)" },
@@ -260,6 +261,8 @@ export function check(texts, sc, page, profile, R, _sel, d) {
   // Airspeed.
   const asi = readTape(texts, { step: 10, region: left, span: 60 });
   if (failed === "airspeed") {
+    // The true airspeed is derived from the failed air data: it goes too (requirement: README, failed data blanked).
+    R.check("FAIL-ASI-TAS", !texts.some(t => /^\d+\s*KT$/i.test(t.text) && left(t) && texts.some(u => u.text === "TAS" && level(u, t))), "airspeed failed, but a true airspeed still shows", "tas");
     R.check("FAIL-ASI", !asi, `airspeed failed, but a tape of ${asi?.values} still shows`, "tape");
     if (profile === "classic") R.check("FAIL-ASI", flag(texts, "AIRSPEED"), "airspeed failed, no AIRSPEED FAIL flag", "flag");
     R.check("FAIL-ASI", redX(shapes, left, d.svg), "airspeed failed, no red X over the tape", "x");

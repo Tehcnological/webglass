@@ -21,6 +21,7 @@ export const assertions = [
   { id: "RAD-FIELDS", evidence: "independent", text: "Each radio's active and standby frequencies show in its row: NAV standby left of active, COM active left of standby; NAV1 above NAV2, COM1 above COM2; NAV to two decimals, COM to three", source: "Nav III Figures 4-1, 4-3" },
   { id: "RAD-ID", evidence: "independent", text: "A NAV radio's station identifier shows to the right of its active frequency", source: "Nav III Figure 4-1 (117.80 TOP)" },
   { id: "RAD-GREEN", evidence: "independent", text: "Only the selected NAV radio's active (none when GPS is the source) and the selected COM transceiver's active are green; standbys are white", source: "Nav III pp.101, 103" },
+  { id: "RAD-STBY-NXI", evidence: "independent", text: "NXi: the standby frequency in the tuning box is white, the other standby gray", source: "NXi 190-02177-00 pp.96 (COM), 101 (NAV)" },
   { id: "RAD-BOX", evidence: "independent", text: "One NAV standby and one COM standby are in the light blue tuning box: the radio the knobs tune", source: "Nav III p.100, Figure 4-3" },
   { id: "RAD-XFER", evidence: "independent", text: "The transfer key swaps the tuned radio's standby and active", source: "Nav III p.100 items 2, 7" },
   { id: "RAD-TUNE", evidence: "independent", text: "The large knob tunes the standby's MHz, the small knob its kHz: 50 kHz a click for NAV, 25 kHz for COM", source: "Nav III p.100 items 3, 6; p.110; AIM 1-1-3" },
@@ -32,6 +33,8 @@ export const assertions = [
 // Findings for the NXi standby colors: README states the untuned standby is gray on the NXi (NXi guide PDF 21, 118);
 // the Nav III guide says white. Profile difference, not a finding: the NXi standby color is not checked.
 export const FINDINGS = [
+  { id: "SEM-R2", assertion: "RAD-STBY-NXI", field: "nav1-standby", profiles: ["nxi"], waive: true, text: "NXi: the NAV standby outside the tuning box is white, where the guide makes it gray (NXi p.101)" },
+  { id: "SEM-R2", assertion: "RAD-STBY-NXI", field: "nav2-standby", profiles: ["nxi"], waive: true, text: "NXi: the NAV standby outside the tuning box is white, where the guide makes it gray (NXi p.101)" },
   { id: "SEM-R1", assertion: "RAD-FAIL-BLANK", profiles: ["classic"], waive: true, text: "Classic: a failed radio's frequencies stay readable under its red X (the NXi blanks them)" },
 ];
 
@@ -132,6 +135,8 @@ export function check(texts, sc, page, profile, R, _sel, d, step) {
     const greenWanted = left ? key === selNav : key === selCom;
     R.check("RAD-GREEN", (colorName(a.color) === "green") === greenWanted, `${key} active ${a.text} is ${colorName(a.color)}, expected ${greenWanted ? "green" : "not green"}${ctx}`, key);
     if (profile === "classic") R.check("RAD-GREEN", colorName(s.color) === "white", `${key} standby ${s.text} is ${colorName(s.color)}, expected white${ctx}`, key + "-standby");
+    // NXi (pp.96, 101): the standby in the tuning box white, the other standby gray.
+    else { const want = (left ? "nav" + m.nav : "com" + m.com) === key ? "white" : "gray"; R.check("RAD-STBY-NXI", colorName(s.color) === want, `${key} standby ${s.text} is ${colorName(s.color)}, expected ${want}${ctx}`, key + "-standby"); }
     // The tuning box.
     const tuned = (left ? "nav" + m.nav : "com" + m.com) === key;
     const box = boxAround(shapes, s, "cyan");

@@ -15,6 +15,7 @@ export const assertions = [
   { id: "TMR-ROWS", evidence: "independent", text: "Each speed reference shows its label, its speed in knots and its ON/OFF flag", source: "Nav III Figure 2-5 (GLIDE 65KT ON); NXi pp.46-47" },
   { id: "TMR-EDIT", evidence: "independent", text: "The small FMS knob on a speed changes it by one knot a click; a changed speed shows an asterisk", source: "Nav III p.51 steps 3 (asterisk)" },
   { id: "TMR-FLAG", evidence: "independent", text: "The small FMS knob on a flag: clockwise ON, counterclockwise OFF", source: "Nav III p.51 step 5" },
+  { id: "TMR-DIR", evidence: "independent", text: "The timer shows its counting direction, UP by default; the small FMS knob on it selects UP or DN", source: "Nav III Figure 2-5 (TIMER 00:00:00 UP START?); the knob selecting UP or DN as for the generic timer, p.42" },
   { id: "TMR-TAG", evidence: "independent", text: "A speed whose flag is ON is marked beside the airspeed scale at that speed; one that is OFF is not", source: "Nav III p.50 (displayed to the right of the airspeed scale); Figure 2-3" },
   { id: "TMR-MENU", evidence: "independent", text: "The menu's All References On and Off set every flag; Restore Defaults puts back the default speeds without asterisks", source: "Nav III p.51" },
   { id: "TMR-LETTER", evidence: "requirement", text: "The tag's letter: G (glide), R, X, Y", source: "Nav III Figure 2-3 shows tags; the letters are read from the speeds' names" },
@@ -77,9 +78,15 @@ export function walk(sc) {
 // highlighted field was from the display (which field the large knob reaches is not given by the guides).
 export function check(texts, sc, page, profile, R, _sel, d, step) {
   const rows = readRows(texts);
-  if (!step) { sc.model = Object.fromEntries(NAMES.map(n => [n, { speed: sc.vspeeds[n], on: sc.on[n], star: false }])); sc.focus = null; }
-  if (step?.kind === "move") { sc.focus = NAMES.flatMap(n => [[n, "speed", rows[n]?.speedRun], [n, "flag", rows[n]?.flagRun]]).find(([, , t]) => t && highlighted(t)) ?? null; return; }
-  if (step?.kind === "edit" && sc.focus) {
+  if (!step) { sc.model = Object.fromEntries(NAMES.map(n => [n, { speed: sc.vspeeds[n], on: sc.on[n], star: false }])); sc.focus = null; sc.dirUp = true; }
+  // The timer's counting direction (Nav III Figure 2-5: TIMER 00:00:00 UP START?; p.42: the small knob selects UP or DN).
+  const dirRun = timerDir(texts);
+  if (step?.kind === "move") {
+    sc.focus = NAMES.flatMap(n => [[n, "speed", rows[n]?.speedRun], [n, "flag", rows[n]?.flagRun]]).find(([, , t]) => t && highlighted(t)) ?? (dirRun && highlighted(dirRun) ? ["timer", "dir", dirRun] : null);
+    return;
+  }
+  if (step?.kind === "edit" && sc.focus?.[1] === "dir" && Math.abs(sc.inner) % 2) sc.dirUp = !sc.dirUp;
+  if (step?.kind === "edit" && sc.focus && sc.focus[1] !== "dir") {
     const [n, field] = sc.focus, m = sc.model[n];
     if (field === "speed") { m.speed += sc.inner; m.star = m.speed !== sc.vspeeds[n]; }
     else { m.toggled = Math.abs(sc.inner) % 2 ? !m.on : m.on; m.on = sc.inner > 0; m.flagEdit = true; }
@@ -105,7 +112,14 @@ export function check(texts, sc, page, profile, R, _sel, d, step) {
     } else R.check(id === "TMR-EDIT" ? "TMR-ROWS" : id, row.flag === m.on, flagMsg, n);
     R.check(id === "TMR-FLAG" ? "TMR-ROWS" : id, row.star === m.star, `${n} ${m.star ? "lacks" : "shows"} the changed-speed asterisk`, n + "-star");
   }
+  if (step?.kind !== "menu") R.check(step?.kind === "edit" && sc.focus?.[1] === "dir" ? "TMR-DIR" : "TMR-ROWS", dirRun && /^(UP|DN)$/i.test(dirRun.text) && (dirRun.text.toUpperCase() === "UP") === sc.dirUp, `timer direction reads ${dirRun?.text ?? "nothing"}, expected ${sc.dirUp ? "UP" : "DN"}${step ? " after " + step.what : ""}`, "timer-dir");
   checkTags(texts, sc, R, step?.kind === "menu" ? "TMR-MENU" : "TMR-TAG");
+}
+
+// The timer row's direction field: the UP/DN run level with the TIMER label.
+function timerDir(texts) {
+  const lab = texts.find(t => /^TIMER$/i.test(t.text));
+  return lab ? texts.find(t => /^(UP|DN)$/i.test(t.text) && Math.abs(t.cy - lab.cy) < lab.h * 0.5 && t.x > lab.x) : null;
 }
 
 function checkTags(texts, sc, R, id) {
