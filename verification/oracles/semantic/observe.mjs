@@ -90,11 +90,15 @@ const within = (r, v) => r.right > v.left + 0.5 && r.left < v.right - 0.5 && r.b
 const isImage = n => n instanceof SVGImageElement || n instanceof HTMLImageElement || n instanceof HTMLCanvasElement || n instanceof HTMLVideoElement;
 
 // What an element in the stack does to what is under it: { blocks } or { tint: [color, alpha] } or nothing.
-function layer(n) {
+function layer(n, x, y) {
   if (!styleShown(n)) return null;
   if (isImage(n)) return chain(n).alpha >= BLOCKS ? { blocks: true, color: null } : null;
   if (n instanceof SVGGeometryElement || n instanceof SVGTextContentElement) {
-    const { fill, stroke } = paintOf(n), p = fill ?? stroke;
+    let { fill, stroke } = paintOf(n);
+    // A filled shape hit where its fill is not (a tick drawn as a path with a fill, hit on its stroke) paints only its
+    // stroke there.
+    if (fill && x !== undefined && n instanceof SVGGeometryElement && !inFill(n, x, y)) fill = null;
+    const p = fill ?? stroke;
     if (!p) return null;
     // A thin stroke with no fill (a line, a tick, a pointer drawn across a label) does not hide what is under it.
     if (!fill) { const m = n.getScreenCTM(); if (parseFloat(getComputedStyle(n).strokeWidth) * Math.hypot(m?.a ?? 1, m?.b ?? 0) < 3) return null; }
@@ -105,6 +109,15 @@ function layer(n) {
   if (!c) return null;
   const a = chain(n).alpha * alphaOf(bg);
   return a >= BLOCKS ? { blocks: true, color: c } : { tint: [c, a] };
+}
+
+// Whether the client point (x, y) lies in the shape's fill (in its own space); true when that cannot be told.
+function inFill(n, x, y) {
+  try {
+    const m = n.getScreenCTM()?.inverse();
+    if (!m || typeof n.isPointInFill !== "function") return true;
+    return n.isPointInFill(new DOMPoint(x, y).matrixTransform(m));
+  } catch { return true; }
 }
 
 // Hit test at (x, y): is `el` (or a descendant) on top of everything that blocks? Returns null if blocked, else the
@@ -120,7 +133,7 @@ function onTop(x, y, el, textBlocks = true) {
     if (!textBlocks && n instanceof SVGTextContentElement) continue;
     // Within one svg, paint follows document order: something drawn before `el` is under it and cannot cover it.
     if (!textBlocks && n.ownerSVGElement && n.ownerSVGElement === el.ownerSVGElement && (n.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
-    const l = layer(n);
+    const l = layer(n, x, y);
     if (l?.blocks) return null;
     if (l?.tint) tints.push(l.tint);
   }
@@ -150,7 +163,7 @@ function background(x, y, el, page) {
   for (const n of document.elementsFromPoint(x, y)) {
     if (n === el || el.contains(n)) { seen = true; continue; }
     if (!seen || n.contains(el)) continue;
-    const l = layer(n);
+    const l = layer(n, x, y);
     if (!l) continue;
     if (l.blocks) { if (!l.color) return null; below.push([l.color, 1]); break; }
     if (!l.tint[0]) return null;
@@ -249,6 +262,13 @@ export function observeTexts(root, { pageColor = [0, 0, 0], minContrast = 2 } = 
       for (const [c, a] of [...(tints ?? [])].reverse()) { if (!c) { item.legible = false; return item; } fg = blend(c, fg, a); bg = blend(c, bg, a); }
       item.background = bg;
       item.legible = contrast(fg, bg) >= minContrast;
+      // Low contrast at the center may be a small shape of the run's own color under it (an arrowhead under a label):
+      // the run is legible when at least 70% of its glyphs stand out from what is under each of them.
+      if (!item.legible && glyphs) {
+        const ink = glyphs.filter(g => !g.blank && g.w >= 0.5);
+        const good = ink.filter(g => { const b = background(g.x + g.w / 2, g.y + g.h / 2, el, pageColor); return b && contrast(blend(face.color, b, Math.min(1, face.alpha)), b) >= minContrast; }).length;
+        if (!(tints ?? []).length && ink.length >= 2 && good >= ink.length * 0.7) item.legible = true;
+      }
       if (!item.legible) item.why = `contrast ${contrast(fg, bg).toFixed(2)}`;
       return item;
     }).filter(i => i.text);

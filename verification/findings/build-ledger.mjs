@@ -4,7 +4,7 @@
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const CONTRACTS = ["nrst", "wpt", "aux-pages", "fpl", "pfd", "pfd-nrst", "pfd-tmr", "pfd-brg", "radios", "eis"];
+const CONTRACTS = ["nrst", "wpt", "aux-pages", "fpl", "pfd", "pfd-nrst", "pfd-tmr", "pfd-brg", "radios", "eis", "map"];
 const CLASSES = { 1: "Confirmed defect", 2: "Probable defect, more evidence needed", 3: "Missing portion of a supported feature", 4: "Unimplemented feature", 5: "Aircraft configuration difference", 6: "Documentation ambiguity", 7: "Intentional documented approximation" };
 // [classification, consequence, evidence strength, correction]
 const D = (c, consequence, evidence, correction) => ({ classification: c, consequence, evidence, correction });
@@ -108,6 +108,20 @@ const DECISIONS = {
   "SEM-E26": D(1, "Classic LEAN opens on cylinder 1, not the hottest", "strong: Nav III pp.88-89", "Select the hottest cylinder by default"),
   "SEM-E27": D(3, "NXi reversionary fuel columns have no pointers", "strong: NXi p.89 (identical to the MFD)", "Draw the pointers"),
   "SEM-E28": D(1, "NXi NaN engine values written into SVG attributes", "strong: console errors in Chromium and WebKit", "Guard non-finite values (input validity policy)"),
+  "MAP-F1": D(1, "Classic map shows twice the selected range top to bottom", "strong: Nav III pp.137, 142 (range is the top-to-bottom distance)", "Scale the map so the range spans top to bottom"),
+  "MAP-F2": D(1, "Track up annunciated TRACK UP", "strong: Nav III p.140, NXi p.119 (TRK UP)", "TRK UP"),
+  "MAP-F3": D(3, "No NO GPS POSITION annunciation without a position", "strong: Nav III p.284", "Annunciate NO GPS POSITION"),
+  "MAP-F4": D(1, "NXi VORs show to 150 nm by default", "strong: NXi Table 5-2 (50 nm)", "NXi defaults per Table 5-2"),
+  "MAP-F5": D(1, "NXi NDBs go above 15 nm by default", "strong: NXi Table 5-2 (25 nm)", "As MAP-F4"),
+  "MAP-F6": D(1, "NXi intersections go above 15 nm by default", "strong: NXi Table 5-2 (25 nm)", "As MAP-F4"),
+  "MAP-F7": D(1, "NXi largest map range 2000 nm", "strong: NXi p.124 (1000 nm)", "NXi range list per p.124"),
+  "MAP-F8": D(1, "NXi smallest map range 500 ft", "strong: NXi p.124 (250 ft)", "As MAP-F7"),
+  "MAP-F9": D(1, "Classic inset shows NDBs two levels past their range", "strong: Nav III p.155", "Inset class ranges two levels below Map Setup"),
+  "MAP-F10": D(1, "Classic inset shows intersections two levels past their range", "strong: Nav III p.155", "As MAP-F9"),
+  "MAP-F11": D(1, "NXi airports show to 150 nm by default", "strong: NXi Table 5-2 (100 nm largest)", "As MAP-F4"),
+  "MAP-F12": D(3, "PFD inset annunciates NORTH UP when the navigation map is HDG UP", "strong: Nav III p.141, NXi p.123", "The inset follows the navigation map's orientation"),
+  "MAP-F13": D(3, "PFD inset stays north up when the navigation map is HDG UP", "strong: Nav III p.141, NXi p.123", "As MAP-F12"),
+  "MAP-F14": D(1, "NXi Map Settings offers DTK UP", "strong: NXi pp.119, 122 (three orientations)", "Offer North, Track and Heading up on the NXi"),
   "SEM-P3": D(6, "The course pointer can hide the navigation source label", "weak: the guides do not say which is on top", "None until a source says which is drawn on top"),
   "SEM-P4": D(3, "TMR/REF window has no page menu (All References On/Off, Restore Defaults)", "strong: Nav III p.51", "Open the references menu with MENU while the window is open"),
   "SEM-P5": D(1, "The flag toggles on every click: two counterclockwise clicks leave it ON", "strong: Nav III p.51", "Clockwise ON, counterclockwise OFF"),

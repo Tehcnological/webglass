@@ -633,11 +633,14 @@
     "Association: NRST selected airport's elevation moved out of its information box onto the map fails NRST-APT-INFO",
     "Association: NRST bearings exchanged between two list rows are caught (row association)",
     "Association: NRST row bearing missing from the list and shown level with it outside the list's frame fails NRST-BRG",
-    "Association: Nearest Frequencies FSS frequency moved out of its box, level with it, fails NRST-FREQ-FSS"
+    "Association: Nearest Frequencies FSS frequency moved out of its box, level with it, fails NRST-FREQ-FSS",
+    "Extraction control: a thin tick drawn as a filled path across a label leaves it legible",
+    "Extraction control: a small arrowhead of the label's color under its center leaves it legible",
+    "Extraction: a label mostly over a fill of its own color is still not legible"
    ],
    "requirements": [],
    "evidence": {},
-   "minCases": 67,
+   "minCases": 70,
    "note": "Adversarial fixtures for the extractor itself (EXTRACTION-AUDIT.md); all pass since the extractor fixes of the audit response."
   },
   {
@@ -701,7 +704,7 @@
   },
   {
    "id": "SEM-MAP",
-   "status": "development",
+   "status": "registered",
    "contracts": [
     "contracts/map.mjs"
    ],
@@ -714,9 +717,60 @@
     "webkit"
    ],
    "expect": "pass",
-   "cases": [],
-   "requirements": [],
-   "evidence": {}
+   "cases": [
+    "Semantic MAP: classic NORTH UP: every symbol at its bearing and distance at the range's scale, the aircraft icon, the annunciations and the flight plan legs (generated scenarios, date line and high latitude)",
+    "Semantic MAP: classic TRK UP: every symbol at its bearing and distance at the range's scale, the aircraft icon, the annunciations and the flight plan legs (generated scenarios, date line and high latitude)",
+    "Semantic MAP: classic DTK UP: every symbol at its bearing and distance at the range's scale, the aircraft icon, the annunciations and the flight plan legs (generated scenarios, date line and high latitude)",
+    "Semantic MAP: classic HDG UP: every symbol at its bearing and distance at the range's scale, the aircraft icon, the annunciations and the flight plan legs (generated scenarios, date line and high latitude)",
+    "Semantic MAP: classic RANGE knob steps the range and the symbols rescale; each class shows up to its default range (generated scenarios)",
+    "Semantic MAP: classic VORs and airports at large ranges, up to and past their default ranges (generated scenarios)",
+    "Semantic MAP: classic RANGE runs from the guide's smallest to its largest range",
+    "Semantic MAP: classic declutter levels remove the classes in the guide's table, never the flight plan (generated scenarios)",
+    "Semantic MAP: classic direct-to course from its origin (generated scenarios)",
+    "Semantic MAP: classic Map Setup orientation offers each orientation and the map turns to it",
+    "Semantic MAP: classic a route identifier missing from points draws nothing; the other legs show",
+    "Semantic MAP: classic without a position the map says NO GPS POSITION and draws no symbols",
+    "Semantic MAP: nxi NORTH UP: every symbol at its bearing and distance at the range's scale, the aircraft icon, the annunciations and the flight plan legs (generated scenarios, date line and high latitude)",
+    "Semantic MAP: nxi TRK UP: every symbol at its bearing and distance at the range's scale, the aircraft icon, the annunciations and the flight plan legs (generated scenarios, date line and high latitude)",
+    "Semantic MAP: nxi HDG UP: every symbol at its bearing and distance at the range's scale, the aircraft icon, the annunciations and the flight plan legs (generated scenarios, date line and high latitude)",
+    "Semantic MAP: nxi RANGE knob steps the range and the symbols rescale; each class shows up to its default range (generated scenarios)",
+    "Semantic MAP: nxi VORs and airports at large ranges, up to and past their default ranges (generated scenarios)",
+    "Semantic MAP: nxi RANGE runs from the guide's smallest to its largest range",
+    "Semantic MAP: nxi declutter levels remove the classes in the guide's table, never the flight plan (generated scenarios)",
+    "Semantic MAP: nxi direct-to course from its origin (generated scenarios)",
+    "Semantic MAP: nxi Map Setup orientation offers each orientation and the map turns to it",
+    "Semantic MAP: nxi a route identifier missing from points draws nothing; the other legs show",
+    "Semantic MAP: nxi without a position the map says NO GPS POSITION and draws no symbols",
+    "Semantic MAP: classic PFD inset map: symbols at their bearing and distance, the aircraft icon, the range and the flight plan (generated scenarios)",
+    "Semantic MAP: classic PFD inset map follows the navigation map's orientation (generated scenarios)",
+    "Semantic MAP: nxi PFD inset map: symbols at their bearing and distance, the aircraft icon, the range and the flight plan (generated scenarios)",
+    "Semantic MAP: nxi PFD inset map follows the navigation map's orientation (generated scenarios)"
+   ],
+   "requirements": [
+    "MAP-PLACE",
+    "MAP-ROT",
+    "MAP-ORIENT-TEXT",
+    "MAP-ORIENT-MENU",
+    "MAP-ACFT",
+    "MAP-ACFT-HDG",
+    "MAP-RANGE-TEXT",
+    "MAP-SCALE",
+    "MAP-RANGE-STEP",
+    "MAP-RANGE-ENDS",
+    "MAP-FPL-LEGS",
+    "MAP-DTO",
+    "MAP-FPL-WPT",
+    "MAP-CLASS-RANGE",
+    "MAP-USER-WPT",
+    "MAP-DCLTR",
+    "MAP-NOPOS",
+    "MAP-MISSING"
+   ],
+   "evidence": {
+    "independent": 15,
+    "requirement": 3
+   },
+   "minCases": 27
   }
  ]
 }

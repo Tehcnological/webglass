@@ -1885,6 +1885,318 @@
    "status": "open"
   },
   {
+   "id": "MAP-F1",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-SCALE",
+   "source": "Nav III pp.137, 142; NXi pp.119, 124",
+   "expected": "Nav III: the range is the map's top to bottom distance. NXi: the range is the radius of the range ring around the aircraft icon",
+   "current": "Classic: the map is twice the range from top to bottom (the range is the distance from the aircraft to the top edge); Nav III pp.137 and 142 say the range is the top to bottom distance",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Classic map shows twice the selected range top to bottom",
+   "evidence": "strong: Nav III pp.137, 142 (range is the top-to-bottom distance)",
+   "correction": "Scale the map so the range spans top to bottom",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-SCALE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F2",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-ORIENT-TEXT",
+   "source": "Nav III p.140 and Figure 5-3; NXi p.119, p.122 and Figure 5-5",
+   "expected": "The orientation is annunciated: NORTH UP, TRK UP, DTK UP or HDG UP, in the upper right corner of the map (NXi: upper left)",
+   "current": "Track up is annunciated TRACK UP; Nav III p.140 (Figure 5-3 list) and NXi p.119 print TRK UP",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Track up annunciated TRACK UP",
+   "evidence": "strong: Nav III p.140, NXi p.119 (TRK UP)",
+   "correction": "TRK UP",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-ORIENT-TEXT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F3",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-NOPOS",
+   "source": "Nav III p.284",
+   "expected": "Without a GPS position the map says NO GPS POSITION and draws no symbol at a position it cannot compute",
+   "current": "Without a position the map shows no NO GPS POSITION annunciation (Nav III p.284); it draws no symbols",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "No NO GPS POSITION annunciation without a position",
+   "evidence": "strong: Nav III p.284",
+   "correction": "Annunciate NO GPS POSITION",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-NOPOS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F4",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-CLASS-RANGE",
+   "source": "Nav III Table 5-2 p.153; NXi Table 5-2 p.133",
+   "expected": "Each class shows up to its default maximum range: Nav III VOR 150, NDB and intersection 15, airports 50 (small) to 250 (large); NXi VOR 50, NDB and intersection 25, airports 25 to 100",
+   "current": "NXi: VORs show up to 150 nm; NXi Table 5-2 (p.133) gives 50 nm as the default",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi VORs show to 150 nm by default",
+   "evidence": "strong: NXi Table 5-2 (50 nm)",
+   "correction": "NXi defaults per Table 5-2",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-CLASS-RANGE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F5",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-CLASS-RANGE",
+   "source": "Nav III Table 5-2 p.153; NXi Table 5-2 p.133",
+   "expected": "Each class shows up to its default maximum range: Nav III VOR 150, NDB and intersection 15, airports 50 (small) to 250 (large); NXi VOR 50, NDB and intersection 25, airports 25 to 100",
+   "current": "NXi: NDBs go above 15 nm; NXi Table 5-2 (p.133) gives 25 nm as the default",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi NDBs go above 15 nm by default",
+   "evidence": "strong: NXi Table 5-2 (25 nm)",
+   "correction": "As MAP-F4",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-CLASS-RANGE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F6",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-CLASS-RANGE",
+   "source": "Nav III Table 5-2 p.153; NXi Table 5-2 p.133",
+   "expected": "Each class shows up to its default maximum range: Nav III VOR 150, NDB and intersection 15, airports 50 (small) to 250 (large); NXi VOR 50, NDB and intersection 25, airports 25 to 100",
+   "current": "NXi: intersections go above 15 nm; NXi Table 5-2 (p.133) gives 25 nm as the default",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi intersections go above 15 nm by default",
+   "evidence": "strong: NXi Table 5-2 (25 nm)",
+   "correction": "As MAP-F4",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-CLASS-RANGE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F7",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-RANGE-ENDS",
+   "source": "Nav III p.142; NXi p.124",
+   "expected": "The ranges run from 500 ft to 2000 nm (NXi: 250 ft to 1000 nm)",
+   "current": "NXi: the largest range is 2000 nm; NXi p.124 gives 1000 nm",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi largest map range 2000 nm",
+   "evidence": "strong: NXi p.124 (1000 nm)",
+   "correction": "NXi range list per p.124",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-RANGE-ENDS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F8",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-RANGE-ENDS",
+   "source": "Nav III p.142; NXi p.124",
+   "expected": "The ranges run from 500 ft to 2000 nm (NXi: 250 ft to 1000 nm)",
+   "current": "NXi: the smallest range is 500 ft; NXi p.124 gives 250 ft",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi smallest map range 500 ft",
+   "evidence": "strong: NXi p.124 (250 ft)",
+   "correction": "As MAP-F7",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-RANGE-ENDS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F9",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-CLASS-RANGE",
+   "source": "Nav III Table 5-2 p.153; NXi Table 5-2 p.133",
+   "expected": "Each class shows up to its default maximum range: Nav III VOR 150, NDB and intersection 15, airports 50 (small) to 250 (large); NXi VOR 50, NDB and intersection 25, airports 25 to 100",
+   "current": "Classic PFD inset: NDBs show at 10 nm; Nav III p.155 removes inset items two range levels below their Map Setup range (15 nm: above 8 nm)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Classic inset shows NDBs two levels past their range",
+   "evidence": "strong: Nav III p.155",
+   "correction": "Inset class ranges two levels below Map Setup",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-CLASS-RANGE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F10",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-CLASS-RANGE",
+   "source": "Nav III Table 5-2 p.153; NXi Table 5-2 p.133",
+   "expected": "Each class shows up to its default maximum range: Nav III VOR 150, NDB and intersection 15, airports 50 (small) to 250 (large); NXi VOR 50, NDB and intersection 25, airports 25 to 100",
+   "current": "Classic PFD inset: intersections show at 10 nm; Nav III p.155 removes inset items two range levels below their Map Setup range (15 nm: above 8 nm)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Classic inset shows intersections two levels past their range",
+   "evidence": "strong: Nav III p.155",
+   "correction": "As MAP-F9",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-CLASS-RANGE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F11",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-CLASS-RANGE",
+   "source": "Nav III Table 5-2 p.153; NXi Table 5-2 p.133",
+   "expected": "Each class shows up to its default maximum range: Nav III VOR 150, NDB and intersection 15, airports 50 (small) to 250 (large); NXi VOR 50, NDB and intersection 25, airports 25 to 100",
+   "current": "NXi: airports show up to 150 nm; NXi Table 5-2 (p.133) gives 100 nm as the largest airports' default",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi airports show to 150 nm by default",
+   "evidence": "strong: NXi Table 5-2 (100 nm largest)",
+   "correction": "As MAP-F4",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-CLASS-RANGE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F12",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-ORIENT-TEXT",
+   "source": "Nav III p.140 and Figure 5-3; NXi p.119, p.122 and Figure 5-5",
+   "expected": "The orientation is annunciated: NORTH UP, TRK UP, DTK UP or HDG UP, in the upper right corner of the map (NXi: upper left)",
+   "current": "PFD inset: annunciates NORTH UP when the navigation map is HDG UP; Nav III p.141 and NXi p.123: other maps reflect the Navigation Map's orientation",
+   "handling": "accepted alternative form",
+   "classification": 3,
+   "consequence": "PFD inset annunciates NORTH UP when the navigation map is HDG UP",
+   "evidence": "strong: Nav III p.141, NXi p.123",
+   "correction": "The inset follows the navigation map's orientation",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-ORIENT-TEXT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F13",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-ROT",
+   "source": "Nav III pp.140-141; NXi p.122; PHAK ch.16",
+   "expected": "The map is turned so that up is true north (NORTH UP), the ground track (TRK UP), the desired track (DTK UP) or the heading (HDG UP); magnetic references are converted with the variation",
+   "current": "PFD inset: stays north up when the navigation map is HDG UP (same sources as MAP-F12)",
+   "handling": "accepted alternative form",
+   "classification": 3,
+   "consequence": "PFD inset stays north up when the navigation map is HDG UP",
+   "evidence": "strong: Nav III p.141, NXi p.123",
+   "correction": "As MAP-F12",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-ROT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F14",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-ORIENT-MENU",
+   "source": "Nav III p.141 steps 1-6; NXi p.123",
+   "expected": "The Map Setup ORIENTATION field selects each orientation the guide lists (Nav III four, NXi three), and the map turns to it",
+   "current": "NXi: Map Settings also offers DTK UP; NXi pp.119 and 122 list three orientations (North up, Track up, Heading up)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi Map Settings offers DTK UP",
+   "evidence": "strong: NXi pp.119, 122 (three orientations)",
+   "correction": "Offer North, Track and Heading up on the NXi",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-ORIENT-MENU: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
    "id": "SEM-F1",
    "classification": 1,
    "consequence": "Bearings read differently from the unit (25° for 025°); a misread is unlikely but the format departs from the figure",

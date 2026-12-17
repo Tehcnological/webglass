@@ -219,3 +219,10 @@ Every case on this page passes in Chromium, Firefox and WebKit after these chang
 | FPL ETE/ETA neighbors | A cell belongs to the heading nearest its center (bands split at the midpoints between headings). With the NXi's spacing the old slack already stopped short of the midpoint, and NXi ETA carries am/pm (finding FPL-F16), so the case passes before and after: the band is defensive. | ETE value drawn in the ETA band |
 | AUX label-to-value distance | Not changed. The first run right of a label is the next column's label when the value is blank, which fails its parser (fail closed). A geometric column band (values left of where the next column's labels start, on any row) was tried and broke System Setup, whose values run past other labels' left edges; a band from the guide's page layouts would be needed. | none |
 
+
+### Observation fixes reported by the map author
+
+- A filled shape hit where its fill is not (a tick drawn as a path that names a fill, hit on its 1 px stroke) now paints only its stroke there, and the thin-stroke rule applies. Before, any fill made the shape cover the glyph, and a label crossed by such a tick was illegible.
+- Contrast was taken at a run's center only, so a white label over a small white arrowhead at its center read as contrast 1.0. A run whose center fails now passes if at least 70% of its glyphs stand out from what is under each of them (no translucent layer over it). A label mostly over a fill of its own color stays illegible.
+
+Each has an extraction case that fails before the change and passes after it: two controls, plus one negative case (a label on a box of its own color).
