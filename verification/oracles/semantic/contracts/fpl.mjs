@@ -234,7 +234,10 @@ function listRows(L, blanks = false) {
 }
 const escape = s => s.replace(/[-()[\]{}.*+?^$|\\]/g, m => "\\" + m);
 
-const cellOf = (L, items, h, slack) => (h ? items.filter(c => near(c, h, slack ?? h.h * 1.2)).sort((a, b) => Math.abs(a.cx - h.cx) - Math.abs(b.cx - h.cx))[0] ?? null : null);
+// A cell belongs to one column: the heading nearest its center (bands split at the midpoints between headings), so a
+// blank cell never takes its neighbor's value.
+const ownHeading = (L, c) => Object.values(L.H).filter(Boolean).sort((a, b) => Math.abs(c.cx - a.cx) - Math.abs(c.cx - b.cx))[0];
+const cellOf = (L, items, h, slack) => (h ? items.filter(c => near(c, h, slack ?? h.h * 1.2) && ownHeading(L, c) === h).sort((a, b) => Math.abs(a.cx - h.cx) - Math.abs(b.cx - h.cx))[0] ?? null : null);
 
 // Distance cell text: "23.5NM", "204.6nm", or a bare number (one finding).
 function disValue(s) {

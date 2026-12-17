@@ -552,6 +552,121 @@
     "requirement": 7
    },
    "minCases": 20
+  },
+  {
+   "id": "SEM-EXTRACT",
+   "status": "registered",
+   "contracts": [],
+   "module": "test/browser/semantic-extract.mjs",
+   "page": "semantic-extract.html",
+   "author": "independent (extraction audit)",
+   "environments": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "expect": "pass",
+   "cases": [
+    "Extraction: display:none on an ancestor hides the run",
+    "Extraction: visibility:hidden on an ancestor hides the run",
+    "Extraction: opacity 0 on an ancestor hides the run",
+    "Extraction: a clipPath on an ancestor that excludes the run hides it",
+    "Extraction: nested clipPaths on two ancestors, each admitting part of the display, whose intersection excludes the run, hide it",
+    "Extraction: an opaque later sibling drawn over the run hides it",
+    "Extraction: an HTML element with a background over the svg hides the run",
+    "Extraction: text in nearly the color of the shape behind it is not legible",
+    "Extraction: a run translated off the display is not legible",
+    "Extraction: a run scaled to zero is not legible",
+    "Extraction: a run of font-size 0 is not legible",
+    "Extraction: a run outside the viewBox is not legible",
+    "Extraction: an SVG image drawn over the run hides it",
+    "Extraction: pointer-events:none does not hide a painted run",
+    "Extraction: a thin line (fill none) drawn across a run leaves it legible",
+    "Extraction: text on a textPath is read",
+    "Extraction: rotation is reported (90 and 180 degrees) so contracts can reject turned text",
+    "Extraction: tspans placed with dy are separate runs at their own rows",
+    "Extraction: of two identical runs, a decoy clipped away is not read and the visible one keeps its own position",
+    "Extraction: a shape with display:none is not shown",
+    "Extraction: opacity 0.02 on an ancestor hides the run",
+    "Extraction: fill-opacity 0.02 hides the run",
+    "Extraction: a fill with alpha 0.03 hides the run",
+    "Extraction: a mask that removes the run hides it",
+    "Extraction: a run clipped to its left 72% (4500 shows as 450) is not read as 4500",
+    "Extraction: a run 40% past the display's right edge (4500 shows as 45) is not read as 4500",
+    "Extraction: a run of font-size 1px is not legible",
+    "Extraction: a run scaled by 0.02 is not legible",
+    "Extraction: a gradient-filled rectangle drawn over the run hides it",
+    "Extraction: a pattern-filled rectangle drawn over the run hides it",
+    "Extraction: an HTML image over the svg hides the run",
+    "Extraction: an HTML canvas painted over the svg hides the run",
+    "Extraction: white text on a white SVG image behind it is not legible",
+    "Extraction: white text on a white gradient behind it is not legible",
+    "Extraction: dark gray text over a 5% white rectangle (effective contrast 1.7) is not legible",
+    "Extraction: two different values drawn over each other (garbled) are not legible",
+    "Extraction: hairline stroke-only text (stroke 0.05 px, no fill) is not legible",
+    "Extraction: letter-spacing that piles the glyphs on each other is not legible",
+    "Extraction: glyphs placed out of order with an x list (123 painted as 132) are not read as 123",
+    "Extraction: bidi override right to left (123 painted as 321) is not read as 123",
+    "Extraction: text mirrored top to bottom is not reported as upright",
+    "Extraction: a thin line with an inherited fill it cannot paint, drawn across a run, leaves it legible",
+    "Extraction: a 30% black veil over white text leaves it legible",
+    "Extraction: a visible run inside a hidden group (visibility:visible overrides) is legible",
+    "Extraction: text drawn through <use> is read",
+    "Extraction: HTML text in a foreignObject is read",
+    "Extraction: text painted on a canvas over the display is read",
+    "Extraction: a shape clipped away entirely is not legible",
+    "Extraction: a shape under an opaque later shape is not legible",
+    "Extraction: a shape at opacity 0.02 is not legible",
+    "Association: PFD altitude tape and readout covered by a gradient-filled box (pilot sees no altitude) fails the altitude checks",
+    "Association: NXi PFD airspeed 'failed' as a translucent red box over a still readable tape fails FAIL-ASI",
+    "Association: NXi PFD 500 px wide, heading 'failed' with the heading still legible in its box fails FAIL-HDG (pixel threshold)",
+    "Association: PFD HSI with its center blacked out (no deviation dots or bar visible) fails the CDI checks",
+    "Association: classic PFD NAV1 'failed' with a red X over NAV2 and NAV1's frequencies still shown fails RAD-FAIL",
+    "Association: NRST selected airport's elevation moved out of its information box onto the map fails NRST-APT-INFO",
+    "Association: NRST bearings exchanged between two list rows are caught (row association)"
+   ],
+   "requirements": [],
+   "evidence": {},
+   "minCases": 57,
+   "note": "Adversarial fixtures for the extractor itself (EXTRACTION-AUDIT.md); all pass since the extractor fixes of the audit response."
+  },
+  {
+   "id": "SEM-EIS",
+   "status": "development",
+   "contracts": [
+    "contracts/eis.mjs"
+   ],
+   "module": "test/browser/semantic-eis.mjs",
+   "page": "semantic-eis.html",
+   "author": "independent (EIS)",
+   "environments": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "expect": "pass",
+   "cases": [],
+   "requirements": [],
+   "evidence": {}
+  },
+  {
+   "id": "SEM-MAP",
+   "status": "development",
+   "contracts": [
+    "contracts/map.mjs"
+   ],
+   "module": "test/browser/semantic-map.mjs",
+   "page": "semantic-map.html",
+   "author": "independent (maps)",
+   "environments": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "expect": "pass",
+   "cases": [],
+   "requirements": [],
+   "evidence": {}
   }
  ]
 }

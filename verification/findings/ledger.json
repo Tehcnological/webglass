@@ -100,6 +100,28 @@
    "status": "open"
   },
   {
+   "id": "SEM-F10",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "nrst"
+   ],
+   "assertion": "NRST-RWY-ARROW",
+   "source": "Nav III Figure 5-37 (15-33 with an arrow, one runway of several); the arrow's meaning is read from the figure",
+   "expected": "With the cursor on the runway, an arrow beside it shows each side with more runways to scroll to, and none at either end",
+   "current": "NXi Nearest Airports draws the runway scroll arrows on both sides whatever runways remain (a single-runway airport shows both)",
+   "handling": "waived field",
+   "classification": 2,
+   "consequence": "NXi runway arrows suggest more runways that do not exist",
+   "evidence": "moderate: requirement read from Figure 5-37",
+   "correction": "Draw each arrow only when that side has runways",
+   "classificationName": "Probable defect, more evidence needed",
+   "feature": "nrst",
+   "verification": "Contract nrst assertion NRST-RWY-ARROW: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
    "id": "SEM-F8",
    "profiles": [
     "classic",
@@ -1463,6 +1485,51 @@
    "classificationName": "Missing portion of a supported feature",
    "feature": "pfd-tmr",
    "verification": "Contract pfd-tmr assertion TMR-MENU: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-R2",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "radios",
+    "radios"
+   ],
+   "assertion": "RAD-STBY-NXI",
+   "source": "NXi 190-02177-00 pp.96 (COM), 101 (NAV)",
+   "expected": "NXi: the standby frequency in the tuning box is white, the other standby gray",
+   "current": "NXi: the NAV standby outside the tuning box is white, where the guide makes it gray (NXi p.101)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi NAV standby outside the tuning box is white: the tuned radio is harder to tell",
+   "evidence": "strong: NXi p.101",
+   "correction": "Gray for the untuned NAV standby",
+   "classificationName": "Confirmed defect",
+   "feature": "radios",
+   "verification": "Contract radios assertion RAD-STBY-NXI: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-R1",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "radios"
+   ],
+   "assertion": "RAD-FAIL-BLANK",
+   "source": "Interpretation of Nav III Figure 1-13 (the figure's crossed fields show no values); a failed receiver's data is invalid",
+   "expected": "A failed radio's frequencies are no longer readable",
+   "current": "Classic: a failed radio's frequencies stay readable under its red X (the NXi blanks them)",
+   "handling": "waived field",
+   "classification": 2,
+   "consequence": "A failed radio's frequencies stay readable under the red X: a pilot may read invalid data",
+   "evidence": "moderate: Nav III Figure 1-13 shows crossed fields without values; requirement-level",
+   "correction": "Blank a failed radio's frequencies, as the NXi does",
+   "classificationName": "Probable defect, more evidence needed",
+   "feature": "radios",
+   "verification": "Contract radios assertion RAD-FAIL-BLANK: remove the finding when corrected; the case must then pass without it",
    "status": "open"
   },
   {

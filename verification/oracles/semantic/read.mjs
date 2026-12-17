@@ -8,8 +8,19 @@
 export const level = (a, b) => Math.abs(a.cy - b.cy) <= Math.max(a.h, b.h) * 0.45;
 
 // Runs level with `anchor` and to its right (the anchor excluded), left to right.
-export function rowRight(items, anchor) {
-  return items.filter(i => i !== anchor && level(i, anchor) && i.x >= anchor.x + anchor.w * 0.5).sort((a, b) => a.x - b.x);
+// `right`, when given, is the right edge of the frame the row is drawn in: runs past it belong to something else.
+export function rowRight(items, anchor, right = Infinity) {
+  return items.filter(i => i !== anchor && level(i, anchor) && i.x >= anchor.x + anchor.w * 0.5 && i.x + i.w <= right + 1).sort((a, b) => a.x - b.x);
+}
+
+// The frame a list, box or window is drawn in: the smallest stroked shape around every item, at least six text
+// heights wide (so a cursor box around one entry is not taken for it). Null when none is drawn.
+export function frameAround(shapes, items) {
+  if (!items.length) return null;
+  const l = Math.min(...items.map(i => i.x)), t = Math.min(...items.map(i => i.y));
+  const r = Math.max(...items.map(i => i.x + i.w)), b = Math.max(...items.map(i => i.y + i.h)), h = Math.max(...items.map(i => i.h));
+  return shapes.filter(s => s.shown && s.stroke && s.w >= h * 6 && s.x <= l + 0.5 && s.y <= t + 0.5 && s.x + s.w >= r - 0.5 && s.y + s.h >= b - 0.5)
+    .sort((p, q) => p.w * p.h - q.w * q.h)[0] ?? null;
 }
 
 // Runs level with `anchor` on either side (the anchor included), left to right.

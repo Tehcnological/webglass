@@ -10,8 +10,8 @@
 //   NXi 190-02177-00 Rev. A: pp.46-47 airspeed, p.50 altimeter, p.53 HSI, Table 1-1 (p.12) failure flags.
 
 import { wrap360 } from "../model.mjs";
-import { colorName, level } from "../read.mjs";
-import { observeShapes, observeTexts } from "../observe.mjs";
+import { colorName, level, boxAround } from "../read.mjs";
+import { observeShapes, observeTexts, pathPoints } from "../observe.mjs";
 import { rng } from "../scenario.mjs";
 
 export const assertions = [
@@ -34,6 +34,7 @@ export const assertions = [
   { id: "HSI-CRS-PTR", evidence: "independent", text: "The course pointer's head points to the selected course on the rose, in the source's color (magenta GPS, green VOR/LOC)", source: "Nav III pp.57-59; IFH ch.6" },
   { id: "HSI-CDI-INVALID", evidence: "requirement", text: "With the deviation invalid, no deviation bar", source: "README (CDI removed when invalid); Nav III p.62 shows no bar with no signal" },
   { id: "FAIL-ASI", evidence: "independent", text: "Failed airspeed: no airspeed values and a red X over the tape (Classic: with AIRSPEED FAIL; NXi: the X alone); values return on recovery", source: "Nav III Figure 1-13; NXi Table 1-1 (p.12)" },
+  { id: "FAIL-ASI-TAS", evidence: "requirement", text: "Failed airspeed: no true airspeed value either", source: "README (a failed airspeed blanks TAS); TAS is computed from the failed air data" },
   { id: "FAIL-ALT", evidence: "independent", text: "Failed altitude: no altitude values and a red X over the tape (Classic: with ALTITUDE FAIL; NXi: the X alone), the baro setting stays; values return on recovery", source: "Nav III Figure 1-13; NXi Table 1-1 (p.12)" },
   { id: "FAIL-HDG", evidence: "independent", text: "Failed heading: Classic a yellow HDG flag over the rose, no rose labels (graduations only) and the course pointer unturned, straight up; NXi a red X over the heading box; no heading value in the box, also while the heading keeps changing; the HDG and CRS readouts and the other instruments still update; the rose returns, turned to the latest heading, on recovery", source: "Nav III Figure 1-13; IFH FAA-H-8083-15B Figure 7-73 (p.7-58); NXi Table 1-1 (p.12)" },
   { id: "FAIL-ISOLATE", evidence: "independent", text: "A failure removes only its own instrument's values: the others still read correctly", source: "Nav III Figure 1-13 (each flag names its LRU)" },
@@ -260,9 +261,11 @@ export function check(texts, sc, page, profile, R, _sel, d) {
   // Airspeed.
   const asi = readTape(texts, { step: 10, region: left, span: 60 });
   if (failed === "airspeed") {
+    // The true airspeed is derived from the failed air data: it goes too (requirement: README, failed data blanked).
+    R.check("FAIL-ASI-TAS", !texts.some(t => /^\d+\s*KT$/i.test(t.text) && left(t) && texts.some(u => u.text === "TAS" && level(u, t))), "airspeed failed, but a true airspeed still shows", "tas");
     R.check("FAIL-ASI", !asi, `airspeed failed, but a tape of ${asi?.values} still shows`, "tape");
     if (profile === "classic") R.check("FAIL-ASI", flag(texts, "AIRSPEED"), "airspeed failed, no AIRSPEED FAIL flag", "flag");
-    R.check("FAIL-ASI", redX(shapes, left), "airspeed failed, no red X over the tape", "x");
+    R.check("FAIL-ASI", redX(shapes, left, d.svg), "airspeed failed, no red X over the tape", "x");
   } else if (R.check(failed ? "FAIL-ISOLATE" : "ASI-SCALE", asi, `no airspeed tape (ias ${sc.ias})`, "tape")) {
     R.check("ASI-SCALE", asi.b < 0 && (asi.items.length < 3 || asi.resid < 3), `airspeed tape not linear with higher speeds up (slope ${asi.b.toFixed(3)}, residual ${asi.resid.toFixed(1)} px)`, "linear");
     R.check("ASI-SCALE", asi.values.every((v, i) => !i || v - asi.values[i - 1] <= 30), `airspeed labels ${asi.values} skip more than the readout covers`, "step");
@@ -288,12 +291,18 @@ export function check(texts, sc, page, profile, R, _sel, d) {
 
   // Altitude.
   const alt = readTape(texts, { step: 100, region: right, span: 600 });
-  const baro = texts.find(t => t.text.toUpperCase() === sc.baro.toFixed(2) + "IN");
+  // The baro setting is under the tape (Nav III Figure 1-13): below its lowest label and within its width, or below the
+  // failure X where the tape was.
+  const xs = shapes.filter(s => s.shown && colorName(s.stroke ?? s.fill) === "red" && right(s) && s.w > 20 && s.h > 20);
+  const xb = xs.length && { y: Math.min(...xs.map(s => s.y)), b: Math.max(...xs.map(s => s.y + s.h)), l: Math.min(...xs.map(s => s.x)), r: Math.max(...xs.map(s => s.x + s.w)) };
+  const under = alt ? { top: alt.yAt(alt.values[0]), l: alt.x - alt.labelH * 2, r: alt.right + alt.labelH * 4 }
+    : xb ? { top: xb.y + (xb.b - xb.y) * 0.8, l: xb.l - 40, r: xb.r + 40 } : null;
+  const baro = texts.find(t => t.text.toUpperCase() === sc.baro.toFixed(2) + "IN" && right(t) && (!under || (t.cy > under.top && t.cx > under.l && t.cx < under.r)));
   R.check(failed === "altitude" ? "FAIL-ALT" : "ALT-BARO", baro, `baro setting ${sc.baro.toFixed(2)}IN not shown${failed === "altitude" ? " under the failed altimeter" : ""}`, "baro");
   if (failed === "altitude") {
     R.check("FAIL-ALT", !alt, `altitude failed, but a tape of ${alt?.values} still shows`, "tape");
     if (profile === "classic") R.check("FAIL-ALT", flag(texts, "ALTITUDE"), "altitude failed, no ALTITUDE FAIL flag", "flag");
-    R.check("FAIL-ALT", redX(shapes, right), "altitude failed, no red X over the tape", "x");
+    R.check("FAIL-ALT", redX(shapes, right, d.svg), "altitude failed, no red X over the tape", "x");
   } else if (R.check(failed ? "FAIL-ISOLATE" : "ALT-SCALE", alt, `no altitude tape (alt ${sc.alt})`, "tape")) {
     R.check("ALT-SCALE", alt.b < 0 && alt.resid < 3, `altitude tape not linear with higher altitudes up (residual ${alt.resid.toFixed(1)} px)`, "linear");
     R.check("ALT-SCALE", alt.values.every((v, i) => !i || v - alt.values[i - 1] <= 300), `altitude labels ${alt.values} skip more than the readout covers`, "step");
@@ -310,15 +319,26 @@ export function check(texts, sc, page, profile, R, _sel, d) {
     }
   }
   // The guides give the selected altitude's colors only while alerting (Nav III p.75), so only its value is checked.
-  if (sc.selectedAlt !== null && failed !== "altitude") R.check("ALT-SEL", texts.some(t => t.text === String(sc.selectedAlt) && right(t) && (!alt || t.cy < alt.yAt(alt.values.at(-1)))), `selected altitude ${sc.selectedAlt} not shown above the tape`, "value");
+  // In its own box (not a tape label), the box above the tape's topmost label.
+  if (sc.selectedAlt !== null && failed !== "altitude") {
+    const top = alt && alt.yAt(alt.values.at(-1));
+    const sel = texts.filter(t => t.text === String(sc.selectedAlt) && right(t) && !alt?.items.some(l => l.parts.includes(t))).find(t => {
+      const b = boxAround(shapes, t);
+      return b && (alt ? t.cy < top && b.y + b.h <= top + alt.labelH * 0.5 : true);
+    });
+    R.check("ALT-SEL", sel, `selected altitude ${sc.selectedAlt} not shown in a box above the tape`, "value");
+  }
 
   // Heading.
   const rose = readRose(texts, sc.heading);
   const hdgBox = texts.filter(t => /^\d{3}°$/.test(t.text) && rose.fit && Math.abs(t.cx - rose.fit.cx) < rose.fit.r * 0.35 && t.cy < rose.fit.cy - rose.fit.r * 0.8);
   if (failed === "heading") {
     if (profile === "classic") R.check("FAIL-HDG", texts.some(t => t.text === "HDG" && colorName(t.color) === "yellow"), "heading failed, no yellow HDG flag", "flag");
-    else R.check("FAIL-HDG", redX(shapes, t => t.cx > W * 0.3 && t.cx < W * 0.6 && t.w < W * 0.15), "heading failed, no red X over the heading box", "flag");
-    R.check("FAIL-HDG", !texts.some(t => degMatch(t.text, sc.heading) && t.h > 30 && !texts.some(u => u.text === "HDG" && level(u, t))), `heading failed, but the heading ${deg3(sc.heading)} still shows`, "value");
+    else R.check("FAIL-HDG", redX(shapes, t => t.cx > W * 0.3 && t.cx < W * 0.6 && t.w < W * 0.15, d.svg), "heading failed, no red X over the heading box", "flag");
+    // Any legible reading of the heading that is not one of the labeled readouts (HDG, CRS, DTK, BRG) is the heading
+    // still shown, whatever its size.
+    const labeled = t => texts.some(u => /^(HDG|CRS|DTK|BRG)$/.test(u.text) && level(u, t) && u.x < t.x);
+    R.check("FAIL-HDG", !texts.some(t => degMatch(t.text, sc.heading) && !labeled(t)), `heading failed, but the heading ${deg3(sc.heading)} still shows`, "value");
     // IFH Figure 7-73 (AHRS failed, the Classic G1000): the rose keeps its graduations but no labels, and the course
     // pointer stands straight up, unturned. No label may show turned for the heading, nor upright as an unturned rose.
     if (profile === "classic") {
@@ -354,8 +374,10 @@ function checkCdi(shapes, texts, sc, rose, R, unturned) {
   if (rose?.fit) ({ cx, cy, r } = rose.fit);
   else if (unturned) {
     // No labels to fit: the center is the middle of the four deviation dots, level across an unturned rose.
-    const dots = shapes.filter(s => s.shown && (colorName(s.fill) === "white" || (!s.fill && colorName(s.stroke) === "white")) && s.w > 4 && Math.abs(s.w - s.h) < s.w * 0.25 && s.w < 40);
-    const rows = dots.map(d => dots.filter(e => Math.abs(e.cy - d.cy) < 3)).filter(g => g.length === 4).sort((a, b) => b[0].cy - a[0].cy);
+    const dots = shapes.filter(s => s.shown && (colorName(s.fill) === "white" || (!s.fill && colorName(s.stroke) === "white")) && s.w > 4 && Math.abs(s.w - s.h) < s.w * 0.25 && s.w < 40 && s.legible);
+    // The CDI's row: four level dots spaced -2, -1, +1, +2 (the middle gap twice the outer ones).
+    const cdiRow = g => { const x = g.map(d => d.cx).sort((a, b) => a - b), [a, b, c] = [x[1] - x[0], x[2] - x[1], x[3] - x[2]]; return Math.abs(a - c) < a * 0.15 && Math.abs(b - 2 * a) < a * 0.3; };
+    const rows = dots.map(d => dots.filter(e => Math.abs(e.cy - d.cy) < 3)).filter(g => g.length === 4 && cdiRow(g));
     if (!R.check("FAIL-HDG", rows.length, "heading failed: no level row of four deviation dots (an unturned course)", "unturned")) return;
     const g = rows[0].sort((a, b) => a.cx - b.cx);
     cx = (g[1].cx + g[2].cx) / 2; cy = g[0].cy; r = (g[3].cx - g[0].cx) / 4 * 3.6;
@@ -364,14 +386,14 @@ function checkCdi(shapes, texts, sc, rose, R, unturned) {
   const dir = (sc.course - sc.heading) * Math.PI / 180; // clockwise from up
   const ux = Math.sin(dir), uy = -Math.cos(dir);        // along the course
   const ax = Math.cos(dir), ay = Math.sin(dir);         // square to it, to the right
-  const dots = shapes.filter(s => s.shown && (colorName(s.fill) === "white" || (!s.fill && colorName(s.stroke) === "white")) && s.w < r * 0.2 && s.w > r * 0.03 && Math.abs(s.w - s.h) < s.w * 0.25 && Math.hypot(s.cx - cx, s.cy - cy) < r * 0.75)
+  const dots = shapes.filter(s => s.shown && (colorName(s.fill) === "white" || (!s.fill && colorName(s.stroke) === "white")) && s.w < r * 0.2 && s.w > r * 0.03 && Math.abs(s.w - s.h) < s.w * 0.25 && Math.hypot(s.cx - cx, s.cy - cy) < r * 0.75 && s.legible)
     .map(s => ({ s, along: (s.cx - cx) * ax + (s.cy - cy) * ay, off: (s.cx - cx) * ux + (s.cy - cy) * uy }))
-    .filter(d => Math.abs(d.off) < r * 0.05 && Math.abs(d.along) > r * 0.05);
-  if (!R.check(unturned ? "FAIL-HDG" : "HSI-CDI-DOTS", dots.length === 4, `${dots.length} deviation dots square to the course ${sc.course} (heading ${sc.heading}), expected 4`, "count")) return;
+    .filter(d => Math.abs(d.off) < r * 0.12 && Math.abs(d.along) > r * 0.05); // the rose center is fitted from rotated labels, whose boxes differ a little by engine
+  if (!R.check(unturned ? "FAIL-HDG" : "HSI-CDI-DOTS", dots.length === 4, `${dots.length} deviation dots square to the course ${sc.course} (heading ${sc.heading}), expected 4 (white circles near the center: ${shapes.filter(s => s.shown && s.w < r * 0.2 && s.w > r * 0.03 && Math.abs(s.w - s.h) < s.w * 0.25 && Math.hypot(s.cx - cx, s.cy - cy) < r * 0.75 && (colorName(s.fill) === "white" || colorName(s.stroke) === "white")).map(s => `${s.cx | 0},${s.cy | 0} legible ${s.legible}`).join("; ")}; r ${r | 0})`, "count")) return;
   const pos = dots.map(d => d.along).sort((a, b) => a - b), spacing = (pos[3] - pos[0]) / 4;
   R.check("HSI-CDI-DOTS", pos.every((p, i) => Math.abs(p - [-2, -1, 1, 2][i] * spacing) < spacing * 0.1), `deviation dots at ${pos.map(p => (p / spacing).toFixed(2))} dot spacings, expected -2,-1,1,2`, "spacing");
   // The deviation bar: a long, thin shape of the source's color, parallel to the course, off the center line.
-  const bars = shapes.filter(s => s.shown && (colorName(s.stroke) === srcColor || colorName(s.fill) === srcColor) && Math.max(s.w, s.h) > r * 0.4 && Math.hypot(s.cx - cx, s.cy - cy) < r * 0.6)
+  const bars = shapes.filter(s => s.shown && (colorName(s.stroke) === srcColor || colorName(s.fill) === srcColor) && Math.max(s.w, s.h) > r * 0.4 && Math.hypot(s.cx - cx, s.cy - cy) < r * 0.6 && s.legible)
     .map(s => ({ s, along: (s.cx - cx) * ax + (s.cy - cy) * ay }))
     .filter(b => Math.abs(b.along) > spacing * 0.08);
   if (!sc.cdiValid) { R.check("HSI-CDI-INVALID", !bars.length, `deviation invalid, but a bar shows ${(bars[0]?.along / spacing).toFixed(2)} dots off center`, "bar"); return; }
@@ -382,7 +404,7 @@ function checkCdi(shapes, texts, sc, rose, R, unturned) {
     R.check("HSI-CDI-DEV", best && Math.abs(best.along / spacing - want) < 0.12, `deviation bar ${best ? (best.along / spacing).toFixed(2) : "missing"} dots, expected ${want} (course ${sc.course}, heading ${sc.heading})`, "offset");
   }
   // The course pointer's head: a filled shape of the source color on the course line, toward the course.
-  const heads = shapes.filter(s => s.shown && colorName(s.fill) === srcColor && Math.max(s.w, s.h) < r * 0.45)
+  const heads = shapes.filter(s => s.shown && colorName(s.fill) === srcColor && Math.max(s.w, s.h) < r * 0.45 && s.legible)
     .map(s => ({ s, along: (s.cx - cx) * ux + (s.cy - cy) * uy, off: (s.cx - cx) * ax + (s.cy - cy) * ay }))
     .filter(h => Math.abs(h.off) < r * 0.08);
   // Another filled shape of that color can lie on the line behind the center (the NXi draws one), so only the head's
@@ -401,15 +423,24 @@ function flag(texts, word) {
 }
 
 // A red X: two red strokes crossing each other over the region.
-function redX(all, region) {
-  const shapes = all.filter(s => s.shown && colorName(s.stroke ?? s.fill) === "red" && region(s) && s.w > 30 && s.h > 30);
-  return shapes.length >= 1;
+function redX(all, region, svg) {
+  // Two red strokes crossing: from each red shape's outline, the direction of its segments; an X has both diagonals,
+  // in one path or two, over the same place.
+  const red = all.filter(s => s.shown && colorName(s.stroke ?? s.fill) === "red" && region(s) && s.w > 20 && s.h > 20 && s.legible);
+  const diag = red.map(s => {
+    const p = pathPoints(svg, s.el, 24), signs = new Set();
+    for (let i = 1; i < p.length; i++) { const dx = p[i].x - p[i - 1].x, dy = p[i].y - p[i - 1].y; if (Math.abs(dx) > 1 && Math.abs(dy) > 1) signs.add(Math.sign(dx * dy)); }
+    return { s, signs };
+  });
+  if (diag.some(d => d.signs.size === 2)) return true;
+  const box = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  return diag.some(a => a.signs.has(1) && diag.some(b => b.signs.has(-1) && box(a.s, b.s)));
 }
 
 const magentaNear = (all, region) => all.filter(s => s.shown && region(s) && (colorName(s.fill) === "magenta" || colorName(s.stroke) === "magenta"));
 // The magenta trend vector beside a tape: a thin vertical magenta shape with one end at the pointer's center line.
 function trend(all, tape, center, region) {
-  const shapes = all.filter(s => s.shown && region(s) && (colorName(s.fill) === "magenta" || colorName(s.stroke) === "magenta") && s.w < tape.labelH * 0.5 && s.h > 2 && s.cx > tape.x - tape.labelH * 3 && s.cx < tape.right + tape.labelH * 3);
+  const shapes = all.filter(s => s.shown && region(s) && (colorName(s.fill) === "magenta" || colorName(s.stroke) === "magenta") && s.w < tape.labelH * 0.5 && s.h > 2 && s.cx > tape.x - tape.labelH * 3 && s.cx < tape.right + tape.labelH * 3 && s.legible);
   for (const s of shapes) {
     const top = s.y, bottom = s.y + s.h;
     const tol = tape.labelH * 0.2;
