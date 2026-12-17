@@ -10,28 +10,6 @@
  },
  "findings": [
   {
-   "id": "SEM-F2",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "nrst"
-   ],
-   "assertion": "NRST-EMPTY",
-   "source": "Nav III pp.170, 172 (NONE WITHIN 200NM), 175, 177, 179",
-   "expected": "With none in range, the page says so",
-   "current": "Classic Nearest Intersections shows nothing when no intersection is within 200 nm",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "An empty intersection list gives no indication that none is in range",
-   "evidence": "strong: Nav III p.175",
-   "correction": "Show the guide's no-intersections text when none is within 200 nm",
-   "classificationName": "Confirmed defect",
-   "feature": "nrst",
-   "verification": "Contract nrst assertion NRST-EMPTY: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "SEM-F3",
    "profiles": [
     "classic"
@@ -1905,6 +1883,16 @@
    "classificationName": "Confirmed defect",
    "status": "resolved",
    "resolution": "NDB frequency to one decimal on the WPT pages, Nav III Figure 5-41 (521.0)"
+  },
+  {
+   "id": "SEM-F2",
+   "classification": 1,
+   "consequence": "An empty intersection list gives no indication that none is in range",
+   "evidence": "strong: Nav III p.175",
+   "correction": "Show the guide's no-intersections text when none is within 200 nm",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic Nearest Intersections says NONE WITHIN 200NM with none in range, Nav III p.175"
   },
   {
    "id": "SEM-P5",

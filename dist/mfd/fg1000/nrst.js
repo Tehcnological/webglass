@@ -36,7 +36,8 @@ export class NearestNavDraw extends PageDraw {
         this.list.draw(v.items.map((n) => ({ ID: n.item.id, CRS: brg(n.brg), DST: dis(n.dist) })), v.crsr && v.grp === "LIST", hl, { sel: v.sel });
         const p = v.point;
         this.p.text("Name", p ? (p.name ?? "").toUpperCase() : "NONE WITHIN 200NM");
-        this.p.text("Lat", p ? latLon(p.lat, "N", "S") : "");
+        // The intersection page has no name field: with none in range its first information line says so (Nav III p.175).
+        this.p.text("Lat", p ? latLon(p.lat, "N", "S") : v.type === "FIX" ? "NONE WITHIN 200NM" : "");
         this.p.text("Lon", p ? latLon(p.lon, "E", "W") : "");
         this.p.text("Freq", p?.freq ? (v.type === "VOR" ? navFreq(p.freq) : p.freq) : "");
         hl.set(this.p.el("Freq"), v.crsr && v.grp === "FREQ" && !!p?.freq);
