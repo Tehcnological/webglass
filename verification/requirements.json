@@ -1394,14 +1394,15 @@
    "evidence": "independent",
    "criticality": "critical",
    "checks": [
-    "test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks",
-    "test/browser/verify.mjs::Classic HSI: heading, signal and receiver failures have distinct indications"
+    "test/attitude-heading-failure.test.mjs::the rose's labels are text and its ticks paths, and the heading readout exists",
+    "test/browser/verify.mjs::Classic HSI: heading, signal and receiver failures have distinct indications",
+    "test/browser/gaps.mjs::Gaps B36: Classic heading failure removes the compass rose's labels, keeping its graduations"
    ],
    "implementation": [
     "src/glass-pfd.ts"
    ],
    "exceptions": [
-    "Only a source-text regex test: proves the text exists, not the behavior. (attitude-heading-failure 29); the browser case adds rendered evidence.",
+    "The source-text pins were replaced by rendered checks (Gaps B36, SEM-PFD FAIL-HDG); verification/defects/B36-REPLACEMENT.md shows they detect every behavior change the pins detected.",
     "The trainer's magnetometer failure was not checked."
    ]
   },

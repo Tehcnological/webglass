@@ -367,6 +367,16 @@ export const cases = {
       check(graduations(), "graduations removed with the labels");
       pfd.set({ failed: {} });
       check(labels().filter(n => onRose(mid(n))).length === 12, "rose labels not restored when heading recovers");
+      // An attitude failure alone leaves heading valid (IFH Figure 7-73 removes heading only with the AHRS's heading), so
+      // the heading readout above the rose and the rose's labels stay. Closes B36 subsumption variant V6
+      // (verification/defects/b36-subsumption.json): the readout hidden on the wrong failure.
+      const readout = () => [...pfd.svg.querySelectorAll("text")].filter(n => /^\d{3}°?$/.test(n.textContent.trim()) && visible(n))
+        .filter(n => { const m = mid(n); return Math.abs(m.x - cx) < 0.25 * r && m.y < cy; }).map(n => n.textContent.trim());
+      const valid = readout();
+      check(valid.length === 1, "one heading readout above the rose with a valid heading: " + valid);
+      pfd.set({ failed: { attitude: true } });
+      check(readout().join() === valid.join(), `heading readout with attitude failed alone: ${readout()}, expected ${valid}`);
+      check(labels().filter(n => onRose(mid(n))).length === 12, "rose labels removed by an attitude failure alone");
     } finally { pfd.destroy(); }
   },
 

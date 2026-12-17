@@ -1,0 +1,347 @@
+{
+ "gates": [
+  "unit",
+  "browser",
+  "semantic"
+ ],
+ "baseline_clean": true,
+ "baseline": {
+  "id": "baseline",
+  "gates": {
+   "build": {
+    "failed": false,
+    "detail": []
+   },
+   "unit": {
+    "failed": false,
+    "detail": []
+   },
+   "browser": {
+    "failed": false,
+    "detail": []
+   },
+   "semantic": {
+    "failed": false,
+    "detail": []
+   }
+  },
+  "failures": [],
+  "as_intended": [],
+  "detected": false,
+  "detected_as_intended": false
+ },
+ "defects": [
+  {
+   "id": "V1",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": false,
+     "detail": []
+    },
+    "browser": {
+     "failed": true,
+     "detail": [
+      "failed: Gaps B36: Classic heading failure removes the compass rose's labels, keeping its graduations"
+     ]
+    },
+    "semantic": {
+     "failed": true,
+     "detail": [
+      "failed: SEM-PFD: chromium: failed: Semantic PFD: classic tapes, rose and readouts read the scenario's airspeed, altitude, heading and selections; a failure flags only its instrument and recovery shows new values (generated scenarios)"
+     ]
+    }
+   },
+   "failures": [
+    "browser:failed: Gaps B36: Classic heading failure removes the compass rose's labels, keeping its graduations",
+    "semantic:failed: SEM-PFD: chromium: failed: Semantic PFD: classic tapes, rose and readouts read the scenario's airspeed, altitude, heading and selections; a failure flags only its instrument and recovery shows new values (generated scenarios)"
+   ],
+   "as_intended": [],
+   "detected": true,
+   "detected_as_intended": true
+  },
+  {
+   "id": "V2",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": false,
+     "detail": []
+    },
+    "browser": {
+     "failed": true,
+     "detail": [
+      "failed: Gaps B36: Classic heading failure removes the compass rose's labels, keeping its graduations"
+     ]
+    },
+    "semantic": {
+     "failed": true,
+     "detail": [
+      "failed: SEM-PFD: chromium: failed: Semantic PFD: classic tapes, rose and readouts read the scenario's airspeed, altitude, heading and selections; a failure flags only its instrument and recovery shows new values (generated scenarios)",
+      "failed: SEM-PFD: chromium: failed: Semantic PFD: classic bearing pointers point to their stations, single and double line, with source, identifier and distance; NO DATA, ILS and off (generated scenarios)",
+      "failed: SEM-EXTRACT: chromium: failed: Association: PFD altitude tape and readout covered by a gradient-filled box (pilot sees no altitude) fails the altitude checks",
+      "failed: SEM-EXTRACT: chromium: failed: Association: classic PFD baro setting gone from under the tape and drawn above it fails ALT-BARO",
+      "failed: SEM-EXTRACT: chromium: failed: Association: classic PFD selected altitude gone from its box and drawn unboxed above the tape fails ALT-SEL",
+      "failed: SEM-EXTRACT: chromium: failed: Association: classic PFD airspeed failed with the AIRSPEED FAIL glyph legend hidden fails FAIL-ASI (legend drawn as outlines)",
+      "failed: SEM-EXTRACT: chromium: failed: Association: PFD HSI with its center blacked out (no deviation dots or bar visible) fails the CDI checks"
+     ]
+    }
+   },
+   "failures": [
+    "browser:failed: Gaps B36: Classic heading failure removes the compass rose's labels, keeping its graduations",
+    "semantic:failed: SEM-PFD: chromium: failed: Semantic PFD: classic tapes, rose and readouts read the scenario's airspeed, altitude, heading and selections; a failure flags only its instrument and recovery shows new values (generated scenarios)",
+    "semantic:failed: SEM-PFD: chromium: failed: Semantic PFD: classic bearing pointers point to their stations, single and double line, with source, identifier and distance; NO DATA, ILS and off (generated scenarios)",
+    "semantic:failed: SEM-EXTRACT: chromium: failed: Association: PFD altitude tape and readout covered by a gradient-filled box (pilot sees no altitude) fails the altitude checks",
+    "semantic:failed: SEM-EXTRACT: chromium: failed: Association: classic PFD baro setting gone from under the tape and drawn above it fails ALT-BARO",
+    "semantic:failed: SEM-EXTRACT: chromium: failed: Association: classic PFD selected altitude gone from its box and drawn unboxed above the tape fails ALT-SEL",
+    "semantic:failed: SEM-EXTRACT: chromium: failed: Association: classic PFD airspeed failed with the AIRSPEED FAIL glyph legend hidden fails FAIL-ASI (legend drawn as outlines)",
+    "semantic:failed: SEM-EXTRACT: chromium: failed: Association: PFD HSI with its center blacked out (no deviation dots or bar visible) fails the CDI checks"
+   ],
+   "as_intended": [],
+   "detected": true,
+   "detected_as_intended": true
+  },
+  {
+   "id": "V3",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": false,
+     "detail": []
+    },
+    "browser": {
+     "failed": true,
+     "detail": [
+      "failed: Gaps B36: Classic heading failure removes the compass rose's labels, keeping its graduations"
+     ]
+    },
+    "semantic": {
+     "failed": true,
+     "detail": [
+      "failed: SEM-PFD: chromium: failed: Semantic PFD: classic tapes, rose and readouts read the scenario's airspeed, altitude, heading and selections; a failure flags only its instrument and recovery shows new values (generated scenarios)"
+     ]
+    }
+   },
+   "failures": [
+    "browser:failed: Gaps B36: Classic heading failure removes the compass rose's labels, keeping its graduations",
+    "semantic:failed: SEM-PFD: chromium: failed: Semantic PFD: classic tapes, rose and readouts read the scenario's airspeed, altitude, heading and selections; a failure flags only its instrument and recovery shows new values (generated scenarios)"
+   ],
+   "as_intended": [],
+   "detected": true,
+   "detected_as_intended": true
+  },
+  {
+   "id": "V4",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": false,
+     "detail": []
+    },
+    "browser": {
+     "failed": true,
+     "detail": [
+      "failed: Gaps B36: Classic heading failure removes the compass rose's labels, keeping its graduations"
+     ]
+    },
+    "semantic": {
+     "failed": true,
+     "detail": [
+      "failed: SEM-PFD: chromium: failed: Semantic PFD: classic tapes, rose and readouts read the scenario's airspeed, altitude, heading and selections; a failure flags only its instrument and recovery shows new values (generated scenarios)"
+     ]
+    }
+   },
+   "failures": [
+    "browser:failed: Gaps B36: Classic heading failure removes the compass rose's labels, keeping its graduations",
+    "semantic:failed: SEM-PFD: chromium: failed: Semantic PFD: classic tapes, rose and readouts read the scenario's airspeed, altitude, heading and selections; a failure flags only its instrument and recovery shows new values (generated scenarios)"
+   ],
+   "as_intended": [],
+   "detected": true,
+   "detected_as_intended": true
+  },
+  {
+   "id": "V5",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": false,
+     "detail": []
+    },
+    "browser": {
+     "failed": true,
+     "detail": [
+      "failed: Gaps B36: Classic heading failure removes the compass rose's labels, keeping its graduations"
+     ]
+    },
+    "semantic": {
+     "failed": true,
+     "detail": [
+      "failed: SEM-PFD: chromium: failed: Semantic PFD: classic tapes, rose and readouts read the scenario's airspeed, altitude, heading and selections; a failure flags only its instrument and recovery shows new values (generated scenarios)"
+     ]
+    }
+   },
+   "failures": [
+    "browser:failed: Gaps B36: Classic heading failure removes the compass rose's labels, keeping its graduations",
+    "semantic:failed: SEM-PFD: chromium: failed: Semantic PFD: classic tapes, rose and readouts read the scenario's airspeed, altitude, heading and selections; a failure flags only its instrument and recovery shows new values (generated scenarios)"
+   ],
+   "as_intended": [],
+   "detected": true,
+   "detected_as_intended": true
+  },
+  {
+   "id": "V6",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": false,
+     "detail": []
+    },
+    "browser": {
+     "failed": true,
+     "detail": [
+      "failed: Gaps B36: Classic heading failure removes the compass rose's labels, keeping its graduations"
+     ]
+    },
+    "semantic": {
+     "failed": false,
+     "detail": []
+    }
+   },
+   "failures": [
+    "browser:failed: Gaps B36: Classic heading failure removes the compass rose's labels, keeping its graduations"
+   ],
+   "as_intended": [],
+   "detected": true,
+   "detected_as_intended": true
+  },
+  {
+   "id": "V7",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": false,
+     "detail": []
+    },
+    "browser": {
+     "failed": false,
+     "detail": []
+    },
+    "semantic": {
+     "failed": true,
+     "detail": [
+      "failed: SEM-PFD: chromium: failed: Semantic PFD: classic tapes, rose and readouts read the scenario's airspeed, altitude, heading and selections; a failure flags only its instrument and recovery shows new values (generated scenarios)"
+     ]
+    }
+   },
+   "failures": [
+    "semantic:failed: SEM-PFD: chromium: failed: Semantic PFD: classic tapes, rose and readouts read the scenario's airspeed, altitude, heading and selections; a failure flags only its instrument and recovery shows new values (generated scenarios)"
+   ],
+   "as_intended": [],
+   "detected": true,
+   "detected_as_intended": true
+  },
+  {
+   "id": "K1",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": false,
+     "detail": []
+    },
+    "browser": {
+     "failed": false,
+     "detail": []
+    },
+    "semantic": {
+     "failed": false,
+     "detail": []
+    }
+   },
+   "failures": [],
+   "as_intended": [],
+   "detected": false,
+   "detected_as_intended": false
+  },
+  {
+   "id": "K2",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": false,
+     "detail": []
+    },
+    "browser": {
+     "failed": false,
+     "detail": []
+    },
+    "semantic": {
+     "failed": false,
+     "detail": []
+    }
+   },
+   "failures": [],
+   "as_intended": [],
+   "detected": false,
+   "detected_as_intended": false
+  },
+  {
+   "id": "K3",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": false,
+     "detail": []
+    },
+    "browser": {
+     "failed": false,
+     "detail": []
+    },
+    "semantic": {
+     "failed": false,
+     "detail": []
+    }
+   },
+   "failures": [],
+   "as_intended": [],
+   "detected": false,
+   "detected_as_intended": false
+  }
+ ],
+ "controls": 3,
+ "false_alarms": [],
+ "total": 7,
+ "detected": 7,
+ "undetected": [],
+ "detected_for_another_reason": [],
+ "errors": []
+}
