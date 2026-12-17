@@ -1,0 +1,286 @@
+{
+ "gates": [
+  "unit"
+ ],
+ "baseline_clean": true,
+ "baseline": {
+  "id": "baseline",
+  "gates": {
+   "build": {
+    "failed": false,
+    "detail": []
+   },
+   "unit": {
+    "failed": false,
+    "detail": []
+   }
+  },
+  "failures": [],
+  "as_intended": [],
+  "detected": false,
+  "detected_as_intended": false
+ },
+ "defects": [
+  {
+   "id": "V1",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": true,
+     "detail": [
+      "runner: node --test exited 1",
+      "failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /for \\(const t of this\\.roseLabels\\) setStyle\\(t, \"display\", failed\\.heading \\? \"none\" : \"inline\"\\)/. Input:",
+      "missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+     ]
+    }
+   },
+   "failures": [
+    "unit:runner: node --test exited 1",
+    "unit:failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /for \\(const t of this\\.roseLabels\\) setStyle\\(t, \"display\", failed\\.heading \\? \"none\" : \"inline\"\\)/. Input:",
+    "unit:missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+   ],
+   "as_intended": [],
+   "detected": true,
+   "detected_as_intended": true
+  },
+  {
+   "id": "V2",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": true,
+     "detail": [
+      "runner: node --test exited 1",
+      "failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /for \\(const t of this\\.roseLabels\\) setStyle\\(t, \"display\", failed\\.heading \\? \"none\" : \"inline\"\\)/. Input:",
+      "missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+     ]
+    }
+   },
+   "failures": [
+    "unit:runner: node --test exited 1",
+    "unit:failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /for \\(const t of this\\.roseLabels\\) setStyle\\(t, \"display\", failed\\.heading \\? \"none\" : \"inline\"\\)/. Input:",
+    "unit:missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+   ],
+   "as_intended": [],
+   "detected": true,
+   "detected_as_intended": true
+  },
+  {
+   "id": "V3",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": true,
+     "detail": [
+      "runner: node --test exited 1",
+      "failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /for \\(const t of this\\.roseLabels\\) setStyle\\(t, \"display\", failed\\.heading \\? \"none\" : \"inline\"\\)/. Input:",
+      "missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+     ]
+    }
+   },
+   "failures": [
+    "unit:runner: node --test exited 1",
+    "unit:failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /for \\(const t of this\\.roseLabels\\) setStyle\\(t, \"display\", failed\\.heading \\? \"none\" : \"inline\"\\)/. Input:",
+    "unit:missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+   ],
+   "as_intended": [],
+   "detected": true,
+   "detected_as_intended": true
+  },
+  {
+   "id": "V4",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": true,
+     "detail": [
+      "runner: node --test exited 1",
+      "failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /this\\.roseLabels = \\[\\.\\.\\.this\\.p\\.el\\(\"Marks\"\\)!\\.querySelectorAll<SVGElement>\\(\"text\"\\)\\]/. Input:",
+      "missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+     ]
+    }
+   },
+   "failures": [
+    "unit:runner: node --test exited 1",
+    "unit:failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /this\\.roseLabels = \\[\\.\\.\\.this\\.p\\.el\\(\"Marks\"\\)!\\.querySelectorAll<SVGElement>\\(\"text\"\\)\\]/. Input:",
+    "unit:missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+   ],
+   "as_intended": [],
+   "detected": true,
+   "detected_as_intended": true
+  },
+  {
+   "id": "V5",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": true,
+     "detail": [
+      "runner: node --test exited 1",
+      "failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /this\\.roseLabels = \\[\\.\\.\\.this\\.p\\.el\\(\"Marks\"\\)!\\.querySelectorAll<SVGElement>\\(\"text\"\\)\\]/. Input:",
+      "missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+     ]
+    }
+   },
+   "failures": [
+    "unit:runner: node --test exited 1",
+    "unit:failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /this\\.roseLabels = \\[\\.\\.\\.this\\.p\\.el\\(\"Marks\"\\)!\\.querySelectorAll<SVGElement>\\(\"text\"\\)\\]/. Input:",
+    "unit:missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+   ],
+   "as_intended": [],
+   "detected": true,
+   "detected_as_intended": true
+  },
+  {
+   "id": "V6",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": true,
+     "detail": [
+      "runner: node --test exited 1",
+      "failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /this\\.p\\.show\\(\"HDG-text\", !failed\\.heading\\)/. Input:",
+      "missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+     ]
+    }
+   },
+   "failures": [
+    "unit:runner: node --test exited 1",
+    "unit:failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /this\\.p\\.show\\(\"HDG-text\", !failed\\.heading\\)/. Input:",
+    "unit:missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+   ],
+   "as_intended": [],
+   "detected": true,
+   "detected_as_intended": true
+  },
+  {
+   "id": "V7",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": true,
+     "detail": [
+      "runner: node --test exited 1",
+      "failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /this\\.p\\.show\\(\"HDG-text\", !failed\\.heading\\)/. Input:",
+      "missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+     ]
+    }
+   },
+   "failures": [
+    "unit:runner: node --test exited 1",
+    "unit:failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /this\\.p\\.show\\(\"HDG-text\", !failed\\.heading\\)/. Input:",
+    "unit:missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+   ],
+   "as_intended": [],
+   "detected": true,
+   "detected_as_intended": true
+  },
+  {
+   "id": "K1",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": true,
+     "detail": [
+      "runner: node --test exited 1",
+      "failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /this\\.p\\.show\\(\"HDG-text\", !failed\\.heading\\)/. Input:",
+      "missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+     ]
+    }
+   },
+   "failures": [
+    "unit:runner: node --test exited 1",
+    "unit:failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /this\\.p\\.show\\(\"HDG-text\", !failed\\.heading\\)/. Input:",
+    "unit:missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+   ],
+   "as_intended": [],
+   "detected": true,
+   "detected_as_intended": true
+  },
+  {
+   "id": "K2",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": true,
+     "detail": [
+      "runner: node --test exited 1",
+      "failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /for \\(const t of this\\.roseLabels\\) setStyle\\(t, \"display\", failed\\.heading \\? \"none\" : \"inline\"\\)/. Input:",
+      "missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+     ]
+    }
+   },
+   "failures": [
+    "unit:runner: node --test exited 1",
+    "unit:failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /for \\(const t of this\\.roseLabels\\) setStyle\\(t, \"display\", failed\\.heading \\? \"none\" : \"inline\"\\)/. Input:",
+    "unit:missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+   ],
+   "as_intended": [],
+   "detected": true,
+   "detected_as_intended": true
+  },
+  {
+   "id": "K3",
+   "gates": {
+    "build": {
+     "failed": false,
+     "detail": []
+    },
+    "unit": {
+     "failed": true,
+     "detail": [
+      "runner: node --test exited 1",
+      "failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /this\\.roseLabels = \\[\\.\\.\\.this\\.p\\.el\\(\"Marks\"\\)!\\.querySelectorAll<SVGElement>\\(\"text\"\\)\\]/. Input:",
+      "missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+     ]
+    }
+   },
+   "failures": [
+    "unit:runner: node --test exited 1",
+    "unit:failed: test/attitude-heading-failure.test.mjs :: a heading failure hides the heading readout and the rose's labels, not its ticks :: The input did not match the regular expression /this\\.roseLabels = \\[\\.\\.\\.this\\.p\\.el\\(\"Marks\"\\)!\\.querySelectorAll<SVGElement>\\(\"text\"\\)\\]/. Input:",
+    "unit:missing-from-run: test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks"
+   ],
+   "as_intended": [],
+   "detected": true,
+   "detected_as_intended": true
+  }
+ ],
+ "controls": 3,
+ "false_alarms": [
+  "K1",
+  "K2",
+  "K3"
+ ],
+ "total": 7,
+ "detected": 7,
+ "undetected": [],
+ "detected_for_another_reason": [],
+ "errors": []
+}

@@ -984,16 +984,16 @@
   "note": "asserts regex on src/glass-pfd.ts text and SVG art structure, not rendered behavior"
  },
  {
-  "id": "test/attitude-heading-failure.test.mjs::a heading failure hides the heading readout and the rose's labels, not its ticks",
+  "id": "test/attitude-heading-failure.test.mjs::the rose's labels are text and its ticks paths, and the heading readout exists",
   "file": "test/attitude-heading-failure.test.mjs",
-  "line": 29,
-  "name": "a heading failure hides the heading readout and the rose's labels, not its ticks",
+  "line": 32,
+  "name": "the rose's labels are text and its ticks paths, and the heading readout exists",
   "class": "regression",
   "area": "failures",
   "profile": "classic",
   "source": "FAA IFH Fig 7-73 (header)",
-  "assertions": 6,
-  "note": "regex on src text and art structure"
+  "assertions": 3,
+  "note": "art structure; behavior in Gaps B36 and SEM-PFD FAIL-HDG"
  },
  {
   "id": "test/aux-pages.test.mjs::nearest airport criteria: surface and minimum runway length",

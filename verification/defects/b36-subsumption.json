@@ -1,0 +1,71 @@
+{
+ "_comment": "B36 replacement: do the behavioral checks subsume the three src/glass-pfd.ts source-text assertions in test/attitude-heading-failure.test.mjs? Each defect changes one pinned line (or the code behind it) so that the display changes; each control rewrites a pinned line so that nothing displayed changes. Run 1, pin present: node verification/defects/run.mjs --catalog verification/defects/b36-subsumption.json --gates unit (every entry, controls included, should fail the pin). Run 2, pin removed: --gates unit,browser,semantic (every defect detected, every control clean). Results: B36-REPLACEMENT.md.",
+ "defects": [
+  {
+   "id": "V1",
+   "class": "pin 2: labels never hidden (B36)",
+   "description": "With a heading failure the rose labels stay displayed.",
+   "edits": [["src/glass-pfd.ts", "for (const t of this.roseLabels) setStyle(t, \"display\", failed.heading ? \"none\" : \"inline\");", "for (const t of this.roseLabels) setStyle(t, \"display\", \"inline\");"]]
+  },
+  {
+   "id": "V2",
+   "class": "pin 2: condition inverted",
+   "description": "The rose labels are hidden in normal operation and shown during a heading failure.",
+   "edits": [["src/glass-pfd.ts", "for (const t of this.roseLabels) setStyle(t, \"display\", failed.heading ? \"none\" : \"inline\");", "for (const t of this.roseLabels) setStyle(t, \"display\", failed.heading ? \"inline\" : \"none\");"]]
+  },
+  {
+   "id": "V3",
+   "class": "pin 2: wrong failure",
+   "description": "The rose labels follow the attitude failure instead of the heading failure.",
+   "edits": [["src/glass-pfd.ts", "for (const t of this.roseLabels) setStyle(t, \"display\", failed.heading ? \"none\" : \"inline\");", "for (const t of this.roseLabels) setStyle(t, \"display\", failed.attitude ? \"none\" : \"inline\");"]]
+  },
+  {
+   "id": "V4",
+   "class": "pin 3: no labels collected",
+   "description": "The label list is empty, so a heading failure hides nothing.",
+   "edits": [["src/glass-pfd.ts", "this.roseLabels = [...this.p.el(\"Marks\")!.querySelectorAll<SVGElement>(\"text\")];", "this.roseLabels = [];"]]
+  },
+  {
+   "id": "V5",
+   "class": "pin 3: wrong elements collected",
+   "description": "The ticks are collected instead of the labels, so a heading failure hides the graduations and keeps the labels.",
+   "edits": [["src/glass-pfd.ts", "this.roseLabels = [...this.p.el(\"Marks\")!.querySelectorAll<SVGElement>(\"text\")];", "this.roseLabels = [...this.p.el(\"Marks\")!.querySelectorAll<SVGElement>(\"path\")];"]]
+  },
+  {
+   "id": "V6",
+   "class": "pin 1: readout hidden on the wrong failure",
+   "description": "The heading readout is hidden on an attitude failure (heading valid) instead of a heading failure.",
+   "edits": [["src/glass-pfd.ts", "this.p.show(\"HDG-text\", !failed.heading);", "this.p.show(\"HDG-text\", !failed.attitude);"]]
+  },
+  {
+   "id": "V7",
+   "class": "pin 1: stale readout kept",
+   "description": "The heading readout stays shown during a heading failure and keeps tracking the invalid heading.",
+   "edits": [
+    ["src/glass-pfd.ts", "this.p.show(\"HDG-text\", !failed.heading);", "this.p.show(\"HDG-text\", true);"],
+    ["src/glass-pfd.ts", "this.hdgShown = failed.heading ? null : steady(this.hdgShown, s.heading, 0.7);", "this.hdgShown = steady(this.hdgShown, s.heading, 0.7);"]
+   ]
+  },
+  {
+   "id": "K1",
+   "control": true,
+   "class": "pin 1 rewritten, same display",
+   "description": "The readout's show call is always true. The readout text is already empty during a heading failure (hdgShown is null), so nothing displayed changes.",
+   "edits": [["src/glass-pfd.ts", "this.p.show(\"HDG-text\", !failed.heading);", "this.p.show(\"HDG-text\", true);"]]
+  },
+  {
+   "id": "K2",
+   "control": true,
+   "class": "pin 2 refactored",
+   "description": "The label loop written with forEach.",
+   "edits": [["src/glass-pfd.ts", "for (const t of this.roseLabels) setStyle(t, \"display\", failed.heading ? \"none\" : \"inline\");", "this.roseLabels.forEach(t => setStyle(t, \"display\", failed.heading ? \"none\" : \"inline\"));"]]
+  },
+  {
+   "id": "K3",
+   "control": true,
+   "class": "pin 3 refactored",
+   "description": "The labels collected with Array.from.",
+   "edits": [["src/glass-pfd.ts", "this.roseLabels = [...this.p.el(\"Marks\")!.querySelectorAll<SVGElement>(\"text\")];", "this.roseLabels = Array.from(this.p.el(\"Marks\")!.querySelectorAll<SVGElement>(\"text\"));"]]
+  }
+ ]
+}
