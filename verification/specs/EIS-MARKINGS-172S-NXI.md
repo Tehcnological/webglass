@@ -24,13 +24,13 @@ Read from the code only to compare; the expectations above come from the POH.
 | Tachometer | green 2100 to 2700 at every altitude; scale ends at 2700 with a red line | green upper end 2500 at sea level, 2600 at 5000 ft, 2700 at 10,000 ft; red arc 2700 to 3000 | Marking difference. Whether the G1000 NXi moves the green arc's top with altitude is a Garmin configuration question the POH does not settle (it gives the graphical marking per altitude). The red arc and the scale to 3000 are the POH's. |
 | Oil pressure | red 0 to 20, yellow 20 to 50, green 50 to 90, yellow 90 to 115, red line at 115 (scale ends at 115) | red 0 to 20, green 50 to 90, red arc 115 to 120; no yellow arcs | Two yellow arcs the POH does not have; the upper red arc missing. Between 20 and 50 and between 90 and 115 the POH marks nothing (white). |
 | Oil temperature | green 100 to 245, red 245 to 250 | same | Agrees |
-| Fuel quantity | red 0 to 2, yellow 2 to 5, green 5 to 26, scale to 26 | red line at 0, yellow 0 to 5, green 5 to 24 | A red arc where the POH has a red line at 0; green to 26 where the POH stops at 24. Usable fuel: 26.5 gallons each tank in this POH's fuel limitations (2-18); the gauge's marking stops at 24. |
+| Fuel quantity | red 0 to 2, yellow 2 to 5, green 5 to 26, scale to 26 | red line at 0, yellow 0 to 5, green 5 to 24 | A red arc where the POH has a red line at 0; green to 26 where the POH stops at 24. Usable fuel is 26.5 gallons each tank, total 28.0, unusable 1.5 (fuel limitations, p.2-18); the marking stops at 24, and the red line at 0 is where "fuel remaining ... cannot be safely used in flight". |
 | Fuel flow | green 0 to 12 | same | Agrees |
 | CHT | (lean page bars, 200 to 500 with a red line at the top, an assumption per README) | green 200 to 500 | Agrees on the range; the red line is not in the POH |
 
 ## Three different things
 
-- Operating limitations (Section 2 text, pp.2-6): maximum RPM 2700, oil temperature 245 °F, oil pressure minimum 20 PSI idle, maximum 115 PSI. They bound the arcs; they are not display colors.
+- Operating limitations (Section 2 text, pp.2-6): maximum RPM 2700, oil temperature 245 °F, oil pressure minimum 20 PSI, maximum 115 PSI (p.2-6). They bound the arcs; they are not display colors.
 - Graphical instrument markings (Figure 2-3): the arcs and lines above.
 - Garmin numerical readout colors: the G1000 colors a digital readout by the band it falls in (Nav III and NXi pilot's guides, EIS sections). The POH does not say how a readout exactly on a boundary is colored, nor whether altitude-dependent arcs are drawn dynamically. Those are not asserted from this POH.
 
