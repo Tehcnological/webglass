@@ -10,7 +10,7 @@ import { stepRange, type Airspace, type DirectFrom, type MapPoint } from "./map.
 import { ProcFlow, PROC_MENU } from "./procedures.js";
 import { stepBaro } from "./apr-info.js";
 import { PanIdle, panInfo, panMove, panStart, panTarget, type Pan, type PanView } from "./pan.js";
-import { activeWaypoint, bearingDistance, directPoint, directToPatch, cancelDirectTo, findPoint, followRow, nearest, planName, planRow, routePoint, suspended, type Airport, type PlanRow, type Procedure } from "./nav.js";
+import { activeWaypoint, bearingDistance, directPoint, directToPatch, cancelDirectTo, findPoint, followRow, nearest, nmValue, planName, planRow, routePoint, suspended, type Airport, type PlanRow, type Procedure } from "./nav.js";
 import { ALERT_ROWS, TIMER_EXPIRED, alertLines, alertsKey, seenAlerts } from "./alerts.js";
 import { XPDR_ENTRY_MS, XPDR_HOLD_MS, XPDR_IDLE_MS, identWorks, vfr, xpdrKey, xpdrModeText } from "./xpdr.js";
 import { IdSpeller, type Key } from "./ui-model.js";
@@ -893,10 +893,14 @@ export class PfdController {
     const s = this.state;
     if (!this.ui.fpl || this.ua || (!s.route.length && !this.has("ENTRY"))) return null;
     const legs = s.route.map((r) => routePoint(r, s.points, s.airports));
+    const here = Number.isFinite(s.lat) && Number.isFinite(s.lon), dto = s.directFrom && !s.directFrom.offRoute ? s.directFrom : null;
     const rows = legs.map((p, i) => {
-      const prev = legs[i - 1];
+      // After a Direct-To the active leg runs from where it started; the active waypoint's DIS is from the aircraft (as
+      // on the MFD: Nav III Figures 5-56, 5-86; pp.190, 192).
+      const prev = dto && i === s.activeLeg ? dto : legs[i - 1];
       const leg = prev && p ? bearingDistance(prev.lat, prev.lon, p.lat, p.lon) : null;
       const flown = i < s.activeLeg;
+      const dist = i === s.activeLeg && p && here ? bearingDistance(s.lat, s.lon, p.lat, p.lon).dist : leg?.dist;
       if (p?.hold) {
         const h = holdRow(p.hold);
         return { ID: h.Leg, Type: "", DTK: h.DTK, DIS: h.DIS };
@@ -905,7 +909,7 @@ export class PfdController {
         ID: (p?.id ?? String(s.route[i])).slice(0, 7),
         Type: (p?.role ?? "").slice(0, 4).toLowerCase(), // v13 trainer: faf, map (FG1000 has no roles)
         DTK: flown ? "___°" : leg ? deg3(leg.brg - s.magVar) : "",
-        DIS: flown ? "___nm" : leg ? `${leg.dist.toFixed(1)}nm` : "",
+        DIS: flown ? "___nm" : dist !== undefined ? `${nmValue(dist)}nm` : "",
       };
     });
     const sel = this.fplSel();

@@ -94,8 +94,10 @@ export class FlightPlanPage extends MfdPage {
   view() {
     const s = this.s;
     const points = this.legs();
+    // After a Direct-To to a plan waypoint, its leg runs from where the Direct-To started (Nav III pp.190, 192; NXi p.175).
+    const dto = s.directFrom && !s.directFrom.offRoute ? s.directFrom : null;
     const legs = points.map((p, i) => {
-      const prev = points[i - 1];
+      const prev = dto && i === s.activeLeg ? dto : points[i - 1];
       return { point: p, entry: s.route[i], leg: prev && p ? bearingDistance(prev.lat, prev.lon, p.lat, p.lon) : null };
     });
     return { legs, points, activeLeg: s.activeLeg, sel: clampSel(this.rows, legs.length + 1), head: this.onHead(), crsr: this.crsr };

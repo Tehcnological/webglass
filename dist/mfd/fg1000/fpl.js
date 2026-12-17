@@ -1,7 +1,7 @@
 // FG1000's drawing of the FPL pages: Nasal/MFDPages/ActiveFlightPlanNarrow and WaypointEntry (Copyright 2018 Stuart
 // Buchanan), ported to TypeScript under GPL-2.0-or-later, WAYPOINT ENTRY redrawn as the v13 trainer's window.
 import { deg3 } from "../../page.js";
-import { latLon, planName } from "../../nav.js";
+import { bearingDistance, latLon, planName } from "../../nav.js";
 import { mapGroup } from "../../map.js";
 import { holdRow } from "../../fpl-tools.js";
 import { firstRow } from "../../ui-model.js";
@@ -23,17 +23,21 @@ export class FlightPlanDraw extends MapPageDraw {
         const v = this.model.view();
         // rowOf: each leg's row, counting the header rows.
         const rows = [], rowOf = [];
+        const multi = v.legs.length > 1, here = Number.isFinite(s.lat) && Number.isFinite(s.lon);
         v.legs.forEach(({ point: p, entry, leg }, i) => {
             // Nav III Pilot's Guide Figure 5-76: a white header line over each procedure's fixes, in FG1000's Header column.
             if (headAbove(v.points, i))
                 rows.push({ Header: procHeader(p), Leg: "", DTK: "", DIS: "", ALT: "" });
             rowOf[i] = rows.length;
             // A hold leg, under its fix: HOLD, its inbound course and its turns (our own row; see holdRow).
+            // The From waypoint and those before it dash DTK and DIS (Nav III Figures 5-56, 5-86: ___° ____NM); the active
+            // waypoint's DIS is from the aircraft (Figures 5-56 and 5-86 together: TOP 5.1NM on a 32.3 NM leg).
+            const flown = multi && i < v.activeLeg, active = i === v.activeLeg && p && here ? bearingDistance(s.lat, s.lon, p.lat, p.lon).dist : null;
             rows.push(p?.hold ? { Header: "", ...holdRow(p.hold), ALT: "" } : {
                 Header: "",
                 Leg: p ? p.id.slice(0, 7) : String(entry),
-                DTK: leg ? deg3(leg.brg - s.magVar) : "",
-                DIS: leg ? dis(leg.dist) : "",
+                DTK: flown ? "___°" : leg ? deg3(leg.brg - s.magVar) : "",
+                DIS: flown ? "____NM" : active !== null ? dis(active) : leg ? dis(leg.dist) : "",
                 ALT: p?.alt ? `${p.alt}ft` : "_____ft",
             });
         });

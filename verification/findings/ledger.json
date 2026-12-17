@@ -1039,72 +1039,6 @@
    "status": "open"
   },
   {
-   "id": "FPL-F1",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "fpl"
-   ],
-   "assertion": "FPL-DIS-ACTIVE",
-   "source": "Nav III Figures 5-56 and 5-86 together (TOP 5.1NM, the TIFTO-TOP leg 32.3NM)",
-   "expected": "DIS of the active waypoint: the distance from the aircraft to it",
-   "current": "Classic MFD page and PFD window show the active waypoint's leg length as DIS, not the distance from the aircraft (and no DIS when the plan's first waypoint is active)",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "Active waypoint DIS shows the leg length, not the distance from the aircraft: the pilot misreads distance to go",
-   "evidence": "strong: Figures 5-56, 5-86",
-   "correction": "Active waypoint DIS from the aircraft (Classic MFD and PFD)",
-   "classificationName": "Confirmed defect",
-   "feature": "fpl",
-   "verification": "Contract fpl assertion FPL-DIS-ACTIVE: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "FPL-F2",
-   "profiles": [
-    "nxi"
-   ],
-   "contracts": [
-    "fpl"
-   ],
-   "assertion": "FPL-DIS-ACTIVE",
-   "source": "Nav III Figures 5-56 and 5-86 together (TOP 5.1NM, the TIFTO-TOP leg 32.3NM)",
-   "expected": "DIS of the active waypoint: the distance from the aircraft to it",
-   "current": "NXi PFD window shows the active waypoint's leg length as DIS, not the distance from the aircraft",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "As FPL-F1 on the NXi PFD",
-   "evidence": "strong: Figures 5-56, 5-86",
-   "correction": "Same as FPL-F1",
-   "classificationName": "Confirmed defect",
-   "feature": "fpl",
-   "verification": "Contract fpl assertion FPL-DIS-ACTIVE: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "FPL-F3",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "fpl"
-   ],
-   "assertion": "FPL-PAST",
-   "source": "Nav III Figures 5-56, 5-86 (___° ____NM); NXi Figure 5-47; Nav III Figure 5-57",
-   "expected": "The From waypoint and those before it show dashes for DTK and DIS; the plan's first waypoint shows no DTK or DIS",
-   "current": "Classic MFD page shows the From and earlier waypoints' leg DTK and DIS instead of dashes",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "Flown legs show values instead of dashes",
-   "evidence": "strong: Figures 5-56, 5-86",
-   "correction": "Dash From and earlier rows (Classic MFD)",
-   "classificationName": "Confirmed defect",
-   "feature": "fpl",
-   "verification": "Contract fpl assertion FPL-PAST: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "FPL-F4",
    "profiles": [
     "classic",
@@ -1261,51 +1195,6 @@
    "classificationName": "Confirmed defect",
    "feature": "fpl",
    "verification": "Contract fpl assertion FPL-HOLD: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "FPL-F12",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "fpl"
-   ],
-   "assertion": "FPL-DTO",
-   "source": "Nav III pp.190, 192; NXi p.175",
-   "expected": "After a Direct-To to a plan waypoint: it is the active waypoint, its DTK the great-circle course from the aircraft and its DIS the distance from the aircraft; later legs unchanged",
-   "current": "After a Direct-To to a plan waypoint, its DTK stays the course of the plan leg into it (none for the plan's first waypoint) instead of the direct course from the aircraft",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "After Direct-To the DTK stays on the plan leg's course: the pilot reads a course that is not flown",
-   "evidence": "strong: p.192; NXi p.175",
-   "correction": "Show the direct course from the aircraft",
-   "classificationName": "Confirmed defect",
-   "feature": "fpl",
-   "verification": "Contract fpl assertion FPL-DTO: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "FPL-F13",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "fpl"
-   ],
-   "assertion": "FPL-DTO",
-   "source": "Nav III pp.190, 192; NXi p.175",
-   "expected": "After a Direct-To to a plan waypoint: it is the active waypoint, its DTK the great-circle course from the aircraft and its DIS the distance from the aircraft; later legs unchanged",
-   "current": "Classic: after a Direct-To to a plan waypoint, its DIS stays the plan leg's length (none for the plan's first waypoint)",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "After Direct-To the Classic keeps the leg length as DIS",
-   "evidence": "strong: p.192",
-   "correction": "Distance from the aircraft",
-   "classificationName": "Confirmed defect",
-   "feature": "fpl",
-   "verification": "Contract fpl assertion FPL-DTO: remove the finding when corrected; the case must then pass without it",
    "status": "open"
   },
   {
@@ -1755,6 +1644,56 @@
    "classificationName": "Confirmed defect",
    "status": "resolved",
    "resolution": "NXi airport page shows WATER SURFACE for a water runway (NXi p.147)"
+  },
+  {
+   "id": "FPL-F1",
+   "classification": 1,
+   "consequence": "Active waypoint DIS shows the leg length, not the distance from the aircraft: the pilot misreads distance to go",
+   "evidence": "strong: Figures 5-56, 5-86",
+   "correction": "Active waypoint DIS from the aircraft (Classic MFD and PFD)",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic MFD page and PFD window: the active waypoint's DIS is the distance from the aircraft (Nav III Figures 5-56, 5-86)"
+  },
+  {
+   "id": "FPL-F2",
+   "classification": 1,
+   "consequence": "As FPL-F1 on the NXi PFD",
+   "evidence": "strong: Figures 5-56, 5-86",
+   "correction": "Same as FPL-F1",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "As FPL-F1, NXi PFD window"
+  },
+  {
+   "id": "FPL-F3",
+   "classification": 1,
+   "consequence": "Flown legs show values instead of dashes",
+   "evidence": "strong: Figures 5-56, 5-86",
+   "correction": "Dash From and earlier rows (Classic MFD)",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic MFD page dashes DTK and DIS for the From waypoint and earlier (Nav III Figures 5-56, 5-86)"
+  },
+  {
+   "id": "FPL-F12",
+   "classification": 1,
+   "consequence": "After Direct-To the DTK stays on the plan leg's course: the pilot reads a course that is not flown",
+   "evidence": "strong: p.192; NXi p.175",
+   "correction": "Show the direct course from the aircraft",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "After a Direct-To to a plan waypoint its DTK is the course from where the Direct-To started (Nav III pp.190, 192; NXi p.175), MFD and PFD window"
+  },
+  {
+   "id": "FPL-F13",
+   "classification": 1,
+   "consequence": "After Direct-To the Classic keeps the leg length as DIS",
+   "evidence": "strong: p.192",
+   "correction": "Distance from the aircraft",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "As FPL-F12, Classic DIS from the aircraft"
   }
  ]
 }

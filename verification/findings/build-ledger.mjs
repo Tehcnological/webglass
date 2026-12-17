@@ -106,6 +106,11 @@ const RESOLVED = {
   "WPT-F12": "Classic user waypoint reference box titled REFERENCE WAYPOINTS (Nav III Figure 5-45)",
   "WPT-F13": "NXi airport page names gravel, dirt and water runways as their own surface types (NXi p.147)",
   "WPT-F14": "NXi airport page shows WATER SURFACE for a water runway (NXi p.147)",
+  "FPL-F1": "Classic MFD page and PFD window: the active waypoint's DIS is the distance from the aircraft (Nav III Figures 5-56, 5-86)",
+  "FPL-F2": "As FPL-F1, NXi PFD window",
+  "FPL-F3": "Classic MFD page dashes DTK and DIS for the From waypoint and earlier (Nav III Figures 5-56, 5-86)",
+  "FPL-F12": "After a Direct-To to a plan waypoint its DTK is the course from where the Direct-To started (Nav III pp.190, 192; NXi p.175), MFD and PFD window",
+  "FPL-F13": "As FPL-F12, Classic DIS from the aircraft",
 };
 const out = [], missing = [];
 const seen = new Map();
