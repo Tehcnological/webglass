@@ -4,6 +4,30 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+## 0.2.0 (2026-12-17)
+
+Intermediate release before a development pause. Simulation and training only, not for navigation or flight use. It collects the verification work of December 2026 and the display fixes it led to: the entries below, from the rename to WebGlass onward. Install it as `github:Tehcnological/webglass#v0.2.0`. The package name is `webglass`, so imports move from `glass-cockpit-web/...` to `webglass/...`.
+
+Known limitations:
+
+- **Fidelity backlog.** 82 findings from the semantic oracles are unresolved (one a duplicate), all display fidelity against the Pilot's Guides. None of them crashes or throws. Ten more are disputed, awaiting a decision on references. These show a wrong value:
+  - The Classic map spans twice its range from top to bottom (MAP-F1).
+  - The Classic RPM needle sweeps past its arc: about 70 rpm high at 0, and over 200 high near the top (SEM-E1).
+  - On the NXi, `egt` maps to 1100 to 1600 °F on a dial labeled 1100 to 1700 (SEM-E11).
+  - Trip Planning gives a later leg's statistics for that leg alone, not from the present position along the plan, and shows a flown leg's instead of dashing them (SEM-AUX-F1, F2).
+  - The Classic Utility page has no page menu to reset its timers (SEM-AUX-F24).
+  - Map defaults and range lists differ from the guides: for example NXi VORs show to 150 nm (default 50), the NXi's largest range is 2000 nm (1000), and Classic inset items are not removed two range levels early (MAP-F4 to F11, F14).
+  - The full list is in `verification/findings/RECONCILIATION.md`.
+- **NXi engine strip.** Colours and markings stay as they are, by owner decision, until the conflicting references are reconciled (SEM-E8 to E10, E20 to E22, disputed).
+- **Three minor items from the release review:**
+  - A hold whose distance is not a finite number reads "LEFTNM" on the NXi flight plan.
+  - The Classic MFD shows a hold's distance as "7.0NM" where its other rows read "nm".
+  - Negative `engineHours` pads as "00-0.3".
+- **Mutation testing is deferred, not passed.** The last complete measurement (Round 2) is 48.14% overall and 48.52% critical, against objectives of 90% and 95%. The Round 3 campaign stopped partway through, with its results kept. See `RESUMING.md`.
+- **Integrity gate:** the `verification/integrity` workflow cannot start on pull requests until the repository's Actions policy allows `pull_request_target`.
+- **Dev dependency advisories:** Dependabot reports moderate advisories in development tooling only (glob, minimatch, qs, via Stryker and Playwright). The package has no runtime dependencies.
+- **Not ported:** see README.
+
 - From the semantic oracles' findings (`verification/findings/LEDGER.md`):
   - Classic MFD bearings (NRST, WPT and nearest lists) read in three digits, 360 for north (Nav III Figures 5-37, 5-40, 5-44). They read 25° for 025° and 0° for north.
   - TMR/REF speed reference flags: the small FMS knob turns a flag ON clockwise and OFF counterclockwise (Nav III p.51). Every click toggled it before.

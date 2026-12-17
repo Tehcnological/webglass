@@ -1,6 +1,6 @@
 {
   "name": "webglass",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A working glass cockpit for the browser: PFD and MFD with bezel, softkey menus, radios, transponder, timer, nearest airports and nav map. Ported from FlightGear's FG1000.",
   "license": "GPL-2.0-or-later",
   "type": "module",
