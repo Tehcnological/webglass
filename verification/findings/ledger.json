@@ -797,52 +797,6 @@
    "status": "open"
   },
   {
-   "id": "SEM-AUX-F22",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "aux-pages"
-   ],
-   "assertion": "AUX-NAN",
-   "source": "Invariant (no guide text)",
-   "expected": "No page shows NaN, undefined or Infinity: invalid data is dashed",
-   "current": "With a NaN position, ground speed, altitude and track, GPS Status and the data bar print NaN (S NaN°00NaN', NaNFT, NaNKT, NaNkts) instead of dashes",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "Invalid position, speed, altitude or track print NaN and break SVG geometry: plausible-looking garbage and console errors",
-   "evidence": "strong: invariant, browser errors",
-   "correction": "Input validity policy: invalid values dashed or flagged, never drawn",
-   "classificationName": "Confirmed defect",
-   "feature": "aux-pages",
-   "verification": "Contract aux-pages assertion AUX-NAN: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-AUX-F23",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "aux-pages"
-   ],
-   "assertion": "AUX-NAN",
-   "source": "Invariant (no guide text)",
-   "expected": "No page shows NaN, undefined or Infinity: invalid data is dashed",
-   "current": "A host dtk and ete that are not numbers show NaN in the data bar: TKE NaN°, ETE NaN:NaN, ETA 12:NaNpm (DTK alone is dashed)",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "A host dtk or ete that is not a number prints NaN",
-   "evidence": "strong",
-   "correction": "Same policy as SEM-AUX-F22",
-   "classificationName": "Confirmed defect",
-   "feature": "aux-pages",
-   "verification": "Contract aux-pages assertion AUX-NAN: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "SEM-AUX-F24",
    "profiles": [
     "classic"
@@ -1857,6 +1811,26 @@
    "classificationName": "Confirmed defect",
    "status": "resolved",
    "resolution": "Trip planning DIS in whole miles from 100 nm (Nav III p.251)"
+  },
+  {
+   "id": "SEM-AUX-F22",
+   "classification": 1,
+   "consequence": "Invalid position, speed, altitude or track print NaN and break SVG geometry: plausible-looking garbage and console errors",
+   "evidence": "strong: invariant, browser errors",
+   "correction": "Input validity policy: invalid values dashed or flagged, never drawn",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Input validity policy (verification/specs/INPUT-VALIDITY.md): a non-finite position, ground speed, altitude or track is dashed on GPS Status and in the data bar, and the maps draw no symbols without a valid position; no SVG attribute errors"
+  },
+  {
+   "id": "SEM-AUX-F23",
+   "classification": 1,
+   "consequence": "A host dtk or ete that is not a number prints NaN",
+   "evidence": "strong",
+   "correction": "Same policy as SEM-AUX-F22",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "As SEM-AUX-F22: a host dtk or ete that is not a finite number dashes DTK, TKE, ETE and ETA"
   },
   {
    "id": "SEM-F2",

@@ -264,7 +264,6 @@
     "webkit"
    ],
    "expect": "known-failures",
-   "expectedConsoleErrors": "Not-a-number inputs make the displays log SVG attribute errors (SEM-AUX-F22, SEM-AUX-F23)",
    "cases": [
     "Semantic AUX: classic Trip Planning shows the active plan's remaining segment and each leg with DTK, distance, ETE, ETA, sunrise and sunset, and the fuel statistics, computed from the aircraft and plan (generated scenarios)",
     "Semantic AUX: classic Trip Planning in manual mode computes the statistics, density altitude and true airspeed from the pilot's inputs, and AUTO returns to the sensors",

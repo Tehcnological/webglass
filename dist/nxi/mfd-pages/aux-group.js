@@ -116,8 +116,8 @@ export const AUX_PAGES = {
         out += box(453, 72, 267, 334, "Satellite Status", lv(460, 713, r(96), "EPU", "__._", { unit: "NM", ink: DIS_GRAY }) + lv(460, 713, r(126), "HDOP", "__._", { ink: DIS_GRAY }) +
             lv(460, 713, r(156), "HFOM", "___", { unit: "FT", ink: DIS_GRAY }) + lv(460, 713, r(186), "VFOM", "___", { unit: "FT", ink: DIS_GRAY }) + rule(460, 713, 222) +
             lv(460, 713, r(247), "Position", latLon(s.lat, "N", "S")) + lv(460, 713, r(270), "", latLon(s.lon, "E", "W")) +
-            lv(460, 713, r(297), "Time", utc, { unit: "UTC" }) + lv(460, 713, r(327), "Altitude", String(Math.round(s.alt)), { unit: "FT" }) +
-            lv(460, 713, r(357), "GS", String(Math.round(s.groundspeed)), { unit: "KT" }) + lv(460, 713, r(387), "Track", deg3(s.track)));
+            lv(460, 713, r(297), "Time", utc, { unit: "UTC" }) + lv(460, 713, r(327), "Altitude", Number.isFinite(s.alt) ? String(Math.round(s.alt)) : "_____", { unit: "FT" }) +
+            lv(460, 713, r(357), "GS", Number.isFinite(s.groundspeed) ? String(Math.round(s.groundspeed)) : "___", { unit: "KT" }) + lv(460, 713, r(387), "Track", deg3(s.track)));
         out += box(739, 72, 268, 155, "Active GPS Status", lv(746, 1000, r(96), "Active GPS", `GPS${v.rx}`));
         out += v.sbas
             ? box(739, 251, 268, 155, "SBAS Selection", ["EGNOS", "GAGAN", "MSAS", "WAAS"].map((n, i) => t(760, r(274) + i * 30, n, 20, DIS_GRAY)).join(""))

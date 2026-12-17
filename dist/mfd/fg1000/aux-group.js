@@ -122,8 +122,8 @@ export class GpsStatusDraw extends AuxDraw {
         this.paint([
             { title: `GPS${v.rx} POSITION`, rows: [
                     { label: "SOLUTION", value: "3D NAV" }, { label: "POSITION", value: latLon(s.lat, "N", "S") }, { label: "", value: latLon(s.lon, "E", "W") },
-                    { label: "TIME", value: clockText(v.now, { timeFormat: "UTC", offset: 0 }) }, { label: "ALTITUDE", value: `${Math.round(s.alt)}FT` },
-                    { label: "GS", value: `${Math.round(s.groundspeed)}KT` }, { label: "TRK", value: deg3(s.track) },
+                    { label: "TIME", value: clockText(v.now, { timeFormat: "UTC", offset: 0 }) }, { label: "ALTITUDE", value: Number.isFinite(s.alt) ? `${Math.round(s.alt)}FT` : "_____FT" },
+                    { label: "GS", value: Number.isFinite(s.groundspeed) ? `${Math.round(s.groundspeed)}KT` : "___KT" }, { label: "TRK", value: deg3(s.track) },
                 ] },
             greyBox("ACCURACY", [["EPU", "__._NM"], ["HDOP", "__._"], ["HFOM", "__._NM"], ["VFOM", "___FT"]]),
         ], [

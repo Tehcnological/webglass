@@ -83,6 +83,8 @@ export function nearest<T extends { lat: number; lon: number }>(list: T[], lat: 
 // the minutes unpadded and takes them as hundredths of a degree: the Pilot's Guide shows HDDD°MM.MM' (N  40°09.52',
 // W089°20.10'). Rounded to the hundredth of a minute first, so 59.996' carries a degree.
 export const latLon = (v: number, pos: string, neg: string) => {
+  // An invalid position is dashed, never drawn as a plausible one (verification/specs/INPUT-VALIDITY.md).
+  if (!Number.isFinite(v)) return pos === "N" ? "_ __°__.__'" : "____°__.__'";
   const h = Math.round(Math.abs(v) * 6000), lat = pos === "N";
   const deg = String(Math.floor(h / 6000)).padStart(lat ? 2 : 3, "0"), min = ((h % 6000) / 100).toFixed(2).padStart(5, "0");
   return `${v >= 0 ? pos : neg}${lat ? " " : ""}${deg}°${min}'`;

@@ -140,6 +140,11 @@ export function mapGroup(screen, before, m) {
 const lastDrawing = new WeakMap();
 /** Draws the map into `g`, which must be in screen coordinates (see `mapGroup`). */
 export function drawMap(g, s, m, declutter = 0) {
+    // Without a valid position nothing can be placed relative to the aircraft: no symbols rather than misplaced ones.
+    if (![s.lat, s.lon, (s.center ?? s).lat, (s.center ?? s).lon].every(Number.isFinite)) {
+        g.replaceChildren();
+        return;
+    }
     const up = mapUp(s);
     const scale = m.px / s.range;
     const cos = Math.cos((s.lat * Math.PI) / 180);

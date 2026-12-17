@@ -94,6 +94,8 @@ const RESOLVED = {
   "WPT-F7": "NDB frequency to one decimal on the WPT pages, Nav III Figure 5-41 (521.0)",
   "FPL-F6": "Flight plan distances from 100 nm in whole miles (Nav III Figures 5-86, 5-88), both profiles' MFD",
   "SEM-AUX-F3": "Trip planning DIS in whole miles from 100 nm (Nav III p.251)",
+  "SEM-AUX-F22": "Input validity policy (verification/specs/INPUT-VALIDITY.md): a non-finite position, ground speed, altitude or track is dashed on GPS Status and in the data bar, and the maps draw no symbols without a valid position; no SVG attribute errors",
+  "SEM-AUX-F23": "As SEM-AUX-F22: a host dtk or ete that is not a finite number dashes DTK, TKE, ETE and ETA",
   "SEM-F2": "Classic Nearest Intersections says NONE WITHIN 200NM with none in range, Nav III p.175",
   "SEM-P5": "Timer/References speed flags: small FMS knob clockwise ON, counterclockwise OFF, Nav III p.51",
 };

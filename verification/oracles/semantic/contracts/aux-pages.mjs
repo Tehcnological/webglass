@@ -123,8 +123,6 @@ export const FINDINGS = [
   { id: "SEM-AUX-F19", assertion: "SY-VER", waive: true, text: "System Status shows no LRU software versions" },
   { id: "SEM-AUX-F20", assertion: "SY-DB", field: "info", waive: true, text: "System Status database information is dashed" },
   { id: "SEM-AUX-F21", assertion: "SY-KEYS", waive: true, text: "System Status has no LRU or ARFRM softkeys" },
-  { id: "SEM-AUX-F22", assertion: "AUX-NAN", field: "invalid-input", waive: true, text: "With a NaN position, ground speed, altitude and track, GPS Status and the data bar print NaN (S NaN°00NaN', NaNFT, NaNKT, NaNkts) instead of dashes" },
-  { id: "SEM-AUX-F23", assertion: "AUX-NAN", field: "host", waive: true, text: "A host dtk and ete that are not numbers show NaN in the data bar: TKE NaN°, ETE NaN:NaN, ETA 12:NaNpm (DTK alone is dashed)" },
   { id: "SEM-AUX-F24", assertion: "UT-RESET", field: "menu", profiles: ["classic"], waive: true, text: "Classic Utility: MENU opens no page menu, so the reset options (Nav III p.43) cannot be reached" },
   { id: "SEM-AUX-F25", assertion: "UT-DEPART", field: "seconds", profiles: ["classic"], accept: true, text: "Classic Utility departure time shows seconds (01:18:47pm) where Figure 1-31 shows hours:minutes" },
   { id: "SEM-AUX-F26", assertion: "TP-ZERO", field: "overflow", profiles: ["classic"], waive: true, text: "Classic Trip Planning cuts an endurance of 100 hours or more short (285:4 for 285:40) instead of dashing it" },

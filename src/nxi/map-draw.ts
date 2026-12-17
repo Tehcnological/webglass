@@ -82,6 +82,7 @@ export function symbol(p: MapPoint, x: number, y: number, rwy?: number): string 
 
 /** The map's markup in screen coordinates: clip it to `m` yourself (the caller owns the window). */
 export function drawNxiMap(s: MapData, m: MapGeometry, declutter = 0): string {
+  if (![s.lat, s.lon, (s.center ?? s).lat, (s.center ?? s).lon].every(Number.isFinite)) return ""; // no position, no symbols
   const up = mapUp(s), scale = m.px / s.range, cos = Math.cos((s.lat * Math.PI) / 180), rad = (up * Math.PI) / 180, c = s.center ?? s;
   // Longitudes east and west of the center across the date line (an airspace ring keeps to its first vertex's side, as map.ts).
   const xy = (p: LatLon, anchor = c.lon): [number, number] => {
