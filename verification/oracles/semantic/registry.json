@@ -482,7 +482,7 @@
   },
   {
    "id": "SEM-FPL",
-   "status": "development",
+   "status": "registered",
    "contracts": [
     "contracts/fpl.mjs"
    ],
@@ -495,7 +495,28 @@
     "webkit"
    ],
    "expect": "pass",
-   "cases": [],
+   "cases": [
+    "Semantic FPL: classic MFD lists the plan in order with the active leg bracket, DTK and DIS per leg, dashes before it, and follows the cursor, sequencing and edits (generated plans, some at the date line and high latitude)",
+    "Semantic FPL: classic MFD shows procedure headers, fix roles and altitude constraints (generated plans with departures, arrivals and approaches)",
+    "Semantic FPL: classic MFD shows a hold as a HOLD row with its course",
+    "Semantic FPL: classic MFD keeps From, To and Next in view on long plans, the active leg first, last or between",
+    "Semantic FPL: classic MFD after a Direct-To to a plan waypoint",
+    "Semantic FPL: classic MFD after a Direct-To off the plan",
+    "Semantic FPL: classic MFD with no plan, and with a route identifier missing from the points",
+    "Semantic FPL: classic MFD wide view: ETE, ETA, bearing and fuel remaining per waypoint, and no times at zero groundspeed",
+    "Semantic FPL: classic MFD cumulative distance view",
+    "Semantic FPL: classic PFD flight plan window (generated plans, with and without procedures)",
+    "Semantic FPL: nxi MFD lists the plan in order with the active leg bracket, DTK and DIS per leg, dashes before it, and follows the cursor, sequencing and edits (generated plans, some at the date line and high latitude)",
+    "Semantic FPL: nxi MFD shows procedure headers, fix roles and altitude constraints (generated plans with departures, arrivals and approaches)",
+    "Semantic FPL: nxi MFD shows a hold as a HOLD row with its course",
+    "Semantic FPL: nxi MFD keeps From, To and Next in view on long plans, the active leg first, last or between",
+    "Semantic FPL: nxi MFD after a Direct-To to a plan waypoint",
+    "Semantic FPL: nxi MFD after a Direct-To off the plan",
+    "Semantic FPL: nxi MFD with no plan, and with a route identifier missing from the points",
+    "Semantic FPL: nxi MFD wide view: ETE, ETA, bearing and fuel remaining per waypoint, and no times at zero groundspeed",
+    "Semantic FPL: nxi MFD cumulative distance view",
+    "Semantic FPL: nxi PFD flight plan window (generated plans, with and without procedures)"
+   ],
    "requirements": [
     "FPL-IDS",
     "FPL-WINDOW",
@@ -530,7 +551,8 @@
    "evidence": {
     "independent": 22,
     "requirement": 7
-   }
+   },
+   "minCases": 20
   }
  ]
 }

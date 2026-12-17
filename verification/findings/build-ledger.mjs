@@ -4,7 +4,7 @@
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const CONTRACTS = ["nrst", "wpt", "aux-pages", "pfd", "pfd-nrst", "pfd-tmr", "pfd-brg", "radios"];
+const CONTRACTS = ["nrst", "wpt", "aux-pages", "fpl", "pfd", "pfd-nrst", "pfd-tmr", "pfd-brg", "radios"];
 const CLASSES = { 1: "Confirmed defect", 2: "Probable defect, more evidence needed", 3: "Missing portion of a supported feature", 4: "Unimplemented feature", 5: "Aircraft configuration difference", 6: "Documentation ambiguity", 7: "Intentional documented approximation" };
 // [classification, consequence, evidence strength, correction]
 const D = (c, consequence, evidence, correction) => ({ classification: c, consequence, evidence, correction });
@@ -56,6 +56,27 @@ const DECISIONS = {
   "SEM-AUX-F25": D(1, "Departure time shows seconds", "strong: Figure 1-31", "Hours and minutes"),
   "SEM-AUX-F26": D(1, "Endurance over 100 h cut short (285:4)", "strong", "Dash or widen the field"),
   "SEM-AUX-F10": D(1, "NXi fuel unit GL for GAL", "strong: NXi Figure 5-82", "GAL"),
+  "FPL-F1": D(1, "Active waypoint DIS shows the leg length, not the distance from the aircraft: the pilot misreads distance to go", "strong: Figures 5-56, 5-86", "Active waypoint DIS from the aircraft (Classic MFD and PFD)"),
+  "FPL-F2": D(1, "As FPL-F1 on the NXi PFD", "strong: Figures 5-56, 5-86", "Same as FPL-F1"),
+  "FPL-F3": D(1, "Flown legs show values instead of dashes", "strong: Figures 5-56, 5-86", "Dash From and earlier rows (Classic MFD)"),
+  "FPL-F4": D(1, "Constraint type shown as 3600+ instead of the guide's bar", "strong: Figure 5-93, pp.232-233", "Bar under (at or above) or over (at or below) the altitude"),
+  "FPL-F5": D(1, "NXi distances without the NM unit", "strong: NXi Figure 5-66", "Append NM"),
+  "FPL-F6": D(1, "Distances of 100 nm and over keep a decimal", "strong: Figures 5-86, 5-88", "Whole numbers from 100 nm"),
+  "FPL-F7": D(3, "Fix roles (iaf, faf, map, mahp) missing on the MFD", "strong: Figures 5-88, 5-93", "Show the role after the identifier"),
+  "FPL-F8": D(3, "Classic MFD lacks the Enroute header", "strong: Figure 5-56", "Add the Enroute header after a departure"),
+  "FPL-F9": D(3, "PFD window lacks procedure headers", "strong: p.194", "Add headers in the PFD window"),
+  "FPL-F10": D(3, "PFD window lacks the Enroute header", "strong: Figure 5-57", "Add the Enroute header"),
+  "FPL-F11": D(1, "A hold defined by distance does not show its distance", "strong: NXi Figure 5-70", "Show the hold distance in DIS"),
+  "FPL-F12": D(1, "After Direct-To the DTK stays on the plan leg's course: the pilot reads a course that is not flown", "strong: p.192; NXi p.175", "Show the direct course from the aircraft"),
+  "FPL-F13": D(1, "After Direct-To the Classic keeps the leg length as DIS", "strong: p.192", "Distance from the aircraft"),
+  "FPL-F14": D(3, "Classic MFD has no VIEW softkey: no wide view", "strong: p.224", "Add VIEW (wide)"),
+  "FPL-F15": D(3, "Classic MFD has no CUM view", "strong: p.224", "Add VIEW (CUM)"),
+  "FPL-F16": D(1, "NXi ETA format 3:20pm instead of 15:02LCL", "strong: Figure 5-87", "hh:mmLCL"),
+  "FPL-F17": D(1, "The MFD list does not keep From, To and Next in view", "strong: p.225; NXi p.205", "Scroll the list to keep the active leg in view"),
+  "FPL-F18": D(1, "With a header between From and To, the Classic bracket starts at the header", "strong: Figures 5-56, 5-88", "Bracket from From to To"),
+  "FPL-F19": D(1, "NXi PFD shows only an arrowhead, no bracket", "strong: NXi Figure 5-48", "Draw the bracket"),
+  "FPL-F20": D(3, "NXi omits the ALT field on departure legs", "strong: NXi Figure 5-70", "Show departure leg altitudes"),
+  "FPL-F21": D(1, "The PFD window does not scroll when the active leg advances", "strong: p.225", "Keep the active leg in view"),
   "SEM-P1": D(1, "A failed airspeed lacks the AIRSPEED FAIL legend", "strong: Nav III Figure 1-13", "Draw the legend over the red X (Classic)"),
   "SEM-P2": D(1, "A failed altitude lacks the ALTITUDE FAIL legend", "strong: Nav III Figure 1-13", "Draw the legend over the red X (Classic)"),
   "SEM-P3": D(6, "The course pointer can hide the navigation source label", "weak: the guides do not say which is on top", "None until a source says which is drawn on top"),

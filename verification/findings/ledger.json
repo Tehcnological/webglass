@@ -1397,6 +1397,477 @@
    "status": "open"
   },
   {
+   "id": "FPL-F1",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-DIS-ACTIVE",
+   "source": "Nav III Figures 5-56 and 5-86 together (TOP 5.1NM, the TIFTO-TOP leg 32.3NM)",
+   "expected": "DIS of the active waypoint: the distance from the aircraft to it",
+   "current": "Classic MFD page and PFD window show the active waypoint's leg length as DIS, not the distance from the aircraft (and no DIS when the plan's first waypoint is active)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Active waypoint DIS shows the leg length, not the distance from the aircraft: the pilot misreads distance to go",
+   "evidence": "strong: Figures 5-56, 5-86",
+   "correction": "Active waypoint DIS from the aircraft (Classic MFD and PFD)",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-DIS-ACTIVE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F2",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-DIS-ACTIVE",
+   "source": "Nav III Figures 5-56 and 5-86 together (TOP 5.1NM, the TIFTO-TOP leg 32.3NM)",
+   "expected": "DIS of the active waypoint: the distance from the aircraft to it",
+   "current": "NXi PFD window shows the active waypoint's leg length as DIS, not the distance from the aircraft",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "As FPL-F1 on the NXi PFD",
+   "evidence": "strong: Figures 5-56, 5-86",
+   "correction": "Same as FPL-F1",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-DIS-ACTIVE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F3",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-PAST",
+   "source": "Nav III Figures 5-56, 5-86 (___° ____NM); NXi Figure 5-47; Nav III Figure 5-57",
+   "expected": "The From waypoint and those before it show dashes for DTK and DIS; the plan's first waypoint shows no DTK or DIS",
+   "current": "Classic MFD page shows the From and earlier waypoints' leg DTK and DIS instead of dashes",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Flown legs show values instead of dashes",
+   "evidence": "strong: Figures 5-56, 5-86",
+   "correction": "Dash From and earlier rows (Classic MFD)",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-PAST: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F4",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-ALT-FMT",
+   "source": "Nav III Figure 5-93; NXi Figure 5-70",
+   "expected": "The constraint shows as the altitude and FT (3600FT); at-or-above and at-or-below are shown by a bar, not by a sign in the text",
+   "current": "Altitude constraints show the restriction as a sign in the text (3600+FT, 8000-FT) instead of the bar under or over the altitude",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Constraint type shown as 3600+ instead of the guide's bar",
+   "evidence": "strong: Figure 5-93, pp.232-233",
+   "correction": "Bar under (at or above) or over (at or below) the altitude",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-ALT-FMT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F5",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-DIS-FMT",
+   "source": "Nav III Figures 5-86 (21.2NM, 102NM), 5-88 (134NM, 540NM); NXi Figures 5-47, 5-66 (243NM)",
+   "expected": "Distances in nautical miles with the NM unit: one decimal under 100 nm, whole numbers from 100 nm",
+   "current": "NXi shows distances without the NM unit, with (NM) under the column heading",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "NXi distances without the NM unit",
+   "evidence": "strong: NXi Figure 5-66",
+   "correction": "Append NM",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-DIS-FMT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F6",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-DIS-FMT",
+   "source": "Nav III Figures 5-86 (21.2NM, 102NM), 5-88 (134NM, 540NM); NXi Figures 5-47, 5-66 (243NM)",
+   "expected": "Distances in nautical miles with the NM unit: one decimal under 100 nm, whole numbers from 100 nm",
+   "current": "Distances of 100 nm and over show a decimal (204.6NM for 205NM)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Distances of 100 nm and over keep a decimal",
+   "evidence": "strong: Figures 5-86, 5-88",
+   "correction": "Whole numbers from 100 nm",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-DIS-FMT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F7",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-ROLE",
+   "source": "Nav III Figures 5-88, 5-93; NXi Figure 5-70",
+   "expected": "An approach fix shows its role (iaf, faf, map, mahp) after its identifier",
+   "current": "Approach fixes show no role (iaf, faf, map, mahp) after the identifier on the MFD page (the classic PFD window shows them)",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "Fix roles (iaf, faf, map, mahp) missing on the MFD",
+   "evidence": "strong: Figures 5-88, 5-93",
+   "correction": "Show the role after the identifier",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-ROLE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F8",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-ENROUTE",
+   "source": "Nav III Figures 5-56, 5-57",
+   "expected": "An Enroute header separates a departure from the en route waypoints after it",
+   "current": "Classic MFD page shows no Enroute header after a departure",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "Classic MFD lacks the Enroute header",
+   "evidence": "strong: Figure 5-56",
+   "correction": "Add the Enroute header after a departure",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-ENROUTE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F9",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-HDR",
+   "source": "Nav III p.194, Figures 5-56, 5-57, 5-88; NXi Figures 5-66, 5-70",
+   "expected": "A header row describing each loaded procedure (Departure, Arrival, Approach and its name) sits directly above its first waypoint",
+   "current": "The PFD window shows no procedure header rows",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "PFD window lacks procedure headers",
+   "evidence": "strong: p.194",
+   "correction": "Add headers in the PFD window",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-HDR: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F10",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-ENROUTE",
+   "source": "Nav III Figures 5-56, 5-57",
+   "expected": "An Enroute header separates a departure from the en route waypoints after it",
+   "current": "The PFD window shows no Enroute header",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "PFD window lacks the Enroute header",
+   "evidence": "strong: Figure 5-57",
+   "correction": "Add the Enroute header",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-ENROUTE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F11",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-HOLD",
+   "source": "NXi Figure 5-70 (HOLD 297° 7.0NM)",
+   "expected": "A hold shows as a HOLD row with the hold's course in the DTK column and, for a hold defined by distance, that distance in the DIS column",
+   "current": "A hold row shows the turn direction (RIGHT, LEFT) in the DIS column instead of the hold's leg distance",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "A hold defined by distance does not show its distance",
+   "evidence": "strong: NXi Figure 5-70",
+   "correction": "Show the hold distance in DIS",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-HOLD: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F12",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-DTO",
+   "source": "Nav III pp.190, 192; NXi p.175",
+   "expected": "After a Direct-To to a plan waypoint: it is the active waypoint, its DTK the great-circle course from the aircraft and its DIS the distance from the aircraft; later legs unchanged",
+   "current": "After a Direct-To to a plan waypoint, its DTK stays the course of the plan leg into it (none for the plan's first waypoint) instead of the direct course from the aircraft",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "After Direct-To the DTK stays on the plan leg's course: the pilot reads a course that is not flown",
+   "evidence": "strong: p.192; NXi p.175",
+   "correction": "Show the direct course from the aircraft",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-DTO: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F13",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-DTO",
+   "source": "Nav III pp.190, 192; NXi p.175",
+   "expected": "After a Direct-To to a plan waypoint: it is the active waypoint, its DTK the great-circle course from the aircraft and its DIS the distance from the aircraft; later legs unchanged",
+   "current": "Classic: after a Direct-To to a plan waypoint, its DIS stays the plan leg's length (none for the plan's first waypoint)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "After Direct-To the Classic keeps the leg length as DIS",
+   "evidence": "strong: p.192",
+   "correction": "Distance from the aircraft",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-DTO: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F14",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-WIDE",
+   "source": "Nav III p.224, Figure 5-87; NXi p.204",
+   "expected": "Wide view: FUEL REM, ETE, ETA and BRG columns; ETE of each leg at the current groundspeed (the active one from the aircraft), ETA advancing by each ETE, BRG the magnetic bearing from the aircraft",
+   "current": "Classic MFD page has no VIEW softkey, so no wide view",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "Classic MFD has no VIEW softkey: no wide view",
+   "evidence": "strong: p.224",
+   "correction": "Add VIEW (wide)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-WIDE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F15",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-CUM",
+   "source": "Nav III p.224, Figure 5-86; NXi p.204",
+   "expected": "Cumulative view: the DIS column reads CUM; the active waypoint's distance from the aircraft, then running totals along the plan",
+   "current": "Classic MFD page has no VIEW softkey, so no cumulative distance",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "Classic MFD has no CUM view",
+   "evidence": "strong: p.224",
+   "correction": "Add VIEW (CUM)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-CUM: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F17",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-WINDOW",
+   "source": "Nav III p.225; NXi p.205",
+   "expected": "The From, To and Next waypoints are always among those shown",
+   "current": "The MFD list opens at the top of the plan and does not scroll to the active leg: with the active leg past the rows shown, From, To and Next are out of view",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "The MFD list does not keep From, To and Next in view",
+   "evidence": "strong: p.225; NXi p.205",
+   "correction": "Scroll the list to keep the active leg in view",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-WINDOW: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F18",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-ACTIVE",
+   "source": "Nav III Figures 5-56, 5-57, 5-86; NXi Figures 5-47, 5-48",
+   "expected": "A magenta bracket beside the identifiers runs from the From waypoint to the active (To) waypoint, with nothing magenta beside other rows; none without an active leg",
+   "current": "Classic MFD: with a header row between From and To, the bracket starts at the header, one row above the active waypoint, not at the From waypoint",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "With a header between From and To, the Classic bracket starts at the header",
+   "evidence": "strong: Figures 5-56, 5-88",
+   "correction": "Bracket from From to To",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-ACTIVE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F19",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-ACTIVE",
+   "source": "Nav III Figures 5-56, 5-57, 5-86; NXi Figures 5-47, 5-48",
+   "expected": "A magenta bracket beside the identifiers runs from the From waypoint to the active (To) waypoint, with nothing magenta beside other rows; none without an active leg",
+   "current": "NXi PFD window marks the active waypoint with an arrowhead only, without the bracket from the From waypoint (Figure 5-48 shows the bracket)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi PFD shows only an arrowhead, no bracket",
+   "evidence": "strong: NXi Figure 5-48",
+   "correction": "Draw the bracket",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-ACTIVE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F20",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-ALT",
+   "source": "Nav III Figure 5-93, pp.232-233; NXi Figure 5-70",
+   "expected": "A waypoint's altitude constraint shows in the ALT column in feet; a waypoint without one shows no altitude",
+   "current": "NXi MFD shows no ALT field on departure legs, so a departure fix's altitude constraint is not shown (Nav III Figure 5-56 shows the field on departure rows)",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "NXi omits the ALT field on departure legs",
+   "evidence": "strong: NXi Figure 5-70",
+   "correction": "Show departure leg altitudes",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-ALT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F21",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-WINDOW-PFD",
+   "source": "Interpretation: Nav III p.225 and NXi p.205 name the page; Figures 5-57 and 5-48 show the window around the active leg",
+   "expected": "The PFD window also shows the From, To and Next waypoints, after the active leg advances too",
+   "current": "The PFD window does not scroll when the active leg advances: the new Next waypoint can be out of view",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "The PFD window does not scroll when the active leg advances",
+   "evidence": "strong: p.225",
+   "correction": "Keep the active leg in view",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-WINDOW-PFD: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F16",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-WIDE-FMT",
+   "source": "Nav III Figure 5-87 (08:41, 15:02LCL)",
+   "expected": "ETE under an hour as minutes:seconds; ETA as a 24-hour time with LCL",
+   "current": "NXi wide view shows ETA as a 12-hour time with am/pm (3:20pm) instead of 24-hour with LCL (15:20LCL)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "NXi ETA format 3:20pm instead of 15:02LCL",
+   "evidence": "strong: Figure 5-87",
+   "correction": "hh:mmLCL",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-WIDE-FMT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
    "id": "SEM-P1",
    "profiles": [
     "classic"
@@ -1421,7 +1892,8 @@
   {
    "id": "SEM-P3",
    "profiles": [
-    "classic"
+    "classic",
+    "nxi"
    ],
    "contracts": [
     "pfd"
@@ -1429,7 +1901,7 @@
    "assertion": "HSI-SRC",
    "source": "Nav III pp.58-59; NXi pp.54-55",
    "expected": "The navigation source shows on the HSI: GPS in magenta, VOR1/LOC1 in green",
-   "current": "Classic: the course pointer can be drawn over the navigation source label (GPS, VOR1), hiding most of it",
+   "current": "The course pointer can be drawn over the navigation source label (GPS, VOR1), hiding most of it",
    "handling": "accepted alternative form",
    "classification": 6,
    "consequence": "The course pointer can hide the navigation source label",
