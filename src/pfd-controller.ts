@@ -814,7 +814,8 @@ export class PfdController {
       case "minalt": if (s.minimums !== null) this.change({ minimums: stepBaro(s.minimums, d) }); break;
       default: {
         const v = TMR_FIELDS[u.cursor] as VSpeed;
-        this.change({ vspeedsOn: { ...s.vspeedsOn, [v]: !s.vspeedsOn[v] } });
+        // Clockwise ON, counterclockwise OFF (Nav III p.51).
+        this.change({ vspeedsOn: { ...s.vspeedsOn, [v]: d > 0 } });
       }
     }
   }

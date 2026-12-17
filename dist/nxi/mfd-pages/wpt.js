@@ -1,5 +1,6 @@
 import { USER_FIELDS } from "../../mfd/wpt.js";
-import { bearingDistance, latLon } from "../../nav.js";
+import { VOR_CLASS, bearingDistance, latLon, ndbFreq } from "../../nav.js";
+const titleCase = (s) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 import { mod } from "../../page.js";
 import { firstRow } from "../../ui-model.js";
 import { CYAN, NEAR_WHITE, LGRAY, LINE_GRAY, t, arrowSel, scrollBar, deg3, valUnit, fontW } from "../kit.js";
@@ -32,9 +33,9 @@ const navInfo = (c, page) => {
     const vor = v.type === "VOR";
     out += pbox(77, 102, vor ? "VOR" : "NDB", head + (vor && p?.kind ? t(R, 104, esc(p.kind), 20, NEAR_WHITE, "end") : "") +
         t(L, 136, esc(fit((p?.name ?? "").toUpperCase(), 20, PW - 16)), 20, CYAN) + t(L, 165, esc((p?.city ?? "").toUpperCase()), 20, CYAN));
-    out += pbox(203, 122, "Information", rows(203, [vor ? p?.cls ?? "" : p?.kind ?? "", p?.region ?? ""]) + latLonRows(203 + 81, p) +
+    out += pbox(203, 122, "Information", rows(203, [vor ? titleCase(VOR_CLASS[p?.cls ?? ""] ?? p?.cls ?? "") : p?.kind ?? "", p?.region ?? ""]) + latLonRows(203 + 81, p) +
         (vor ? t(PX + 200, 230, magVar(p?.magVar), 20, NEAR_WHITE, "end") : ""));
-    out += pbox(349, 46, "Frequency", p?.freq ? (vor ? freqPill(PX + 110, 377, p.freq) : t(L + 18, 377, esc(p.freq), 20, NEAR_WHITE)) : "");
+    out += pbox(349, 46, "Frequency", p?.freq ? (vor ? freqPill(PX + 110, 377, p.freq) : t(L + 18, 377, esc(ndbFreq(p.freq)), 20, NEAR_WHITE)) : "");
     return out + nearestApt(419, v.airport);
 };
 // Airport Information: Airport, Runways and Frequencies boxes; the FMS knob's groups are the identifier, the runway and

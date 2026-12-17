@@ -8,6 +8,7 @@ import { firstRow } from "../../ui-model.js";
 import { ListView, NS, drawIdEntry } from "../../ui.js";
 import { MapPageDraw, PanelDraw, type MfdDraw } from "./page.js";
 import { aprPanel, brg, cursorBoxes, dis, magVar, navFreq, panelText, sidePanel, type PanelRow } from "./panel.js";
+import { VOR_CLASS, ndbFreq } from "../../nav.js";
 import { USER_FIELDS, type AirportInfoPage, type NavInfoPage, type UserWptPage } from "../wpt.js";
 
 // The map windows of pages with their own map (their <page>NavMap-bg, in screen pixels); FG1000 keeps the full map's
@@ -27,12 +28,12 @@ export class NavInfoDraw extends MapPageDraw<NavInfoPage> {
     this.p.text("Type", p ? p.kind ?? v.type : none);
     this.p.text("Facility", p ? (p.name ?? "").toUpperCase() : none);
     this.p.text("NearestCity", p ? (p.city ?? "").toUpperCase() : none);
-    this.p.text("Class", p ? p.cls ?? "" : none);
+    this.p.text("Class", p ? (p.type === "VOR" ? VOR_CLASS[p.cls ?? ""] ?? p.cls ?? "" : p.cls ?? "") : none);
     this.p.text("Region", p ? p.region ?? "" : none);
     this.p.text("MagVar", magVar(p?.magVar));
     this.p.text("Lat", p ? latLon(p.lat, "N", "S") : "");
     this.p.text("Lon", p ? latLon(p.lon, "E", "W") : "");
-    this.p.text("Freq", v.type === "VOR" ? navFreq(p?.freq) : p?.freq ?? "");
+    this.p.text("Freq", v.type === "VOR" ? navFreq(p?.freq) : ndbFreq(p?.freq));
     const apt = v.airport;
     this.p.text("AirportID", apt?.item.id ?? "____");
     this.p.text("AirportCRS", apt ? brg(apt.brg) : "");

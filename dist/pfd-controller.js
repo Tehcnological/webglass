@@ -737,7 +737,8 @@ export class PfdController {
                 break;
             default: {
                 const v = TMR_FIELDS[u.cursor];
-                this.change({ vspeedsOn: { ...s.vspeedsOn, [v]: !s.vspeedsOn[v] } });
+                // Clockwise ON, counterclockwise OFF (Nav III p.51).
+                this.change({ vspeedsOn: { ...s.vspeedsOn, [v]: d > 0 } });
             }
         }
     }

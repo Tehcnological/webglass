@@ -4,6 +4,11 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- From the semantic oracles' findings (`verification/findings/LEDGER.md`):
+  - Classic MFD bearings (NRST, WPT and nearest lists) read in three digits, 360 for north (Nav III Figures 5-37, 5-40, 5-44). They read 25° for 025° and 0° for north.
+  - TMR/REF speed reference flags: the small FMS knob turns a flag ON clockwise and OFF counterclockwise (Nav III p.51). Every click toggled it before.
+  - WPT VOR information spells the class out: LOW ALTITUDE, HIGH ALTITUDE, TERMINAL (Nav III p.178; the NXi in its mixed case, Figure 5-35). It showed the code (L).
+  - WPT NDB frequencies show one decimal (Nav III Figure 5-41: 521.0).
 - Map declutter follows Garmin's itemized tables (Nav III Table 5-3, NXi Table 5-4) on both profiles, by owner decision, where FG1000's ConfigStore was followed before. Airports go at level 1 (was 3), and user waypoints at level 2 (were never removed). NAVAIDs and intersections that define an airway never declutter (they went at level 2). Airspace declutters by class per profile. `AIRSPACE_DECLUTTER` is exported from the map module. The guides' softkey prose contradicts their tables; this is recorded in `verification/specs/MAP-DECLUTTER.md`.
 - Classic PFD, from candidate defects found while closing verification gaps (`verification/defects/GAPS.md`, C1 to C3):
   - METERS draws the selected altitude in meters in its box and the indicated altitude in meters above the altitude readout (Nav III p.53, Fig. 2-8). The box was empty, because the art's element is a `rect`.

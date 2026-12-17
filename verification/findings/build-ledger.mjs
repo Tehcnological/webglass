@@ -90,6 +90,9 @@ for (const k of ["a", "b", "c", "d", "e", "f", "g", "h", "i"]) DECISIONS["SEM-AU
 const RESOLVED = {
   "SEM-F1": "Classic bearings padded to three digits, 360 for north (fix/semantic-findings)",
   "WPT-F8": "As SEM-F1",
+  "WPT-F6": "VOR class spelled out on the WPT pages (Classic LOW ALTITUDE, NXi Low Altitude), Nav III p.178, NXi Figure 5-35",
+  "WPT-F7": "NDB frequency to one decimal on the WPT pages, Nav III Figure 5-41 (521.0)",
+  "SEM-P5": "Timer/References speed flags: small FMS knob clockwise ON, counterclockwise OFF, Nav III p.51",
 };
 const out = [], missing = [];
 const seen = new Map();

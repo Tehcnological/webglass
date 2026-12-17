@@ -646,3 +646,8 @@ export function holdTrack(fix: LatLon, h: Hold, magVar: number, gs: number) {
   const at = (along: number, across: number) => from([ux * along + vx * across, uy * along + vy * across]);
   return { pts: [at(0, 0), at(0, 2 * r), at(-len, 2 * r), at(-len, 0)], r };
 }
+
+/** A VOR's service class as the Garmin guides spell it (Nav III p.178; AIM 1-1-8). */
+export const VOR_CLASS: Record<string, string> = { H: "HIGH ALTITUDE", L: "LOW ALTITUDE", T: "TERMINAL" };
+/** An NDB frequency in kHz to one decimal, as published values are shown (Nav III Figure 5-41: 521.0). */
+export const ndbFreq = (f: string | undefined) => (!f ? "" : /^\d+$/.test(f) ? `${f}.0` : f);

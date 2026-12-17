@@ -344,52 +344,6 @@
    "status": "open"
   },
   {
-   "id": "WPT-F6",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "wpt"
-   ],
-   "assertion": "WPT-VOR-CLASS",
-   "source": "Nav III p.178; NXi Figure 5-35 (Low Altitude)",
-   "expected": "VOR class as LOW ALTITUDE, HIGH ALTITUDE or TERMINAL (input class codes L, H, T)",
-   "current": "VOR class shows the class code (L) instead of LOW ALTITUDE, HIGH ALTITUDE or TERMINAL",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "VOR class shown as a code",
-   "evidence": "strong: Nav III p.178",
-   "correction": "Spell the class out, as the NXi NRST page does",
-   "classificationName": "Confirmed defect",
-   "feature": "wpt",
-   "verification": "Contract wpt assertion WPT-VOR-CLASS: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "WPT-F7",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "wpt"
-   ],
-   "assertion": "WPT-NDB-FREQ-FMT",
-   "source": "Nav III Figure 5-41 (521.0); NXi Figure 5-33",
-   "expected": "NDB frequency in kHz with one decimal",
-   "current": "An NDB frequency given in whole kHz shows without the decimal (338 for 338.0)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "NDB frequency without its decimal",
-   "evidence": "strong: Figure 5-41",
-   "correction": "Format NDB frequencies to one decimal",
-   "classificationName": "Confirmed defect",
-   "feature": "wpt",
-   "verification": "Contract wpt assertion WPT-NDB-FREQ-FMT: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "WPT-F9",
    "profiles": [
     "classic",
@@ -1913,29 +1867,6 @@
    "status": "open"
   },
   {
-   "id": "SEM-P5",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "pfd-tmr"
-   ],
-   "assertion": "TMR-FLAG",
-   "source": "Nav III p.51 step 5",
-   "expected": "The small FMS knob on a flag: clockwise ON, counterclockwise OFF",
-   "current": "The small FMS knob toggles a speed's flag on every click in either direction, where the guide turns it ON clockwise and OFF counterclockwise (Nav III p.51)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "The flag toggles on every click: two counterclockwise clicks leave it ON",
-   "evidence": "strong: Nav III p.51",
-   "correction": "Clockwise ON, counterclockwise OFF",
-   "classificationName": "Confirmed defect",
-   "feature": "pfd-tmr",
-   "verification": "Contract pfd-tmr assertion TMR-FLAG: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "SEM-F1",
    "classification": 1,
    "consequence": "Bearings read differently from the unit (25° for 025°); a misread is unlikely but the format departs from the figure",
@@ -1954,6 +1885,36 @@
    "classificationName": "Confirmed defect",
    "status": "resolved",
    "resolution": "As SEM-F1"
+  },
+  {
+   "id": "WPT-F6",
+   "classification": 1,
+   "consequence": "VOR class shown as a code",
+   "evidence": "strong: Nav III p.178",
+   "correction": "Spell the class out, as the NXi NRST page does",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "VOR class spelled out on the WPT pages (Classic LOW ALTITUDE, NXi Low Altitude), Nav III p.178, NXi Figure 5-35"
+  },
+  {
+   "id": "WPT-F7",
+   "classification": 1,
+   "consequence": "NDB frequency without its decimal",
+   "evidence": "strong: Figure 5-41",
+   "correction": "Format NDB frequencies to one decimal",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "NDB frequency to one decimal on the WPT pages, Nav III Figure 5-41 (521.0)"
+  },
+  {
+   "id": "SEM-P5",
+   "classification": 1,
+   "consequence": "The flag toggles on every click: two counterclockwise clicks leave it ON",
+   "evidence": "strong: Nav III p.51",
+   "correction": "Clockwise ON, counterclockwise OFF",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Timer/References speed flags: small FMS knob clockwise ON, counterclockwise OFF, Nav III p.51"
   }
  ]
 }
