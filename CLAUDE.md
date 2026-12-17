@@ -10,7 +10,7 @@ GCW owns the FAA NASR/CIFP transformations (`src/navdata.ts`, the separate `glas
 
 ## Hard constraints
 
-- TypeScript. GPL-2.0-or-later, as FlightGear is. Contributions come in under the same license; no copyright assignment.
+- TypeScript. GPL-2.0-or-later, as FlightGear is. Contributions come in under the same license; no copyright assignment. Outside contributors also accept `CLA.md` through CLA assistant (`license/cla`); it covers their contribution only, never the FlightGear-derived code.
 - Follow FG1000. Ported code names its Nasal source in the file header. Where the port departs from FG1000, say so in a comment and in the README.
 - No runtime dependencies. `vue` stays an optional peer.
 - Don't break the install path: `dist/` and `src/svg/` stay committed and current, no `prepare` script. Never edit `src/svg/` by hand.
