@@ -65,6 +65,19 @@ Guide page numbers are printed page numbers (Nav III 190-00498-08 Rev. A; NXi 19
 - Markings: NXi RPM dial ends at 2700 without the POH's 2700 to 3000 red arc (E20), OIL PSI amber arcs and no upper red arc (E21), fuel red 0 to 2 (E22). Classic markings (E15 to E19) are compared with the NXi POH, as the Nav III POH is not at hand: class 2 until it is.
 - Invalid data: no red X (E23, the README's "Not ported" list names the engine invalid flags), pointers parked at a scale end (E24), `Infinity` and `NaN` printed (E25), NXi NaN written into SVG attributes (E28, not exercised: the console error fails the page).
 
+## Navigation maps (`contracts/map.mjs`, independent author)
+
+| Id | Profiles | Source says | Display shows |
+| --- | --- | --- | --- |
+| MAP-F1 | Classic | The range is the top-to-bottom distance of the map (Nav III pp.137, 142) | Twice the range top to bottom (aircraft to top edge is the range) |
+| MAP-F2 | Both | `TRK UP` (Nav III p.140, NXi p.119) | `TRACK UP` |
+| MAP-F3 | Both | `NO GPS POSITION` without a position (Nav III p.284) | No annunciation (no symbols, which is right) |
+| MAP-F4, F5, F6, F11 | NXi | Class range defaults of NXi Table 5-2: VOR 50, NDB and intersection 25, airports to 100 nm | The Classic's: VOR 150, NDB and intersection 15, airports 150 |
+| MAP-F7, F8 | NXi | Ranges 250 ft to 1000 nm (NXi p.124) | 500 ft to 2000 nm |
+| MAP-F9, F10 | Classic | The inset removes items two range levels below their Map Setup range (Nav III p.155) | NDBs and intersections still at 10 nm |
+| MAP-F12, F13 | Both | Other maps follow the Navigation Map's orientation (Nav III p.141, NXi p.123) | The PFD inset stays NORTH UP |
+| MAP-F14 | NXi | Three orientations: North, Track, Heading up (NXi pp.119, 122) | DTK UP offered too |
+
 ## Withdrawn
 
 - SEM-P1, SEM-P2 (Classic AIRSPEED FAIL and ALTITUDE FAIL legends missing): the legends are drawn, as yellow glyph outlines from the FG1000 art, which the extractor could not read as text. The contract now also accepts a column of at least twelve legible letter-sized yellow or red shapes over the X (`glyphLegend`): weaker than reading the words, and an extraction case checks that hiding them fails.
