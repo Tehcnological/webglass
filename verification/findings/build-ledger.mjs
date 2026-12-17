@@ -77,6 +77,7 @@ const DECISIONS = {
   "FPL-F19": D(1, "NXi PFD shows only an arrowhead, no bracket", "strong: NXi Figure 5-48", "Draw the bracket"),
   "FPL-F20": D(3, "NXi omits the ALT field on departure legs", "strong: NXi Figure 5-70", "Show departure leg altitudes"),
   "FPL-F21": D(1, "The PFD window does not scroll when the active leg advances", "strong: p.225", "Keep the active leg in view"),
+  "SEM-R1": D(2, "A failed radio's frequencies stay readable under the red X: a pilot may read invalid data", "moderate: Nav III Figure 1-13 shows crossed fields without values; requirement-level", "Blank a failed radio's frequencies, as the NXi does"),
   "SEM-P1": D(1, "A failed airspeed lacks the AIRSPEED FAIL legend", "strong: Nav III Figure 1-13", "Draw the legend over the red X (Classic)"),
   "SEM-P2": D(1, "A failed altitude lacks the ALTITUDE FAIL legend", "strong: Nav III Figure 1-13", "Draw the legend over the red X (Classic)"),
   "SEM-P3": D(6, "The course pointer can hide the navigation source label", "weak: the guides do not say which is on top", "None until a source says which is drawn on top"),

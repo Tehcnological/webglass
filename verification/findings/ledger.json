@@ -1979,6 +1979,28 @@
    "feature": "pfd-tmr",
    "verification": "Contract pfd-tmr assertion TMR-FLAG: remove the finding when corrected; the case must then pass without it",
    "status": "open"
+  },
+  {
+   "id": "SEM-R1",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "radios"
+   ],
+   "assertion": "RAD-FAIL-BLANK",
+   "source": "Interpretation of Nav III Figure 1-13 (the figure's crossed fields show no values); a failed receiver's data is invalid",
+   "expected": "A failed radio's frequencies are no longer readable",
+   "current": "Classic: a failed radio's frequencies stay readable under its red X (the NXi blanks them)",
+   "handling": "waived field",
+   "classification": 2,
+   "consequence": "A failed radio's frequencies stay readable under the red X: a pilot may read invalid data",
+   "evidence": "moderate: Nav III Figure 1-13 shows crossed fields without values; requirement-level",
+   "correction": "Blank a failed radio's frequencies, as the NXi does",
+   "classificationName": "Probable defect, more evidence needed",
+   "feature": "radios",
+   "verification": "Contract radios assertion RAD-FAIL-BLANK: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
   }
  ]
 }
