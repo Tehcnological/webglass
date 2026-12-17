@@ -131,6 +131,56 @@
     "Semantic PFD: nxi",
     "Semantic WPT: nxi"
    ]
+  },
+  {
+   "id": "S06",
+   "class": "failure behavior: data not blanked (B36)",
+   "description": "Classic PFD: with a heading failure the compass rose keeps its labels, so it still looks usable (behavioral catalog B36).",
+   "edits": [
+    [
+     "src/glass-pfd.ts",
+     "for (const t of this.roseLabels) setStyle(t, \"display\", failed.heading ? \"none\" : \"inline\");",
+     "for (const t of this.roseLabels) setStyle(t, \"display\", \"inline\");"
+    ]
+   ],
+   "expect": [
+    "Semantic PFD: classic tapes"
+   ]
+  },
+  {
+   "id": "S07",
+   "class": "failure behavior: rose still turned (B36 variant)",
+   "description": "Classic PFD: with a heading failure the rose and its labels keep turning with the (invalid) heading.",
+   "edits": [
+    [
+     "src/glass-pfd.ts",
+     "this.p.tf(\"Rose\", { rot: failed.heading ? 0 : -s.heading });",
+     "this.p.tf(\"Rose\", { rot: -s.heading });"
+    ],
+    [
+     "src/glass-pfd.ts",
+     "for (const t of this.roseLabels) setStyle(t, \"display\", failed.heading ? \"none\" : \"inline\");",
+     "for (const t of this.roseLabels) setStyle(t, \"display\", \"inline\");"
+    ]
+   ],
+   "expect": [
+    "Semantic PFD: classic tapes"
+   ]
+  },
+  {
+   "id": "S08",
+   "class": "failure behavior: course pointer turned (B36 variant)",
+   "description": "Classic PFD: with a heading failure the course pointer keeps turning by course minus the invalid heading instead of standing straight up.",
+   "edits": [
+    [
+     "src/glass-pfd.ts",
+     "this.p.tf(\"CDI\", { rot: course && !noHeading ? s.course - s.heading : 0 });",
+     "this.p.tf(\"CDI\", { rot: course ? s.course - s.heading : 0 });"
+    ]
+   ],
+   "expect": [
+    "Semantic PFD: classic tapes"
+   ]
   }
  ]
 }

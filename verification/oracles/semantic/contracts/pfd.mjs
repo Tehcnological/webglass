@@ -35,13 +35,13 @@ export const assertions = [
   { id: "HSI-CDI-INVALID", evidence: "requirement", text: "With the deviation invalid, no deviation bar", source: "README (CDI removed when invalid); Nav III p.62 shows no bar with no signal" },
   { id: "FAIL-ASI", evidence: "independent", text: "Failed airspeed: no airspeed values and a red X over the tape (Classic: with AIRSPEED FAIL; NXi: the X alone); values return on recovery", source: "Nav III Figure 1-13; NXi Table 1-1 (p.12)" },
   { id: "FAIL-ALT", evidence: "independent", text: "Failed altitude: no altitude values and a red X over the tape (Classic: with ALTITUDE FAIL; NXi: the X alone), the baro setting stays; values return on recovery", source: "Nav III Figure 1-13; NXi Table 1-1 (p.12)" },
-  { id: "FAIL-HDG", evidence: "independent", text: "Failed heading: Classic a yellow HDG flag over the rose, NXi a red X over the heading box; no heading value in the box; heading returns on recovery", source: "Nav III Figure 1-13; NXi Table 1-1 (p.12)" },
+  { id: "FAIL-HDG", evidence: "independent", text: "Failed heading: Classic a yellow HDG flag over the rose, no rose labels (graduations only) and the course pointer unturned, straight up; NXi a red X over the heading box; no heading value in the box, also while the heading keeps changing; the HDG and CRS readouts and the other instruments still update; the rose returns, turned to the latest heading, on recovery", source: "Nav III Figure 1-13; IFH FAA-H-8083-15B Figure 7-73 (p.7-58); NXi Table 1-1 (p.12)" },
   { id: "FAIL-ISOLATE", evidence: "independent", text: "A failure removes only its own instrument's values: the others still read correctly", source: "Nav III Figure 1-13 (each flag names its LRU)" },
 ];
 
 export const FINDINGS = [
   { id: "SEM-P1", assertion: "FAIL-ASI", field: "flag", profiles: ["classic"], waive: true, text: "Classic: a failed airspeed shows the red X without the AIRSPEED FAIL legend of Nav III Figure 1-13" },
-  { id: "SEM-P3", assertion: "HSI-SRC", field: "source", profiles: ["classic"], accept: true, text: "Classic: the course pointer can be drawn over the navigation source label (GPS, VOR1), hiding most of it" },
+  { id: "SEM-P3", assertion: "HSI-SRC", field: "source", profiles: ["classic", "nxi"], accept: true, text: "The course pointer can be drawn over the navigation source label (GPS, VOR1), hiding most of it" },
   { id: "SEM-P2", assertion: "FAIL-ALT", field: "flag", profiles: ["classic"], waive: true, text: "Classic: a failed altitude shows the red X without the ALTITUDE FAIL legend of Nav III Figure 1-13" },
 ];
 
@@ -240,9 +240,12 @@ export function state(sc) {
 // The failure, then recovery with new values (so a value held over from before the failure is caught).
 export function walk(sc) {
   const rec = { ...sc, ...sc.recover };
+  // While failed, the aircraft keeps changing: the failed instrument must stay invalid, the others must follow.
+  const during = { ...sc, failed: sc.failure, ias: rec.ias, alt: rec.alt, heading: (rec.heading + 47) % 360, headingBug: (sc.headingBug + 33) % 360, course: (sc.course + 71) % 360 };
   return [
     { set: { failed: { [sc.failure]: true } }, scenario: { ...sc, failed: sc.failure }, what: `${sc.failure} failed` },
-    { set: { failed: {}, ias: rec.ias, alt: rec.alt, heading: rec.heading }, scenario: rec, what: `${sc.failure} recovered with new values` },
+    { set: { ias: during.ias, alt: during.alt, heading: during.heading, headingBug: during.headingBug, course: during.course }, scenario: during, what: `${sc.failure} still failed, new values` },
+    { set: { failed: {}, ias: rec.ias, alt: rec.alt, heading: rec.heading }, scenario: { ...rec, headingBug: during.headingBug, course: during.course }, what: `${sc.failure} recovered with new values` },
   ];
 }
 
@@ -316,6 +319,13 @@ export function check(texts, sc, page, profile, R, _sel, d) {
     if (profile === "classic") R.check("FAIL-HDG", texts.some(t => t.text === "HDG" && colorName(t.color) === "yellow"), "heading failed, no yellow HDG flag", "flag");
     else R.check("FAIL-HDG", redX(shapes, t => t.cx > W * 0.3 && t.cx < W * 0.6 && t.w < W * 0.15), "heading failed, no red X over the heading box", "flag");
     R.check("FAIL-HDG", !texts.some(t => degMatch(t.text, sc.heading) && t.h > 30 && !texts.some(u => u.text === "HDG" && level(u, t))), `heading failed, but the heading ${deg3(sc.heading)} still shows`, "value");
+    // IFH Figure 7-73 (AHRS failed, the Classic G1000): the rose keeps its graduations but no labels, and the course
+    // pointer stands straight up, unturned. No label may show turned for the heading, nor upright as an unturned rose.
+    if (profile === "classic") {
+      const stray = texts.filter(t => t.text in ROSE && (Math.abs(rotErr(t, sc.heading)) < 10 || Math.abs(rotErr(t, 0)) < 10) && !["N", "E", "S", "W"].includes(t.text) || (t.text in ROSE && ["N", "E", "S", "W"].includes(t.text) && Math.abs(t.rotate) > 1 && Math.abs(rotErr(t, sc.heading)) < 10));
+      R.check("FAIL-HDG", !stray.length, `heading failed, but the rose still shows labels ${stray.map(t => t.text)}`, "labels");
+      checkCdi(shapes, texts, { ...sc, heading: sc.course }, null, R, "unturned");
+    }
   } else {
     if (R.check(failed ? "FAIL-ISOLATE" : "HSI-ROSE", rose.fit, `rose labels not found (${rose.labels.map(l => l.text)})`, "labels")) {
       R.check("HSI-ROSE", rose.fit.resid < rose.fit.r * 0.06 && rose.fit.r > 20, `rose labels not at their headings for heading ${sc.heading} (worst ${rose.fit.resid.toFixed(1)} px off, radius ${rose.fit.r.toFixed(0)})`, "position");
@@ -339,9 +349,17 @@ export function check(texts, sc, page, profile, R, _sel, d) {
 }
 
 // The CDI (Nav III pp.57-58): dots, deviation bar and course pointer head, by geometry around the rose's center.
-function checkCdi(shapes, texts, sc, rose, R) {
-  if (!rose.fit) return;
-  const { cx, cy, r } = rose.fit;
+function checkCdi(shapes, texts, sc, rose, R, unturned) {
+  let cx, cy, r;
+  if (rose?.fit) ({ cx, cy, r } = rose.fit);
+  else if (unturned) {
+    // No labels to fit: the center is the middle of the four deviation dots, level across an unturned rose.
+    const dots = shapes.filter(s => s.shown && (colorName(s.fill) === "white" || (!s.fill && colorName(s.stroke) === "white")) && s.w > 4 && Math.abs(s.w - s.h) < s.w * 0.25 && s.w < 40);
+    const rows = dots.map(d => dots.filter(e => Math.abs(e.cy - d.cy) < 3)).filter(g => g.length === 4).sort((a, b) => b[0].cy - a[0].cy);
+    if (!R.check("FAIL-HDG", rows.length, "heading failed: no level row of four deviation dots (an unturned course)", "unturned")) return;
+    const g = rows[0].sort((a, b) => a.cx - b.cx);
+    cx = (g[1].cx + g[2].cx) / 2; cy = g[0].cy; r = (g[3].cx - g[0].cx) / 4 * 3.6;
+  } else return;
   const srcColor = sc.cdiSource === "GPS" ? "magenta" : "green";
   const dir = (sc.course - sc.heading) * Math.PI / 180; // clockwise from up
   const ux = Math.sin(dir), uy = -Math.cos(dir);        // along the course
@@ -349,7 +367,7 @@ function checkCdi(shapes, texts, sc, rose, R) {
   const dots = shapes.filter(s => s.shown && (colorName(s.fill) === "white" || (!s.fill && colorName(s.stroke) === "white")) && s.w < r * 0.2 && s.w > r * 0.03 && Math.abs(s.w - s.h) < s.w * 0.25 && Math.hypot(s.cx - cx, s.cy - cy) < r * 0.75)
     .map(s => ({ s, along: (s.cx - cx) * ax + (s.cy - cy) * ay, off: (s.cx - cx) * ux + (s.cy - cy) * uy }))
     .filter(d => Math.abs(d.off) < r * 0.05 && Math.abs(d.along) > r * 0.05);
-  if (!R.check("HSI-CDI-DOTS", dots.length === 4, `${dots.length} deviation dots square to the course ${sc.course} (heading ${sc.heading}), expected 4`, "count")) return;
+  if (!R.check(unturned ? "FAIL-HDG" : "HSI-CDI-DOTS", dots.length === 4, `${dots.length} deviation dots square to the course ${sc.course} (heading ${sc.heading}), expected 4`, "count")) return;
   const pos = dots.map(d => d.along).sort((a, b) => a - b), spacing = (pos[3] - pos[0]) / 4;
   R.check("HSI-CDI-DOTS", pos.every((p, i) => Math.abs(p - [-2, -1, 1, 2][i] * spacing) < spacing * 0.1), `deviation dots at ${pos.map(p => (p / spacing).toFixed(2))} dot spacings, expected -2,-1,1,2`, "spacing");
   // The deviation bar: a long, thin shape of the source's color, parallel to the course, off the center line.
@@ -358,7 +376,8 @@ function checkCdi(shapes, texts, sc, rose, R) {
     .filter(b => Math.abs(b.along) > spacing * 0.08);
   if (!sc.cdiValid) { R.check("HSI-CDI-INVALID", !bars.length, `deviation invalid, but a bar shows ${(bars[0]?.along / spacing).toFixed(2)} dots off center`, "bar"); return; }
   const want = Math.max(-2.4, Math.min(2.4, sc.cdiDots));
-  if (Math.abs(want) > 0.15) {
+  // With the heading failed, whether the deviation bar stays is not shown by the sources (IFH Figure 7-73): not checked.
+  if (!unturned && Math.abs(want) > 0.15) {
     const best = bars.sort((a, b) => Math.abs(a.along / spacing - want) - Math.abs(b.along / spacing - want))[0];
     R.check("HSI-CDI-DEV", best && Math.abs(best.along / spacing - want) < 0.12, `deviation bar ${best ? (best.along / spacing).toFixed(2) : "missing"} dots, expected ${want} (course ${sc.course}, heading ${sc.heading})`, "offset");
   }
@@ -368,7 +387,7 @@ function checkCdi(shapes, texts, sc, rose, R) {
     .filter(h => Math.abs(h.off) < r * 0.08);
   // Another filled shape of that color can lie on the line behind the center (the NXi draws one), so only the head's
   // presence toward the course is required.
-  R.check("HSI-CRS-PTR", heads.some(h => h.along > r * 0.3), `course pointer head not toward the course ${sc.course} (heading ${sc.heading}): heads at ${heads.map(h => (h.along / r).toFixed(2))} radii along it`, "head");
+  R.check(unturned ? "FAIL-HDG" : "HSI-CRS-PTR", heads.some(h => h.along > r * 0.3), `course pointer head not toward the course ${sc.course} (heading ${sc.heading}): heads at ${heads.map(h => (h.along / r).toFixed(2))} radii along it`, "head");
 }
 
 // A failure flag: the word (AIRSPEED, ALTITUDE) with FAIL, as one run, a few runs, or letters stacked vertically.
