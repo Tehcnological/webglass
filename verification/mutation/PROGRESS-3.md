@@ -20,8 +20,22 @@ Where to start was decided by leverage, from the round 2b merged report: the MFD
 | PFD + Nearest Airports and Timer/References windows | same | 3,481 | 457 (13%) | 57 min (shared run with WPT) |
 | WPT pages (independent author) | `mfd/wpt.ts`, `mfd/fg1000/wpt.ts`, `nxi/mfd-pages/wpt.ts` | 996 | 354 (36%) | (shared run) |
 | Radios (all four displays) + full PFD (with CDI and bearing pointers) | `glass-pfd.ts` 247/1,368, `nxi/pfd-draw.ts` 173/1,151, `nxi/kit.ts` 44/810, `surround.ts` 35/99, `glass-mfd.ts` 27/302, `nxi/mfd-draw.ts` 0/541 | 4,271 | 526 (12%) | 1 h 52 min |
+| EIS (independent author: strip, LEAN, SYSTEM, reversionary strip) | `nxi/mfd-draw.ts` 132/541, `eis.ts` 49/161, `lean.ts` 0/20 | 722 | 181 (25%) | 9.9 min, 5 workers |
 
 The radios contract reaches the Classic surround (35 of 99) but little of the NXi kit, and nothing in `nxi/mfd-draw.ts`, which is mostly the engine strip: no contract covers engine indications yet. The PFD's CDI and bearing-pointer checks raised `glass-pfd.ts` from 214 to 247 and `nxi/pfd-draw.ts` from 142 to 173.
+
+## Page run times
+
+Measured on this machine with the full runner (browser start included), Windows 11, Playwright engines:
+
+| Page | Chromium | Firefox | WebKit |
+| --- | --- | --- | --- |
+| semantic-aux (24 cases) | 45 s | | 79 s |
+| semantic-eis (10) | 38 s | 35 s | 122 s |
+| semantic-map (27) | 34 s | 45 s | 110 s |
+| semantic-pfd (10) | | | 78 s after shapes were read last in each filter |
+
+No page needed a weaker assertion to fit: the WebKit PFD time came down by ordering filters so the costly legibility test runs last, and AUX runs within its budget as written.
 
 ## The tier B exit in round 2b
 

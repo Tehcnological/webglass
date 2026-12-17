@@ -478,6 +478,32 @@ cases["Association: Nearest Frequencies FSS frequency moved out of its box, leve
   } finally { d.destroy(); }
 };
 
+// Controls from the map author's report: what a pilot still reads must stay legible.
+cases["Extraction control: a thin tick drawn as a filled path across a label leaves it legible"] = async mount => {
+  // A stroked tick whose path also names a black fill (zero area along the line): only its 1 px stroke paints there.
+  const svg = draw(mount, `<rect width="${FW}" height="${FH}" fill="#000"/>${TXT}`);
+  await frame();
+  const g = svg.querySelector("text").getExtentOfChar(1), x = g.x + g.width / 2; // through the second glyph's center
+  svg.insertAdjacentHTML("beforeend", `<path d="M${x} 60 L${x} 140" stroke="#fff" stroke-width="1" fill="#000"/>`);
+  await frame();
+  expectLegible(svg, "4500", "a 1 px tick with a nominal fill crosses one glyph");
+};
+cases["Extraction control: a small arrowhead of the label's color under its center leaves it legible"] = async mount => {
+  const svg = draw(mount, `<rect width="${FW}" height="${FH}" fill="#000"/>`);
+  const b = (svg.insertAdjacentHTML("beforeend", TXT), svg.querySelector("text").getBBox());
+  svg.querySelector("text").remove();
+  const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+  // The arrowhead first (under the label), at the label's center.
+  svg.insertAdjacentHTML("beforeend", `<path d="M${cx - 4} ${cy - 5} L${cx + 5} ${cy} L${cx - 4} ${cy + 5} Z" fill="#fff"/>${TXT}`);
+  await frame();
+  expectLegible(svg, "4500", "a white arrowhead under the middle of a white label on black");
+};
+cases["Extraction: a label mostly over a fill of its own color is still not legible"] = async mount => {
+  const svg = draw(mount, `<rect width="${FW}" height="${FH}" fill="#000"/><rect x="30" y="80" width="110" height="40" fill="#fff"/>${TXT}`);
+  await frame();
+  expectHidden(svg, "4500", "a white label on a white box");
+};
+
 // Firefox and WebKit leave the message out of error.stack, which verifyCases reports: put it back.
 for (const [k, fn] of Object.entries(cases)) cases[k] = async m => { try { return await fn(m); } catch (e) { if (e?.stack && !e.stack.includes(e.message)) e.stack = `${e.message}\n${e.stack}`; throw e; } };
 

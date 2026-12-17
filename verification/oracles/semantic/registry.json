@@ -634,11 +634,14 @@
     "Association: NRST selected airport's elevation moved out of its information box onto the map fails NRST-APT-INFO",
     "Association: NRST bearings exchanged between two list rows are caught (row association)",
     "Association: NRST row bearing missing from the list and shown level with it outside the list's frame fails NRST-BRG",
-    "Association: Nearest Frequencies FSS frequency moved out of its box, level with it, fails NRST-FREQ-FSS"
+    "Association: Nearest Frequencies FSS frequency moved out of its box, level with it, fails NRST-FREQ-FSS",
+    "Extraction control: a thin tick drawn as a filled path across a label leaves it legible",
+    "Extraction control: a small arrowhead of the label's color under its center leaves it legible",
+    "Extraction: a label mostly over a fill of its own color is still not legible"
    ],
    "requirements": [],
    "evidence": {},
-   "minCases": 67,
+   "minCases": 70,
    "note": "Adversarial fixtures for the extractor itself (EXTRACTION-AUDIT.md); all pass since the extractor fixes of the audit response."
   },
   {
