@@ -8,9 +8,13 @@ Issues and pull requests are welcome.
 - Security problems: see [SECURITY.md](SECURITY.md). Do not open a public issue.
 - Larger changes: open an issue first, so we can agree on the approach before you write it.
 
-## License of contributions
+## Copyright and the contributor agreement
 
-The project is GPL-2.0-or-later, as FlightGear is. By opening a pull request you agree that your change is licensed under GPL-2.0-or-later. Only submit code you wrote or have the right to license that way.
+glass-cockpit-web is published under GPL-2.0-or-later, as FlightGear is. By opening a pull request you agree that your change is licensed under GPL-2.0-or-later. Only submit code you wrote or have the right to license that way.
+
+Outside pull requests also need the [Contributor License Agreement](CLA.md). You keep the copyright in your contribution and grant Christopher DeFoe, and any later holder of the agreement, a license to it, including the right to relicense it under open source or proprietary terms; it also stays available under GPL-2.0-or-later. On your first pull request, CLA assistant comments with a link. Read the agreement, sign in with GitHub there and agree, and the `license/cla` check passes. One acceptance covers all of Christopher DeFoe's projects that use the agreement. You must be 18 or older to sign; anyone can open issues. Without that, please open an issue describing the change instead of a pull request.
+
+The agreement covers only what you contribute. This project is a port of FlightGear's FG1000 (Copyright 2018 Stuart Buchanan, see [NOTICE.md](NOTICE.md)), which stays GPL-2.0-or-later and is not Christopher DeFoe's to relicense.
 
 ## Making a change
 
@@ -32,4 +36,4 @@ npm run build   # regenerates src/svg/ and dist/
 
 ## Pull requests
 
-One change per pull request, against `main`. CI (`build-and-test`) must pass. The PR template lists the checks.
+One change per pull request, against `main`. CI (`build-and-test`) and the CLA check (`license/cla`) must pass. The PR template lists the checks.
