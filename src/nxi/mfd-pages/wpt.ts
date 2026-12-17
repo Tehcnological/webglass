@@ -129,7 +129,8 @@ export const WPT_PAGES: Record<string, PageDraw> = {
     const users = v.users, n = 10, sel = v.at >= USER_FIELDS.length ? v.at - USER_FIELDS.length : Math.max(0, users.indexOf(p!)), top = firstRow(sel, users.length, n);
     let list = users.slice(top, top + n).map((u: MapPoint, i) => {
       const by = 463 + i * 26;
-      return curText(L, by, u.id, 20, on(USER_FIELDS.length + top + i)) + symbol(u, PX + 124, by - 7) + nm(R, by, bearingDistance(s.lat, s.lon, u.lat, u.lon).dist);
+      // Identifier and comment (NXi Figure 5-39).
+      return curText(L, by, u.id, 20, on(USER_FIELDS.length + top + i)) + symbol(u, PX + 124, by - 7) + t(R, by, esc(fit((u.name ?? "").toUpperCase(), 20, R - PX - 140)), 20, NEAR_WHITE, "end");
     }).join("");
     if (users.length > n) list += scrollBar(PX + PW - 5, 442, 721, top / users.length, (top + n) / users.length);
     return out + pbox(434, 293, "User Waypoint List", list);

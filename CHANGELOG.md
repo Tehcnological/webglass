@@ -17,6 +17,7 @@ Notable changes. The package is installed from GitHub, so a version here is the 
   - Classic Trip Planning dashes an endurance of 100 hours or more. It cut it short (285:4 for 285:40).
   - Classic Utility departure time in hours and minutes (Nav III Figure 1-31). It showed seconds.
   - NXi airport information names gravel, dirt, water and soft runways as their own surface types (NXi p.147). Gravel and dirt read TURF SURFACE and water showed nothing.
+  - The user waypoint list shows each waypoint's comment (Nav III Figure 5-45, NXi Figure 5-39). It showed the distance.
   - Classic user waypoint page titles its reference box REFERENCE WAYPOINTS (Nav III Figure 5-45). It read REFERENCE.
   - Flight plan: the active waypoint's DIS is the distance from the aircraft on the Classic MFD page and on both PFD windows (Nav III Figures 5-56, 5-86), as the NXi MFD already showed; it was the leg's length. The PFD window reads whole miles from 100 nm.
   - Flight plan: the Classic MFD page dashes DTK and DIS for the From waypoint and earlier (___° ____NM, Nav III Figures 5-56, 5-86).

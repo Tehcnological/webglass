@@ -300,29 +300,6 @@
    "status": "open"
   },
   {
-   "id": "WPT-F9",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "wpt"
-   ],
-   "assertion": "WPT-USER-LIST",
-   "source": "Nav III Figure 5-45 (User Waypoint List: Identifier, Comment); NXi Figure 5-39; README: every user waypoint",
-   "expected": "User waypoint list: each user waypoint's identifier with its comment",
-   "current": "The user waypoint list shows each waypoint's distance instead of its comment",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "The user waypoint list shows distances where the guide lists comments",
-   "evidence": "strong: Figure 5-45",
-   "correction": "List each waypoint's comment",
-   "classificationName": "Confirmed defect",
-   "feature": "wpt",
-   "verification": "Contract wpt assertion WPT-USER-LIST: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "WPT-F10",
    "profiles": [
     "classic",
@@ -2241,6 +2218,16 @@
    "classificationName": "Confirmed defect",
    "status": "resolved",
    "resolution": "Classic LEAN EGT and CHT readouts white, the cylinder number light blue (Nav III Figure 3-8, p.89)"
+  },
+  {
+   "id": "WPT-F9",
+   "classification": 1,
+   "consequence": "The user waypoint list shows distances where the guide lists comments",
+   "evidence": "strong: Figure 5-45",
+   "correction": "List each waypoint's comment",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "User waypoint list shows each waypoint's comment (Nav III Figure 5-45, NXi Figure 5-39)"
   },
   {
    "id": "SEM-E26",

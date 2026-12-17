@@ -2,7 +2,7 @@
 // Stuart Buchanan), ported to TypeScript under GPL-2.0-or-later; the airport's procedure views and WPT - USER WPT
 // INFORMATION in the approach window's style (FG1000 has no such pages or SVGs).
 import { mod } from "../../page.js";
-import { bearingDistance, latLon } from "../../nav.js";
+import { latLon } from "../../nav.js";
 import { mapGroup, rangeLabel } from "../../map.js";
 import { firstRow } from "../../ui-model.js";
 import { ListView, NS, drawIdEntry } from "../../ui.js";
@@ -124,7 +124,8 @@ export class UserWptDraw extends PanelDraw {
         const sel = v.at >= USER_FIELDS.length ? v.at - USER_FIELDS.length : Math.max(0, users.indexOf(p));
         const top = firstRow(sel, users.length, USER_LIST_ROWS);
         const list = users.slice(top, top + USER_LIST_ROWS).map((u, i) => ({
-            label: u.id, value: dis(bearingDistance(s.lat, s.lon, u.lat, u.lon).dist), color: "#ffffff",
+            // Identifier and comment (Nav III Figure 5-45).
+            label: u.id, value: (u.name ?? "").toUpperCase(), color: "#ffffff",
             cur: on(USER_FIELDS.length + top + i) ? "label" : undefined,
         }));
         this.drawn = sidePanel(this.panel, [
