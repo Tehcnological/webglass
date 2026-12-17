@@ -73,7 +73,6 @@ export const FINDINGS = [
   { id: "FPL-F8", assertion: "FPL-ENROUTE", profiles: ["classic"], pages: ["MFD"], waive: true, text: "Classic MFD page shows no Enroute header after a departure" },
   { id: "FPL-F9", assertion: "FPL-HDR", pages: ["PFD"], waive: true, text: "The PFD window shows no procedure header rows" },
   { id: "FPL-F10", assertion: "FPL-ENROUTE", pages: ["PFD"], waive: true, text: "The PFD window shows no Enroute header" },
-  { id: "FPL-F11", assertion: "FPL-HOLD", field: "distance", waive: true, text: "A hold row shows the turn direction (RIGHT, LEFT) in the DIS column instead of the hold's leg distance" },
   { id: "FPL-F14", assertion: "FPL-WIDE", field: "view", profiles: ["classic"], waive: true, text: "Classic MFD page has no VIEW softkey, so no wide view" },
   { id: "FPL-F15", assertion: "FPL-CUM", field: "view", profiles: ["classic"], waive: true, text: "Classic MFD page has no VIEW softkey, so no cumulative distance" },
   { id: "FPL-F17", assertion: "FPL-WINDOW", pages: ["MFD", "WIDE", "CUM"], waive: true, text: "The MFD list opens at the top of the plan and does not scroll to the active leg: with the active leg past the rows shown, From, To and Next are out of view" },

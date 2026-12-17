@@ -61,8 +61,9 @@ export declare function removeConfirm(s: ToolState, at: number): Confirm | null;
 export declare function activateLegConfirm(s: ToolState, at: number): Confirm | null;
 /** Why Parallel Track cannot be activated, as the trainer words it, or null when it can. */
 export declare function parallelUnavailable(s: ToolState, side: "L" | "R", nm: number): string | null;
-/** A hold leg's flight plan row, MFD and PFD (our own): HOLD, the inbound course, the turns. */
-export declare const holdRow: (h: Hold) => {
+/** A hold leg's flight plan row, MFD and PFD: HOLD, the inbound course, and for a hold defined by distance that distance
+ * (NXi Figure 5-70: HOLD 297° 7.0NM); a timed hold shows its turns (our own; the guides show no timed hold row). */
+export declare const holdRow: (h: Hold, unit?: string) => {
     Leg: string;
     DTK: string;
     DIS: string;

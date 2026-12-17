@@ -2,7 +2,7 @@
 // Hold At Waypoint and Hold At Present Position, shared by the MFD page and the PFD window, from the Pilot's Guide's
 // steps (FG1000 has none). Window titles and field names are drawn here, not the trainer's. DOM-free, so it can be
 // tested on its own.
-import { atkOffset, bearingDistance, cancelParallel, closestPointOfFpl, deleteEntry, findPoint, followRow, holdAtPresentPosition, holdAtWaypoint,
+import { atkOffset, bearingDistance, nmValue, cancelParallel, closestPointOfFpl, deleteEntry, findPoint, followRow, holdAtPresentPosition, holdAtWaypoint,
   isApproach, isHold, isParallel, parallelTrack, planRow, protectedFix, routePoint, vtfEdit, type Airport, type Hold, type PlanRow } from "./nav.js";
 import { deg3, mod } from "./page.js";
 import type { Speller } from "./procedures.js";
@@ -100,8 +100,10 @@ export function parallelUnavailable(s: ToolState, side: "L" | "R", nm: number): 
 
 const isHoldTool = (name: FplToolName) => name === "Hold At Waypoint" || name === "Hold At Present Position";
 
-/** A hold leg's flight plan row, MFD and PFD (our own): HOLD, the inbound course, the turns. */
-export const holdRow = (h: Hold) => ({ Leg: "HOLD", DTK: deg3(h.course), DIS: h.turn === "R" ? "RIGHT" : "LEFT" });
+/** A hold leg's flight plan row, MFD and PFD: HOLD, the inbound course, and for a hold defined by distance that distance
+ * (NXi Figure 5-70: HOLD 297° 7.0NM); a timed hold shows its turns (our own; the guides show no timed hold row). */
+export const holdRow = (h: Hold, unit = "NM") =>
+  ({ Leg: "HOLD", DTK: deg3(h.course), DIS: h.distance != null && Number.isFinite(h.distance) ? `${nmValue(h.distance)}${unit}` : h.turn === "R" ? "RIGHT" : "LEFT" });
 
 const HOLD_ROWS = 5; // course, INBOUND/OUTBOUND, turn, leg type, leg length; then LOAD?
 

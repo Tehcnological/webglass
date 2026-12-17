@@ -1174,29 +1174,6 @@
    "status": "open"
   },
   {
-   "id": "FPL-F11",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "fpl"
-   ],
-   "assertion": "FPL-HOLD",
-   "source": "NXi Figure 5-70 (HOLD 297° 7.0NM)",
-   "expected": "A hold shows as a HOLD row with the hold's course in the DTK column and, for a hold defined by distance, that distance in the DIS column",
-   "current": "A hold row shows the turn direction (RIGHT, LEFT) in the DIS column instead of the hold's leg distance",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "A hold defined by distance does not show its distance",
-   "evidence": "strong: NXi Figure 5-70",
-   "correction": "Show the hold distance in DIS",
-   "classificationName": "Confirmed defect",
-   "feature": "fpl",
-   "verification": "Contract fpl assertion FPL-HOLD: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "FPL-F14",
    "profiles": [
     "classic"
@@ -2218,6 +2195,16 @@
    "classificationName": "Confirmed defect",
    "status": "resolved",
    "resolution": "Classic LEAN EGT and CHT readouts white, the cylinder number light blue (Nav III Figure 3-8, p.89)"
+  },
+  {
+   "id": "FPL-F11",
+   "classification": 1,
+   "consequence": "A hold defined by distance does not show its distance",
+   "evidence": "strong: NXi Figure 5-70",
+   "correction": "Show the hold distance in DIS",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "A hold defined by distance shows that distance in DIS (NXi Figure 5-70: HOLD 297° 7.0NM), MFD and PFD window"
   },
   {
    "id": "WPT-F9",

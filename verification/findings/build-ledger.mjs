@@ -146,6 +146,7 @@ const RESOLVED = {
   "SEM-E25": "As SEM-E24: a non-finite value dashes its readout (no Infinity or NaN printed)",
   "SEM-E28": "As SEM-E24: no NaN reaches an SVG attribute",
   "SEM-E13": "Classic LEAN EGT and CHT readouts white, the cylinder number light blue (Nav III Figure 3-8, p.89)",
+  "FPL-F11": "A hold defined by distance shows that distance in DIS (NXi Figure 5-70: HOLD 297° 7.0NM), MFD and PFD window",
   "WPT-F9": "User waypoint list shows each waypoint's comment (Nav III Figure 5-45, NXi Figure 5-39)",
   "SEM-E26": "LEAN selects the hottest cylinder until CYL SLCT picks one, and again after ASSIST (Nav III pp.88-89; NXi p.85)",
 };

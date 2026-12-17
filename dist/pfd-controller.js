@@ -822,7 +822,7 @@ export class PfdController {
             const flown = i < s.activeLeg;
             const dist = i === s.activeLeg && p && here ? bearingDistance(s.lat, s.lon, p.lat, p.lon).dist : leg?.dist;
             if (p?.hold) {
-                const h = holdRow(p.hold);
+                const h = holdRow(p.hold, "nm");
                 return { ID: h.Leg, Type: "", DTK: h.DTK, DIS: h.DIS };
             }
             return {

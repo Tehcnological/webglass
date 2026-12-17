@@ -2,7 +2,7 @@
 // Hold At Waypoint and Hold At Present Position, shared by the MFD page and the PFD window, from the Pilot's Guide's
 // steps (FG1000 has none). Window titles and field names are drawn here, not the trainer's. DOM-free, so it can be
 // tested on its own.
-import { atkOffset, bearingDistance, cancelParallel, closestPointOfFpl, deleteEntry, findPoint, followRow, holdAtPresentPosition, holdAtWaypoint, isApproach, isHold, isParallel, parallelTrack, planRow, protectedFix, routePoint, vtfEdit } from "./nav.js";
+import { atkOffset, bearingDistance, nmValue, cancelParallel, closestPointOfFpl, deleteEntry, findPoint, followRow, holdAtPresentPosition, holdAtWaypoint, isApproach, isHold, isParallel, parallelTrack, planRow, protectedFix, routePoint, vtfEdit } from "./nav.js";
 import { deg3, mod } from "./page.js";
 export const FPL_TOOLS = ["Closest Point Of FPL", "Parallel Track", "Create ATK Offset Waypoint", "Hold At Waypoint", "Hold At Present Position"];
 /** Whether the flight plan menu offers `name`; ATK and Hold At Waypoint need the waypoint `sel` under the cursor. */
@@ -81,8 +81,9 @@ export function parallelUnavailable(s, side, nm) {
     return "Invalid Route Geometry";
 }
 const isHoldTool = (name) => name === "Hold At Waypoint" || name === "Hold At Present Position";
-/** A hold leg's flight plan row, MFD and PFD (our own): HOLD, the inbound course, the turns. */
-export const holdRow = (h) => ({ Leg: "HOLD", DTK: deg3(h.course), DIS: h.turn === "R" ? "RIGHT" : "LEFT" });
+/** A hold leg's flight plan row, MFD and PFD: HOLD, the inbound course, and for a hold defined by distance that distance
+ * (NXi Figure 5-70: HOLD 297° 7.0NM); a timed hold shows its turns (our own; the guides show no timed hold row). */
+export const holdRow = (h, unit = "NM") => ({ Leg: "HOLD", DTK: deg3(h.course), DIS: h.distance != null && Number.isFinite(h.distance) ? `${nmValue(h.distance)}${unit}` : h.turn === "R" ? "RIGHT" : "LEFT" });
 const HOLD_ROWS = 5; // course, INBOUND/OUTBOUND, turn, leg type, leg length; then LOAD?
 /** The trainer's default hold leg time, minutes: 1:00 at or below 14,000 ft, 1:30 above. */
 export const holdTime = (alt) => (alt > 14000 ? 1.5 : 1);
