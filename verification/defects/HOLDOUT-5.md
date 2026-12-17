@@ -30,3 +30,7 @@
 - **H5-15** (NXi track-up or heading-up compass arc and heading bug off by twice the variation): SEM-MAP checks symbol placement and map rotation, which stay right; nothing reads the compass arc's labels or the heading bug on the map.
 
 Both are gaps in coverage, not in the observation layer. Closing checks come next, written from the sources (Nav III Table 7-5; NXi map compass arc), not from the catalog's edits.
+
+## Closing tests
+
+`test/gaps-holdout-5.test.mjs`, tests only (nothing under `src/`, `dist/` or `vue/` changed), written from Nav III Table 7-5 (p.483, increasing priority, one alert at a time) and NXi pp.119, 122 (heading up, magnetic headings) with the documented `faults` input and `mapIndicators`, not from the catalog's edits. Both pass on the current code. Rerun of the two misses with the unit gate: H5-06 and H5-15 now detected by these tests. The initial result above stays 13/15.
