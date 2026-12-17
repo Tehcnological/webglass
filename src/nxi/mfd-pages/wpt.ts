@@ -6,7 +6,8 @@ import type { AirportInfoPage, NavInfoPage, UserWptPage } from "../../mfd/wpt.js
 import { USER_FIELDS } from "../../mfd/wpt.js";
 import type { AprRow } from "../../apr-info.js";
 import type { MapPoint } from "../../map.js";
-import { bearingDistance, latLon } from "../../nav.js";
+import { VOR_CLASS, bearingDistance, latLon, ndbFreq } from "../../nav.js";
+const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 import { mod } from "../../page.js";
 import { firstRow } from "../../ui-model.js";
 import { CYAN, NEAR_WHITE, LGRAY, LINE_GRAY, t, arrowSel, scrollBar, deg3, valUnit, fontW } from "../kit.js";
@@ -42,9 +43,9 @@ const navInfo: PageDraw = (c, page) => {
   const vor = v.type === "VOR";
   out += pbox(77, 102, vor ? "VOR" : "NDB", head + (vor && p?.kind ? t(R, 104, esc(p.kind), 20, NEAR_WHITE, "end") : "") +
     t(L, 136, esc(fit((p?.name ?? "").toUpperCase(), 20, PW - 16)), 20, CYAN) + t(L, 165, esc((p?.city ?? "").toUpperCase()), 20, CYAN));
-  out += pbox(203, 122, "Information", rows(203, [vor ? p?.cls ?? "" : p?.kind ?? "", p?.region ?? ""]) + latLonRows(203 + 81, p) +
+  out += pbox(203, 122, "Information", rows(203, [vor ? titleCase(VOR_CLASS[p?.cls ?? ""] ?? p?.cls ?? "") : p?.kind ?? "", p?.region ?? ""]) + latLonRows(203 + 81, p) +
     (vor ? t(PX + 200, 230, magVar(p?.magVar), 20, NEAR_WHITE, "end") : ""));
-  out += pbox(349, 46, "Frequency", p?.freq ? (vor ? freqPill(PX + 110, 377, p.freq) : t(L + 18, 377, esc(p.freq), 20, NEAR_WHITE)) : "");
+  out += pbox(349, 46, "Frequency", p?.freq ? (vor ? freqPill(PX + 110, 377, p.freq) : t(L + 18, 377, esc(ndbFreq(p.freq)), 20, NEAR_WHITE)) : "");
   return out + nearestApt(419, v.airport);
 };
 
@@ -128,7 +129,8 @@ export const WPT_PAGES: Record<string, PageDraw> = {
     const users = v.users, n = 10, sel = v.at >= USER_FIELDS.length ? v.at - USER_FIELDS.length : Math.max(0, users.indexOf(p!)), top = firstRow(sel, users.length, n);
     let list = users.slice(top, top + n).map((u: MapPoint, i) => {
       const by = 463 + i * 26;
-      return curText(L, by, u.id, 20, on(USER_FIELDS.length + top + i)) + symbol(u, PX + 124, by - 7) + nm(R, by, bearingDistance(s.lat, s.lon, u.lat, u.lon).dist);
+      // Identifier and comment (NXi Figure 5-39).
+      return curText(L, by, u.id, 20, on(USER_FIELDS.length + top + i)) + symbol(u, PX + 124, by - 7) + t(R, by, esc(fit((u.name ?? "").toUpperCase(), 20, R - PX - 140)), 20, NEAR_WHITE, "end");
     }).join("");
     if (users.length > n) list += scrollBar(PX + PW - 5, 442, 721, top / users.length, (top + n) / users.length);
     return out + pbox(434, 293, "User Waypoint List", list);

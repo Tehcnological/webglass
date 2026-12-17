@@ -165,6 +165,9 @@ for (const profile of ["classic", "nxi"]) {
   }
   const tp = { create: mount => new MFD[profile](mount, { bezel: true, startup: 0 }), profile, contract: AUX, page: "TripPlanning", open: makeOpen("TripPlanning"), shrinkKeys: [] };
   cases[`Semantic AUX: ${profile} Trip Planning with no flight plan, a zero ground speed and a zero fuel flow dashes what it cannot compute`] = mount => evaluate({ ...tp, mount, seeds: [11, 12, 13], make: seed => AUX.scenario(seed, "TripPlanning", seed === 11 ? { plan: "none" } : seed === 12 ? { gs: 0, plan: "active", n: 3 } : { ff: 0, plan: "active", n: 3 }) });
+  // Closing case for SEM-AUX-F26 (fix-regression evidence, verification/findings/RECONCILIATION.md): 56 gal at 0.4 gph
+  // is 140 h of endurance, which no generated seed reached; TP-ZERO takes dashes or the whole value, never a cut one.
+  cases[`Semantic AUX: ${profile} Trip Planning with an endurance of 100 hours or more dashes it or shows it whole`] = mount => evaluate({ ...tp, mount, seeds: [61], make: seed => ({ ...AUX.scenario(seed, "TripPlanning", { ff: 0.4, gs: 120, plan: "active", n: 3 }), fuelLeft: 28, fuelRight: 28, fob: 56 }) });
   cases[`Semantic AUX: ${profile} Trip Planning steps through every leg of a long plan`] = mount => evaluate({ ...tp, mount, seeds: SURVEY ? [21, 22, 23] : [21], make: seed => AUX.scenario(seed, "TripPlanning", { plan: "active", n: 6, gs: 140, ff: 9.5 }) });
   const gps = { create: mount => new MFD[profile](mount, { bezel: true, startup: 0 }), profile, contract: AUX, page: "GPSStatus", open: makeOpen("GPSStatus"), shrinkKeys: [] };
   if (INVALID) cases[`Semantic AUX: ${profile} GPS Status without a valid position shows no position`] = mount => evaluate({ ...gps, mount, seeds: [31], make: seed => AUX.scenario(seed, "GPSStatus", { invalid: true }) });

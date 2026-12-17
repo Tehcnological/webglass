@@ -6046,7 +6046,7 @@
    "id": "MAP-019",
    "profile": "nxi",
    "area": "map",
-   "description": "An NXi airport's runway line follows its longest runway; surfaces read hard or turf.",
+   "description": "An NXi airport's runway line follows its longest runway; surfaces read as the guide's types (HARD, TURF, GRAVEL, DIRT, WATER, SOFT; NXi p.147).",
    "source": {
     "kind": "webglass-decision",
     "ref": "test/nxi-mfd-visual.test.mjs, no page cited"
@@ -6055,7 +6055,7 @@
    "evidence": "regression",
    "criticality": "standard",
    "checks": [
-    "test/nxi-mfd-visual.test.mjs::an airport's runway line follows its longest runway; surfaces read hard or turf"
+    "test/nxi-mfd-visual.test.mjs::an airport's runway line follows its longest runway; surfaces read as the guide's types"
    ],
    "implementation": [
     "src/nxi/mfd-pages/wpt.ts",

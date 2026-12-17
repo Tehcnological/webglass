@@ -67,19 +67,11 @@ export const assertions = [
 ];
 
 export const FINDINGS = [
-  { id: "FPL-F1", assertion: "FPL-DIS-ACTIVE", profiles: ["classic"], waive: true, text: "Classic MFD page and PFD window show the active waypoint's leg length as DIS, not the distance from the aircraft (and no DIS when the plan's first waypoint is active)" },
-  { id: "FPL-F2", assertion: "FPL-DIS-ACTIVE", profiles: ["nxi"], pages: ["PFD"], waive: true, text: "NXi PFD window shows the active waypoint's leg length as DIS, not the distance from the aircraft" },
-  { id: "FPL-F3", assertion: "FPL-PAST", profiles: ["classic"], pages: ["MFD"], waive: true, text: "Classic MFD page shows the From and earlier waypoints' leg DTK and DIS instead of dashes" },
   { id: "FPL-F4", assertion: "FPL-ALT-FMT", accept: s => /^\d+[+-]\s*FT$/i.test(s), text: "Altitude constraints show the restriction as a sign in the text (3600+FT, 8000-FT) instead of the bar under or over the altitude" },
-  { id: "FPL-F5", assertion: "FPL-DIS-FMT", field: "unit", profiles: ["nxi"], accept: s => /^\d+(\.\d)?$/.test(s), text: "NXi shows distances without the NM unit, with (NM) under the column heading" },
-  { id: "FPL-F6", assertion: "FPL-DIS-FMT", field: "decimals", accept: s => /^\d{3,}\.\d(\s*NM)?$/i.test(s), text: "Distances of 100 nm and over show a decimal (204.6NM for 205NM)" },
   { id: "FPL-F7", assertion: "FPL-ROLE", waive: true, text: "Approach fixes show no role (iaf, faf, map, mahp) after the identifier on the MFD page (the classic PFD window shows them)" },
   { id: "FPL-F8", assertion: "FPL-ENROUTE", profiles: ["classic"], pages: ["MFD"], waive: true, text: "Classic MFD page shows no Enroute header after a departure" },
   { id: "FPL-F9", assertion: "FPL-HDR", pages: ["PFD"], waive: true, text: "The PFD window shows no procedure header rows" },
   { id: "FPL-F10", assertion: "FPL-ENROUTE", pages: ["PFD"], waive: true, text: "The PFD window shows no Enroute header" },
-  { id: "FPL-F11", assertion: "FPL-HOLD", field: "distance", waive: true, text: "A hold row shows the turn direction (RIGHT, LEFT) in the DIS column instead of the hold's leg distance" },
-  { id: "FPL-F12", assertion: "FPL-DTO", field: "dtk", waive: true, text: "After a Direct-To to a plan waypoint, its DTK stays the course of the plan leg into it (none for the plan's first waypoint) instead of the direct course from the aircraft" },
-  { id: "FPL-F13", assertion: "FPL-DTO", field: "dis", profiles: ["classic"], waive: true, text: "Classic: after a Direct-To to a plan waypoint, its DIS stays the plan leg's length (none for the plan's first waypoint)" },
   { id: "FPL-F14", assertion: "FPL-WIDE", field: "view", profiles: ["classic"], waive: true, text: "Classic MFD page has no VIEW softkey, so no wide view" },
   { id: "FPL-F15", assertion: "FPL-CUM", field: "view", profiles: ["classic"], waive: true, text: "Classic MFD page has no VIEW softkey, so no cumulative distance" },
   { id: "FPL-F17", assertion: "FPL-WINDOW", pages: ["MFD", "WIDE", "CUM"], waive: true, text: "The MFD list opens at the top of the plan and does not scroll to the active leg: with the active leg past the rows shown, From, To and Next are out of view" },

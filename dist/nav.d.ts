@@ -43,6 +43,7 @@ export interface ProcLeg {
     lon: number;
     /** "IF", "TF", "CF", "DF", "RF" ... as published. */ type: string;
     /** Feet, with "+" at or above, "-" at or below, "" at; null none. */ alt: string | null;
+    /** A between window's upper altitude (at or below), feet; `alt` is then its floor ("3000+"). */ ceiling?: number;
     /** Fix role: initial, intermediate, final approach, missed approach point, missed approach. */ role?: "IAF" | "IF" | "FAF" | "MAP" | "MISSED";
 }
 /** An approach, departure or arrival, with its transitions, as the PROC key lists and loads them. */
@@ -410,3 +411,9 @@ export declare function holdTrack(fix: LatLon, h: Hold, magVar: number, gs: numb
     pts: LatLon[];
     r: number;
 };
+/** A VOR's service class as the Garmin guides spell it (Nav III p.178; AIM 1-1-8). */
+export declare const VOR_CLASS: Record<string, string>;
+/** An NDB frequency in kHz to one decimal, as published values are shown (Nav III Figure 5-41: 521.0). */
+export declare const ndbFreq: (f: string | undefined) => string;
+/** A distance in nautical miles as the guides show it: tenths below 100, whole miles from 100 (Nav III p.251, Figures 5-86, 5-88). */
+export declare const nmValue: (d: number) => string;

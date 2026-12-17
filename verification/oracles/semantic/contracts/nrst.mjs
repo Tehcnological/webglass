@@ -60,8 +60,6 @@ export const assertions = [
 // Findings: displays that disagree with a source in a documented way. A deviation is tolerated only in the exact
 // recorded form, and only for the assertion and profiles named.
 export const FINDINGS = [
-  { id: "SEM-F1", assertion: "NRST-BRG-FMT", profiles: ["classic"], text: "Classic bearings under 100 degrees show without leading zeros (25° for 025°)", accept: s => /^\d{1,2}°$/.test(s) },
-  { id: "SEM-F2", assertion: "NRST-EMPTY", profiles: ["classic"], pages: ["NearestIntersections"], waive: true, text: "Classic Nearest Intersections shows nothing when no intersection is within 200 nm" },
   { id: "SEM-F3", assertion: "NRST-APT-INFO", field: "city", profiles: ["classic"], waive: true, text: "Classic Nearest Airports information omits the city" },
   { id: "SEM-F4", assertion: "NRST-NAVAID-INFO", field: "city", profiles: ["classic", "nxi"], waive: true, text: "Nearest VOR and NDB information omits the city" },
   { id: "SEM-F5", assertion: "NRST-NAVAID-INFO", field: "name", profiles: ["nxi"], waive: true, text: "NXi Nearest VOR and NDB information omits the facility name" },

@@ -12,6 +12,7 @@ export interface MapPoint {
     /** e.g. "AZ". */ region?: string;
     /** Degrees, east positive. */ magVar?: number;
     /** Flight plan legs: the published altitude, e.g. "3600+" (see `ProcLeg`). */ alt?: string | null;
+    /** Flight plan legs: a between window's upper altitude, feet (see `ProcLeg`). */ ceiling?: number;
     /** Flight plan legs: the fix's role in an approach (see `ProcLeg`). */ role?: string;
     /** Flight plan legs: the approach PROC loaded this fix from, e.g. "ILS RWY 36". */ approach?: string;
     /** Flight plan legs: the departure (SID) PROC loaded this fix from, e.g. "JEEON1". */ departure?: string;
@@ -42,6 +43,8 @@ export interface Airspace {
 }
 /** Map orientations in MAP SETUP's order, as the map annunciates them (the trainer); FG1000 has north up and heading up. */
 export declare const ORIENTATIONS: readonly ["NORTH UP", "TRACK UP", "DTK UP", "HDG UP"];
+/** The orientation as the map annunciates it: TRK UP for track up (Nav III p.140, NXi p.119); the state value stays TRACK UP. */
+export declare const orientationLabel: (o: string) => string;
 export type Orientation = (typeof ORIENTATIONS)[number];
 /** MAP SETUP's track vector look-ahead times, seconds; 0 is off (Pilot's Guide: 30 s to 20 min, 60 s the default). */
 export declare const TRACK_VECTOR: number[];

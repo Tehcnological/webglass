@@ -132,6 +132,43 @@ const DECISIONS = {
 for (const k of ["a", "b", "c", "d", "e", "f"]) DECISIONS["SEM-AUX-F11" + k] = D(3, "A data bar field the guide lists is not offered (Classic)", "strong: Nav III pp.35, 38 and glossary", "Add the field where its data exists (ESA, MSA need terrain data: not planned)");
 for (const k of ["a", "b", "c", "d", "e", "f", "g", "h", "i"]) DECISIONS["SEM-AUX-F12" + k] = D(3, "A data bar field the guide lists is not offered (NXi)", "strong: NXi p.121", "Add the field where its data exists (ESA, MSA need terrain data: not planned)");
 
+// Findings corrected in production: the contract no longer records them, and the case passes without them.
+const RESOLVED = {
+  "SEM-F1": "Classic bearings padded to three digits, 360 for north (fix/semantic-findings)",
+  "WPT-F8": "As SEM-F1",
+  "WPT-F6": "VOR class spelled out on the WPT pages (Classic LOW ALTITUDE, NXi Low Altitude), Nav III p.178, NXi Figure 5-35",
+  "WPT-F7": "NDB frequency to one decimal on the WPT pages, Nav III Figure 5-41 (521.0)",
+  "FPL-F6": "Flight plan distances from 100 nm in whole miles (Nav III Figures 5-86, 5-88), both profiles' MFD",
+  "SEM-AUX-F3": "Trip planning DIS in whole miles from 100 nm (Nav III p.251)",
+  "SEM-AUX-F22": "Input validity policy (verification/specs/INPUT-VALIDITY.md): a non-finite position, ground speed, altitude or track is dashed on GPS Status and in the data bar, and the maps draw no symbols without a valid position; no SVG attribute errors",
+  "SEM-AUX-F23": "As SEM-AUX-F22: a host dtk or ete that is not a finite number dashes DTK, TKE, ETE and ETA",
+  "SEM-F2": "Classic Nearest Intersections says NONE WITHIN 200NM with none in range, Nav III p.175",
+  "SEM-P5": "Timer/References speed flags: small FMS knob clockwise ON, counterclockwise OFF, Nav III p.51",
+  "SEM-AUX-F4": "Classic Trip Planning ETE from an hour in two-digit hours, HH:MM (Nav III Figure 5-104)",
+  "SEM-AUX-F5": "NXi Trip Planning ETE from an hour as H+MM (NXi Figure 5-82, 4+59)",
+  "SEM-AUX-F10": "NXi Trip Planning prints gallons as GAL, GAL/HR and NM/GAL (NXi Figure 5-82)",
+  "SEM-AUX-F25": "Classic Utility departure time in hours and minutes (Nav III Figure 1-31)",
+  "SEM-AUX-F26": "Classic Trip Planning endurance of 100 hours or more dashed, not cut short",
+  "WPT-F12": "Classic user waypoint reference box titled REFERENCE WAYPOINTS (Nav III Figure 5-45)",
+  "WPT-F13": "NXi airport page names gravel, dirt and water runways as their own surface types (NXi p.147)",
+  "WPT-F14": "NXi airport page shows WATER SURFACE for a water runway (NXi p.147)",
+  "FPL-F1": "Classic MFD page and PFD window: the active waypoint's DIS is the distance from the aircraft (Nav III Figures 5-56, 5-86)",
+  "FPL-F2": "As FPL-F1, NXi PFD window",
+  "FPL-F3": "Classic MFD page dashes DTK and DIS for the From waypoint and earlier (Nav III Figures 5-56, 5-86)",
+  "FPL-F12": "After a Direct-To to a plan waypoint its DTK is the course from where the Direct-To started (Nav III pp.190, 192; NXi p.175), MFD and PFD window",
+  "FPL-F13": "As FPL-F12, Classic DIS from the aircraft",
+  "SEM-E2": "OIL PSI to a tenth on the Classic SYSTEM page and the NXi strip (Nav III Figure 3-10, NXi Figure 3-3: 72.6)",
+  "SEM-E3": "Classic ENG HRS with four digits before the point (Nav III Figure 3-10: 0000.3)",
+  "SEM-E24": "Input validity policy for the engine strip: a non-finite value removes its pointer, needle or fuel column",
+  "SEM-E25": "As SEM-E24: a non-finite value dashes its readout (no Infinity or NaN printed)",
+  "SEM-E28": "As SEM-E24: no NaN reaches an SVG attribute",
+  "SEM-E13": "Classic LEAN EGT and CHT readouts white, the cylinder number light blue (Nav III Figure 3-8, p.89)",
+  "MAP-F2": "Track up annunciated TRK UP (Nav III p.140, NXi p.119); the orientation value stays TRACK UP",
+  "FPL-F5": "NXi flight plan distances carry NM (NXi Figures 5-47, 5-66); no (NM) under the heading",
+  "FPL-F11": "A hold defined by distance shows that distance in DIS (NXi Figure 5-70: HOLD 297° 7.0NM), MFD and PFD window",
+  "WPT-F9": "User waypoint list shows each waypoint's comment (Nav III Figure 5-45, NXi Figure 5-39)",
+  "SEM-E26": "LEAN selects the hottest cylinder until CYL SLCT picks one, and again after ASSIST (Nav III pp.88-89; NXi p.85)",
+};
 const out = [], missing = [];
 const seen = new Map();
 for (const c of CONTRACTS) {
@@ -146,10 +183,17 @@ for (const c of CONTRACTS) {
   }
 }
 if (missing.length) throw new Error("findings without a decision: " + missing.join(", "));
+for (const [id, fix] of Object.entries(RESOLVED)) {
+  if (seen.has(id)) throw new Error(`${id} is listed as resolved but a contract still records it`);
+  const d = DECISIONS[id];
+  out.push({ id, ...d, classificationName: CLASSES[d.classification], status: "resolved", resolution: fix });
+}
 writeFileSync(new URL("ledger.json", import.meta.url), JSON.stringify({ classes: CLASSES, findings: out }, null, 1) + "\n");
-const count = n => out.filter(e => e.classification === n).length;
+const count = n => out.filter(e => e.classification === n && e.status === "open").length;
 let md = "# Findings ledger\n\nGenerated by `build-ledger.mjs` from the semantic contracts' findings (`verification/oracles/semantic/contracts/`) and the decisions in that script. Each finding is a place where the rendered display disagrees with its source. `ledger.json` has every field; this table is the summary.\n\n";
 md += "| Class | Count |\n| --- | --- |\n" + Object.entries(CLASSES).map(([k, v]) => `| ${k}. ${v} | ${count(+k)} |`).join("\n") + "\n\n";
-md += "| Id | Profiles | Class | Current behavior | Correction | Evidence |\n| --- | --- | --- | --- | --- | --- |\n" + out.map(e => `| ${e.id} | ${e.profiles.join(", ")} | ${e.classification} | ${e.current.replace(/\|/g, "/")} | ${e.correction} | ${e.evidence} |`).join("\n") + "\n";
+const open = out.filter(e => e.status === "open"), done = out.filter(e => e.status === "resolved");
+md += "## Open\n\n| Id | Profiles | Class | Current behavior | Correction | Evidence |\n| --- | --- | --- | --- | --- | --- |\n" + open.map(e => `| ${e.id} | ${e.profiles.join(", ")} | ${e.classification} | ${e.current.replace(/\|/g, "/")} | ${e.correction} | ${e.evidence} |`).join("\n") + "\n";
+if (done.length) md += "\n## Resolved\n\n| Id | Class | Resolution |\n| --- | --- | --- |\n" + done.map(e => `| ${e.id} | ${e.classification} | ${e.resolution} |`).join("\n") + "\n";
 writeFileSync(new URL("LEDGER.md", import.meta.url), md);
-console.log(`${out.length} findings: ` + Object.keys(CLASSES).map(k => `${k}:${count(+k)}`).join(" "));
+console.log(`${out.filter(e => e.status === "open").length} open, ${out.filter(e => e.status === "resolved").length} resolved: ` + Object.keys(CLASSES).map(k => `${k}:${count(+k)}`).join(" "));

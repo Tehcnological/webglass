@@ -13,7 +13,7 @@ import PAGE_SVGS from "./svg/mfd-pages.js";
 import { buildDisplay, type DisplayOptions } from "./display.js";
 import { Page, setAttr } from "./page.js";
 import { panMarkup, panProject } from "./pan.js";
-import { drawMap, mapGroup, profileView, rangeLabel, type MapGeometry } from "./map.js";
+import { drawMap, mapGroup, orientationLabel, profileView, rangeLabel, type MapGeometry } from "./map.js";
 import { Surround } from "./surround.js";
 import { bezelInput, type Input } from "./bezel.js";
 import { Highlighter, NS } from "./ui.js";
@@ -159,7 +159,7 @@ export class GlassMfd {
     if (mode) {
       this.nav.tf("Legend", { tx: mode === "partial" ? MAP_PARTIAL.w - MAP_FULL.w : 0 });
       this.nav.text("RangeDisplay", rangeLabel(s.range));
-      this.nav.text("OrientationDisplay", s.orientation);
+      this.nav.text("OrientationDisplay", orientationLabel(s.orientation));
       const pan = mode === "full" ? u.pan : null;
       const center = pan?.center ?? base.center() ?? undefined;
       const prof = profile && profileView(s.alt, s.range);

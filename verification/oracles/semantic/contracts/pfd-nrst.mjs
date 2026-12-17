@@ -19,7 +19,6 @@ export const assertions = [
 ];
 
 export const FINDINGS = [
-  { id: "SEM-F1", assertion: "PNRST-BRG", field: "format", profiles: ["classic"], accept: s => /^\d{1,2}°$/.test(s), text: "Classic bearings under 100 degrees without leading zeros (as on the NRST pages)" },
 ];
 
 export const scenario = (seed, opts) => NRST.scenario(seed, "APT", opts);

@@ -10,51 +10,6 @@
  },
  "findings": [
   {
-   "id": "SEM-F1",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "nrst",
-    "pfd-nrst"
-   ],
-   "assertion": "NRST-BRG-FMT",
-   "source": "Nav III Figures 5-37, 5-40, 5-44 (080°, 029°)",
-   "expected": "Bearings show three digits and a degree sign",
-   "current": "Classic bearings under 100 degrees show without leading zeros (25° for 025°)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "Bearings read differently from the unit (25° for 025°); a misread is unlikely but the format departs from the figure",
-   "evidence": "strong: Figures 5-37, 5-40, 5-44",
-   "correction": "Pad whole-degree bearings to three digits on the Classic NRST, WPT and PFD Nearest Airports displays",
-   "classificationName": "Confirmed defect",
-   "feature": "nrst",
-   "verification": "Contract nrst assertion NRST-BRG-FMT: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-F2",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "nrst"
-   ],
-   "assertion": "NRST-EMPTY",
-   "source": "Nav III pp.170, 172 (NONE WITHIN 200NM), 175, 177, 179",
-   "expected": "With none in range, the page says so",
-   "current": "Classic Nearest Intersections shows nothing when no intersection is within 200 nm",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "An empty intersection list gives no indication that none is in range",
-   "evidence": "strong: Nav III p.175",
-   "correction": "Show the guide's no-intersections text when none is within 200 nm",
-   "classificationName": "Confirmed defect",
-   "feature": "nrst",
-   "verification": "Contract nrst assertion NRST-EMPTY: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "SEM-F3",
    "profiles": [
     "classic"
@@ -345,141 +300,6 @@
    "status": "open"
   },
   {
-   "id": "WPT-F13",
-   "profiles": [
-    "nxi"
-   ],
-   "contracts": [
-    "wpt"
-   ],
-   "assertion": "WPT-APT-SURFACE",
-   "source": "Nav III p.168; NXi p.147",
-   "expected": "The surface is shown as the guide's surface type (Hard, Turf, Sealed, Gravel, Dirt, Soft, Unknown, Water)",
-   "current": "NXi airport page shows gravel, dirt and water runways as TURF SURFACE; the guide lists Gravel, Dirt and Water as their own surface types",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "Gravel, dirt and water shown as turf",
-   "evidence": "strong: NXi p.147",
-   "correction": "Map gravel, dirt and water to their own categories",
-   "classificationName": "Confirmed defect",
-   "feature": "wpt",
-   "verification": "Contract wpt assertion WPT-APT-SURFACE: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "WPT-F14",
-   "profiles": [
-    "nxi"
-   ],
-   "contracts": [
-    "wpt"
-   ],
-   "assertion": "WPT-APT-RWY",
-   "source": "Nav III Figure 5-33 (17-35, 5000FT x 75FT, HARD SURFACE); NXi Figure 5-26",
-   "expected": "Runway: designation of one of the airport's runways, with that runway's length x width in feet and surface",
-   "current": "NXi airport page shows no surface for a water runway",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "A water runway shows no surface",
-   "evidence": "strong: NXi p.147",
-   "correction": "Show WATER",
-   "classificationName": "Confirmed defect",
-   "feature": "wpt",
-   "verification": "Contract wpt assertion WPT-APT-RWY: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "WPT-F6",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "wpt"
-   ],
-   "assertion": "WPT-VOR-CLASS",
-   "source": "Nav III p.178; NXi Figure 5-35 (Low Altitude)",
-   "expected": "VOR class as LOW ALTITUDE, HIGH ALTITUDE or TERMINAL (input class codes L, H, T)",
-   "current": "VOR class shows the class code (L) instead of LOW ALTITUDE, HIGH ALTITUDE or TERMINAL",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "VOR class shown as a code",
-   "evidence": "strong: Nav III p.178",
-   "correction": "Spell the class out, as the NXi NRST page does",
-   "classificationName": "Confirmed defect",
-   "feature": "wpt",
-   "verification": "Contract wpt assertion WPT-VOR-CLASS: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "WPT-F7",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "wpt"
-   ],
-   "assertion": "WPT-NDB-FREQ-FMT",
-   "source": "Nav III Figure 5-41 (521.0); NXi Figure 5-33",
-   "expected": "NDB frequency in kHz with one decimal",
-   "current": "An NDB frequency given in whole kHz shows without the decimal (338 for 338.0)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "NDB frequency without its decimal",
-   "evidence": "strong: Figure 5-41",
-   "correction": "Format NDB frequencies to one decimal",
-   "classificationName": "Confirmed defect",
-   "feature": "wpt",
-   "verification": "Contract wpt assertion WPT-NDB-FREQ-FMT: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "WPT-F8",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "wpt"
-   ],
-   "assertion": "WPT-BRG-FMT",
-   "source": "Nav III Figures 5-37, 5-40 (080°, 029°), 5-39, 5-41, 5-43",
-   "expected": "Bearings and radials show three digits and a degree sign",
-   "current": "Classic bearings under 100 degrees show without leading zeros (36° for 036°), as SEM-F1 on the NRST pages",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "As SEM-F1, on the WPT pages",
-   "evidence": "strong: Figures 5-37, 5-40",
-   "correction": "Same correction as SEM-F1",
-   "classificationName": "Confirmed defect",
-   "feature": "wpt",
-   "verification": "Contract wpt assertion WPT-BRG-FMT: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "WPT-F9",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "wpt"
-   ],
-   "assertion": "WPT-USER-LIST",
-   "source": "Nav III Figure 5-45 (User Waypoint List: Identifier, Comment); NXi Figure 5-39; README: every user waypoint",
-   "expected": "User waypoint list: each user waypoint's identifier with its comment",
-   "current": "The user waypoint list shows each waypoint's distance instead of its comment",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "The user waypoint list shows distances where the guide lists comments",
-   "evidence": "strong: Figure 5-45",
-   "correction": "List each waypoint's comment",
-   "classificationName": "Confirmed defect",
-   "feature": "wpt",
-   "verification": "Contract wpt assertion WPT-USER-LIST: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "WPT-F10",
    "profiles": [
     "classic",
@@ -520,28 +340,6 @@
    "evidence": "strong: Figure 5-45",
    "correction": "Add the COMMENT box",
    "classificationName": "Missing portion of a supported feature",
-   "feature": "wpt",
-   "verification": "Contract wpt assertion WPT-BOXES: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "WPT-F12",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "wpt"
-   ],
-   "assertion": "WPT-BOXES",
-   "source": "Nav III pp.167, 174, 176, 178, Figure 5-45; NXi pp.147, 154, 156, 158, Figure 5-39",
-   "expected": "The page shows its boxes under the guide's labels",
-   "current": "Classic user waypoint page labels the reference box REFERENCE",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "Box label differs from the guide",
-   "evidence": "strong: Figure 5-45",
-   "correction": "Label it REFERENCE WAYPOINTS",
-   "classificationName": "Confirmed defect",
    "feature": "wpt",
    "verification": "Contract wpt assertion WPT-BOXES: remove the finding when corrected; the case must then pass without it",
    "status": "open"
@@ -590,73 +388,6 @@
    "classificationName": "Confirmed defect",
    "feature": "aux-pages",
    "verification": "Contract aux-pages assertion TP-SEG: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-AUX-F3",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "aux-pages"
-   ],
-   "assertion": "TP-DIS-FMT",
-   "source": "Nav III p.250; NXi p.233",
-   "expected": "DIS is shown in tenths up to 99.9 and in whole units above",
-   "current": "Trip Planning DIS shows tenths above 99.9 nm (206.0NM for 206NM)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "Distance format above 99.9 nm differs",
-   "evidence": "strong: Nav III p.251",
-   "correction": "Whole units above 99.9 nm",
-   "classificationName": "Confirmed defect",
-   "feature": "aux-pages",
-   "verification": "Contract aux-pages assertion TP-DIS-FMT: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-AUX-F4",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "aux-pages"
-   ],
-   "assertion": "TP-TIME-FMT",
-   "source": "Nav III Figure 5-104; NXi Figure 5-82",
-   "expected": "Hours and minutes print as the figures do: two-digit hours HH:MM on the classic unit (04:17), H+MM on the NXi (4+59)",
-   "current": "Classic Trip Planning ETE of an hour or more shows one-digit hours (1:43 for 01:43)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "ETE format differs (1:43 for 01:43)",
-   "evidence": "strong: Figure 5-104",
-   "correction": "Two-digit hours",
-   "classificationName": "Confirmed defect",
-   "feature": "aux-pages",
-   "verification": "Contract aux-pages assertion TP-TIME-FMT: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-AUX-F5",
-   "profiles": [
-    "nxi"
-   ],
-   "contracts": [
-    "aux-pages"
-   ],
-   "assertion": "TP-TIME-FMT",
-   "source": "Nav III Figure 5-104; NXi Figure 5-82",
-   "expected": "Hours and minutes print as the figures do: two-digit hours HH:MM on the classic unit (04:17), H+MM on the NXi (4+59)",
-   "current": "NXi Trip Planning ETE of an hour or more shows H:MM (1:43) where Figure 5-82 shows H+MM (4+59)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "NXi ETE format differs (1:43 for 1+43)",
-   "evidence": "strong: NXi Figure 5-82",
-   "correction": "H+MM for an hour or more",
-   "classificationName": "Confirmed defect",
-   "feature": "aux-pages",
-   "verification": "Contract aux-pages assertion TP-TIME-FMT: remove the finding when corrected; the case must then pass without it",
    "status": "open"
   },
   {
@@ -955,52 +686,6 @@
    "status": "open"
   },
   {
-   "id": "SEM-AUX-F22",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "aux-pages"
-   ],
-   "assertion": "AUX-NAN",
-   "source": "Invariant (no guide text)",
-   "expected": "No page shows NaN, undefined or Infinity: invalid data is dashed",
-   "current": "With a NaN position, ground speed, altitude and track, GPS Status and the data bar print NaN (S NaN°00NaN', NaNFT, NaNKT, NaNkts) instead of dashes",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "Invalid position, speed, altitude or track print NaN and break SVG geometry: plausible-looking garbage and console errors",
-   "evidence": "strong: invariant, browser errors",
-   "correction": "Input validity policy: invalid values dashed or flagged, never drawn",
-   "classificationName": "Confirmed defect",
-   "feature": "aux-pages",
-   "verification": "Contract aux-pages assertion AUX-NAN: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-AUX-F23",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "aux-pages"
-   ],
-   "assertion": "AUX-NAN",
-   "source": "Invariant (no guide text)",
-   "expected": "No page shows NaN, undefined or Infinity: invalid data is dashed",
-   "current": "A host dtk and ete that are not numbers show NaN in the data bar: TKE NaN°, ETE NaN:NaN, ETA 12:NaNpm (DTK alone is dashed)",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "A host dtk or ete that is not a number prints NaN",
-   "evidence": "strong",
-   "correction": "Same policy as SEM-AUX-F22",
-   "classificationName": "Confirmed defect",
-   "feature": "aux-pages",
-   "verification": "Contract aux-pages assertion AUX-NAN: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "SEM-AUX-F24",
    "profiles": [
     "classic"
@@ -1020,72 +705,6 @@
    "classificationName": "Confirmed defect",
    "feature": "aux-pages",
    "verification": "Contract aux-pages assertion UT-RESET: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-AUX-F25",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "aux-pages"
-   ],
-   "assertion": "UT-DEPART",
-   "source": "Nav III p.42, Figure 1-31; NXi Figure 1-16",
-   "expected": "Departure time (PWR-ON) is the time of power-up in system time, hours:minutes",
-   "current": "Classic Utility departure time shows seconds (01:18:47pm) where Figure 1-31 shows hours:minutes",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "Departure time shows seconds",
-   "evidence": "strong: Figure 1-31",
-   "correction": "Hours and minutes",
-   "classificationName": "Confirmed defect",
-   "feature": "aux-pages",
-   "verification": "Contract aux-pages assertion UT-DEPART: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-AUX-F26",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "aux-pages"
-   ],
-   "assertion": "TP-ZERO",
-   "source": "Interpretation: the guides give no rule",
-   "expected": "A quantity divided by a zero ground speed or fuel flow, or too long for its field (100 h or more), is dashed rather than shown wrong; an exact zero result may show as 0",
-   "current": "Classic Trip Planning cuts an endurance of 100 hours or more short (285:4 for 285:40) instead of dashing it",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "Endurance over 100 h cut short (285:4)",
-   "evidence": "strong",
-   "correction": "Dash or widen the field",
-   "classificationName": "Confirmed defect",
-   "feature": "aux-pages",
-   "verification": "Contract aux-pages assertion TP-ZERO: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-AUX-F10",
-   "profiles": [
-    "nxi"
-   ],
-   "contracts": [
-    "aux-pages"
-   ],
-   "assertion": "TP-UNITS",
-   "source": "Nav III Figure 5-104; NXi Figure 5-82",
-   "expected": "Fuel in gallons as the figures print it (GL on the classic unit, GAL on the NXi), speeds KT, distances NM",
-   "current": "NXi Trip Planning prints fuel as GL (GL/HR, NM/GL) where Figure 5-82 prints GAL",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "NXi fuel unit GL for GAL",
-   "evidence": "strong: NXi Figure 5-82",
-   "correction": "GAL",
-   "classificationName": "Confirmed defect",
-   "feature": "aux-pages",
-   "verification": "Contract aux-pages assertion TP-UNITS: remove the finding when corrected; the case must then pass without it",
    "status": "open"
   },
   {
@@ -1419,72 +1038,6 @@
    "status": "open"
   },
   {
-   "id": "FPL-F1",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "fpl"
-   ],
-   "assertion": "FPL-DIS-ACTIVE",
-   "source": "Nav III Figures 5-56 and 5-86 together (TOP 5.1NM, the TIFTO-TOP leg 32.3NM)",
-   "expected": "DIS of the active waypoint: the distance from the aircraft to it",
-   "current": "Classic MFD page and PFD window show the active waypoint's leg length as DIS, not the distance from the aircraft (and no DIS when the plan's first waypoint is active)",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "Active waypoint DIS shows the leg length, not the distance from the aircraft: the pilot misreads distance to go",
-   "evidence": "strong: Figures 5-56, 5-86",
-   "correction": "Active waypoint DIS from the aircraft (Classic MFD and PFD)",
-   "classificationName": "Confirmed defect",
-   "feature": "fpl",
-   "verification": "Contract fpl assertion FPL-DIS-ACTIVE: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "FPL-F2",
-   "profiles": [
-    "nxi"
-   ],
-   "contracts": [
-    "fpl"
-   ],
-   "assertion": "FPL-DIS-ACTIVE",
-   "source": "Nav III Figures 5-56 and 5-86 together (TOP 5.1NM, the TIFTO-TOP leg 32.3NM)",
-   "expected": "DIS of the active waypoint: the distance from the aircraft to it",
-   "current": "NXi PFD window shows the active waypoint's leg length as DIS, not the distance from the aircraft",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "As FPL-F1 on the NXi PFD",
-   "evidence": "strong: Figures 5-56, 5-86",
-   "correction": "Same as FPL-F1",
-   "classificationName": "Confirmed defect",
-   "feature": "fpl",
-   "verification": "Contract fpl assertion FPL-DIS-ACTIVE: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "FPL-F3",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "fpl"
-   ],
-   "assertion": "FPL-PAST",
-   "source": "Nav III Figures 5-56, 5-86 (___° ____NM); NXi Figure 5-47; Nav III Figure 5-57",
-   "expected": "The From waypoint and those before it show dashes for DTK and DIS; the plan's first waypoint shows no DTK or DIS",
-   "current": "Classic MFD page shows the From and earlier waypoints' leg DTK and DIS instead of dashes",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "Flown legs show values instead of dashes",
-   "evidence": "strong: Figures 5-56, 5-86",
-   "correction": "Dash From and earlier rows (Classic MFD)",
-   "classificationName": "Confirmed defect",
-   "feature": "fpl",
-   "verification": "Contract fpl assertion FPL-PAST: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "FPL-F4",
    "profiles": [
     "classic",
@@ -1505,51 +1058,6 @@
    "classificationName": "Confirmed defect",
    "feature": "fpl",
    "verification": "Contract fpl assertion FPL-ALT-FMT: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "FPL-F5",
-   "profiles": [
-    "nxi"
-   ],
-   "contracts": [
-    "fpl"
-   ],
-   "assertion": "FPL-DIS-FMT",
-   "source": "Nav III Figures 5-86 (21.2NM, 102NM), 5-88 (134NM, 540NM); NXi Figures 5-47, 5-66 (243NM)",
-   "expected": "Distances in nautical miles with the NM unit: one decimal under 100 nm, whole numbers from 100 nm",
-   "current": "NXi shows distances without the NM unit, with (NM) under the column heading",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "NXi distances without the NM unit",
-   "evidence": "strong: NXi Figure 5-66",
-   "correction": "Append NM",
-   "classificationName": "Confirmed defect",
-   "feature": "fpl",
-   "verification": "Contract fpl assertion FPL-DIS-FMT: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "FPL-F6",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "fpl"
-   ],
-   "assertion": "FPL-DIS-FMT",
-   "source": "Nav III Figures 5-86 (21.2NM, 102NM), 5-88 (134NM, 540NM); NXi Figures 5-47, 5-66 (243NM)",
-   "expected": "Distances in nautical miles with the NM unit: one decimal under 100 nm, whole numbers from 100 nm",
-   "current": "Distances of 100 nm and over show a decimal (204.6NM for 205NM)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "Distances of 100 nm and over keep a decimal",
-   "evidence": "strong: Figures 5-86, 5-88",
-   "correction": "Whole numbers from 100 nm",
-   "classificationName": "Confirmed defect",
-   "feature": "fpl",
-   "verification": "Contract fpl assertion FPL-DIS-FMT: remove the finding when corrected; the case must then pass without it",
    "status": "open"
   },
   {
@@ -1641,74 +1149,6 @@
    "classificationName": "Missing portion of a supported feature",
    "feature": "fpl",
    "verification": "Contract fpl assertion FPL-ENROUTE: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "FPL-F11",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "fpl"
-   ],
-   "assertion": "FPL-HOLD",
-   "source": "NXi Figure 5-70 (HOLD 297° 7.0NM)",
-   "expected": "A hold shows as a HOLD row with the hold's course in the DTK column and, for a hold defined by distance, that distance in the DIS column",
-   "current": "A hold row shows the turn direction (RIGHT, LEFT) in the DIS column instead of the hold's leg distance",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "A hold defined by distance does not show its distance",
-   "evidence": "strong: NXi Figure 5-70",
-   "correction": "Show the hold distance in DIS",
-   "classificationName": "Confirmed defect",
-   "feature": "fpl",
-   "verification": "Contract fpl assertion FPL-HOLD: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "FPL-F12",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "fpl"
-   ],
-   "assertion": "FPL-DTO",
-   "source": "Nav III pp.190, 192; NXi p.175",
-   "expected": "After a Direct-To to a plan waypoint: it is the active waypoint, its DTK the great-circle course from the aircraft and its DIS the distance from the aircraft; later legs unchanged",
-   "current": "After a Direct-To to a plan waypoint, its DTK stays the course of the plan leg into it (none for the plan's first waypoint) instead of the direct course from the aircraft",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "After Direct-To the DTK stays on the plan leg's course: the pilot reads a course that is not flown",
-   "evidence": "strong: p.192; NXi p.175",
-   "correction": "Show the direct course from the aircraft",
-   "classificationName": "Confirmed defect",
-   "feature": "fpl",
-   "verification": "Contract fpl assertion FPL-DTO: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "FPL-F13",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "fpl"
-   ],
-   "assertion": "FPL-DTO",
-   "source": "Nav III pp.190, 192; NXi p.175",
-   "expected": "After a Direct-To to a plan waypoint: it is the active waypoint, its DTK the great-circle course from the aircraft and its DIS the distance from the aircraft; later legs unchanged",
-   "current": "Classic: after a Direct-To to a plan waypoint, its DIS stays the plan leg's length (none for the plan's first waypoint)",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "After Direct-To the Classic keeps the leg length as DIS",
-   "evidence": "strong: p.192",
-   "correction": "Distance from the aircraft",
-   "classificationName": "Confirmed defect",
-   "feature": "fpl",
-   "verification": "Contract fpl assertion FPL-DTO: remove the finding when corrected; the case must then pass without it",
    "status": "open"
   },
   {
@@ -1936,29 +1376,6 @@
    "status": "open"
   },
   {
-   "id": "SEM-P5",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "pfd-tmr"
-   ],
-   "assertion": "TMR-FLAG",
-   "source": "Nav III p.51 step 5",
-   "expected": "The small FMS knob on a flag: clockwise ON, counterclockwise OFF",
-   "current": "The small FMS knob toggles a speed's flag on every click in either direction, where the guide turns it ON clockwise and OFF counterclockwise (Nav III p.51)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "The flag toggles on every click: two counterclockwise clicks leave it ON",
-   "evidence": "strong: Nav III p.51",
-   "correction": "Clockwise ON, counterclockwise OFF",
-   "classificationName": "Confirmed defect",
-   "feature": "pfd-tmr",
-   "verification": "Contract pfd-tmr assertion TMR-FLAG: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "SEM-R2",
    "profiles": [
     "nxi"
@@ -2023,51 +1440,6 @@
    "classificationName": "Confirmed defect",
    "feature": "eis",
    "verification": "Contract eis assertion GAUGE-DIAL: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-E2",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "eis"
-   ],
-   "assertion": "READ-OILP",
-   "source": "Nav III Figure 3-10 (72.6); NXi Figure 3-3 (72.6)",
-   "expected": "The OIL PSI readout is the oil pressure to one decimal",
-   "current": "The OIL PSI readout is in whole psi (60, 73); both guides show it to one decimal (Nav III Figure 3-10, NXi Figure 3-3: 72.6)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "OIL PSI in whole psi",
-   "evidence": "strong: Nav III Figure 3-10, NXi Figure 3-3 (72.6)",
-   "correction": "One decimal",
-   "classificationName": "Confirmed defect",
-   "feature": "eis",
-   "verification": "Contract eis assertion READ-OILP: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-E3",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "eis"
-   ],
-   "assertion": "READ-HRS",
-   "source": "Nav III Figure 3-10 (0000.3, 182T), Figure 3-5 (4382.5); NXi Figure 3-3 (0001.0)",
-   "expected": "ENG HRS is the engine hours to one decimal, four digits before the point",
-   "current": "Classic: ENG HRS has no leading zeros (12.3, 0.3); the guides show four digits before the point (Nav III Figure 3-10: 0000.3; NXi Figure 3-3: 0001.0)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "Classic ENG HRS without leading zeros",
-   "evidence": "strong: Nav III Figure 3-10 (0000.3)",
-   "correction": "Four digits before the point",
-   "classificationName": "Confirmed defect",
-   "feature": "eis",
-   "verification": "Contract eis assertion READ-HRS: remove the finding when corrected; the case must then pass without it",
    "status": "open"
   },
   {
@@ -2266,28 +1638,6 @@
    "classificationName": "Confirmed defect",
    "feature": "eis",
    "verification": "Contract eis assertion GAUGE-EGT: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-E13",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "eis"
-   ],
-   "assertion": "COLOR",
-   "source": "Nav III p.81 (readouts change color with the level of the condition), Figures 3-5, 3-8, 3-10 (normal readouts white); POH Figure 2-3",
-   "expected": "Classic: a readout whose value is in a red band reads red, in a yellow band yellow, otherwise white; bands from POH Figure 2-3 (RPM red above 2700, OIL PRES red below 20 and above 115, OIL TEMP red above 245, FUEL yellow below 5)",
-   "current": "Classic LEAN: the selected cylinder's EGT and CHT readouts are cyan; Nav III Figure 3-8 shows them white, with only the cylinder number in light blue (p.89)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "Classic LEAN EGT and CHT readouts cyan",
-   "evidence": "strong: Nav III Figure 3-8, p.89",
-   "correction": "White, cylinder number light blue",
-   "classificationName": "Confirmed defect",
-   "feature": "eis",
-   "verification": "Contract eis assertion COLOR: remove the finding when corrected; the case must then pass without it",
    "status": "open"
   },
   {
@@ -2490,74 +1840,6 @@
    "status": "open"
   },
   {
-   "id": "SEM-E24",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "eis"
-   ],
-   "assertion": "FAIL-X",
-   "source": "Nav III p.81; NXi p.71, Table 1-1 (p.12, engine instrumentation fields)",
-   "expected": "An engine value that is not a finite number is invalid data: a red X across its instrument, no readout and no pointer reading a value",
-   "current": "An invalid (non-finite) value leaves a pointer reading a value: Classic parks the pointer or needle at a scale end (NaN at the low end, Infinity at the high end); the NXi removes it for NaN but parks it at an end for Infinity, and its fuel column empties (reads 0) for NaN",
-   "handling": "waived field",
-   "classification": 7,
-   "consequence": "An invalid value parks a pointer at a scale end",
-   "evidence": "strong: as SEM-E23",
-   "correction": "Remove the pointer with the invalid flag",
-   "classificationName": "Intentional documented approximation",
-   "feature": "eis",
-   "verification": "Contract eis assertion FAIL-X: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-E25",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "eis"
-   ],
-   "assertion": "FAIL-X",
-   "source": "Nav III p.81; NXi p.71, Table 1-1 (p.12, engine instrumentation fields)",
-   "expected": "An engine value that is not a finite number is invalid data: a red X across its instrument, no readout and no pointer reading a value",
-   "current": "An infinite engine value prints as Infinity or -Infinity in its readout (Classic RPM, ENG HRS, volts, OIL PSI and the fuel calculator from fuel flow; NXi RPM, EGT, OIL PSI, fuel), and the NXi prints NaN for volts (Classic SYSTEM for OIL °F); the guides show a red X for invalid data (Nav III p.81; NXi Table 1-1)",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "Infinity and NaN printed in engine readouts",
-   "evidence": "strong: input validity policy, Nav III p.81",
-   "correction": "Dash or flag non-finite values",
-   "classificationName": "Confirmed defect",
-   "feature": "eis",
-   "verification": "Contract eis assertion FAIL-X: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-E26",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "eis"
-   ],
-   "assertion": "LEAN-DEFAULT",
-   "source": "Nav III pp.88-89 (by default, the hottest cylinder)",
-   "expected": "Classic LEAN: the selected cylinder is by default the hottest (highest EGT)",
-   "current": "Classic LEAN opens on cylinder 1 whichever is hottest; Nav III pp.88-89: the selected cylinder is by default the hottest",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "Classic LEAN opens on cylinder 1, not the hottest",
-   "evidence": "strong: Nav III pp.88-89",
-   "correction": "Select the hottest cylinder by default",
-   "classificationName": "Confirmed defect",
-   "feature": "eis",
-   "verification": "Contract eis assertion LEAN-DEFAULT: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "SEM-E27",
    "profiles": [
     "nxi"
@@ -2578,28 +1860,6 @@
    "classificationName": "Missing portion of a supported feature",
    "feature": "eis",
    "verification": "Contract eis assertion GAUGE-LINEAR: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-E28",
-   "profiles": [
-    "nxi"
-   ],
-   "contracts": [
-    "eis"
-   ],
-   "assertion": "FAIL-X",
-   "source": "Nav III p.81; NXi p.71, Table 1-1 (p.12, engine instrumentation fields)",
-   "expected": "An engine value that is not a finite number is invalid data: a red X across its instrument, no readout and no pointer reading a value",
-   "current": "NXi: a NaN RPM, EGT, fuel flow, oil pressure, oil temperature or fuel quantity is written into the SVG (rotate(NaN), path data MNaN): Chromium and WebKit log an error, and the pointer vanishes only because the attribute is invalid. Not exercised by the cases (the console error fails the whole runner page): those fields get infinite values on the NXi",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "NXi NaN engine values written into SVG attributes",
-   "evidence": "strong: console errors in Chromium and WebKit",
-   "correction": "Guard non-finite values (input validity policy)",
-   "classificationName": "Confirmed defect",
-   "feature": "eis",
-   "verification": "Contract eis assertion FAIL-X: remove the finding when corrected; the case must then pass without it",
    "status": "open"
   },
   {
@@ -2644,29 +1904,6 @@
    "classificationName": "Confirmed defect",
    "feature": "map",
    "verification": "Contract map assertion MAP-SCALE: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "MAP-F2",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "map"
-   ],
-   "assertion": "MAP-ORIENT-TEXT",
-   "source": "Nav III p.140 and Figure 5-3; NXi p.119, p.122 and Figure 5-5",
-   "expected": "The orientation is annunciated: NORTH UP, TRK UP, DTK UP or HDG UP, in the upper right corner of the map (NXi: upper left)",
-   "current": "Track up is annunciated TRACK UP; Nav III p.140 (Figure 5-3 list) and NXi p.119 print TRK UP",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "Track up annunciated TRACK UP",
-   "evidence": "strong: Nav III p.140, NXi p.119 (TRK UP)",
-   "correction": "TRK UP",
-   "classificationName": "Confirmed defect",
-   "feature": "map",
-   "verification": "Contract map assertion MAP-ORIENT-TEXT: remove the finding when corrected; the case must then pass without it",
    "status": "open"
   },
   {
@@ -3002,6 +2239,346 @@
    "feature": "afcs",
    "verification": "Contract afcs assertion AF-VS-DIR: remove the finding when corrected; the case must then pass without it",
    "status": "open"
+  },
+  {
+   "id": "SEM-F1",
+   "classification": 1,
+   "consequence": "Bearings read differently from the unit (25° for 025°); a misread is unlikely but the format departs from the figure",
+   "evidence": "strong: Figures 5-37, 5-40, 5-44",
+   "correction": "Pad whole-degree bearings to three digits on the Classic NRST, WPT and PFD Nearest Airports displays",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic bearings padded to three digits, 360 for north (fix/semantic-findings)"
+  },
+  {
+   "id": "WPT-F8",
+   "classification": 1,
+   "consequence": "As SEM-F1, on the WPT pages",
+   "evidence": "strong: Figures 5-37, 5-40",
+   "correction": "Same correction as SEM-F1",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "As SEM-F1"
+  },
+  {
+   "id": "WPT-F6",
+   "classification": 1,
+   "consequence": "VOR class shown as a code",
+   "evidence": "strong: Nav III p.178",
+   "correction": "Spell the class out, as the NXi NRST page does",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "VOR class spelled out on the WPT pages (Classic LOW ALTITUDE, NXi Low Altitude), Nav III p.178, NXi Figure 5-35"
+  },
+  {
+   "id": "WPT-F7",
+   "classification": 1,
+   "consequence": "NDB frequency without its decimal",
+   "evidence": "strong: Figure 5-41",
+   "correction": "Format NDB frequencies to one decimal",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "NDB frequency to one decimal on the WPT pages, Nav III Figure 5-41 (521.0)"
+  },
+  {
+   "id": "FPL-F6",
+   "classification": 1,
+   "consequence": "Distances of 100 nm and over keep a decimal",
+   "evidence": "strong: Figures 5-86, 5-88",
+   "correction": "Whole numbers from 100 nm",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Flight plan distances from 100 nm in whole miles (Nav III Figures 5-86, 5-88), both profiles' MFD"
+  },
+  {
+   "id": "SEM-AUX-F3",
+   "classification": 1,
+   "consequence": "Distance format above 99.9 nm differs",
+   "evidence": "strong: Nav III p.251",
+   "correction": "Whole units above 99.9 nm",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Trip planning DIS in whole miles from 100 nm (Nav III p.251)"
+  },
+  {
+   "id": "SEM-AUX-F22",
+   "classification": 1,
+   "consequence": "Invalid position, speed, altitude or track print NaN and break SVG geometry: plausible-looking garbage and console errors",
+   "evidence": "strong: invariant, browser errors",
+   "correction": "Input validity policy: invalid values dashed or flagged, never drawn",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Input validity policy (verification/specs/INPUT-VALIDITY.md): a non-finite position, ground speed, altitude or track is dashed on GPS Status and in the data bar, and the maps draw no symbols without a valid position; no SVG attribute errors"
+  },
+  {
+   "id": "SEM-AUX-F23",
+   "classification": 1,
+   "consequence": "A host dtk or ete that is not a number prints NaN",
+   "evidence": "strong",
+   "correction": "Same policy as SEM-AUX-F22",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "As SEM-AUX-F22: a host dtk or ete that is not a finite number dashes DTK, TKE, ETE and ETA"
+  },
+  {
+   "id": "SEM-F2",
+   "classification": 1,
+   "consequence": "An empty intersection list gives no indication that none is in range",
+   "evidence": "strong: Nav III p.175",
+   "correction": "Show the guide's no-intersections text when none is within 200 nm",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic Nearest Intersections says NONE WITHIN 200NM with none in range, Nav III p.175"
+  },
+  {
+   "id": "SEM-P5",
+   "classification": 1,
+   "consequence": "The flag toggles on every click: two counterclockwise clicks leave it ON",
+   "evidence": "strong: Nav III p.51",
+   "correction": "Clockwise ON, counterclockwise OFF",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Timer/References speed flags: small FMS knob clockwise ON, counterclockwise OFF, Nav III p.51"
+  },
+  {
+   "id": "SEM-AUX-F4",
+   "classification": 1,
+   "consequence": "ETE format differs (1:43 for 01:43)",
+   "evidence": "strong: Figure 5-104",
+   "correction": "Two-digit hours",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic Trip Planning ETE from an hour in two-digit hours, HH:MM (Nav III Figure 5-104)"
+  },
+  {
+   "id": "SEM-AUX-F5",
+   "classification": 1,
+   "consequence": "NXi ETE format differs (1:43 for 1+43)",
+   "evidence": "strong: NXi Figure 5-82",
+   "correction": "H+MM for an hour or more",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "NXi Trip Planning ETE from an hour as H+MM (NXi Figure 5-82, 4+59)"
+  },
+  {
+   "id": "SEM-AUX-F10",
+   "classification": 1,
+   "consequence": "NXi fuel unit GL for GAL",
+   "evidence": "strong: NXi Figure 5-82",
+   "correction": "GAL",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "NXi Trip Planning prints gallons as GAL, GAL/HR and NM/GAL (NXi Figure 5-82)"
+  },
+  {
+   "id": "SEM-AUX-F25",
+   "classification": 1,
+   "consequence": "Departure time shows seconds",
+   "evidence": "strong: Figure 1-31",
+   "correction": "Hours and minutes",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic Utility departure time in hours and minutes (Nav III Figure 1-31)"
+  },
+  {
+   "id": "SEM-AUX-F26",
+   "classification": 1,
+   "consequence": "Endurance over 100 h cut short (285:4)",
+   "evidence": "strong",
+   "correction": "Dash or widen the field",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic Trip Planning endurance of 100 hours or more dashed, not cut short"
+  },
+  {
+   "id": "WPT-F12",
+   "classification": 1,
+   "consequence": "Box label differs from the guide",
+   "evidence": "strong: Figure 5-45",
+   "correction": "Label it REFERENCE WAYPOINTS",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic user waypoint reference box titled REFERENCE WAYPOINTS (Nav III Figure 5-45)"
+  },
+  {
+   "id": "WPT-F13",
+   "classification": 1,
+   "consequence": "Gravel, dirt and water shown as turf",
+   "evidence": "strong: NXi p.147",
+   "correction": "Map gravel, dirt and water to their own categories",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "NXi airport page names gravel, dirt and water runways as their own surface types (NXi p.147)"
+  },
+  {
+   "id": "WPT-F14",
+   "classification": 1,
+   "consequence": "A water runway shows no surface",
+   "evidence": "strong: NXi p.147",
+   "correction": "Show WATER",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "NXi airport page shows WATER SURFACE for a water runway (NXi p.147)"
+  },
+  {
+   "id": "FPL-F1",
+   "classification": 1,
+   "consequence": "Active waypoint DIS shows the leg length, not the distance from the aircraft: the pilot misreads distance to go",
+   "evidence": "strong: Figures 5-56, 5-86",
+   "correction": "Active waypoint DIS from the aircraft (Classic MFD and PFD)",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic MFD page and PFD window: the active waypoint's DIS is the distance from the aircraft (Nav III Figures 5-56, 5-86)"
+  },
+  {
+   "id": "FPL-F2",
+   "classification": 1,
+   "consequence": "As FPL-F1 on the NXi PFD",
+   "evidence": "strong: Figures 5-56, 5-86",
+   "correction": "Same as FPL-F1",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "As FPL-F1, NXi PFD window"
+  },
+  {
+   "id": "FPL-F3",
+   "classification": 1,
+   "consequence": "Flown legs show values instead of dashes",
+   "evidence": "strong: Figures 5-56, 5-86",
+   "correction": "Dash From and earlier rows (Classic MFD)",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic MFD page dashes DTK and DIS for the From waypoint and earlier (Nav III Figures 5-56, 5-86)"
+  },
+  {
+   "id": "FPL-F12",
+   "classification": 1,
+   "consequence": "After Direct-To the DTK stays on the plan leg's course: the pilot reads a course that is not flown",
+   "evidence": "strong: p.192; NXi p.175",
+   "correction": "Show the direct course from the aircraft",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "After a Direct-To to a plan waypoint its DTK is the course from where the Direct-To started (Nav III pp.190, 192; NXi p.175), MFD and PFD window"
+  },
+  {
+   "id": "FPL-F13",
+   "classification": 1,
+   "consequence": "After Direct-To the Classic keeps the leg length as DIS",
+   "evidence": "strong: p.192",
+   "correction": "Distance from the aircraft",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "As FPL-F12, Classic DIS from the aircraft"
+  },
+  {
+   "id": "SEM-E2",
+   "classification": 1,
+   "consequence": "OIL PSI in whole psi",
+   "evidence": "strong: Nav III Figure 3-10, NXi Figure 3-3 (72.6)",
+   "correction": "One decimal",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "OIL PSI to a tenth on the Classic SYSTEM page and the NXi strip (Nav III Figure 3-10, NXi Figure 3-3: 72.6)"
+  },
+  {
+   "id": "SEM-E3",
+   "classification": 1,
+   "consequence": "Classic ENG HRS without leading zeros",
+   "evidence": "strong: Nav III Figure 3-10 (0000.3)",
+   "correction": "Four digits before the point",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic ENG HRS with four digits before the point (Nav III Figure 3-10: 0000.3)"
+  },
+  {
+   "id": "SEM-E24",
+   "classification": 7,
+   "consequence": "An invalid value parks a pointer at a scale end",
+   "evidence": "strong: as SEM-E23",
+   "correction": "Remove the pointer with the invalid flag",
+   "classificationName": "Intentional documented approximation",
+   "status": "resolved",
+   "resolution": "Input validity policy for the engine strip: a non-finite value removes its pointer, needle or fuel column"
+  },
+  {
+   "id": "SEM-E25",
+   "classification": 1,
+   "consequence": "Infinity and NaN printed in engine readouts",
+   "evidence": "strong: input validity policy, Nav III p.81",
+   "correction": "Dash or flag non-finite values",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "As SEM-E24: a non-finite value dashes its readout (no Infinity or NaN printed)"
+  },
+  {
+   "id": "SEM-E28",
+   "classification": 1,
+   "consequence": "NXi NaN engine values written into SVG attributes",
+   "evidence": "strong: console errors in Chromium and WebKit",
+   "correction": "Guard non-finite values (input validity policy)",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "As SEM-E24: no NaN reaches an SVG attribute"
+  },
+  {
+   "id": "SEM-E13",
+   "classification": 1,
+   "consequence": "Classic LEAN EGT and CHT readouts cyan",
+   "evidence": "strong: Nav III Figure 3-8, p.89",
+   "correction": "White, cylinder number light blue",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic LEAN EGT and CHT readouts white, the cylinder number light blue (Nav III Figure 3-8, p.89)"
+  },
+  {
+   "id": "MAP-F2",
+   "classification": 1,
+   "consequence": "Track up annunciated TRACK UP",
+   "evidence": "strong: Nav III p.140, NXi p.119 (TRK UP)",
+   "correction": "TRK UP",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Track up annunciated TRK UP (Nav III p.140, NXi p.119); the orientation value stays TRACK UP"
+  },
+  {
+   "id": "FPL-F5",
+   "classification": 1,
+   "consequence": "NXi distances without the NM unit",
+   "evidence": "strong: NXi Figure 5-66",
+   "correction": "Append NM",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "NXi flight plan distances carry NM (NXi Figures 5-47, 5-66); no (NM) under the heading"
+  },
+  {
+   "id": "FPL-F11",
+   "classification": 1,
+   "consequence": "A hold defined by distance does not show its distance",
+   "evidence": "strong: NXi Figure 5-70",
+   "correction": "Show the hold distance in DIS",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "A hold defined by distance shows that distance in DIS (NXi Figure 5-70: HOLD 297° 7.0NM), MFD and PFD window"
+  },
+  {
+   "id": "WPT-F9",
+   "classification": 1,
+   "consequence": "The user waypoint list shows distances where the guide lists comments",
+   "evidence": "strong: Figure 5-45",
+   "correction": "List each waypoint's comment",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "User waypoint list shows each waypoint's comment (Nav III Figure 5-45, NXi Figure 5-39)"
+  },
+  {
+   "id": "SEM-E26",
+   "classification": 1,
+   "consequence": "Classic LEAN opens on cylinder 1, not the hottest",
+   "evidence": "strong: Nav III pp.88-89",
+   "correction": "Select the hottest cylinder by default",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "LEAN selects the hottest cylinder until CYL SLCT picks one, and again after ASSIST (Nav III pp.88-89; NXi p.85)"
   }
  ]
 }

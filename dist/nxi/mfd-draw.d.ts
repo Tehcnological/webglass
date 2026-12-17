@@ -31,6 +31,8 @@ export declare const engineDraw: (e: Engine) => EngineDraw;
 export declare const GAUGES_172S: Record<string, Gauge>;
 /** A value takes the color of the band it is in, else white. */
 export declare const bandInk: (v: number, bands?: Gauge["bands"]) => string;
+/** A text row's value to `d` decimals, or dashes. */
+export declare const num: (v: number, d?: number) => string;
 /** How tall each gauge is with the gap under it. */
 export declare const DIAL_H = 119, BAR_H = 45, ROW_H = 24;
 /**

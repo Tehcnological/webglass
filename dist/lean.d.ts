@@ -10,11 +10,15 @@ export declare const PEAK_DROP = 10;
  * The LEAN page's selected cylinder and ASSIST mode. Reading of the Pilot's Guide: CYL SLCT steps through the cylinders
  * and is disabled while ASSIST is on; with ASSIST on the unit watches every cylinder as the pilot leans, and the first
  * to pass its peak is marked and selected, with the difference from its peak and the fuel flow at it. ASSIST again
- * turns it off and clears the peak.
+ * turns it off and clears the peak. Until CYL SLCT picks one, the selected cylinder is the hottest (Nav III pp.88-89, "by
+ * default, the hottest cylinder"; NXi p.85: ASSIST starts on the hottest, and turning it off "returns to seeking the
+ * hottest cylinder").
  */
 export declare class LeanAssist {
     selected: number;
     on: boolean;
+    /** Whether CYL SLCT chose the cylinder; otherwise the hottest is followed. */
+    private chosen;
     /** The first cylinder to peak (index), its peak EGT and the fuel flow then. */
     peak: {
         cyl: number;

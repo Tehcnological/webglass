@@ -4,6 +4,31 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- From the semantic oracles' findings (`verification/findings/LEDGER.md`):
+  - Classic MFD bearings (NRST, WPT and nearest lists) read in three digits, 360 for north (Nav III Figures 5-37, 5-40, 5-44). They read 25° for 025° and 0° for north.
+  - TMR/REF speed reference flags: the small FMS knob turns a flag ON clockwise and OFF counterclockwise (Nav III p.51). Every click toggled it before.
+  - WPT VOR information spells the class out: LOW ALTITUDE, HIGH ALTITUDE, TERMINAL (Nav III p.178; the NXi in its mixed case, Figure 5-35). It showed the code (L).
+  - WPT NDB frequencies show one decimal (Nav III Figure 5-41: 521.0).
+  - Distances of 100 nm and more read in whole miles on the flight plan pages (both profiles) and trip planning, and on the Classic MFD's other distance fields (Nav III p.251, Figures 5-86, 5-88). They kept a tenth (204.6).
+  - Invalid inputs (`verification/specs/INPUT-VALIDITY.md`): a position, ground speed, altitude or track that is not a finite number is dashed on GPS Status and in the data bar (`___kts`, `_ __°__.__'`), a non-finite `dtk` or `ete` dashes DTK, TKE, ETE and ETA, and the maps draw no symbols without a valid position. They printed `NaN` and the browser logged SVG attribute errors.
+  - Classic Nearest Intersections says NONE WITHIN 200NM when none is in range (Nav III p.175). It showed nothing.
+  - Trip Planning ETE of an hour or more prints as the figures do: HH:MM on the Classic (Nav III Figure 5-104, 04:17), H+MM on the NXi (NXi Figure 5-82, 4+59). It printed 1:43 on both.
+  - NXi Trip Planning prints gallons as GAL, GAL/HR and NM/GAL (NXi Figure 5-82). It printed GL.
+  - Classic Trip Planning dashes an endurance of 100 hours or more. It cut it short (285:4 for 285:40).
+  - Classic Utility departure time in hours and minutes (Nav III Figure 1-31). It showed seconds.
+  - NXi airport information names gravel, dirt, water and soft runways as their own surface types (NXi p.147). Gravel and dirt read TURF SURFACE and water showed nothing.
+  - The user waypoint list shows each waypoint's comment (Nav III Figure 5-45, NXi Figure 5-39). It showed the distance.
+  - Classic user waypoint page titles its reference box REFERENCE WAYPOINTS (Nav III Figure 5-45). It read REFERENCE.
+  - Flight plan: the active waypoint's DIS is the distance from the aircraft on the Classic MFD page and on both PFD windows (Nav III Figures 5-56, 5-86), as the NXi MFD already showed; it was the leg's length. The PFD window reads whole miles from 100 nm.
+  - Maps annunciate track up as TRK UP (Nav III p.140, NXi p.119). The `orientation` value stays `"TRACK UP"`.
+  - NXi flight plan distances carry NM, as altitudes carry FT (NXi Figures 5-47, 5-66). The page showed bare numbers with (NM) under the heading.
+  - Flight plan: a hold defined by distance shows that distance in DIS (NXi Figure 5-70: HOLD 297° 7.0NM), on the MFD pages and PFD windows. It showed the turn direction; a timed hold still does.
+  - Flight plan: the Classic MFD page dashes DTK and DIS for the From waypoint and earlier (___° ____NM, Nav III Figures 5-56, 5-86).
+  - Engine strip (both profiles): a value that is not a finite number dashes its readout and draws no pointer, needle or fuel column (input validity policy). It printed Infinity or NaN, parked the pointer at a scale end, and on the NXi wrote NaN into SVG attributes. An invalid fuel flow burns nothing in the fuel calculator.
+  - LEAN: the selected cylinder is the hottest until CYL SLCT picks one, and again after ASSIST (Nav III pp.88-89, NXi p.85). It started on cylinder 1. Classic LEAN EGT and CHT readouts are white (Nav III Figure 3-8); they were cyan.
+  - Engine strip: oil pressure to a tenth (Nav III Figure 3-10, NXi Figure 3-3: 72.6); Classic ENG HRS with four digits before the point (0000.3).
+  - Flight plan: after a Direct-To to a plan waypoint, its DTK is the course from where the Direct-To started (Nav III pp.190, 192; NXi p.175), on the MFD pages and PFD windows. It kept the plan leg's course.
+- CIFP "between" (B) altitude windows keep their upper altitude: a `CifpLeg` gains an optional seventh element, `ceiling`, and `ProcLeg` and flight plan `MapPoint`s an optional `ceiling`, while `alt` keeps the floor as at or above ("13000+"). Checked against the FAA's BRUSR ONE arrival (cycle 2612) and its chart. Records built before this load as before. The flight plan still shows the floor only: neither guide shows how a window is drawn (Nav III Figure 5-93, NXi Figure 5-70 show at, at or above and at or below).
 - Map declutter follows Garmin's itemized tables (Nav III Table 5-3, NXi Table 5-4) on both profiles, by owner decision, where FG1000's ConfigStore was followed before. Airports go at level 1 (was 3), and user waypoints at level 2 (were never removed). NAVAIDs and intersections that define an airway never declutter (they went at level 2). Airspace declutters by class per profile. `AIRSPACE_DECLUTTER` is exported from the map module. The guides' softkey prose contradicts their tables; this is recorded in `verification/specs/MAP-DECLUTTER.md`.
 - Classic PFD, from candidate defects found while closing verification gaps (`verification/defects/GAPS.md`, C1 to C3):
   - METERS draws the selected altitude in meters in its box and the indicated altitude in meters above the altitude readout (Nav III p.53, Fig. 2-8). The box was empty, because the art's element is a `rect`.

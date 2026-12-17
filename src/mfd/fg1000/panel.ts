@@ -1,14 +1,16 @@
 // What the FG1000 MFD's page drawings share: FG1000's text formats (MFDPage.setTextElementBearing, Distance, NavFreq,
 // MagVar; FG1000 Nasal/MFDPages/MFDPage.nas, Copyright 2018 Stuart Buchanan, GPL-2.0-or-later) and the windows and boxes
 // drawn in code in the v13 trainer's style, for pages and windows FG1000 has no SVG for.
-import { clamp } from "../../page.js";
+import { clamp, deg3 } from "../../page.js";
+import { nmValue } from "../../nav.js";
 import { CYAN, NS, esc } from "../../ui.js";
 import type { Setup } from "../../aux-pages.js";
 import type { AprInfo, AprRow } from "../../apr-info.js";
 
 // MFDPage.setTextElementBearing / Distance / NavFreq / MagVar
-export const brg = (b: number | null | undefined) => (b == null ? "___°" : `${Math.round(b) % 360}°`);
-export const dis = (d: number | null | undefined) => (d == null ? "___nm" : `${d.toFixed(1)}nm`);
+// Three digits, 360 for north (Nav III Figures 5-37, 5-40, 5-44: 080°, 029°).
+export const brg = (b: number | null | undefined) => (b == null ? "___°" : deg3(b));
+export const dis = (d: number | null | undefined) => (d == null ? "___nm" : `${nmValue(d)}nm`);
 export const navFreq = (f: string | undefined) => (f ? Number(f).toFixed(2) : "___.__");
 export const magVar = (v: number | undefined) => (v == null ? "" : v < 0 ? `${Math.round(-v)}°W` : `${Math.round(v)}°E`);
 

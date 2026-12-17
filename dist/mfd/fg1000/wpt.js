@@ -2,12 +2,13 @@
 // Stuart Buchanan), ported to TypeScript under GPL-2.0-or-later; the airport's procedure views and WPT - USER WPT
 // INFORMATION in the approach window's style (FG1000 has no such pages or SVGs).
 import { mod } from "../../page.js";
-import { bearingDistance, latLon } from "../../nav.js";
+import { latLon } from "../../nav.js";
 import { mapGroup, rangeLabel } from "../../map.js";
 import { firstRow } from "../../ui-model.js";
 import { ListView, NS, drawIdEntry } from "../../ui.js";
 import { MapPageDraw, PanelDraw } from "./page.js";
 import { aprPanel, brg, cursorBoxes, dis, magVar, navFreq, panelText, sidePanel } from "./panel.js";
+import { VOR_CLASS, ndbFreq } from "../../nav.js";
 import { USER_FIELDS } from "../wpt.js";
 // The map windows of pages with their own map (their <page>NavMap-bg, in screen pixels); FG1000 keeps the full map's
 // scale, 689/2 px to the range.
@@ -24,12 +25,12 @@ export class NavInfoDraw extends MapPageDraw {
         this.p.text("Type", p ? p.kind ?? v.type : none);
         this.p.text("Facility", p ? (p.name ?? "").toUpperCase() : none);
         this.p.text("NearestCity", p ? (p.city ?? "").toUpperCase() : none);
-        this.p.text("Class", p ? p.cls ?? "" : none);
+        this.p.text("Class", p ? (p.type === "VOR" ? VOR_CLASS[p.cls ?? ""] ?? p.cls ?? "" : p.cls ?? "") : none);
         this.p.text("Region", p ? p.region ?? "" : none);
         this.p.text("MagVar", magVar(p?.magVar));
         this.p.text("Lat", p ? latLon(p.lat, "N", "S") : "");
         this.p.text("Lon", p ? latLon(p.lon, "E", "W") : "");
-        this.p.text("Freq", v.type === "VOR" ? navFreq(p?.freq) : p?.freq ?? "");
+        this.p.text("Freq", v.type === "VOR" ? navFreq(p?.freq) : ndbFreq(p?.freq));
         const apt = v.airport;
         this.p.text("AirportID", apt?.item.id ?? "____");
         this.p.text("AirportCRS", apt ? brg(apt.brg) : "");
@@ -123,7 +124,8 @@ export class UserWptDraw extends PanelDraw {
         const sel = v.at >= USER_FIELDS.length ? v.at - USER_FIELDS.length : Math.max(0, users.indexOf(p));
         const top = firstRow(sel, users.length, USER_LIST_ROWS);
         const list = users.slice(top, top + USER_LIST_ROWS).map((u, i) => ({
-            label: u.id, value: dis(bearingDistance(s.lat, s.lon, u.lat, u.lon).dist), color: "#ffffff",
+            // Identifier and comment (Nav III Figure 5-45).
+            label: u.id, value: (u.name ?? "").toUpperCase(), color: "#ffffff",
             cur: on(USER_FIELDS.length + top + i) ? "label" : undefined,
         }));
         this.drawn = sidePanel(this.panel, [
@@ -131,7 +133,7 @@ export class UserWptDraw extends PanelDraw {
                     { label: v.entry.editing ? v.entry.value : p?.id ?? "______", value: v.renaming ? "RENAME" : v.refused, color: "#ffffff", cur: on(0) ? "label" : undefined },
                     { label: (p?.name ?? "").toUpperCase() },
                 ] },
-            { title: "REFERENCE", rows: [
+            { title: "REFERENCE WAYPOINTS", rows: [
                     { label: vor ? vor.vor.id : "____", mid: vor ? brg(vor.brg) : "", value: vor ? dis(vor.dist) : "", color: "#ffffff" },
                     { label: apt ? apt.id : "____", mid: fromApt ? brg(mod(fromApt.brg - s.magVar, 360)) : "", value: fromApt ? dis(fromApt.dist) : "", color: "#ffffff" },
                 ] },

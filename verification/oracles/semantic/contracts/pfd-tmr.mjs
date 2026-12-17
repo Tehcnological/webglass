@@ -23,7 +23,6 @@ export const assertions = [
 
 export const FINDINGS = [
   { id: "SEM-P4", assertion: "TMR-MENU", profiles: ["classic", "nxi"], waive: true, text: "With the Timer/References window open, MENU opens the PFD setup menu, not the window's menu (All References On, All References Off, Restore Defaults, Nav III p.51)" },
-  { id: "SEM-P5", assertion: "TMR-FLAG", field: "direction", profiles: ["classic", "nxi"], accept: true, text: "The small FMS knob toggles a speed's flag on every click in either direction, where the guide turns it ON clockwise and OFF counterclockwise (Nav III p.51)" },
 ];
 
 const NAMES = ["Vglide", "Vr", "Vx", "Vy"];

@@ -108,9 +108,6 @@ const NOT_OFFERED = { classic: ["XTK", "ESA", "FOD", "MSA", "TAS", "VSR"], nxi: 
 export const FINDINGS = [
   { id: "SEM-AUX-F1", assertion: "TP-SEG", field: "ahead", accept: true, text: "Trip Planning, a leg of the active plan past the active leg: statistics are for that leg alone (from its first waypoint), not from P.POS along the plan to its end" },
   { id: "SEM-AUX-F2", assertion: "TP-SEG", field: "flown", accept: true, text: "Trip Planning, a leg of the active plan already flown: statistics are shown for that leg alone instead of dashed" },
-  { id: "SEM-AUX-F3", assertion: "TP-DIS-FMT", accept: true, text: "Trip Planning DIS shows tenths above 99.9 nm (206.0NM for 206NM)" },
-  { id: "SEM-AUX-F4", assertion: "TP-TIME-FMT", profiles: ["classic"], accept: true, text: "Classic Trip Planning ETE of an hour or more shows one-digit hours (1:43 for 01:43)" },
-  { id: "SEM-AUX-F5", assertion: "TP-TIME-FMT", profiles: ["nxi"], accept: true, text: "NXi Trip Planning ETE of an hour or more shows H:MM (1:43) where Figure 5-82 shows H+MM (4+59)" },
   { id: "SEM-AUX-F6", assertion: "TP-ESA", waive: true, text: "Trip Planning ESA is always dashed (no grid MORA data)" },
   { id: "SEM-AUX-F7", assertion: "TP-INPUT", field: "cas", waive: true, text: "Trip Planning in automatic mode dashes calibrated airspeed; the guide's secondary source is GPS ground speed" },
   { id: "SEM-AUX-F8", assertion: "TP-MODE", profiles: ["classic"], waive: true, text: "Classic Trip Planning shows no PAGE MODE readout (the AUTO and MANUAL softkeys only)" },
@@ -124,12 +121,7 @@ export const FINDINGS = [
   { id: "SEM-AUX-F19", assertion: "SY-VER", waive: true, text: "System Status shows no LRU software versions" },
   { id: "SEM-AUX-F20", assertion: "SY-DB", field: "info", waive: true, text: "System Status database information is dashed" },
   { id: "SEM-AUX-F21", assertion: "SY-KEYS", waive: true, text: "System Status has no LRU or ARFRM softkeys" },
-  { id: "SEM-AUX-F22", assertion: "AUX-NAN", field: "invalid-input", waive: true, text: "With a NaN position, ground speed, altitude and track, GPS Status and the data bar print NaN (S NaN°00NaN', NaNFT, NaNKT, NaNkts) instead of dashes" },
-  { id: "SEM-AUX-F23", assertion: "AUX-NAN", field: "host", waive: true, text: "A host dtk and ete that are not numbers show NaN in the data bar: TKE NaN°, ETE NaN:NaN, ETA 12:NaNpm (DTK alone is dashed)" },
   { id: "SEM-AUX-F24", assertion: "UT-RESET", field: "menu", profiles: ["classic"], waive: true, text: "Classic Utility: MENU opens no page menu, so the reset options (Nav III p.43) cannot be reached" },
-  { id: "SEM-AUX-F25", assertion: "UT-DEPART", field: "seconds", profiles: ["classic"], accept: true, text: "Classic Utility departure time shows seconds (01:18:47pm) where Figure 1-31 shows hours:minutes" },
-  { id: "SEM-AUX-F26", assertion: "TP-ZERO", field: "overflow", profiles: ["classic"], waive: true, text: "Classic Trip Planning cuts an endurance of 100 hours or more short (285:4 for 285:40) instead of dashing it" },
-  { id: "SEM-AUX-F10", assertion: "TP-UNITS", field: "fuel", profiles: ["nxi"], accept: true, text: "NXi Trip Planning prints fuel as GL (GL/HR, NM/GL) where Figure 5-82 prints GAL" },
   ...NOT_OFFERED.classic.map((o, i) => ({ id: `SEM-AUX-F11${"abcdefghi"[i]}`, assertion: "DB-OPTIONS", field: o, profiles: ["classic"], waive: true, text: `Classic data bar fields do not offer ${o}` })),
   ...NOT_OFFERED.nxi.map((o, i) => ({ id: `SEM-AUX-F12${"abcdefghi"[i]}`, assertion: "DB-OPTIONS", field: o, profiles: ["nxi"], waive: true, text: `NXi data bar fields do not offer ${o}` })),
 ];

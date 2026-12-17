@@ -1,9 +1,11 @@
 import { TRIP_INPUTS } from "../../mfd/aux-group.js";
-import { SETUP_FIELDS, clockText, ete, hms, setupValue } from "../../aux-pages.js";
-import { latLon } from "../../nav.js";
+import { SETUP_FIELDS, clockText, hms, setupValue, tripEte } from "../../aux-pages.js";
+import { latLon, nmValue } from "../../nav.js";
 import { CYAN, GREEN, NEAR_WHITE, LGRAY, DIS_GRAY, PANEL_GRAY, FRAME_GRAY, TITLE_GRAY, t, groupBox, button, scrollBar, fontW, deg3 } from "../kit.js";
 import { boxMap } from "./fpl.js";
 import { AREA, esc, gaps, hi } from "./page.js";
+// NXi Figure 5-82 prints gallons as GAL (GAL/HR, NM/GAL); the shared inputs carry the Classic's GL.
+const NXI_UNIT = { GL: "GAL", "GL/HR": "GAL/HR" };
 const bg = () => `<rect x="${AREA.x}" y="${AREA.y}" width="${AREA.w}" height="${AREA.h}" fill="${PANEL_GRAY}"/>`;
 const box = (x, y, w, h, title, body = "") => groupBox({ x, y, w, h, title, body });
 const rule = (x1, x2, y) => `<path d="M${x1} ${y}H${x2}" stroke="${FRAME_GRAY}"/>`;
@@ -54,7 +56,7 @@ export const AUX_PAGES = {
         const at = [[458, 713, 259], [458, 713, 289], [458, 713, 318], [746, 1000, 146], [746, 1000, 175], [746, 1000, 204], [746, 1000, 233]];
         TRIP_INPUTS.forEach((f, i) => {
             const [x0, x1, y] = at[i], none = !v.manual && (f.key === "cas" || f.key === "tat");
-            input += lv(x0, x1, y, TRIP_LABELS[f.key], none ? "____" : inp[f.key].toFixed(f.digits), { unit: f.unit, ink: none ? DIS_GRAY : v.manual ? CYAN : NEAR_WHITE, cur: cur(i + 1) });
+            input += lv(x0, x1, y, TRIP_LABELS[f.key], none ? "____" : inp[f.key].toFixed(f.digits), { unit: NXI_UNIT[f.unit] ?? f.unit, ink: none ? DIS_GRAY : v.manual ? CYAN : NEAR_WHITE, cur: cur(i + 1) });
         });
         input += `<path d="M728 128V375" stroke="${FRAME_GRAY}"/>`;
         const f = v.fuel, rows = (x0, x1, list) => list.map(([l, val, unit, none], i) => lv(x0, x1, 445 + i * 29.75, l, val, { unit, ink: none ? DIS_GRAY : NEAR_WHITE })).join("");
@@ -63,13 +65,13 @@ export const AUX_PAGES = {
         const [rise, riseU] = sun(v.sun.rise), [set, setU] = sun(v.sun.set);
         return bg() + box(164, 79, 845, 311, "Input Data", input) +
             box(164, 414, 270, 280, "Trip Stats", rows(171, 427, [
-                ["Desired Track", or(v.dtk, deg3, "___°")], ["Distance", or(v.dis, (x) => x.toFixed(1), "___._"), "NM"], ["ETE", or(h, (x) => ete(x * 3600), "__:__")],
+                ["Desired Track", or(v.dtk, deg3, "___°")], ["Distance", or(v.dis, nmValue, "___._"), "NM"], ["ETE", or(h, (x) => tripEte(x * 3600, true), "__:__")],
                 ["ETA", eta, etaU], ["ESA", "____", "FT", true], ["Sunrise", rise, riseU], ["Sunset", set, setU]
             ])) +
             box(451, 414, 269, 280, "Fuel Stats", rows(458, 713, [
-                ["Efficiency", or(f.efficiency, (x) => x.toFixed(1), "__._"), "NM/GL"], ["Total Endurance", or(f.endurance, hm, "_+__")],
-                ["Remaining Fuel", or(f.remFuel, (x) => x.toFixed(1), "__._"), "GL"], ["Remaining Endurance", or(f.remEndurance, hm, "_+__")],
-                ["Fuel Required", or(f.fuelReq, (x) => x.toFixed(1), "__._"), "GL"], ["Total Range", or(f.range, (x) => String(Math.round(x)), "___"), "NM"]
+                ["Efficiency", or(f.efficiency, (x) => x.toFixed(1), "__._"), "NM/GAL"], ["Total Endurance", or(f.endurance, hm, "_+__")],
+                ["Remaining Fuel", or(f.remFuel, (x) => x.toFixed(1), "__._"), "GAL"], ["Remaining Endurance", or(f.remEndurance, hm, "_+__")],
+                ["Fuel Required", or(f.fuelReq, (x) => x.toFixed(1), "__._"), "GAL"], ["Total Range", or(f.range, (x) => String(Math.round(x)), "___"), "NM"]
             ])) +
             box(738, 414, 269, 280, "Other Stats", rows(746, 1000, [
                 ["Density Altitude", or(v.densityAlt, (x) => String(Math.round(x)), "_____"), "FT", !v.manual], ["True Airspeed", or(v.tas, (x) => String(Math.round(x)), "___"), "KT", !v.manual]
@@ -116,8 +118,8 @@ export const AUX_PAGES = {
         out += box(453, 72, 267, 334, "Satellite Status", lv(460, 713, r(96), "EPU", "__._", { unit: "NM", ink: DIS_GRAY }) + lv(460, 713, r(126), "HDOP", "__._", { ink: DIS_GRAY }) +
             lv(460, 713, r(156), "HFOM", "___", { unit: "FT", ink: DIS_GRAY }) + lv(460, 713, r(186), "VFOM", "___", { unit: "FT", ink: DIS_GRAY }) + rule(460, 713, 222) +
             lv(460, 713, r(247), "Position", latLon(s.lat, "N", "S")) + lv(460, 713, r(270), "", latLon(s.lon, "E", "W")) +
-            lv(460, 713, r(297), "Time", utc, { unit: "UTC" }) + lv(460, 713, r(327), "Altitude", String(Math.round(s.alt)), { unit: "FT" }) +
-            lv(460, 713, r(357), "GS", String(Math.round(s.groundspeed)), { unit: "KT" }) + lv(460, 713, r(387), "Track", deg3(s.track)));
+            lv(460, 713, r(297), "Time", utc, { unit: "UTC" }) + lv(460, 713, r(327), "Altitude", Number.isFinite(s.alt) ? String(Math.round(s.alt)) : "_____", { unit: "FT" }) +
+            lv(460, 713, r(357), "GS", Number.isFinite(s.groundspeed) ? String(Math.round(s.groundspeed)) : "___", { unit: "KT" }) + lv(460, 713, r(387), "Track", deg3(s.track)));
         out += box(739, 72, 268, 155, "Active GPS Status", lv(746, 1000, r(96), "Active GPS", `GPS${v.rx}`));
         out += v.sbas
             ? box(739, 251, 268, 155, "SBAS Selection", ["EGNOS", "GAGAN", "MSAS", "WAAS"].map((n, i) => t(760, r(274) + i * 30, n, 20, DIS_GRAY)).join(""))

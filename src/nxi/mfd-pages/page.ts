@@ -54,7 +54,9 @@ export function wptEntry(x: number, y: number, w: number, id: string, p: MapPoin
 export const aptPoint = (a: Airport): MapPoint => ({ id: a.id, type: "APT", lat: a.lat, lon: a.lon });
 
 /** A runway's surface as the Runways box names it: hard, turf, or nothing when unknown. */
-export const surfaceName = (s = "") => /ASP|CON|PEM|BIT|PAV|HARD/i.test(s) ? "HARD SURFACE" : /TURF|GRASS|GRAV|GRVL|DIRT|SOFT|SAND/i.test(s) ? "TURF SURFACE" : "";
+// The NXi's surface types (p.147: Hard, Turf, Sealed, Gravel, Dirt, Soft, Unknown, Water) from the published surface.
+const SURFACE_TYPES: [RegExp, string][] = [[/ASP|CON|PEM|BIT|PAV|HARD/i, "HARD"], [/TURF|GRASS/i, "TURF"], [/GRAV|GRVL/i, "GRAVEL"], [/DIRT/i, "DIRT"], [/WATER/i, "WATER"], [/SOFT|SAND/i, "SOFT"]];
+export const surfaceName = (s = "") => { const t = SURFACE_TYPES.find(([re]) => re.test(s)); return t ? `${t[1]} SURFACE` : ""; };
 
 /** Runways box (PDF 185), 96 tall: the runway with arrows toward the others and its surface, then its size. */
 export function runwaysBox(y: number, a: Airport | undefined, rwy: number, cursor: boolean) {

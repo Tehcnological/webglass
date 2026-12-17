@@ -28,6 +28,15 @@ export function ete(sec) {
     const s = Math.max(0, Math.round(sec));
     return s < 3600 ? `${Math.floor(s / 60)}:${p2(s % 60)}` : `${Math.floor(s / 3600)}:${p2(Math.floor(s / 60) % 60)}`;
 }
+/** Trip Planning ETE: minutes:seconds under an hour; from an hour, HH:MM on the Classic (Nav III Figure 5-104, 04:17)
+ * and H+MM on the NXi (NXi Figure 5-82, 4+59). */
+export function tripEte(sec, plus = false) {
+    const s = Math.max(0, Math.round(sec));
+    if (s < 3600)
+        return ete(s);
+    const [h, m] = [Math.floor(s / 3600), p2(Math.floor(s / 60) % 60)];
+    return plus ? `${h}+${m}` : `${p2(h)}:${m}`;
+}
 // Runway surfaces by NASR code. shortcut: by prefix; codes we don't know count as soft.
 const surfaceOf = (code) => (/WATER/i.test(code) ? "WATER" : /^(ASPH|CONC|PEM|BIT)/i.test(code) ? "HARD" : "SOFT");
 /** Whether an airport meets System Setup's Nearest Airports criteria. One without runway data is kept: it cannot be judged. */
@@ -49,20 +58,20 @@ export function dataBar(f, s, now, setup) {
     };
     const fob = s.engine.fuelLeft + s.engine.fuelRight;
     switch (f) {
-        case "GS": return `${Math.round(s.groundspeed)}kts`;
+        case "GS": return Number.isFinite(s.groundspeed) ? `${Math.round(s.groundspeed)}kts` : "___kts";
         case "DTK": return s.dtk === null ? "---°" : deg3(s.dtk);
         case "TRK": return deg3(s.track);
-        case "ETE": return s.ete === null ? "--:--" : ete(s.ete);
-        case "ETA": return s.ete === null ? "--:--" : clockText(now + s.ete * 1000, setup, false);
+        case "ETE": return !Number.isFinite(s.ete) ? "--:--" : ete(s.ete);
+        case "ETA": return !Number.isFinite(s.ete) ? "--:--" : clockText(now + s.ete * 1000, setup, false);
         case "BRG": {
             const bd = toActive();
-            return bd ? deg3(bd.brg - s.magVar) : "___°";
+            return bd && Number.isFinite(bd.brg) ? deg3(bd.brg - s.magVar) : "___°";
         }
         case "DIS": {
             const bd = toActive();
-            return bd ? `${bd.dist.toFixed(1)}nm` : "___nm";
+            return bd && Number.isFinite(bd.dist) ? `${bd.dist.toFixed(1)}nm` : "___nm";
         }
-        case "TKE": return s.dtk === null ? "___°" : `${Math.round(Math.abs(mod(s.track - s.dtk + 180, 360) - 180))}°`;
+        case "TKE": return !Number.isFinite(s.dtk) || !Number.isFinite(s.track) ? "___°" : `${Math.round(Math.abs(mod(s.track - s.dtk + 180, 360) - 180))}°`;
         case "FOB": return `${Math.round(fob)}gl`;
         case "END": return s.engine.fuelFlow > 0 ? hms((fob / s.engine.fuelFlow) * 3600).slice(0, 5) : "--:--";
     }

@@ -16,7 +16,7 @@ export const GAUGES_172S = {
     rpm: { title: "RPM", min: 0, max: 2700, bands: [[2100, 2700, GREEN]], ticks: [500, 1000, 1500, 2000, 2500], limits: [[2700, RED]] },
     egt: { title: "EGT", unit: "°F", min: 1100, max: 1700, bands: [], ticks: [1200, 1300, 1400, 1500, 1600] },
     ffl: { title: "FFLOW GPH", min: 0, max: 20, bands: [[0, 12, GREEN]], fmt: (v) => v.toFixed(1) },
-    oilPsi: { title: "OIL PSI", min: 0, max: 115, bands: [[0, 20, RED], [20, 50, YELLOW], [50, 90, GREEN], [90, 115, YELLOW]], limits: [[115, RED]] },
+    oilPsi: { title: "OIL PSI", fmt: (v) => v.toFixed(1), min: 0, max: 115, bands: [[0, 20, RED], [20, 50, YELLOW], [50, 90, GREEN], [90, 115, YELLOW]], limits: [[115, RED]] },
     oilF: { title: "OIL °F", min: 75, max: 250, bands: [[100, 245, GREEN], [245, 250, RED]], limits: [[245, RED]] },
     amps: { title: "ALTR AMPS", min: 0, max: 60, bands: [[0, 55, GREEN], [55, 60, RED]] },
     volts: { min: 20, max: 34, bands: [[20, 24, RED], [24, 32, GREEN], [32, 34, RED]] },
@@ -25,7 +25,12 @@ export const GAUGES_172S = {
 };
 /** A value takes the color of the band it is in, else white. */
 export const bandInk = (v, bands = []) => (bands.find(([a, b]) => v >= a && v <= b) ?? [0, 0, "#ffffff"])[2];
-const fmt = (gg, v) => (gg.fmt ? gg.fmt(v) : String(Math.round(v)));
+// A value that is not a finite number shows dashes and no pointer (verification/specs/INPUT-VALIDITY.md).
+const ok = Number.isFinite;
+const fmt = (gg, v) => (!ok(v) ? "---" : gg.fmt ? gg.fmt(v) : String(Math.round(v)));
+const ink = (v, bands) => (ok(v) ? bandInk(v, bands) : "#ffffff");
+/** A text row's value to `d` decimals, or dashes. */
+export const num = (v, d = 0) => (ok(v) ? v.toFixed(d) : "---");
 const frac = (gg, v) => (Math.min(Math.max(v, gg.min), gg.max) - gg.min) / (gg.max - gg.min);
 /** How tall each gauge is with the gap under it. */
 export const DIAL_H = 119, BAR_H = 45, ROW_H = 24;
@@ -41,21 +46,21 @@ export const dial = (x, y, gg, value) => {
         `<path d="${[gg.min, ...(gg.ticks ?? []), gg.max].map((v) => ray(cx, cy, 53, R, ang(v))).join("")}" stroke="#ffffff"/>` +
         (gg.limits ?? []).map(([v, c]) => `<path d="${ray(cx, cy, R - 15, R, ang(v))}" stroke="${c}" stroke-width="2"/>`).join("") +
         `<path d="M${cx - 7} ${cy}A7 7 0 0 1 ${cx + 7} ${cy}Z" fill="#1e1e1e"/>` +
-        `<path d="M-1 -6V-44L-5 -50L0 -61L5 -50L1 -44V-6Z" transform="translate(${cx} ${cy}) rotate(${ang(value).toFixed(1)})" fill="#ffffff" stroke="#000000" stroke-width=".5"/>` +
+        (ok(value) ? `<path d="M-1 -6V-44L-5 -50L0 -61L5 -50L1 -44V-6Z" transform="translate(${cx} ${cy}) rotate(${ang(value).toFixed(1)})" fill="#ffffff" stroke="#000000" stroke-width=".5"/>` : "") +
         // The title and unit over the needle on a black halo, so a needle pointing up does not cross them out.
         halo(x + 71, y + 60, gg.title ?? "", 14) + (gg.unit ? halo(x + 65, y + 79, gg.unit, 12) : "") +
-        t(x + 6, y + 103, gg.min, 12) + t(x + 112, y + 103, gg.max, 12) + t(x + 70, y + 105, fmt(gg, value), 30, bandInk(value, gg.bands), "middle");
+        t(x + 6, y + 103, gg.min, 12) + t(x + 112, y + 103, gg.max, 12) + t(x + 70, y + 105, fmt(gg, value), 30, ink(value, gg.bands), "middle");
 };
 const halo = (x, y, s, size) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" style="fill:#ffffff;stroke:#000000;stroke-width:3;paint-order:stroke">${s}</text>`;
 /** Horizontal bar gauge, 142 wide and 40 tall: title and value above, bands, a house-shaped pointer. */
 export const bar = (x, y, gg, value, w = 142) => {
     const L = x + 11, R = x + w - 8, ay = y + 35, px = (v) => L + frac(gg, v) * (R - L), p = +px(value).toFixed(1);
-    return t(L, y + 15, gg.title ?? "", 15) + t(R, y + 15, fmt(gg, value), 15, bandInk(value, gg.bands), "end") +
+    return t(L, y + 15, gg.title ?? "", 15) + t(R, y + 15, fmt(gg, value), 15, ink(value, gg.bands), "end") +
         gg.bands.map(([f, to, c]) => `<rect x="${px(f) + (f === gg.min ? 1 : 0)}" y="${y + 27}" width="${px(to) - px(f) - (f === gg.min ? 1 : 0) - (to === gg.max ? 1 : 0)}" height="6" fill="${c}"/>`).join("") +
         `<path d="M${L} ${ay - 1.5}H${R}" stroke="${LGRAY}" stroke-width=".5"/><path d="M${L} ${ay}H${R}M${L} ${y + 19}V${ay}M${R} ${y + 19}V${ay}" stroke="#ffffff" stroke-width="1.2"/>` +
         (gg.ticks ?? []).map((v) => `<path d="M${px(v)} ${y + 24}V${ay}" stroke="#ffffff"/>`).join("") +
         (gg.limits ?? []).map(([v, c]) => `<path d="M${px(v)} ${ay - 15}V${ay}" stroke="${c}" stroke-width="2"/>`).join("") +
-        `<path d="M${p - 5} ${y + 21}H${p + 5}V${y + 30}L${p} ${ay}L${p - 5} ${y + 30}Z" fill="#ffffff" stroke="#000000" stroke-width=".5"/>`;
+        (ok(value) ? `<path d="M${p - 5} ${y + 21}H${p + 5}V${y + 30}L${p} ${ay}L${p - 5} ${y + 30}Z" fill="#ffffff" stroke="#000000" stroke-width=".5"/>` : "");
 };
 /** Text gauge row, top at y: label left, value right, both 16, 5 in from each side. */
 export const textRow = (x, y, label, value, ink = "#ffffff", w = 142) => t(x + 5, y + 16, label, 16) + t(x + w - 5, y + 16, value, 16, ink, "end");
@@ -69,12 +74,12 @@ export const fuelQty = (x, y, [l, r], gg = GAUGES_172S.fuel) => {
     let m = gg.bands.map(([f, to, c]) => `<rect x="40" y="${vy(to)}" width="4" height="${+(vy(f) - vy(to)).toFixed(1)}" fill="${c}"/><rect x="104" y="${vy(to)}" width="4" height="${+(vy(f) - vy(to)).toFixed(1)}" fill="${c}"/>`).join("");
     m += `<path d="M39 5V85M109 5V85M35 5H43M35 85H43M105 5H113M105 85H113${[gg.min, ...(gg.ticks ?? []), gg.max].map((v) => `M30 ${vy(v)}H39M109 ${vy(v)}H118`).join("")}" stroke="#ffffff"/>`;
     m += t(74, 9, gg.max, 12, "#ffffff", "middle");
-    m += `<path d="M12 ${vy(l)}H34L22 ${vy(l) + 10}V86H12Z" fill="url(#nxi-metal-l)"/><path d="M130 ${vy(r)}H108L120 ${vy(r) + 10}V86H130Z" fill="url(#nxi-metal-r)"/>`;
+    m += (ok(l) ? `<path d="M12 ${vy(l)}H34L22 ${vy(l) + 10}V86H12Z" fill="url(#nxi-metal-l)"/>` : "") + (ok(r) ? `<path d="M130 ${vy(r)}H108L120 ${vy(r) + 10}V86H130Z" fill="url(#nxi-metal-r)"/>` : "");
     // The row under the scales spread evenly across the gauge: left value, title, right value.
-    const vl = Math.round(l), vr = Math.round(r), wl = fontW(vl, 18), wt = fontW("FUEL QTY GAL", 15), gap = (142 - wl - wt - fontW(vr, 18)) / 4;
+    const vl = ok(l) ? String(Math.round(l)) : "--", vr = ok(r) ? String(Math.round(r)) : "--", wl = fontW(vl, 18), wt = fontW("FUEL QTY GAL", 15), gap = (142 - wl - wt - fontW(vr, 18)) / 4;
     return `<g transform="translate(${x} ${y}) scale(.96)">${m}</g>` +
-        t(+(x + gap).toFixed(1), y + 101, vl, 18, bandInk(l, gg.bands)) + t(+(x + 2 * gap + wl + wt / 2).toFixed(1), y + 100, "FUEL QTY GAL", 15, "#ffffff", "middle") +
-        t(+(x + 142 - gap).toFixed(1), y + 101, vr, 18, bandInk(r, gg.bands), "end");
+        t(+(x + gap).toFixed(1), y + 101, vl, 18, ink(l, gg.bands)) + t(+(x + 2 * gap + wl + wt / 2).toFixed(1), y + 100, "FUEL QTY GAL", 15, "#ffffff", "middle") +
+        t(+(x + 142 - gap).toFixed(1), y + 101, vr, 18, ink(r, gg.bands), "end");
 };
 /**
  * The engine strip, x 0 to 150: its gauges stacked from the top with 5 between them. "engine": the EIS - Engine page's
@@ -94,7 +99,7 @@ export const eisStrip = (e, mode = "normal", gg = GAUGES_172S, band) => {
     if (mode === "normal") {
         if (e.amps != null)
             add(bar(0, y, gg.amps, e.amps), BAR_H);
-        add(textRow(0, y, "VOLTS", e.volts.toFixed(1), bandInk(e.volts, gg.volts.bands)), ROW_H);
+        add(textRow(0, y, "VOLTS", num(e.volts, 1), ink(e.volts, gg.volts.bands)), ROW_H);
         if (e.battAmps != null)
             add(textRow(0, y, "BATT AMPS", `${e.battAmps > 0 ? "+" : ""}${Math.round(e.battAmps)}`, bandInk(e.battAmps, gg.battAmps.bands)), ROW_H);
     }
@@ -138,7 +143,7 @@ export function leanStrip(e, lean, gg = GAUGES_172S) {
     y += BAR_H;
     const d = lean.on ? lean.delta(c) : null;
     const egt = cylGauge(0, y, { title: "EGT °F", sel, value: c ? String(Math.round(c[sel].egt)) : DASH,
-        values: [0, 1, 2, 3].map((i) => (c ? scale(c[i].egt, EGT_SCALE) : Math.min(1, Math.max(0, e.egt)))),
+        values: [0, 1, 2, 3].map((i) => (c ? scale(c[i].egt, EGT_SCALE) : ok(e.egt) ? Math.min(1, Math.max(0, e.egt)) : null)),
         peak: lean.peak && { cyl: lean.peak.cyl, at: scale(lean.peak.egt, EGT_SCALE) }, delta: lean.on ? (d === null ? DASH : String(Math.round(d))) : undefined });
     m += egt.m;
     y += egt.h;
@@ -151,8 +156,8 @@ export function systemStrip(e, fuel, editing, gg = GAUGES_172S) {
     const add = (s, h) => { m += s; y += h; };
     add(bar(0, y, gg.oilPsi, e.oilPressure), BAR_H);
     add(bar(0, y, gg.oilF, e.oilTemp), BAR_H);
-    add(textRow(0, y, "VOLTS", e.volts.toFixed(1), bandInk(e.volts, gg.volts.bands)), ROW_H + 10);
-    add(textRow(0, y, "FFLOW GPH", e.fuelFlow.toFixed(1)), ROW_H);
+    add(textRow(0, y, "VOLTS", num(e.volts, 1), ink(e.volts, gg.volts.bands)), ROW_H + 10);
+    add(textRow(0, y, "FFLOW GPH", num(e.fuelFlow, 1)), ROW_H);
     add(textRow(0, y, "GAL USED", fuel.used.toFixed(1)), ROW_H);
     add(textRow(0, y, "GAL REM", fuel.remaining.toFixed(1), editing ? CYAN : "#ffffff"), ROW_H);
     return m;

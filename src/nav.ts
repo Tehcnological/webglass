@@ -41,6 +41,7 @@ export interface ProcLeg {
   lon: number;
   /** "IF", "TF", "CF", "DF", "RF" ... as published. */ type: string;
   /** Feet, with "+" at or above, "-" at or below, "" at; null none. */ alt: string | null;
+  /** A between window's upper altitude (at or below), feet; `alt` is then its floor ("3000+"). */ ceiling?: number;
   /** Fix role: initial, intermediate, final approach, missed approach point, missed approach. */ role?: "IAF" | "IF" | "FAF" | "MAP" | "MISSED";
 }
 /** An approach, departure or arrival, with its transitions, as the PROC key lists and loads them. */
@@ -83,6 +84,8 @@ export function nearest<T extends { lat: number; lon: number }>(list: T[], lat: 
 // the minutes unpadded and takes them as hundredths of a degree: the Pilot's Guide shows HDDD°MM.MM' (N  40°09.52',
 // W089°20.10'). Rounded to the hundredth of a minute first, so 59.996' carries a degree.
 export const latLon = (v: number, pos: string, neg: string) => {
+  // An invalid position is dashed, never drawn as a plausible one (verification/specs/INPUT-VALIDITY.md).
+  if (!Number.isFinite(v)) return pos === "N" ? "_ __°__.__'" : "____°__.__'";
   const h = Math.round(Math.abs(v) * 6000), lat = pos === "N";
   const deg = String(Math.floor(h / 6000)).padStart(lat ? 2 : 3, "0"), min = ((h % 6000) / 100).toFixed(2).padStart(5, "0");
   return `${v >= 0 ? pos : neg}${lat ? " " : ""}${deg}°${min}'`;
@@ -127,10 +130,11 @@ export function approachPoints(p: Procedure, transition: string): MapPoint[] {
   const legs = [...(p.transitions[transition] ?? []), ...p.legs];
   return legs
     .filter(once)
-    .map((l) => ({ id: l.fix, type: "WPT", lat: l.lat, lon: l.lon, alt: l.alt, role: l.role, approach: p.name }));
+    .map((l) => ({ id: l.fix, type: "WPT", lat: l.lat, lon: l.lon, alt: l.alt, ...ceil(l), role: l.role, approach: p.name }));
 }
 
 const once = (l: ProcLeg, i: number, legs: ProcLeg[]) => i === 0 || l.fix !== legs[i - 1].fix;
+const ceil = (l: ProcLeg) => (l.ceiling !== undefined ? { ceiling: l.ceiling } : {});
 
 /** A procedure's fixes as flight plan points: an approach's as `approachPoints`; a SID's from `runway` through its common
  * legs to `transition`, a STAR's from `transition` through them to `runway`, marked `departure` or `arrival` with its
@@ -140,7 +144,7 @@ export function procedurePoints(p: Procedure, transition = "", runway = ""): Map
   const [t, r] = [p.transitions[transition] ?? [], p.runways?.[runway] ?? []];
   const legs = p.kind === "SID" ? [...r, ...p.legs, ...t] : [...t, ...p.legs, ...r];
   const mark = p.kind === "SID" ? { departure: p.name } : { arrival: p.name };
-  return legs.filter(once).map((l) => ({ id: l.fix, type: "WPT", lat: l.lat, lon: l.lon, alt: l.alt, ...mark }));
+  return legs.filter(once).map((l) => ({ id: l.fix, type: "WPT", lat: l.lat, lon: l.lon, alt: l.alt, ...ceil(l), ...mark }));
 }
 
 /** Whether the GPS may fly an approach (by `approachName`'s names): RNAV (GPS) and GPS approaches. The rest ask NOT APPROVED FOR GPS. */
@@ -646,3 +650,10 @@ export function holdTrack(fix: LatLon, h: Hold, magVar: number, gs: number) {
   const at = (along: number, across: number) => from([ux * along + vx * across, uy * along + vy * across]);
   return { pts: [at(0, 0), at(0, 2 * r), at(-len, 2 * r), at(-len, 0)], r };
 }
+
+/** A VOR's service class as the Garmin guides spell it (Nav III p.178; AIM 1-1-8). */
+export const VOR_CLASS: Record<string, string> = { H: "HIGH ALTITUDE", L: "LOW ALTITUDE", T: "TERMINAL" };
+/** An NDB frequency in kHz to one decimal, as published values are shown (Nav III Figure 5-41: 521.0). */
+export const ndbFreq = (f: string | undefined) => (!f ? "" : /^\d+$/.test(f) ? `${f}.0` : f);
+/** A distance in nautical miles as the guides show it: tenths below 100, whole miles from 100 (Nav III p.251, Figures 5-86, 5-88). */
+export const nmValue = (d: number) => (d < 99.95 ? d.toFixed(1) : String(Math.round(d)));

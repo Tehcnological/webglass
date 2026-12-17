@@ -36,12 +36,16 @@ test("a dial's arc is symmetric, 105 degrees each side of up, with its end value
   assert.match(m, /font-size="30"[^>]*>2400</);
 });
 
-test("an airport's runway line follows its longest runway; surfaces read hard or turf", () => {
+// Surface types per NXi p.147 (Hard, Turf, Sealed, Gravel, Dirt, Soft, Unknown, Water); findings WPT-F13, WPT-F14.
+test("an airport's runway line follows its longest runway; surfaces read as the guide's types", () => {
   assert.equal(runwayHeading({ runways: [{ id: "03/21", length: 4000 }, { id: "07R/25L", length: 8208 }] }), 70);
   assert.equal(runwayHeading({ runways: [] }), undefined);
   assert.equal(surfaceName("ASPH"), "HARD SURFACE");
   assert.equal(surfaceName("TURF"), "TURF SURFACE");
-  assert.equal(surfaceName("WATER"), "");
+  assert.equal(surfaceName("GRVL"), "GRAVEL SURFACE");
+  assert.equal(surfaceName("DIRT"), "DIRT SURFACE");
+  assert.equal(surfaceName("WATER"), "WATER SURFACE");
+  assert.equal(surfaceName(""), "");
 });
 
 test("the traffic map: mode and altitude band boxes, STANDBY across the middle only while standing by", () => {

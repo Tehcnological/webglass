@@ -47,7 +47,6 @@ export const assertions = [
 // Findings: candidate defects, each accepted only in its exact recorded form.
 export const FINDINGS = [
   { id: "MAP-F1", assertion: "MAP-SCALE", field: "height", profiles: ["classic"], accept: ratio => Math.abs(ratio - 2) < 0.08, text: "Classic: the map is twice the range from top to bottom (the range is the distance from the aircraft to the top edge); Nav III pp.137 and 142 say the range is the top to bottom distance" },
-  { id: "MAP-F2", assertion: "MAP-ORIENT-TEXT", field: "TRK UP", accept: s => s === "TRACK UP", text: "Track up is annunciated TRACK UP; Nav III p.140 (Figure 5-3 list) and NXi p.119 print TRK UP" },
   { id: "MAP-F3", assertion: "MAP-NOPOS", field: "text", waive: true, text: "Without a position the map shows no NO GPS POSITION annunciation (Nav III p.284); it draws no symbols" },
   { id: "MAP-F4", assertion: "MAP-CLASS-RANGE", field: "VOR:hide", profiles: ["nxi"], waive: true, text: "NXi: VORs show up to 150 nm; NXi Table 5-2 (p.133) gives 50 nm as the default" },
   { id: "MAP-F5", assertion: "MAP-CLASS-RANGE", field: "NDB:show", profiles: ["nxi"], waive: true, text: "NXi: NDBs go above 15 nm; NXi Table 5-2 (p.133) gives 25 nm as the default" },

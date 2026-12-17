@@ -36,8 +36,7 @@ export declare const freqPill: (xr: number, y: number, f: string, cursor?: boole
 export declare function wptEntry(x: number, y: number, w: number, id: string, p: MapPoint | undefined, city: string, name: string): string;
 /** An airport as a map point, for its symbol. */
 export declare const aptPoint: (a: Airport) => MapPoint;
-/** A runway's surface as the Runways box names it: hard, turf, or nothing when unknown. */
-export declare const surfaceName: (s?: string) => "" | "HARD SURFACE" | "TURF SURFACE";
+export declare const surfaceName: (s?: string) => string;
 /** Runways box (PDF 185), 96 tall: the runway with arrows toward the others and its surface, then its size. */
 export declare function runwaysBox(y: number, a: Airport | undefined, rwy: number, cursor: boolean): string;
 /** Frequencies box: label and capsule per row, 28 apart, `rows` shown, scrolled to `sel`, the capsule under the cursor when `cursor`. */

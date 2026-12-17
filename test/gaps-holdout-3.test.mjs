@@ -213,20 +213,20 @@ test("H3-05 NXi engine strip: the drawn readouts at the band tops, and just past
   let s = strip({ rpm: 2700, fuelFlow: 12, oilPsi: 20, oilF: 245, amps: 55, volts: 24, fuel: [5, 26] });
   assert.equal(readout(s, 30, "2700"), G, "2700 RPM");
   assert.equal(readout(s, 15, "12.0"), G, "12 GPH");
-  assert.equal(readout(s, 15, "20"), R, "20 psi");
+  assert.equal(readout(s, 15, "20.0"), R, "20 psi"); // oil pressure to a tenth (NXi Figure 3-3: 72.6; SEM-E2)
   assert.equal(readout(s, 15, "245"), G, "245 F");
   assert.equal(readout(s, 15, "55"), G, "55 A");
   assert.equal(readout(s, 16, "24.0"), R, "24 V");
   assert.equal(readout(s, 18, "5"), Y, "5 gal left");
   assert.equal(readout(s, 18, "26"), G, "26 gal right, full");
   s = strip({ oilPsi: 50, volts: 32, fuel: [2, 0] });
-  assert.equal(readout(s, 15, "50"), Y, "50 psi");
+  assert.equal(readout(s, 15, "50.0"), Y, "50 psi");
   assert.equal(readout(s, 16, "32.0"), G, "32 V");
   assert.equal(readout(s, 18, "2"), R, "2 gal");
   assert.equal(readout(s, 18, "0"), R, "0 gal");
   s = strip({ fuelFlow: 12.4, oilPsi: 90.4, volts: 32.4, fuel: [5.4, 2.4] });
   assert.equal(readout(s, 15, "12.4"), W, "12.4 GPH, past the green");
-  assert.equal(readout(s, 15, "90"), Y, "90.4 psi, past the green");
+  assert.equal(readout(s, 15, "90.4"), Y, "90.4 psi, past the green");
   assert.equal(readout(s, 16, "32.4"), R, "32.4 V");
   assert.equal(readout(s, 18, "5"), G, "5.4 gal");
   assert.equal(readout(s, 18, "2"), Y, "2.4 gal");
