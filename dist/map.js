@@ -4,6 +4,8 @@ import { clipRect, TEXT_GLIDE } from "./page.js";
 import { behindMap, holdTrack, routePoint, sameFix, wrapLon } from "./nav.js";
 /** Map orientations in MAP SETUP's order, as the map annunciates them (the trainer); FG1000 has north up and heading up. */
 export const ORIENTATIONS = ["NORTH UP", "TRACK UP", "DTK UP", "HDG UP"];
+/** The orientation as the map annunciates it: TRK UP for track up (Nav III p.140, NXi p.119); the state value stays TRACK UP. */
+export const orientationLabel = (o) => (o === "TRACK UP" ? "TRK UP" : o);
 /** MAP SETUP's track vector look-ahead times, seconds; 0 is off (Pilot's Guide: 30 s to 20 min, 60 s the default). */
 export const TRACK_VECTOR = [0, 30, 60, 120, 300, 600, 1200];
 // Pilot's Guide, Table 5-4: the map range at or under which each airway type shows by default; MAP SETUP changes it.

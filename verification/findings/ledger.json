@@ -1907,29 +1907,6 @@
    "status": "open"
   },
   {
-   "id": "MAP-F2",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "map"
-   ],
-   "assertion": "MAP-ORIENT-TEXT",
-   "source": "Nav III p.140 and Figure 5-3; NXi p.119, p.122 and Figure 5-5",
-   "expected": "The orientation is annunciated: NORTH UP, TRK UP, DTK UP or HDG UP, in the upper right corner of the map (NXi: upper left)",
-   "current": "Track up is annunciated TRACK UP; Nav III p.140 (Figure 5-3 list) and NXi p.119 print TRK UP",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "Track up annunciated TRACK UP",
-   "evidence": "strong: Nav III p.140, NXi p.119 (TRK UP)",
-   "correction": "TRK UP",
-   "classificationName": "Confirmed defect",
-   "feature": "map",
-   "verification": "Contract map assertion MAP-ORIENT-TEXT: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "MAP-F3",
    "profiles": [
     "classic",
@@ -2485,6 +2462,16 @@
    "classificationName": "Confirmed defect",
    "status": "resolved",
    "resolution": "Classic LEAN EGT and CHT readouts white, the cylinder number light blue (Nav III Figure 3-8, p.89)"
+  },
+  {
+   "id": "MAP-F2",
+   "classification": 1,
+   "consequence": "Track up annunciated TRACK UP",
+   "evidence": "strong: Nav III p.140, NXi p.119 (TRK UP)",
+   "correction": "TRK UP",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Track up annunciated TRK UP (Nav III p.140, NXi p.119); the orientation value stays TRACK UP"
   },
   {
    "id": "FPL-F5",

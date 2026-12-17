@@ -1,7 +1,7 @@
 // The G1000 NXi moving map drawn from the same MapData as the classic map (map.ts): airspace, flight plan, holds, airways,
 // procedure preview, symbols with boxed or haloed labels, track vector and aircraft, as the G1000 NXi Pilot's Guide shows
 // them (190-03296-00, section 5). This package's own art. Returns markup in screen coordinates; DOM-free.
-import { AIRSPACE_DECLUTTER, mapPlan, mapUp, symbolPoints, trackVectorEnd, type LatLon, type MapData, type MapGeometry, type MapPoint } from "../map.js";
+import { AIRSPACE_DECLUTTER, mapPlan, mapUp, orientationLabel, symbolPoints, trackVectorEnd, type LatLon, type MapData, type MapGeometry, type MapPoint } from "../map.js";
 import { behindMap, holdTrack, sameFix, wrapLon } from "../nav.js";
 import { CYAN, MAG, pol, ray, mapAircraft, mapBox, northArrow, fplLabel, fontW } from "./kit.js";
 import type { Airport } from "../nav.js";
@@ -185,6 +185,6 @@ export function mapIndicators(s: MapData & { headingBug?: number }, m: MapGeomet
   const bw = fontW(label[0], 16) + fontW(label[1], 11.2) + 7, bx = +(rx - bw / 2).toFixed(1);
   return (ring ? (s.orientation === "NORTH UP" || !s.orientation ? `<circle cx="${m.cx}" cy="${m.cy}" r="${m.px}" fill="none" stroke="#ffffff" stroke-width="2"/>` : compassArc(m, up - mv, s.headingBug, [bx, ry - 10, bx + bw, ry + 11])) : "") +
     mapBox(bx, ry - 10, label[0], label[1]) +
-    (big ? mapBox(m.x - 1, m.y + 1, s.orientation) + northArrow(m.x + 36, m.y + 57, 64, -up) : mapBox(m.x + 1, m.y + 1, s.orientation, "", 14) + northArrow(m.x + 18, m.y + 44, 32, -up));
+    (big ? mapBox(m.x - 1, m.y + 1, orientationLabel(s.orientation)) + northArrow(m.x + 36, m.y + 57, 64, -up) : mapBox(m.x + 1, m.y + 1, orientationLabel(s.orientation), "", 14) + northArrow(m.x + 18, m.y + 44, 32, -up));
 }
 
