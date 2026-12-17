@@ -19,6 +19,9 @@ Where to start was decided by leverage, from the round 2b merged report: the MFD
 | PFD tapes, rose, readouts, failures (first contract) | `glass-pfd.ts`, `nxi/pfd-draw.ts`, `nxi/pfd.ts` | 3,481 | 287 (8%) | about 1 h with dry run |
 | PFD + Nearest Airports and Timer/References windows | same | 3,481 | 457 (13%) | 57 min (shared run with WPT) |
 | WPT pages (independent author) | `mfd/wpt.ts`, `mfd/fg1000/wpt.ts`, `nxi/mfd-pages/wpt.ts` | 996 | 354 (36%) | (shared run) |
+| Radios (all four displays) + full PFD (with CDI and bearing pointers) | `glass-pfd.ts` 247/1,368, `nxi/pfd-draw.ts` 173/1,151, `nxi/kit.ts` 44/810, `surround.ts` 35/99, `glass-mfd.ts` 27/302, `nxi/mfd-draw.ts` 0/541 | 4,271 | 526 (12%) | 1 h 52 min |
+
+The radios contract reaches the Classic surround (35 of 99) but little of the NXi kit, and nothing in `nxi/mfd-draw.ts`, which is mostly the engine strip: no contract covers engine indications yet. The PFD's CDI and bearing-pointer checks raised `glass-pfd.ts` from 214 to 247 and `nxi/pfd-draw.ts` from 142 to 173.
 
 ## The tier B exit in round 2b
 
