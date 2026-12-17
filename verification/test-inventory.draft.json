@@ -5057,10 +5057,10 @@
   "note": "105 deg arc"
  },
  {
-  "id": "test/nxi-mfd-visual.test.mjs::an airport's runway line follows its longest runway; surfaces read hard or turf",
+  "id": "test/nxi-mfd-visual.test.mjs::an airport's runway line follows its longest runway; surfaces read as the guide's types",
   "file": "test/nxi-mfd-visual.test.mjs",
   "line": 39,
-  "name": "an airport's runway line follows its longest runway; surfaces read hard or turf",
+  "name": "an airport's runway line follows its longest runway; surfaces read as the guide's types",
   "class": "regression",
   "area": "map",
   "profile": "nxi",
