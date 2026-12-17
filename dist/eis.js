@@ -93,7 +93,7 @@ export function leanMarkup(e, lean) {
         m += row("ΔPEAK °F", d === null ? DASH : String(Math.round(d)), 236, CYAN);
         m += row("PEAK GPH", lean.peak ? lean.peak.flow.toFixed(1) : DASH, 258, CYAN);
     }
-    m += row("EGT °F", c ? String(Math.round(c[sel].egt)) : DASH, 280, CYAN);
+    m += row("EGT °F", c ? String(Math.round(c[sel].egt)) : DASH, 280); // white, the cylinder number light blue (Nav III Figure 3-8, p.89)
     m += bars("egt", COLS.map((_, i) => (c ? frac(c[i].egt, EGT_SCALE) : Number.isFinite(e.egt) ? clamp(e.egt, 0, 1) : null)), sel, egtBar, 70);
     // Lean assist marks the peak with a hollow box on the first cylinder to reach it.
     if (lean.peak) {
@@ -102,7 +102,7 @@ export function leanMarkup(e, lean) {
     }
     m += COLS.map((x, i) => (i === sel ? `<rect x="${x - 9}" y="${egtBar + 3}" width="18" height="17" fill="${CYAN}"/>` : "") +
         `<text x="${x}" y="${egtBar + 17}" fill="${i === sel ? "#000000" : "#ffffff"}" text-anchor="middle" style="font-size:15px">${i + 1}</text>`).join("");
-    m += row("CHT °F", c ? String(Math.round(c[sel].cht)) : DASH, 404, CYAN);
+    m += row("CHT °F", c ? String(Math.round(c[sel].cht)) : DASH, 404);
     m += bars("cht", COLS.map((_, i) => (c ? frac(c[i].cht, CHT_SCALE) : null)), sel, chtBar, 52);
     m += `<path d="M${COLS[0] - BAR_W / 2} ${chtBar - 52}H${COLS[3] + BAR_W / 2}" stroke="#ff0000" stroke-width="2"/>`;
     return m;

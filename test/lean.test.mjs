@@ -138,3 +138,20 @@ test("engine values that are not finite numbers are dashed and draw no pointer, 
       assert.ok(!/NaN|Infinity/.test(m), `no NaN or Infinity in the markup for ${bad}`);
   }
 });
+
+// Nav III pp.88-89 ("by default, the hottest cylinder"), NXi p.85; SEM-E26.
+test("LEAN: the selected cylinder follows the hottest until CYL SLCT picks one, and again after ASSIST", () => {
+  const l = new LeanAssist();
+  const cyl = (hot) => [0, 1, 2, 3].map((i) => ({ egt: i === hot ? 1450 : 1380, cht: 380 }));
+  l.update(cyl(2), 10);
+  assert.equal(l.selected, 2);
+  l.update(cyl(3), 10);
+  assert.equal(l.selected, 3, "follows the hottest");
+  l.cylSlct();
+  assert.equal(l.selected, 0);
+  l.update(cyl(2), 10);
+  assert.equal(l.selected, 0, "a chosen cylinder stays");
+  l.assist();
+  l.update(cyl(1), 10);
+  assert.equal(l.selected, 1, "ASSIST starts on the hottest");
+});

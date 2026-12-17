@@ -1709,28 +1709,6 @@
    "status": "open"
   },
   {
-   "id": "SEM-E13",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "eis"
-   ],
-   "assertion": "COLOR",
-   "source": "Nav III p.81 (readouts change color with the level of the condition), Figures 3-5, 3-8, 3-10 (normal readouts white); POH Figure 2-3",
-   "expected": "Classic: a readout whose value is in a red band reads red, in a yellow band yellow, otherwise white; bands from POH Figure 2-3 (RPM red above 2700, OIL PRES red below 20 and above 115, OIL TEMP red above 245, FUEL yellow below 5)",
-   "current": "Classic LEAN: the selected cylinder's EGT and CHT readouts are cyan; Nav III Figure 3-8 shows them white, with only the cylinder number in light blue (p.89)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "Classic LEAN EGT and CHT readouts cyan",
-   "evidence": "strong: Nav III Figure 3-8, p.89",
-   "correction": "White, cylinder number light blue",
-   "classificationName": "Confirmed defect",
-   "feature": "eis",
-   "verification": "Contract eis assertion COLOR: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "SEM-E15",
    "profiles": [
     "classic"
@@ -1927,28 +1905,6 @@
    "classificationName": "Intentional documented approximation",
    "feature": "eis",
    "verification": "Contract eis assertion FAIL-X: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-E26",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "eis"
-   ],
-   "assertion": "LEAN-DEFAULT",
-   "source": "Nav III pp.88-89 (by default, the hottest cylinder)",
-   "expected": "Classic LEAN: the selected cylinder is by default the hottest (highest EGT)",
-   "current": "Classic LEAN opens on cylinder 1 whichever is hottest; Nav III pp.88-89: the selected cylinder is by default the hottest",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "Classic LEAN opens on cylinder 1, not the hottest",
-   "evidence": "strong: Nav III pp.88-89",
-   "correction": "Select the hottest cylinder by default",
-   "classificationName": "Confirmed defect",
-   "feature": "eis",
-   "verification": "Contract eis assertion LEAN-DEFAULT: remove the finding when corrected; the case must then pass without it",
    "status": "open"
   },
   {
@@ -2275,6 +2231,26 @@
    "classificationName": "Confirmed defect",
    "status": "resolved",
    "resolution": "As SEM-E24: no NaN reaches an SVG attribute"
+  },
+  {
+   "id": "SEM-E13",
+   "classification": 1,
+   "consequence": "Classic LEAN EGT and CHT readouts cyan",
+   "evidence": "strong: Nav III Figure 3-8, p.89",
+   "correction": "White, cylinder number light blue",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic LEAN EGT and CHT readouts white, the cylinder number light blue (Nav III Figure 3-8, p.89)"
+  },
+  {
+   "id": "SEM-E26",
+   "classification": 1,
+   "consequence": "Classic LEAN opens on cylinder 1, not the hottest",
+   "evidence": "strong: Nav III pp.88-89",
+   "correction": "Select the hottest cylinder by default",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "LEAN selects the hottest cylinder until CYL SLCT picks one, and again after ASSIST (Nav III pp.88-89; NXi p.85)"
   }
  ]
 }

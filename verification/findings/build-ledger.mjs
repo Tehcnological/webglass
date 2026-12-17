@@ -145,6 +145,8 @@ const RESOLVED = {
   "SEM-E24": "Input validity policy for the engine strip: a non-finite value removes its pointer, needle or fuel column",
   "SEM-E25": "As SEM-E24: a non-finite value dashes its readout (no Infinity or NaN printed)",
   "SEM-E28": "As SEM-E24: no NaN reaches an SVG attribute",
+  "SEM-E13": "Classic LEAN EGT and CHT readouts white, the cylinder number light blue (Nav III Figure 3-8, p.89)",
+  "SEM-E26": "LEAN selects the hottest cylinder until CYL SLCT picks one, and again after ASSIST (Nav III pp.88-89; NXi p.85)",
 };
 const out = [], missing = [];
 const seen = new Map();
