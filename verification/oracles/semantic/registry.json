@@ -630,6 +630,44 @@
    "evidence": {},
    "minCases": 57,
    "note": "Adversarial fixtures for the extractor itself (EXTRACTION-AUDIT.md); all pass since the extractor fixes of the audit response."
+  },
+  {
+   "id": "SEM-EIS",
+   "status": "development",
+   "contracts": [
+    "contracts/eis.mjs"
+   ],
+   "module": "test/browser/semantic-eis.mjs",
+   "page": "semantic-eis.html",
+   "author": "independent (EIS)",
+   "environments": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "expect": "pass",
+   "cases": [],
+   "requirements": [],
+   "evidence": {}
+  },
+  {
+   "id": "SEM-MAP",
+   "status": "development",
+   "contracts": [
+    "contracts/map.mjs"
+   ],
+   "module": "test/browser/semantic-map.mjs",
+   "page": "semantic-map.html",
+   "author": "independent (maps)",
+   "environments": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "expect": "pass",
+   "cases": [],
+   "requirements": [],
+   "evidence": {}
   }
  ]
 }

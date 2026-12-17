@@ -13,7 +13,7 @@ const args = process.argv.slice(2);
 const opt = (name, dflt) => { const i = args.indexOf("--" + name); return i < 0 ? dflt : args[i + 1]; };
 const baseline = opt("baseline");
 const globs = opt("files", "").split(",").filter(Boolean);
-const modules = opt("modules", "test/browser/semantic-nrst.mjs,test/browser/semantic-wpt.mjs,test/browser/semantic-aux.mjs,test/browser/semantic-pfd.mjs,test/browser/semantic-fpl.mjs,test/browser/semantic-radios.mjs");
+const modules = opt("modules", "test/browser/semantic-nrst.mjs,test/browser/semantic-wpt.mjs,test/browser/semantic-aux.mjs,test/browser/semantic-pfd.mjs,test/browser/semantic-fpl.mjs,test/browser/semantic-radios.mjs,test/browser/semantic-eis.mjs,test/browser/semantic-map.mjs");
 const statuses = new Set(opt("status", "Survived,NoCoverage").split(","));
 const out = opt("out", "verification/mutation/reports/targeted");
 if (!baseline || !globs.length) throw new Error("--baseline and --files are required");
