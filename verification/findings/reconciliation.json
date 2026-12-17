@@ -1,0 +1,1353 @@
+{
+ "count": {
+  "total": 134,
+  "resolved": 34,
+  "unresolved": 82,
+  "disputed": 10,
+  "accepted": 8,
+  "duplicates": 3,
+  "dormantAt85172f3": 8
+ },
+ "rows": [
+  {
+   "id": "SEM-F3",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Draw the airport's city under its name (data field `city` exists)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-F4",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Draw the navaid's city (field `city`)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-F5",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Draw the facility name on the NXi pages",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-F6",
+   "class": 6,
+   "disposition": "disputed",
+   "reason": "Documentation ambiguity: weak: one figure label",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-F10",
+   "class": 2,
+   "disposition": "unresolved",
+   "reason": "Probable defect, more evidence needed: Draw each arrow only when that side has runways",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-F8",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Draw city and region (`region`)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-F9",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Draw class (LOW ALTITUDE, HIGH ALTITUDE, TERMINAL) and the station's variation",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-F7",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Draw the comment (the point's name)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "WPT-F1",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Open on the plan's destination when a plan is loaded",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "WPT-F2",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Draw the usage type (`use`)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "WPT-F3",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Draw the region",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "WPT-F4",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Draw fuel available (`fuel`)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "WPT-F5",
+   "class": 2,
+   "disposition": "unresolved",
+   "reason": "Probable defect, more evidence needed: Map published surfaces to the guide's categories",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "WPT-F10",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Show USED WPTS n / 1000",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "WPT-F11",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the COMMENT box",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F1",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Measure a later leg from P.POS along the plan to its end",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F2",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Dash a flown leg's statistics",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F6",
+   "class": 7,
+   "disposition": "accepted",
+   "reason": "Documented approximation: None (no data source)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F7",
+   "class": 2,
+   "disposition": "unresolved",
+   "reason": "Probable defect, more evidence needed: Use ground speed as the guide's secondary source",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F8",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Show PAGE MODE",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F9",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Show FPL 00 for the active plan",
+   "duplicateOf": null,
+   "dormantAt85172f3": "Cause not established: the check exists and its cases ran, but the waiver never fired (open verification item)",
+   "reliedOnCombined": false,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F13",
+   "class": 2,
+   "disposition": "unresolved",
+   "reason": "Probable defect, more evidence needed: Show the altitude to the foot",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F14",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add MAG VAR",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F15",
+   "class": 7,
+   "disposition": "accepted",
+   "reason": "Documented approximation: None",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F16",
+   "class": 7,
+   "disposition": "accepted",
+   "reason": "Documented approximation: None (no data source)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F17",
+   "class": 7,
+   "disposition": "accepted",
+   "reason": "Documented approximation: None (no data source)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F18",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Show the solution state the host's GPS validity implies",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F19",
+   "class": 7,
+   "disposition": "accepted",
+   "reason": "Documented approximation: None",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F20",
+   "class": 7,
+   "disposition": "accepted",
+   "reason": "Documented approximation: None, or the host's cycle when supplied",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F21",
+   "class": 4,
+   "disposition": "accepted",
+   "reason": "Unimplemented, not planned: Not planned",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F24",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Open the Utility page menu",
+   "duplicateOf": null,
+   "dormantAt85172f3": "Confirmed: UT-RESET is declared but no check calls it; the finding rests on the recorded manual observation",
+   "reliedOnCombined": false,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F11a",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F11b",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F11c",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F11d",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F11e",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F11f",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F12a",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F12b",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F12c",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F12d",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F12e",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F12f",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F12g",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F12h",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-AUX-F12i",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "FPL-F4",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Bar under (at or above) or over (at or below) the altitude",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "FPL-F7",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Show the role after the identifier",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "FPL-F8",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the Enroute header after a departure",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "FPL-F9",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add headers in the PFD window",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "FPL-F10",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add the Enroute header",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "FPL-F14",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add VIEW (wide)",
+   "duplicateOf": null,
+   "dormantAt85172f3": "Cause not established: the check exists and its cases ran, but the waiver never fired (open verification item)",
+   "reliedOnCombined": false,
+   "regression": null
+  },
+  {
+   "id": "FPL-F15",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Add VIEW (CUM)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "FPL-F17",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Scroll the list to keep the active leg in view",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "FPL-F18",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Bracket from From to To",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "FPL-F19",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Draw the bracket",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "FPL-F20",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Show departure leg altitudes",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "FPL-F21",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Keep the active leg in view",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "FPL-F16",
+   "class": 1,
+   "disposition": "disputed",
+   "reason": "The expected format comes from a Nav III figure (5-87); no NXi figure was cited for the NXi wide view's ETA, so the requirement's applicability to the NXi is unsettled",
+   "duplicateOf": null,
+   "dormantAt85172f3": "Cause not established: the check exists and its cases ran, but the waiver never fired (open verification item)",
+   "reliedOnCombined": false,
+   "regression": null
+  },
+  {
+   "id": "SEM-P3",
+   "class": 6,
+   "disposition": "disputed",
+   "reason": "Documentation ambiguity: weak: the guides do not say which is on top",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-P4",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Open the references menu with MENU while the window is open",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-R2",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Gray for the untuned NAV standby",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-R1",
+   "class": 2,
+   "disposition": "unresolved",
+   "reason": "Probable defect, more evidence needed: Blank a failed radio's frequencies, as the NXi does",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E1",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Scale the needle to the arc's end labels",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E4",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Show ENG HRS",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E5",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Draw the VAC gauge",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E6",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Draw both",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E7",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Color readouts by band",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E8",
+   "class": 1,
+   "disposition": "disputed",
+   "reason": "NXi engine readout colors and arc markings: the H3-05 specification and the profile's bands disagree with the POH and NXi Figure 3-3; the owner keeps the current colors and markings until they are reconciled against authoritative references",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E9",
+   "class": 1,
+   "disposition": "disputed",
+   "reason": "NXi engine readout colors and arc markings: the H3-05 specification and the profile's bands disagree with the POH and NXi Figure 3-3; the owner keeps the current colors and markings until they are reconciled against authoritative references",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E10",
+   "class": 1,
+   "disposition": "disputed",
+   "reason": "NXi engine readout colors and arc markings: the H3-05 specification and the profile's bands disagree with the POH and NXi Figure 3-3; the owner keeps the current colors and markings until they are reconciled against authoritative references",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E11",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Map 0 to 1 onto the whole dial",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E12",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: As SEM-E11",
+   "duplicateOf": "SEM-E11",
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E15",
+   "class": 2,
+   "disposition": "unresolved",
+   "reason": "Probable defect, more evidence needed: Check against the Nav III POH, then mark per it",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E16",
+   "class": 2,
+   "disposition": "unresolved",
+   "reason": "Probable defect, more evidence needed: As SEM-E15",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E17",
+   "class": 2,
+   "disposition": "unresolved",
+   "reason": "Probable defect, more evidence needed: As SEM-E15",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E18",
+   "class": 2,
+   "disposition": "unresolved",
+   "reason": "Probable defect, more evidence needed: As SEM-E15",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E19",
+   "class": 6,
+   "disposition": "disputed",
+   "reason": "Documentation ambiguity: weak: figure and POH differ",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E20",
+   "class": 1,
+   "disposition": "disputed",
+   "reason": "NXi engine readout colors and arc markings: the H3-05 specification and the profile's bands disagree with the POH and NXi Figure 3-3; the owner keeps the current colors and markings until they are reconciled against authoritative references",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E21",
+   "class": 1,
+   "disposition": "disputed",
+   "reason": "NXi engine readout colors and arc markings: the H3-05 specification and the profile's bands disagree with the POH and NXi Figure 3-3; the owner keeps the current colors and markings until they are reconciled against authoritative references",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E22",
+   "class": 1,
+   "disposition": "disputed",
+   "reason": "NXi engine readout colors and arc markings: the H3-05 specification and the profile's bands disagree with the POH and NXi Figure 3-3; the owner keeps the current colors and markings until they are reconciled against authoritative references",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E23",
+   "class": 7,
+   "disposition": "accepted",
+   "reason": "Documented approximation: Port the invalid flags (owner decision)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E27",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Draw the pointers",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-E14",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Number the CHT graph",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "MAP-F1",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Scale the map so the range spans top to bottom",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "MAP-F3",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: Annunciate NO GPS POSITION",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "MAP-F4",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: NXi defaults per Table 5-2",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "MAP-F5",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: As MAP-F4",
+   "duplicateOf": null,
+   "dormantAt85172f3": "Cause not established: the check exists and its cases ran, but the waiver never fired (open verification item)",
+   "reliedOnCombined": false,
+   "regression": null
+  },
+  {
+   "id": "MAP-F6",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: As MAP-F4",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "MAP-F7",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: NXi range list per p.124",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "MAP-F8",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: As MAP-F7",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "MAP-F9",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Inset class ranges two levels below Map Setup",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "MAP-F10",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: As MAP-F9",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "MAP-F11",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: As MAP-F4",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "MAP-F12",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: The inset follows the navigation map's orientation",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "MAP-F13",
+   "class": 3,
+   "disposition": "unresolved",
+   "reason": "Missing portion of a supported feature: As MAP-F12",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "MAP-F14",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Offer North, Track and Heading up on the NXi",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-A1",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Flash the lost mode in yellow, then the default mode",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-A3",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Draw the aircraft symbol over the command bars",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-A2",
+   "class": 1,
+   "disposition": "unresolved",
+   "reason": "Confirmed defect, correction pending: Arrow before the digits, as the NXi draws it",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": true,
+   "regression": null
+  },
+  {
+   "id": "SEM-F1",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "Classic bearings padded to three digits, 360 for north (fix/semantic-findings)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [NRST-BRG-FMT] in SEM-EXTRACT, SEM-NRST"
+  },
+  {
+   "id": "WPT-F8",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "As SEM-F1",
+   "duplicateOf": "SEM-F1",
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [WPT-BRG-FMT] in SEM-WPT"
+  },
+  {
+   "id": "WPT-F6",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "VOR class spelled out on the WPT pages (Classic LOW ALTITUDE, NXi Low Altitude), Nav III p.178, NXi Figure 5-35",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [WPT-VOR-CLASS] in SEM-WPT"
+  },
+  {
+   "id": "WPT-F7",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "NDB frequency to one decimal on the WPT pages, Nav III Figure 5-41 (521.0)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [WPT-NDB-FREQ-FMT] in SEM-WPT"
+  },
+  {
+   "id": "FPL-F6",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "Flight plan distances from 100 nm in whole miles (Nav III Figures 5-86, 5-88), both profiles' MFD",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [FPL-DIS-FMT:decimals] in SEM-FPL"
+  },
+  {
+   "id": "SEM-AUX-F3",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "Trip planning DIS in whole miles from 100 nm (Nav III p.251)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [TP-DIS-FMT] in SEM-AUX-INVALID, SEM-AUX"
+  },
+  {
+   "id": "SEM-AUX-F22",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "Input validity policy (verification/specs/INPUT-VALIDITY.md): a non-finite position, ground speed, altitude or track is dashed on GPS Status and in the data bar, and the maps draw no symbols without a valid position; no SVG attribute errors",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [AUX-NAN:invalid-input] in SEM-AUX-INVALID"
+  },
+  {
+   "id": "SEM-AUX-F23",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "As SEM-AUX-F22: a host dtk or ete that is not a finite number dashes DTK, TKE, ETE and ETA",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [AUX-NAN:host] in SEM-AUX-INVALID"
+  },
+  {
+   "id": "SEM-F2",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "Classic Nearest Intersections says NONE WITHIN 200NM with none in range, Nav III p.175",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [NRST-EMPTY] in SEM-NRST"
+  },
+  {
+   "id": "SEM-P5",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "Timer/References speed flags: small FMS knob clockwise ON, counterclockwise OFF, Nav III p.51",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [TMR-FLAG:direction] in SEM-PFD"
+  },
+  {
+   "id": "SEM-AUX-F4",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "Classic Trip Planning ETE from an hour in two-digit hours, HH:MM (Nav III Figure 5-104)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [TP-TIME-FMT] in SEM-AUX-INVALID, SEM-AUX"
+  },
+  {
+   "id": "SEM-AUX-F5",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "NXi Trip Planning ETE from an hour as H+MM (NXi Figure 5-82, 4+59)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [TP-TIME-FMT] in SEM-AUX-INVALID, SEM-AUX"
+  },
+  {
+   "id": "SEM-AUX-F10",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "NXi Trip Planning prints gallons as GAL, GAL/HR and NM/GAL (NXi Figure 5-82)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [TP-UNITS:fuel] in SEM-AUX-INVALID, SEM-AUX"
+  },
+  {
+   "id": "SEM-AUX-F25",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "Classic Utility departure time in hours and minutes (Nav III Figure 1-31)",
+   "duplicateOf": null,
+   "dormantAt85172f3": "Cause not established: the check exists and its cases ran, but the waiver never fired (open verification item)",
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [UT-DEPART:seconds] in SEM-AUX-INVALID, SEM-AUX"
+  },
+  {
+   "id": "SEM-AUX-F26",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "Classic Trip Planning endurance of 100 hours or more dashed, not cut short",
+   "duplicateOf": null,
+   "dormantAt85172f3": "Cause not established: the check exists and its cases ran, but the waiver never fired (open verification item)",
+   "reliedOnCombined": false,
+   "regression": "Single revert R-F26 detected by the closing case \"Semantic AUX: classic Trip Planning with an endurance of 100 hours or more\" (added; before it, the revert went undetected)"
+  },
+  {
+   "id": "WPT-F12",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "Classic user waypoint reference box titled REFERENCE WAYPOINTS (Nav III Figure 5-45)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [WPT-BOXES:REFERENCE WAYPOINTS] in SEM-WPT"
+  },
+  {
+   "id": "WPT-F13",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "NXi airport page names gravel, dirt and water runways as their own surface types (NXi p.147)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [WPT-APT-SURFACE:type] in SEM-WPT"
+  },
+  {
+   "id": "WPT-F14",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "NXi airport page shows WATER SURFACE for a water runway (NXi p.147)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen baseline: unit test nxi-mfd-visual \"surfaces read as the guide's types\" fails (WATER SURFACE)"
+  },
+  {
+   "id": "FPL-F1",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "Classic MFD page and PFD window: the active waypoint's DIS is the distance from the aircraft (Nav III Figures 5-56, 5-86)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [FPL-DIS-ACTIVE:dis] in SEM-FPL, Classic MFD and PFD window cases"
+  },
+  {
+   "id": "FPL-F2",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "As FPL-F1, NXi PFD window",
+   "duplicateOf": "FPL-F1",
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [FPL-DIS-ACTIVE:dis] in SEM-FPL, NXi PFD window case"
+  },
+  {
+   "id": "FPL-F3",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "Classic MFD page dashes DTK and DIS for the From waypoint and earlier (Nav III Figures 5-56, 5-86)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [FPL-PAST:dtk] in SEM-FPL; [FPL-PAST:dis] in SEM-FPL"
+  },
+  {
+   "id": "FPL-F12",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "After a Direct-To to a plan waypoint its DTK is the course from where the Direct-To started (Nav III pp.190, 192; NXi p.175), MFD and PFD window",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Single reverts: MFD (R-F12-MFD) by SEM-FPL \"classic MFD after a Direct-To to a plan waypoint\"; PFD window (R-F12-PFD) by the closing test fpl-direct-to-window (added; before it, undetected)"
+  },
+  {
+   "id": "FPL-F13",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "As FPL-F12, Classic DIS from the aircraft",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Single revert R-F13 detected by SEM-FPL Classic MFD list case"
+  },
+  {
+   "id": "SEM-E2",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "OIL PSI to a tenth on the Classic SYSTEM page and the NXi strip (Nav III Figure 3-10, NXi Figure 3-3: 72.6)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [READ-OILP:oilp] in SEM-EIS"
+  },
+  {
+   "id": "SEM-E3",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "Classic ENG HRS with four digits before the point (Nav III Figure 3-10: 0000.3)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [READ-HRS:digits] in SEM-EIS"
+  },
+  {
+   "id": "SEM-E24",
+   "class": 7,
+   "disposition": "resolved",
+   "reason": "Input validity policy for the engine strip: a non-finite value removes its pointer, needle or fuel column",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [FAIL-X:pointer] in SEM-EIS"
+  },
+  {
+   "id": "SEM-E25",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "As SEM-E24: a non-finite value dashes its readout (no Infinity or NaN printed)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen baseline: unit test lean \"engine values that are not finite numbers are dashed and draw no pointer, on both strips\" fails"
+  },
+  {
+   "id": "SEM-E28",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "As SEM-E24: no NaN reaches an SVG attribute",
+   "duplicateOf": null,
+   "dormantAt85172f3": "Confirmed: no check passes the FAIL-X svg field, so the waiver cannot fire",
+   "reliedOnCombined": false,
+   "regression": "Frozen baseline: unit test lean \"engine values that are not finite numbers ...\" fails (no NaN or Infinity in the markup)"
+  },
+  {
+   "id": "SEM-E13",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "Classic LEAN EGT and CHT readouts white, the cylinder number light blue (Nav III Figure 3-8, p.89)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [COLOR:lean] in SEM-EIS"
+  },
+  {
+   "id": "MAP-F2",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "Track up annunciated TRK UP (Nav III p.140, NXi p.119); the orientation value stays TRACK UP",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [MAP-ORIENT-TEXT:TRK UP] in SEM-MAP"
+  },
+  {
+   "id": "FPL-F5",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "NXi flight plan distances carry NM (NXi Figures 5-47, 5-66); no (NM) under the heading",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [FPL-DIS-FMT:unit] in SEM-EXTRACT, SEM-FPL"
+  },
+  {
+   "id": "FPL-F11",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "A hold defined by distance shows that distance in DIS (NXi Figure 5-70: HOLD 297° 7.0NM), MFD and PFD window",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [FPL-HOLD:distance] in SEM-FPL"
+  },
+  {
+   "id": "WPT-F9",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "User waypoint list shows each waypoint's comment (Nav III Figure 5-45, NXi Figure 5-39)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [WPT-USER-LIST:comment] in SEM-WPT"
+  },
+  {
+   "id": "SEM-E26",
+   "class": 1,
+   "disposition": "resolved",
+   "reason": "LEAN selects the hottest cylinder until CYL SLCT picks one, and again after ASSIST (Nav III pp.88-89; NXi p.85)",
+   "duplicateOf": null,
+   "dormantAt85172f3": null,
+   "reliedOnCombined": false,
+   "regression": "Frozen #83 production (3987961) under the combined checks: [LEAN-DEFAULT:hottest] in SEM-EIS"
+  }
+ ]
+}

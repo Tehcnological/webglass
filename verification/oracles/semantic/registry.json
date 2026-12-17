@@ -178,9 +178,11 @@
     "Semantic AUX: nxi Trip Planning with no flight plan, a zero ground speed and a zero fuel flow dashes what it cannot compute",
     "Semantic AUX: nxi Trip Planning steps through every leg of a long plan",
     "Semantic AUX: nxi the data bar offers every field the guide lists, each showing its value",
-    "Semantic AUX: nxi Utility timers, flight timer, departure time and trip statistics run in real time, and the page menu resets them"
+    "Semantic AUX: nxi Utility timers, flight timer, departure time and trip statistics run in real time, and the page menu resets them",
+    "Semantic AUX: classic Trip Planning with an endurance of 100 hours or more dashes it or shows it whole",
+    "Semantic AUX: nxi Trip Planning with an endurance of 100 hours or more dashes it or shows it whole"
    ],
-   "minCases": 24,
+   "minCases": 26,
    "requirements": [
     "TP-SEG",
     "TP-LEG",
@@ -292,10 +294,12 @@
     "Semantic AUX: nxi GPS Status without a valid position shows no position",
     "Semantic AUX: nxi the data bar dashes DTK, TKE, ETE and ETA when the host's dtk and ete are not numbers",
     "Semantic AUX: nxi the data bar offers every field the guide lists, each showing its value",
-    "Semantic AUX: nxi Utility timers, flight timer, departure time and trip statistics run in real time, and the page menu resets them"
+    "Semantic AUX: nxi Utility timers, flight timer, departure time and trip statistics run in real time, and the page menu resets them",
+    "Semantic AUX: classic Trip Planning with an endurance of 100 hours or more dashes it or shows it whole",
+    "Semantic AUX: nxi Trip Planning with an endurance of 100 hours or more dashes it or shows it whole"
    ],
    "knownFailures": [],
-   "minCases": 28,
+   "minCases": 30,
    "requirements": [
     "TP-SEG",
     "TP-LEG",
