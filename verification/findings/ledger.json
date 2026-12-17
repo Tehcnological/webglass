@@ -1511,51 +1511,6 @@
    "status": "open"
   },
   {
-   "id": "SEM-E2",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "eis"
-   ],
-   "assertion": "READ-OILP",
-   "source": "Nav III Figure 3-10 (72.6); NXi Figure 3-3 (72.6)",
-   "expected": "The OIL PSI readout is the oil pressure to one decimal",
-   "current": "The OIL PSI readout is in whole psi (60, 73); both guides show it to one decimal (Nav III Figure 3-10, NXi Figure 3-3: 72.6)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "OIL PSI in whole psi",
-   "evidence": "strong: Nav III Figure 3-10, NXi Figure 3-3 (72.6)",
-   "correction": "One decimal",
-   "classificationName": "Confirmed defect",
-   "feature": "eis",
-   "verification": "Contract eis assertion READ-OILP: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-E3",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "eis"
-   ],
-   "assertion": "READ-HRS",
-   "source": "Nav III Figure 3-10 (0000.3, 182T), Figure 3-5 (4382.5); NXi Figure 3-3 (0001.0)",
-   "expected": "ENG HRS is the engine hours to one decimal, four digits before the point",
-   "current": "Classic: ENG HRS has no leading zeros (12.3, 0.3); the guides show four digits before the point (Nav III Figure 3-10: 0000.3; NXi Figure 3-3: 0001.0)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "Classic ENG HRS without leading zeros",
-   "evidence": "strong: Nav III Figure 3-10 (0000.3)",
-   "correction": "Four digits before the point",
-   "classificationName": "Confirmed defect",
-   "feature": "eis",
-   "verification": "Contract eis assertion READ-HRS: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "SEM-E4",
    "profiles": [
     "nxi"
@@ -1975,52 +1930,6 @@
    "status": "open"
   },
   {
-   "id": "SEM-E24",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "eis"
-   ],
-   "assertion": "FAIL-X",
-   "source": "Nav III p.81; NXi p.71, Table 1-1 (p.12, engine instrumentation fields)",
-   "expected": "An engine value that is not a finite number is invalid data: a red X across its instrument, no readout and no pointer reading a value",
-   "current": "An invalid (non-finite) value leaves a pointer reading a value: Classic parks the pointer or needle at a scale end (NaN at the low end, Infinity at the high end); the NXi removes it for NaN but parks it at an end for Infinity, and its fuel column empties (reads 0) for NaN",
-   "handling": "waived field",
-   "classification": 7,
-   "consequence": "An invalid value parks a pointer at a scale end",
-   "evidence": "strong: as SEM-E23",
-   "correction": "Remove the pointer with the invalid flag",
-   "classificationName": "Intentional documented approximation",
-   "feature": "eis",
-   "verification": "Contract eis assertion FAIL-X: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-E25",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "eis"
-   ],
-   "assertion": "FAIL-X",
-   "source": "Nav III p.81; NXi p.71, Table 1-1 (p.12, engine instrumentation fields)",
-   "expected": "An engine value that is not a finite number is invalid data: a red X across its instrument, no readout and no pointer reading a value",
-   "current": "An infinite engine value prints as Infinity or -Infinity in its readout (Classic RPM, ENG HRS, volts, OIL PSI and the fuel calculator from fuel flow; NXi RPM, EGT, OIL PSI, fuel), and the NXi prints NaN for volts (Classic SYSTEM for OIL °F); the guides show a red X for invalid data (Nav III p.81; NXi Table 1-1)",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "Infinity and NaN printed in engine readouts",
-   "evidence": "strong: input validity policy, Nav III p.81",
-   "correction": "Dash or flag non-finite values",
-   "classificationName": "Confirmed defect",
-   "feature": "eis",
-   "verification": "Contract eis assertion FAIL-X: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "SEM-E26",
    "profiles": [
     "classic"
@@ -2063,28 +1972,6 @@
    "classificationName": "Missing portion of a supported feature",
    "feature": "eis",
    "verification": "Contract eis assertion GAUGE-LINEAR: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-E28",
-   "profiles": [
-    "nxi"
-   ],
-   "contracts": [
-    "eis"
-   ],
-   "assertion": "FAIL-X",
-   "source": "Nav III p.81; NXi p.71, Table 1-1 (p.12, engine instrumentation fields)",
-   "expected": "An engine value that is not a finite number is invalid data: a red X across its instrument, no readout and no pointer reading a value",
-   "current": "NXi: a NaN RPM, EGT, fuel flow, oil pressure, oil temperature or fuel quantity is written into the SVG (rotate(NaN), path data MNaN): Chromium and WebKit log an error, and the pointer vanishes only because the attribute is invalid. Not exercised by the cases (the console error fails the whole runner page): those fields get infinite values on the NXi",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "NXi NaN engine values written into SVG attributes",
-   "evidence": "strong: console errors in Chromium and WebKit",
-   "correction": "Guard non-finite values (input validity policy)",
-   "classificationName": "Confirmed defect",
-   "feature": "eis",
-   "verification": "Contract eis assertion FAIL-X: remove the finding when corrected; the case must then pass without it",
    "status": "open"
   },
   {
@@ -2338,6 +2225,56 @@
    "classificationName": "Confirmed defect",
    "status": "resolved",
    "resolution": "As FPL-F12, Classic DIS from the aircraft"
+  },
+  {
+   "id": "SEM-E2",
+   "classification": 1,
+   "consequence": "OIL PSI in whole psi",
+   "evidence": "strong: Nav III Figure 3-10, NXi Figure 3-3 (72.6)",
+   "correction": "One decimal",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "OIL PSI to a tenth on the Classic SYSTEM page and the NXi strip (Nav III Figure 3-10, NXi Figure 3-3: 72.6)"
+  },
+  {
+   "id": "SEM-E3",
+   "classification": 1,
+   "consequence": "Classic ENG HRS without leading zeros",
+   "evidence": "strong: Nav III Figure 3-10 (0000.3)",
+   "correction": "Four digits before the point",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic ENG HRS with four digits before the point (Nav III Figure 3-10: 0000.3)"
+  },
+  {
+   "id": "SEM-E24",
+   "classification": 7,
+   "consequence": "An invalid value parks a pointer at a scale end",
+   "evidence": "strong: as SEM-E23",
+   "correction": "Remove the pointer with the invalid flag",
+   "classificationName": "Intentional documented approximation",
+   "status": "resolved",
+   "resolution": "Input validity policy for the engine strip: a non-finite value removes its pointer, needle or fuel column"
+  },
+  {
+   "id": "SEM-E25",
+   "classification": 1,
+   "consequence": "Infinity and NaN printed in engine readouts",
+   "evidence": "strong: input validity policy, Nav III p.81",
+   "correction": "Dash or flag non-finite values",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "As SEM-E24: a non-finite value dashes its readout (no Infinity or NaN printed)"
+  },
+  {
+   "id": "SEM-E28",
+   "classification": 1,
+   "consequence": "NXi NaN engine values written into SVG attributes",
+   "evidence": "strong: console errors in Chromium and WebKit",
+   "correction": "Guard non-finite values (input validity policy)",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "As SEM-E24: no NaN reaches an SVG attribute"
   }
  ]
 }

@@ -140,6 +140,11 @@ const RESOLVED = {
   "FPL-F3": "Classic MFD page dashes DTK and DIS for the From waypoint and earlier (Nav III Figures 5-56, 5-86)",
   "FPL-F12": "After a Direct-To to a plan waypoint its DTK is the course from where the Direct-To started (Nav III pp.190, 192; NXi p.175), MFD and PFD window",
   "FPL-F13": "As FPL-F12, Classic DIS from the aircraft",
+  "SEM-E2": "OIL PSI to a tenth on the Classic SYSTEM page and the NXi strip (Nav III Figure 3-10, NXi Figure 3-3: 72.6)",
+  "SEM-E3": "Classic ENG HRS with four digits before the point (Nav III Figure 3-10: 0000.3)",
+  "SEM-E24": "Input validity policy for the engine strip: a non-finite value removes its pointer, needle or fuel column",
+  "SEM-E25": "As SEM-E24: a non-finite value dashes its readout (no Infinity or NaN printed)",
+  "SEM-E28": "As SEM-E24: no NaN reaches an SVG attribute",
 };
 const out = [], missing = [];
 const seen = new Map();

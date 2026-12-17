@@ -10,16 +10,25 @@ const POINTERS = [
     ["EGTPointer", "egt", 0, 1], ["EGTCylinder", "egt", 0, 1], ["VacPointer", "vacuum", 3, 7],
     ["LeftFuelPointer", "fuelLeft", 0, 30], ["RightFuelPointer", "fuelRight", 0, 30],
 ];
-/** EIS.updateData, into the strip's page. */
+/** A readout to `d` decimals, or dashes for a value that is not a finite number (verification/specs/INPUT-VALIDITY.md). */
+export const engineText = (v, d = 0, dash = "---") => (Number.isFinite(v) ? v.toFixed(d) : dash);
+/** EIS.updateData, into the strip's page. Departures from FG1000: ENG HRS shows four digits before the point (Nav III
+ * Figure 3-10, 0000.3; FG1000 prints 0.3), and a value that is not a finite number dashes its readout and removes its
+ * pointer (input validity policy) where FG1000 would print NaN and park the pointer. */
 export function drawEis(eis, e) {
-    eis.text("RPMDisplay", String(Math.round(e.rpm)));
-    eis.text("MBusVolts", e.volts.toFixed(1));
-    eis.text("EBusVolts", e.volts.toFixed(1)); // FG1000 shows the main bus on both
-    eis.text("EngineHours", e.engineHours.toFixed(1));
-    for (const [name, k, min, max] of POINTERS)
-        eis.tf(name, { tx: ((clamp(e[k], min, max) - min) / (max - min)) * 135 });
+    eis.text("RPMDisplay", engineText(e.rpm, 0, "----"));
+    eis.text("MBusVolts", engineText(e.volts, 1, "--.-"));
+    eis.text("EBusVolts", engineText(e.volts, 1, "--.-")); // FG1000 shows the main bus on both
+    eis.text("EngineHours", Number.isFinite(e.engineHours) ? e.engineHours.toFixed(1).padStart(6, "0") : "----.-");
+    for (const [name, k, min, max] of POINTERS) {
+        eis.show(name, Number.isFinite(e[k]));
+        if (Number.isFinite(e[k]))
+            eis.tf(name, { tx: ((clamp(e[k], min, max) - min) / (max - min)) * 135 });
+    }
     // PFD.RotatingElement: 0-3000 RPM over 260°, about the needle's hub (its Inkscape transform center).
-    eis.tf("RPMPointer", { rot: (clamp(e.rpm, 0, 3000) / 3000) * 260 });
+    eis.show("RPMPointer", Number.isFinite(e.rpm));
+    if (Number.isFinite(e.rpm))
+        eis.tf("RPMPointer", { rot: (clamp(e.rpm, 0, 3000) / 3000) * 260 });
 }
 /** The strip's page for a softkey menu (Pilot's Guide): LEAN and SYSTEM show their pages, any other menu ENGINE. */
 export const eisView = (menu) => menu === "lean" ? "lean" : menu === "system" || menu === "galrem" ? "system" : "engine";
@@ -78,14 +87,14 @@ export function leanMarkup(e, lean) {
     const sel = lean.selected;
     const egtBar = 360;
     const chtBar = 466;
-    let m = row("FFLOW GPH", e.fuelFlow.toFixed(1), 214);
+    let m = row("FFLOW GPH", engineText(e.fuelFlow, 1, "--.-"), 214);
     if (lean.on) {
         const d = lean.delta(c);
         m += row("ΔPEAK °F", d === null ? DASH : String(Math.round(d)), 236, CYAN);
         m += row("PEAK GPH", lean.peak ? lean.peak.flow.toFixed(1) : DASH, 258, CYAN);
     }
     m += row("EGT °F", c ? String(Math.round(c[sel].egt)) : DASH, 280, CYAN);
-    m += bars("egt", COLS.map((_, i) => (c ? frac(c[i].egt, EGT_SCALE) : clamp(e.egt, 0, 1))), sel, egtBar, 70);
+    m += bars("egt", COLS.map((_, i) => (c ? frac(c[i].egt, EGT_SCALE) : Number.isFinite(e.egt) ? clamp(e.egt, 0, 1) : null)), sel, egtBar, 70);
     // Lean assist marks the peak with a hollow box on the first cylinder to reach it.
     if (lean.peak) {
         const y = egtBar - frac(lean.peak.egt, EGT_SCALE) * 70;
@@ -101,8 +110,9 @@ export function leanMarkup(e, lean) {
 /** The SYSTEM page: oil pressure and temperature, and the fuel calculator (fuel flow, GAL USED, GAL REM; GAL REM cyan
  * while its keys are up). Engine hours and the electrical block are below, as on the ENGINE page. */
 export function systemMarkup(e, fuel, editing) {
-    return row("OIL PRES PSI", String(Math.round(e.oilPressure)), 216) + row("OIL TEMP °F", String(Math.round(e.oilTemp)), 240) +
-        title("FUEL CALC", 274) + row("FFLOW GPH", e.fuelFlow.toFixed(1), 300) + row("GAL USED", fuel.used.toFixed(1), 324) +
+    // Oil pressure to a tenth (Nav III Figure 3-10: 72.6).
+    return row("OIL PRES PSI", engineText(e.oilPressure, 1, "--.-"), 216) + row("OIL TEMP °F", engineText(e.oilTemp), 240) +
+        title("FUEL CALC", 274) + row("FFLOW GPH", engineText(e.fuelFlow, 1, "--.-"), 300) + row("GAL USED", fuel.used.toFixed(1), 324) +
         row("GAL REM", fuel.remaining.toFixed(1), 348, editing ? CYAN : "#ffffff");
 }
 /** The lean assist and fuel calculator, DOM-free. They live in the unit, not in the host's state. */
@@ -111,7 +121,8 @@ export class EngineCalc {
     fuel = new FuelCalc();
     /** Counts fuel and watches for a peak, whatever the page. */
     update(e, now) {
-        this.fuel.burn(e.fuelFlow, now);
+        if (Number.isFinite(e.fuelFlow))
+            this.fuel.burn(e.fuelFlow, now); // an invalid flow burns nothing
         this.lean.update(e.cylinders, e.fuelFlow);
     }
 }

@@ -2,7 +2,11 @@ import { type Page } from "./page.js";
 import { type Key } from "./ui.js";
 import { FuelCalc, LeanAssist } from "./lean.js";
 import type { Engine } from "./glass-mfd.js";
-/** EIS.updateData, into the strip's page. */
+/** A readout to `d` decimals, or dashes for a value that is not a finite number (verification/specs/INPUT-VALIDITY.md). */
+export declare const engineText: (v: number, d?: number, dash?: string) => string;
+/** EIS.updateData, into the strip's page. Departures from FG1000: ENG HRS shows four digits before the point (Nav III
+ * Figure 3-10, 0000.3; FG1000 prints 0.3), and a value that is not a finite number dashes its readout and removes its
+ * pointer (input validity policy) where FG1000 would print NaN and park the pointer. */
 export declare function drawEis(eis: Page, e: Engine): void;
 /** The engine softkey menus; `galrem` is SYSTEM's GAL REM keys. */
 export type EngineMenu = "engine" | "lean" | "system" | "galrem";

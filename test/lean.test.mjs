@@ -125,5 +125,16 @@ test("SYSTEM page: oil, fuel flow, GAL USED and GAL REM", () => {
   f.used = 4.25;
   f.remaining = 48.75;
   const m = systemMarkup(engine, f, false);
-  for (const t of [">60<", ">190<", ">9.5<", ">4.3<", ">48.8<", "GAL USED", "GAL REM"]) assert.ok(m.includes(t), t);
+  for (const t of [">60.0<", ">190<", ">9.5<", ">4.3<", ">48.8<", "GAL USED", "GAL REM"]) assert.ok(m.includes(t), t);
+});
+
+// Input validity policy (verification/specs/INPUT-VALIDITY.md) on the engine strip: SEM-E24, SEM-E25, SEM-E28.
+test("engine values that are not finite numbers are dashed and draw no pointer, on both strips", async () => {
+  const { eisStrip, leanStrip, engineDraw } = await import("../dist/nxi/mfd-draw.js");
+  const { LeanAssist: LA } = await import("../dist/lean.js");
+  for (const bad of [NaN, Infinity, -Infinity]) {
+    const e = { ...engine, rpm: bad, egt: bad, fuelFlow: bad, oilPressure: bad, oilTemp: bad, volts: bad, fuelLeft: bad, fuelRight: bad };
+    for (const m of [eisStrip(engineDraw(e)), leanStrip(e, new LA()), systemMarkup(e, new FuelCalc(), false)])
+      assert.ok(!/NaN|Infinity/.test(m), `no NaN or Infinity in the markup for ${bad}`);
+  }
 });

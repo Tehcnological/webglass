@@ -181,7 +181,7 @@ The pages draw from what you pass in:
 | `airways` | The map's AIRWAYS key: `{ id, type: "LO" \| "HI", points }`, `points` being ids in `points` |
 | `procedures` | Approaches, departures (SIDs) and arrivals (STARs) with their legs by transition (and runway), for PROC and the WPT airport page (see `Procedure`) |
 | `checklists` | CHKLIST |
-| `engine` | The engine strip (`Engine`: RPM, fuel flow, oil, `egt` as 0 to 1 of the gauge, vacuum, fuel, volts, engine hours); optional `cylinders`, four `{ egt, cht }` in degrees F, for the LEAN page |
+| `engine` | The engine strip (`Engine`: RPM, fuel flow, oil, `egt` as 0 to 1 of the gauge, vacuum, fuel, volts, engine hours); optional `cylinders`, four `{ egt, cht }` in degrees F, for the LEAN page. A value that is not a finite number dashes its readout and draws no pointer (`verification/specs/INPUT-VALIDITY.md`), where FG1000 would print it and park the pointer; the guides' red X for invalid engine data is not ported. ENG HRS shows four digits before the point (Nav III Figure 3-10, 0000.3), oil pressure a tenth (72.6), where FG1000 prints 0.3 and whole psi |
 
 How the pages work:
 
