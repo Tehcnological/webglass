@@ -2,7 +2,7 @@
 // GPL-2.0-or-later); they are drawn here in the approach window's style, boxes down two columns of the whole page.
 import { deg3 } from "../../page.js";
 import { latLon, nmValue } from "../../nav.js";
-import { SETUP_FIELDS, clockText, ete, hms, setupValue, type UtilityField } from "../../aux-pages.js";
+import { SETUP_FIELDS, clockText, hms, setupValue, tripEte, type UtilityField } from "../../aux-pages.js";
 import { PanelDraw } from "./page.js";
 import { cursorBoxes, dateText, greyBox, panelColumn, windowRect, PANEL_GREY, type PanelBox, type PanelRow } from "./panel.js";
 import { TRIP_INPUTS, type GpsStatusPage, type SystemSetupPage, type SystemStatusPage, type TripPlanningPage, type UtilityPage } from "../aux-group.js";
@@ -53,7 +53,8 @@ export class UtilityDraw extends AuxDraw<UtilityPage> {
         { label: "GENERIC", mid: v.up ? "UP" : "DN", value: hms(v.timer), cur: cur("dir", "mid") ?? cur("time", "value") },
         { label: v.action, cur: cur("action", "label") },
         { label: "FLIGHT", mid: v.flightFrom, value: v.flight === null ? "__:__:__" : hms(v.flight), cur: cur("flight", "mid") },
-        { label: "DEPARTURE", mid: v.depFrom, value: v.departure === null ? "__:__:__" : clockText(v.departure, v.setup), cur: cur("departure", "mid") },
+        // Hours and minutes (Nav III Figure 1-31).
+        { label: "DEPARTURE", mid: v.depFrom, value: v.departure === null ? "__:__" : clockText(v.departure, v.setup, false), cur: cur("departure", "mid") },
       ] },
       { title: "TRIP STATISTICS", rows: [
         { label: "ODOMETER", value: `${v.odom.toFixed(1)}NM` }, { label: "TRIP ODOM", value: `${v.trip.toFixed(1)}NM` },
@@ -86,7 +87,8 @@ export class TripPlanningDraw extends AuxDraw<TripPlanningPage> {
     const f = v.fuel;
     const sun = v.sun;
     const or = <T,>(x: T | null, fmt: (x: T) => string, none: string) => (x === null ? none : fmt(x));
-    const hm = (h: number) => `${h < 0 ? "-" : ""}${hms(Math.abs(h) * 3600).slice(0, 5)}`;
+    // HH:MM; 100 hours or more does not fit the field and is dashed.
+    const hm = (h: number) => (Math.abs(h) >= 100 ? "__:__" : `${h < 0 ? "-" : ""}${hms(Math.abs(h) * 3600).slice(0, 5)}`);
     const clock = (ms: number) => clockText(ms, setup, false);
     const cur = (i: number) => (v.crsr && v.at === i ? ("value" as const) : undefined);
     // AUTO has no air data: calibrated airspeed and total air temperature are the pilot's to enter.
@@ -105,7 +107,7 @@ export class TripPlanningDraw extends AuxDraw<TripPlanningPage> {
     ], [
       { title: "TRIP STATISTICS", rows: [
         { label: "DTK", value: or(v.dtk, deg3, "___°") }, { label: "DIS", value: or(v.dis, (x) => `${nmValue(x)}NM`, "___NM") },
-        { label: "ETE", value: or(hours, (h) => ete(h * 3600), "__:__") }, { label: "ETA", value: or(hours, (h) => clock(now + h * 3_600_000), "__:__") },
+        { label: "ETE", value: or(hours, (h) => tripEte(h * 3600), "__:__") }, { label: "ETA", value: or(hours, (h) => clock(now + h * 3_600_000), "__:__") },
         { label: "ESA", value: "____FT", dim: true },
         { label: "SUNRISE", value: or(sun.rise, clock, "__:__") }, { label: "SUNSET", value: or(sun.set, clock, "__:__") },
       ] },

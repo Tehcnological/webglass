@@ -66,12 +66,9 @@ export const FINDINGS = [
   { id: "WPT-F3", assertion: "WPT-APT-INFO", field: "region", profiles: ["nxi"], waive: true, text: "NXi airport page omits the region" },
   { id: "WPT-F4", assertion: "WPT-APT-INFO", field: "fuel", profiles: ["nxi"], waive: true, text: "NXi airport page omits fuel available" },
   { id: "WPT-F5", assertion: "WPT-APT-SURFACE", profiles: ["classic"], accept: true, text: "Classic airport page shows the runway's published surface (ASPHALT) instead of the guide's surface type (HARD SURFACE)" },
-  { id: "WPT-F13", assertion: "WPT-APT-SURFACE", field: "type", profiles: ["nxi"], accept: s => /^(GRAVEL|DIRT|WATER):TURF SURFACE$/.test(s), text: "NXi airport page shows gravel, dirt and water runways as TURF SURFACE; the guide lists Gravel, Dirt and Water as their own surface types" },
-  { id: "WPT-F14", assertion: "WPT-APT-RWY", field: "surface:WATER", profiles: ["nxi"], waive: true, text: "NXi airport page shows no surface for a water runway" },
   { id: "WPT-F9", assertion: "WPT-USER-LIST", field: "comment", waive: true, text: "The user waypoint list shows each waypoint's distance instead of its comment" },
   { id: "WPT-F10", assertion: "WPT-USER-COUNT", waive: true, text: "The user waypoint page omits the number of user waypoints used (USED WPTS n / 1000)" },
   { id: "WPT-F11", assertion: "WPT-BOXES", field: "COMMENT", profiles: ["classic"], waive: true, text: "Classic user waypoint page has no COMMENT box; the comment shows under the identifier" },
-  { id: "WPT-F12", assertion: "WPT-BOXES", field: "REFERENCE WAYPOINTS", profiles: ["classic"], accept: true, text: "Classic user waypoint page labels the reference box REFERENCE" },
 ];
 
 // ---- Scenario ----

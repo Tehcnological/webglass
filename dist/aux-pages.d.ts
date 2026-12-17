@@ -22,6 +22,9 @@ export declare const hms: (sec: number) => string;
 /** A time of day in the System Setup format. */
 export declare function clockText(ms: number, s: Pick<Setup, "timeFormat" | "offset">, seconds?: boolean): string;
 export declare function ete(sec: number): string;
+/** Trip Planning ETE: minutes:seconds under an hour; from an hour, HH:MM on the Classic (Nav III Figure 5-104, 04:17)
+ * and H+MM on the NXi (NXi Figure 5-82, 4+59). */
+export declare function tripEte(sec: number, plus?: boolean): string;
 /** Whether an airport meets System Setup's Nearest Airports criteria. One without runway data is kept: it cannot be judged. */
 export declare function airportMatches(a: Airport, s: Pick<Setup, "surface" | "minLength">): boolean;
 export type DataBarState = Pick<MfdState, "groundspeed" | "dtk" | "track" | "ete" | "lat" | "lon" | "magVar" | "route" | "activeLeg" | "points" | "airports"> & {

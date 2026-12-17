@@ -278,50 +278,6 @@
    "status": "open"
   },
   {
-   "id": "WPT-F13",
-   "profiles": [
-    "nxi"
-   ],
-   "contracts": [
-    "wpt"
-   ],
-   "assertion": "WPT-APT-SURFACE",
-   "source": "Nav III p.168; NXi p.147",
-   "expected": "The surface is shown as the guide's surface type (Hard, Turf, Sealed, Gravel, Dirt, Soft, Unknown, Water)",
-   "current": "NXi airport page shows gravel, dirt and water runways as TURF SURFACE; the guide lists Gravel, Dirt and Water as their own surface types",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "Gravel, dirt and water shown as turf",
-   "evidence": "strong: NXi p.147",
-   "correction": "Map gravel, dirt and water to their own categories",
-   "classificationName": "Confirmed defect",
-   "feature": "wpt",
-   "verification": "Contract wpt assertion WPT-APT-SURFACE: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "WPT-F14",
-   "profiles": [
-    "nxi"
-   ],
-   "contracts": [
-    "wpt"
-   ],
-   "assertion": "WPT-APT-RWY",
-   "source": "Nav III Figure 5-33 (17-35, 5000FT x 75FT, HARD SURFACE); NXi Figure 5-26",
-   "expected": "Runway: designation of one of the airport's runways, with that runway's length x width in feet and surface",
-   "current": "NXi airport page shows no surface for a water runway",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "A water runway shows no surface",
-   "evidence": "strong: NXi p.147",
-   "correction": "Show WATER",
-   "classificationName": "Confirmed defect",
-   "feature": "wpt",
-   "verification": "Contract wpt assertion WPT-APT-RWY: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "WPT-F9",
    "profiles": [
     "classic",
@@ -390,28 +346,6 @@
    "status": "open"
   },
   {
-   "id": "WPT-F12",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "wpt"
-   ],
-   "assertion": "WPT-BOXES",
-   "source": "Nav III pp.167, 174, 176, 178, Figure 5-45; NXi pp.147, 154, 156, 158, Figure 5-39",
-   "expected": "The page shows its boxes under the guide's labels",
-   "current": "Classic user waypoint page labels the reference box REFERENCE",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "Box label differs from the guide",
-   "evidence": "strong: Figure 5-45",
-   "correction": "Label it REFERENCE WAYPOINTS",
-   "classificationName": "Confirmed defect",
-   "feature": "wpt",
-   "verification": "Contract wpt assertion WPT-BOXES: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "SEM-AUX-F1",
    "profiles": [
     "classic",
@@ -455,50 +389,6 @@
    "classificationName": "Confirmed defect",
    "feature": "aux-pages",
    "verification": "Contract aux-pages assertion TP-SEG: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-AUX-F4",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "aux-pages"
-   ],
-   "assertion": "TP-TIME-FMT",
-   "source": "Nav III Figure 5-104; NXi Figure 5-82",
-   "expected": "Hours and minutes print as the figures do: two-digit hours HH:MM on the classic unit (04:17), H+MM on the NXi (4+59)",
-   "current": "Classic Trip Planning ETE of an hour or more shows one-digit hours (1:43 for 01:43)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "ETE format differs (1:43 for 01:43)",
-   "evidence": "strong: Figure 5-104",
-   "correction": "Two-digit hours",
-   "classificationName": "Confirmed defect",
-   "feature": "aux-pages",
-   "verification": "Contract aux-pages assertion TP-TIME-FMT: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-AUX-F5",
-   "profiles": [
-    "nxi"
-   ],
-   "contracts": [
-    "aux-pages"
-   ],
-   "assertion": "TP-TIME-FMT",
-   "source": "Nav III Figure 5-104; NXi Figure 5-82",
-   "expected": "Hours and minutes print as the figures do: two-digit hours HH:MM on the classic unit (04:17), H+MM on the NXi (4+59)",
-   "current": "NXi Trip Planning ETE of an hour or more shows H:MM (1:43) where Figure 5-82 shows H+MM (4+59)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "NXi ETE format differs (1:43 for 1+43)",
-   "evidence": "strong: NXi Figure 5-82",
-   "correction": "H+MM for an hour or more",
-   "classificationName": "Confirmed defect",
-   "feature": "aux-pages",
-   "verification": "Contract aux-pages assertion TP-TIME-FMT: remove the finding when corrected; the case must then pass without it",
    "status": "open"
   },
   {
@@ -816,72 +706,6 @@
    "classificationName": "Confirmed defect",
    "feature": "aux-pages",
    "verification": "Contract aux-pages assertion UT-RESET: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-AUX-F25",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "aux-pages"
-   ],
-   "assertion": "UT-DEPART",
-   "source": "Nav III p.42, Figure 1-31; NXi Figure 1-16",
-   "expected": "Departure time (PWR-ON) is the time of power-up in system time, hours:minutes",
-   "current": "Classic Utility departure time shows seconds (01:18:47pm) where Figure 1-31 shows hours:minutes",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "Departure time shows seconds",
-   "evidence": "strong: Figure 1-31",
-   "correction": "Hours and minutes",
-   "classificationName": "Confirmed defect",
-   "feature": "aux-pages",
-   "verification": "Contract aux-pages assertion UT-DEPART: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-AUX-F26",
-   "profiles": [
-    "classic"
-   ],
-   "contracts": [
-    "aux-pages"
-   ],
-   "assertion": "TP-ZERO",
-   "source": "Interpretation: the guides give no rule",
-   "expected": "A quantity divided by a zero ground speed or fuel flow, or too long for its field (100 h or more), is dashed rather than shown wrong; an exact zero result may show as 0",
-   "current": "Classic Trip Planning cuts an endurance of 100 hours or more short (285:4 for 285:40) instead of dashing it",
-   "handling": "waived field",
-   "classification": 1,
-   "consequence": "Endurance over 100 h cut short (285:4)",
-   "evidence": "strong",
-   "correction": "Dash or widen the field",
-   "classificationName": "Confirmed defect",
-   "feature": "aux-pages",
-   "verification": "Contract aux-pages assertion TP-ZERO: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
-   "id": "SEM-AUX-F10",
-   "profiles": [
-    "nxi"
-   ],
-   "contracts": [
-    "aux-pages"
-   ],
-   "assertion": "TP-UNITS",
-   "source": "Nav III Figure 5-104; NXi Figure 5-82",
-   "expected": "Fuel in gallons as the figures print it (GL on the classic unit, GAL on the NXi), speeds KT, distances NM",
-   "current": "NXi Trip Planning prints fuel as GL (GL/HR, NM/GL) where Figure 5-82 prints GAL",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "NXi fuel unit GL for GAL",
-   "evidence": "strong: NXi Figure 5-82",
-   "correction": "GAL",
-   "classificationName": "Confirmed defect",
-   "feature": "aux-pages",
-   "verification": "Contract aux-pages assertion TP-UNITS: remove the finding when corrected; the case must then pass without it",
    "status": "open"
   },
   {
@@ -1851,6 +1675,86 @@
    "classificationName": "Confirmed defect",
    "status": "resolved",
    "resolution": "Timer/References speed flags: small FMS knob clockwise ON, counterclockwise OFF, Nav III p.51"
+  },
+  {
+   "id": "SEM-AUX-F4",
+   "classification": 1,
+   "consequence": "ETE format differs (1:43 for 01:43)",
+   "evidence": "strong: Figure 5-104",
+   "correction": "Two-digit hours",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic Trip Planning ETE from an hour in two-digit hours, HH:MM (Nav III Figure 5-104)"
+  },
+  {
+   "id": "SEM-AUX-F5",
+   "classification": 1,
+   "consequence": "NXi ETE format differs (1:43 for 1+43)",
+   "evidence": "strong: NXi Figure 5-82",
+   "correction": "H+MM for an hour or more",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "NXi Trip Planning ETE from an hour as H+MM (NXi Figure 5-82, 4+59)"
+  },
+  {
+   "id": "SEM-AUX-F10",
+   "classification": 1,
+   "consequence": "NXi fuel unit GL for GAL",
+   "evidence": "strong: NXi Figure 5-82",
+   "correction": "GAL",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "NXi Trip Planning prints gallons as GAL, GAL/HR and NM/GAL (NXi Figure 5-82)"
+  },
+  {
+   "id": "SEM-AUX-F25",
+   "classification": 1,
+   "consequence": "Departure time shows seconds",
+   "evidence": "strong: Figure 1-31",
+   "correction": "Hours and minutes",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic Utility departure time in hours and minutes (Nav III Figure 1-31)"
+  },
+  {
+   "id": "SEM-AUX-F26",
+   "classification": 1,
+   "consequence": "Endurance over 100 h cut short (285:4)",
+   "evidence": "strong",
+   "correction": "Dash or widen the field",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic Trip Planning endurance of 100 hours or more dashed, not cut short"
+  },
+  {
+   "id": "WPT-F12",
+   "classification": 1,
+   "consequence": "Box label differs from the guide",
+   "evidence": "strong: Figure 5-45",
+   "correction": "Label it REFERENCE WAYPOINTS",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Classic user waypoint reference box titled REFERENCE WAYPOINTS (Nav III Figure 5-45)"
+  },
+  {
+   "id": "WPT-F13",
+   "classification": 1,
+   "consequence": "Gravel, dirt and water shown as turf",
+   "evidence": "strong: NXi p.147",
+   "correction": "Map gravel, dirt and water to their own categories",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "NXi airport page names gravel, dirt and water runways as their own surface types (NXi p.147)"
+  },
+  {
+   "id": "WPT-F14",
+   "classification": 1,
+   "consequence": "A water runway shows no surface",
+   "evidence": "strong: NXi p.147",
+   "correction": "Show WATER",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "NXi airport page shows WATER SURFACE for a water runway (NXi p.147)"
   }
  ]
 }

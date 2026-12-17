@@ -5,11 +5,14 @@
 import type { GpsStatusPage, SystemSetupPage, SystemStatusPage, TripPlanningPage, UtilityPage } from "../../mfd/aux-group.js";
 import type { ScheduleField } from "../../scheduler.js";
 import { TRIP_INPUTS } from "../../mfd/aux-group.js";
-import { SETUP_FIELDS, clockText, ete, hms, setupValue, type Setup } from "../../aux-pages.js";
+import { SETUP_FIELDS, clockText, hms, setupValue, tripEte, type Setup } from "../../aux-pages.js";
 import { latLon, nmValue } from "../../nav.js";
 import { CYAN, GREEN, NEAR_WHITE, LGRAY, DIS_GRAY, PANEL_GRAY, FRAME_GRAY, TITLE_GRAY, t, groupBox, button, scrollBar, fontW, deg3 } from "../kit.js";
 import { boxMap } from "./fpl.js";
 import { AREA, esc, gaps, hi, type PageDraw } from "./page.js";
+
+// NXi Figure 5-82 prints gallons as GAL (GAL/HR, NM/GAL); the shared inputs carry the Classic's GL.
+const NXI_UNIT: Record<string, string> = { GL: "GAL", "GL/HR": "GAL/HR" };
 
 const bg = () => `<rect x="${AREA.x}" y="${AREA.y}" width="${AREA.w}" height="${AREA.h}" fill="${PANEL_GRAY}"/>`;
 const box = (x: number, y: number, w: number, h: number, title: string, body = "") => groupBox({ x, y, w, h, title, body });
@@ -63,7 +66,7 @@ export const AUX_PAGES: Record<string, PageDraw> = {
     const at: [number, number, number][] = [[458, 713, 259], [458, 713, 289], [458, 713, 318], [746, 1000, 146], [746, 1000, 175], [746, 1000, 204], [746, 1000, 233]];
     TRIP_INPUTS.forEach((f, i) => {
       const [x0, x1, y] = at[i], none = !v.manual && (f.key === "cas" || f.key === "tat");
-      input += lv(x0, x1, y, TRIP_LABELS[f.key], none ? "____" : inp[f.key].toFixed(f.digits), { unit: f.unit, ink: none ? DIS_GRAY : v.manual ? CYAN : NEAR_WHITE, cur: cur(i + 1) });
+      input += lv(x0, x1, y, TRIP_LABELS[f.key], none ? "____" : inp[f.key].toFixed(f.digits), { unit: NXI_UNIT[f.unit] ?? f.unit, ink: none ? DIS_GRAY : v.manual ? CYAN : NEAR_WHITE, cur: cur(i + 1) });
     });
     input += `<path d="M728 128V375" stroke="${FRAME_GRAY}"/>`;
     const f = v.fuel, rows = (x0: number, x1: number, list: [string, string, string?, boolean?][]) =>
@@ -73,12 +76,12 @@ export const AUX_PAGES: Record<string, PageDraw> = {
     const [rise, riseU] = sun(v.sun.rise), [set, setU] = sun(v.sun.set);
     return bg() + box(164, 79, 845, 311, "Input Data", input) +
       box(164, 414, 270, 280, "Trip Stats", rows(171, 427, [
-        ["Desired Track", or(v.dtk, deg3, "___°")], ["Distance", or(v.dis, nmValue, "___._"), "NM"], ["ETE", or(h, (x) => ete(x * 3600), "__:__")],
+        ["Desired Track", or(v.dtk, deg3, "___°")], ["Distance", or(v.dis, nmValue, "___._"), "NM"], ["ETE", or(h, (x) => tripEte(x * 3600, true), "__:__")],
         ["ETA", eta, etaU], ["ESA", "____", "FT", true], ["Sunrise", rise, riseU], ["Sunset", set, setU]])) +
       box(451, 414, 269, 280, "Fuel Stats", rows(458, 713, [
-        ["Efficiency", or(f.efficiency, (x) => x.toFixed(1), "__._"), "NM/GL"], ["Total Endurance", or(f.endurance, hm, "_+__")],
-        ["Remaining Fuel", or(f.remFuel, (x) => x.toFixed(1), "__._"), "GL"], ["Remaining Endurance", or(f.remEndurance, hm, "_+__")],
-        ["Fuel Required", or(f.fuelReq, (x) => x.toFixed(1), "__._"), "GL"], ["Total Range", or(f.range, (x) => String(Math.round(x)), "___"), "NM"]])) +
+        ["Efficiency", or(f.efficiency, (x) => x.toFixed(1), "__._"), "NM/GAL"], ["Total Endurance", or(f.endurance, hm, "_+__")],
+        ["Remaining Fuel", or(f.remFuel, (x) => x.toFixed(1), "__._"), "GAL"], ["Remaining Endurance", or(f.remEndurance, hm, "_+__")],
+        ["Fuel Required", or(f.fuelReq, (x) => x.toFixed(1), "__._"), "GAL"], ["Total Range", or(f.range, (x) => String(Math.round(x)), "___"), "NM"]])) +
       box(738, 414, 269, 280, "Other Stats", rows(746, 1000, [
         ["Density Altitude", or(v.densityAlt, (x) => String(Math.round(x)), "_____"), "FT", !v.manual], ["True Airspeed", or(v.tas, (x) => String(Math.round(x)), "___"), "KT", !v.manual]]));
   },

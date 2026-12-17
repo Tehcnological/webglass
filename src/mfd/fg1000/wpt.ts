@@ -140,7 +140,7 @@ export class UserWptDraw extends PanelDraw<UserWptPage> {
         { label: v.entry.editing ? v.entry.value : p?.id ?? "______", value: v.renaming ? "RENAME" : v.refused, color: "#ffffff", cur: on(0) ? "label" : undefined },
         { label: (p?.name ?? "").toUpperCase() },
       ] },
-      { title: "REFERENCE", rows: [
+      { title: "REFERENCE WAYPOINTS", rows: [
         { label: vor ? vor.vor.id : "____", mid: vor ? brg(vor.brg) : "", value: vor ? dis(vor.dist) : "", color: "#ffffff" },
         { label: apt ? apt.id : "____", mid: fromApt ? brg(mod(fromApt.brg - s.magVar, 360)) : "", value: fromApt ? dis(fromApt.dist) : "", color: "#ffffff" },
       ] },

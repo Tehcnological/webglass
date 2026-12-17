@@ -98,6 +98,14 @@ const RESOLVED = {
   "SEM-AUX-F23": "As SEM-AUX-F22: a host dtk or ete that is not a finite number dashes DTK, TKE, ETE and ETA",
   "SEM-F2": "Classic Nearest Intersections says NONE WITHIN 200NM with none in range, Nav III p.175",
   "SEM-P5": "Timer/References speed flags: small FMS knob clockwise ON, counterclockwise OFF, Nav III p.51",
+  "SEM-AUX-F4": "Classic Trip Planning ETE from an hour in two-digit hours, HH:MM (Nav III Figure 5-104)",
+  "SEM-AUX-F5": "NXi Trip Planning ETE from an hour as H+MM (NXi Figure 5-82, 4+59)",
+  "SEM-AUX-F10": "NXi Trip Planning prints gallons as GAL, GAL/HR and NM/GAL (NXi Figure 5-82)",
+  "SEM-AUX-F25": "Classic Utility departure time in hours and minutes (Nav III Figure 1-31)",
+  "SEM-AUX-F26": "Classic Trip Planning endurance of 100 hours or more dashed, not cut short",
+  "WPT-F12": "Classic user waypoint reference box titled REFERENCE WAYPOINTS (Nav III Figure 5-45)",
+  "WPT-F13": "NXi airport page names gravel, dirt and water runways as their own surface types (NXi p.147)",
+  "WPT-F14": "NXi airport page shows WATER SURFACE for a water runway (NXi p.147)",
 };
 const out = [], missing = [];
 const seen = new Map();

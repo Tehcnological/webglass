@@ -28,6 +28,15 @@ export function ete(sec) {
     const s = Math.max(0, Math.round(sec));
     return s < 3600 ? `${Math.floor(s / 60)}:${p2(s % 60)}` : `${Math.floor(s / 3600)}:${p2(Math.floor(s / 60) % 60)}`;
 }
+/** Trip Planning ETE: minutes:seconds under an hour; from an hour, HH:MM on the Classic (Nav III Figure 5-104, 04:17)
+ * and H+MM on the NXi (NXi Figure 5-82, 4+59). */
+export function tripEte(sec, plus = false) {
+    const s = Math.max(0, Math.round(sec));
+    if (s < 3600)
+        return ete(s);
+    const [h, m] = [Math.floor(s / 3600), p2(Math.floor(s / 60) % 60)];
+    return plus ? `${h}+${m}` : `${p2(h)}:${m}`;
+}
 // Runway surfaces by NASR code. shortcut: by prefix; codes we don't know count as soft.
 const surfaceOf = (code) => (/WATER/i.test(code) ? "WATER" : /^(ASPH|CONC|PEM|BIT)/i.test(code) ? "HARD" : "SOFT");
 /** Whether an airport meets System Setup's Nearest Airports criteria. One without runway data is kept: it cannot be judged. */
