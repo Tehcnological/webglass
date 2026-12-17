@@ -6,7 +6,7 @@ import type { GpsStatusPage, SystemSetupPage, SystemStatusPage, TripPlanningPage
 import type { ScheduleField } from "../../scheduler.js";
 import { TRIP_INPUTS } from "../../mfd/aux-group.js";
 import { SETUP_FIELDS, clockText, ete, hms, setupValue, type Setup } from "../../aux-pages.js";
-import { latLon } from "../../nav.js";
+import { latLon, nmValue } from "../../nav.js";
 import { CYAN, GREEN, NEAR_WHITE, LGRAY, DIS_GRAY, PANEL_GRAY, FRAME_GRAY, TITLE_GRAY, t, groupBox, button, scrollBar, fontW, deg3 } from "../kit.js";
 import { boxMap } from "./fpl.js";
 import { AREA, esc, gaps, hi, type PageDraw } from "./page.js";
@@ -73,7 +73,7 @@ export const AUX_PAGES: Record<string, PageDraw> = {
     const [rise, riseU] = sun(v.sun.rise), [set, setU] = sun(v.sun.set);
     return bg() + box(164, 79, 845, 311, "Input Data", input) +
       box(164, 414, 270, 280, "Trip Stats", rows(171, 427, [
-        ["Desired Track", or(v.dtk, deg3, "___°")], ["Distance", or(v.dis, (x) => x.toFixed(1), "___._"), "NM"], ["ETE", or(h, (x) => ete(x * 3600), "__:__")],
+        ["Desired Track", or(v.dtk, deg3, "___°")], ["Distance", or(v.dis, nmValue, "___._"), "NM"], ["ETE", or(h, (x) => ete(x * 3600), "__:__")],
         ["ETA", eta, etaU], ["ESA", "____", "FT", true], ["Sunrise", rise, riseU], ["Sunset", set, setU]])) +
       box(451, 414, 269, 280, "Fuel Stats", rows(458, 713, [
         ["Efficiency", or(f.efficiency, (x) => x.toFixed(1), "__._"), "NM/GL"], ["Total Endurance", or(f.endurance, hm, "_+__")],

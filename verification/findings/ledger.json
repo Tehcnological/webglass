@@ -458,29 +458,6 @@
    "status": "open"
   },
   {
-   "id": "SEM-AUX-F3",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "aux-pages"
-   ],
-   "assertion": "TP-DIS-FMT",
-   "source": "Nav III p.250; NXi p.233",
-   "expected": "DIS is shown in tenths up to 99.9 and in whole units above",
-   "current": "Trip Planning DIS shows tenths above 99.9 nm (206.0NM for 206NM)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "Distance format above 99.9 nm differs",
-   "evidence": "strong: Nav III p.251",
-   "correction": "Whole units above 99.9 nm",
-   "classificationName": "Confirmed defect",
-   "feature": "aux-pages",
-   "verification": "Contract aux-pages assertion TP-DIS-FMT: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "SEM-AUX-F4",
    "profiles": [
     "classic"
@@ -1395,29 +1372,6 @@
    "status": "open"
   },
   {
-   "id": "FPL-F6",
-   "profiles": [
-    "classic",
-    "nxi"
-   ],
-   "contracts": [
-    "fpl"
-   ],
-   "assertion": "FPL-DIS-FMT",
-   "source": "Nav III Figures 5-86 (21.2NM, 102NM), 5-88 (134NM, 540NM); NXi Figures 5-47, 5-66 (243NM)",
-   "expected": "Distances in nautical miles with the NM unit: one decimal under 100 nm, whole numbers from 100 nm",
-   "current": "Distances of 100 nm and over show a decimal (204.6NM for 205NM)",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "Distances of 100 nm and over keep a decimal",
-   "evidence": "strong: Figures 5-86, 5-88",
-   "correction": "Whole numbers from 100 nm",
-   "classificationName": "Confirmed defect",
-   "feature": "fpl",
-   "verification": "Contract fpl assertion FPL-DIS-FMT: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "FPL-F7",
    "profiles": [
     "classic",
@@ -1883,6 +1837,26 @@
    "classificationName": "Confirmed defect",
    "status": "resolved",
    "resolution": "NDB frequency to one decimal on the WPT pages, Nav III Figure 5-41 (521.0)"
+  },
+  {
+   "id": "FPL-F6",
+   "classification": 1,
+   "consequence": "Distances of 100 nm and over keep a decimal",
+   "evidence": "strong: Figures 5-86, 5-88",
+   "correction": "Whole numbers from 100 nm",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Flight plan distances from 100 nm in whole miles (Nav III Figures 5-86, 5-88), both profiles' MFD"
+  },
+  {
+   "id": "SEM-AUX-F3",
+   "classification": 1,
+   "consequence": "Distance format above 99.9 nm differs",
+   "evidence": "strong: Nav III p.251",
+   "correction": "Whole units above 99.9 nm",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "Trip planning DIS in whole miles from 100 nm (Nav III p.251)"
   },
   {
    "id": "SEM-F2",

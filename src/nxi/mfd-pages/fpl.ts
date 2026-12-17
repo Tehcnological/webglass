@@ -7,7 +7,7 @@ import type { ProceduresPage } from "../../mfd/windows.js";
 import type { ChecklistPage } from "../../mfd/lst.js";
 import type { LatLon, MapGeometry, MapPoint } from "../../map.js";
 import type { MfdController } from "../../mfd-controller.js";
-import { bearingDistance, latLon, planName } from "../../nav.js";
+import { bearingDistance, latLon, nmValue, planName } from "../../nav.js";
 import { holdRow } from "../../fpl-tools.js";
 import type { Setup } from "../../aux-pages.js";
 import { fplView } from "../mfd-profile.js";
@@ -158,7 +158,7 @@ export const FPL_PAGES: Record<string, PageDraw> = {
         const flown = multi && i < v.activeLeg;
         // The active waypoint's distance is from the aircraft (a direct-to's single waypoint has no leg of its own).
         const d = view.cum ? along[i] : i === v.activeLeg && p ? bearingDistance(s.lat, s.lon, p.lat, p.lon).dist : leg.leg?.dist;
-        if (leg.leg || (!flown && d !== undefined)) [dtk, dis] = flown ? [`${blank(3)}°`, blank(4)] : [leg.leg ? deg3(leg.leg.brg - s.magVar) : "", d!.toFixed(1)];
+        if (leg.leg || (!flown && d !== undefined)) [dtk, dis] = flown ? [`${blank(3)}°`, blank(4)] : [leg.leg ? deg3(leg.leg.brg - s.magVar) : "", nmValue(d!)];
         const noAlt = flown || (multi && i === 0 && p?.type === "APT") || !!p?.departure || /^RW\d/.test(p?.id ?? "");
         if (p?.role === "MISSED") alt = p.alt ? valUnit(col.alt, y, esc(p.alt), 20, "FT", 15, NEAR_WHITE) : "";
         else if (!noAlt) alt = p?.alt ? valUnit(col.alt, y, esc(p.alt), 20, "FT", 14, ink) : valUnit(col.alt, y, blank(5), 20, "FT", 14, NEAR_WHITE);

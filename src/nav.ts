@@ -651,3 +651,5 @@ export function holdTrack(fix: LatLon, h: Hold, magVar: number, gs: number) {
 export const VOR_CLASS: Record<string, string> = { H: "HIGH ALTITUDE", L: "LOW ALTITUDE", T: "TERMINAL" };
 /** An NDB frequency in kHz to one decimal, as published values are shown (Nav III Figure 5-41: 521.0). */
 export const ndbFreq = (f: string | undefined) => (!f ? "" : /^\d+$/.test(f) ? `${f}.0` : f);
+/** A distance in nautical miles as the guides show it: tenths below 100, whole miles from 100 (Nav III p.251, Figures 5-86, 5-88). */
+export const nmValue = (d: number) => (d < 99.95 ? d.toFixed(1) : String(Math.round(d)));

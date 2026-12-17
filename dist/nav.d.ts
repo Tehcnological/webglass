@@ -414,3 +414,5 @@ export declare function holdTrack(fix: LatLon, h: Hold, magVar: number, gs: numb
 export declare const VOR_CLASS: Record<string, string>;
 /** An NDB frequency in kHz to one decimal, as published values are shown (Nav III Figure 5-41: 521.0). */
 export declare const ndbFreq: (f: string | undefined) => string;
+/** A distance in nautical miles as the guides show it: tenths below 100, whole miles from 100 (Nav III p.251, Figures 5-86, 5-88). */
+export declare const nmValue: (d: number) => string;

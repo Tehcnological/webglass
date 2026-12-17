@@ -9,6 +9,7 @@ Notable changes. The package is installed from GitHub, so a version here is the 
   - TMR/REF speed reference flags: the small FMS knob turns a flag ON clockwise and OFF counterclockwise (Nav III p.51). Every click toggled it before.
   - WPT VOR information spells the class out: LOW ALTITUDE, HIGH ALTITUDE, TERMINAL (Nav III p.178; the NXi in its mixed case, Figure 5-35). It showed the code (L).
   - WPT NDB frequencies show one decimal (Nav III Figure 5-41: 521.0).
+  - Distances of 100 nm and more read in whole miles on the flight plan pages (both profiles) and trip planning, and on the Classic MFD's other distance fields (Nav III p.251, Figures 5-86, 5-88). They kept a tenth (204.6).
   - Classic Nearest Intersections says NONE WITHIN 200NM when none is in range (Nav III p.175). It showed nothing.
 - Map declutter follows Garmin's itemized tables (Nav III Table 5-3, NXi Table 5-4) on both profiles, by owner decision, where FG1000's ConfigStore was followed before. Airports go at level 1 (was 3), and user waypoints at level 2 (were never removed). NAVAIDs and intersections that define an airway never declutter (they went at level 2). Airspace declutters by class per profile. `AIRSPACE_DECLUTTER` is exported from the map module. The guides' softkey prose contradicts their tables; this is recorded in `verification/specs/MAP-DECLUTTER.md`.
 - Classic PFD, from candidate defects found while closing verification gaps (`verification/defects/GAPS.md`, C1 to C3):

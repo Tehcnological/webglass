@@ -92,6 +92,8 @@ const RESOLVED = {
   "WPT-F8": "As SEM-F1",
   "WPT-F6": "VOR class spelled out on the WPT pages (Classic LOW ALTITUDE, NXi Low Altitude), Nav III p.178, NXi Figure 5-35",
   "WPT-F7": "NDB frequency to one decimal on the WPT pages, Nav III Figure 5-41 (521.0)",
+  "FPL-F6": "Flight plan distances from 100 nm in whole miles (Nav III Figures 5-86, 5-88), both profiles' MFD",
+  "SEM-AUX-F3": "Trip planning DIS in whole miles from 100 nm (Nav III p.251)",
   "SEM-F2": "Classic Nearest Intersections says NONE WITHIN 200NM with none in range, Nav III p.175",
   "SEM-P5": "Timer/References speed flags: small FMS knob clockwise ON, counterclockwise OFF, Nav III p.51",
 };

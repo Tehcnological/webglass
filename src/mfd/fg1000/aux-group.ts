@@ -1,7 +1,7 @@
 // The AUX pages' drawing. FG1000 has their titles and no SVG (Nasal/MFDPages/*, Copyright 2018 Stuart Buchanan,
 // GPL-2.0-or-later); they are drawn here in the approach window's style, boxes down two columns of the whole page.
 import { deg3 } from "../../page.js";
-import { latLon } from "../../nav.js";
+import { latLon, nmValue } from "../../nav.js";
 import { SETUP_FIELDS, clockText, ete, hms, setupValue, type UtilityField } from "../../aux-pages.js";
 import { PanelDraw } from "./page.js";
 import { cursorBoxes, dateText, greyBox, panelColumn, windowRect, PANEL_GREY, type PanelBox, type PanelRow } from "./panel.js";
@@ -104,7 +104,7 @@ export class TripPlanningDraw extends AuxDraw<TripPlanningPage> {
       ] },
     ], [
       { title: "TRIP STATISTICS", rows: [
-        { label: "DTK", value: or(v.dtk, deg3, "___°") }, { label: "DIS", value: or(v.dis, (x) => `${x.toFixed(1)}NM`, "___NM") },
+        { label: "DTK", value: or(v.dtk, deg3, "___°") }, { label: "DIS", value: or(v.dis, (x) => `${nmValue(x)}NM`, "___NM") },
         { label: "ETE", value: or(hours, (h) => ete(h * 3600), "__:__") }, { label: "ETA", value: or(hours, (h) => clock(now + h * 3_600_000), "__:__") },
         { label: "ESA", value: "____FT", dim: true },
         { label: "SUNRISE", value: or(sun.rise, clock, "__:__") }, { label: "SUNSET", value: or(sun.set, clock, "__:__") },

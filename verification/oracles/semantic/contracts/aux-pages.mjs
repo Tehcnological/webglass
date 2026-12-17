@@ -108,7 +108,6 @@ const NOT_OFFERED = { classic: ["XTK", "ESA", "FOD", "MSA", "TAS", "VSR"], nxi: 
 export const FINDINGS = [
   { id: "SEM-AUX-F1", assertion: "TP-SEG", field: "ahead", accept: true, text: "Trip Planning, a leg of the active plan past the active leg: statistics are for that leg alone (from its first waypoint), not from P.POS along the plan to its end" },
   { id: "SEM-AUX-F2", assertion: "TP-SEG", field: "flown", accept: true, text: "Trip Planning, a leg of the active plan already flown: statistics are shown for that leg alone instead of dashed" },
-  { id: "SEM-AUX-F3", assertion: "TP-DIS-FMT", accept: true, text: "Trip Planning DIS shows tenths above 99.9 nm (206.0NM for 206NM)" },
   { id: "SEM-AUX-F4", assertion: "TP-TIME-FMT", profiles: ["classic"], accept: true, text: "Classic Trip Planning ETE of an hour or more shows one-digit hours (1:43 for 01:43)" },
   { id: "SEM-AUX-F5", assertion: "TP-TIME-FMT", profiles: ["nxi"], accept: true, text: "NXi Trip Planning ETE of an hour or more shows H:MM (1:43) where Figure 5-82 shows H+MM (4+59)" },
   { id: "SEM-AUX-F6", assertion: "TP-ESA", waive: true, text: "Trip Planning ESA is always dashed (no grid MORA data)" },
