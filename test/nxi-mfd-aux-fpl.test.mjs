@@ -94,7 +94,9 @@ test("the flight plan's View level: Wide adds fuel, time and bearing columns, CU
   assert.ok(balanced(narrow));
   assert.match(narrow, />Approach - ILS RWY 36</);
   assert.doesNotMatch(narrow, />Fuel REM</);
-  assert.match(narrow, />\(NM\)</);
+  // Distances carry NM, as altitudes carry FT (NXi Figures 5-47, 5-66; finding FPL-F5); no (NM) under the heading.
+  assert.doesNotMatch(narrow, />\(NM\)</);
+  assert.match(narrow, /<tspan font-size="14">NM<\/tspan>/);
   // The origin and runway fix leave ALT empty; the missed approach leg shows its altitude, FT at 75%.
   assert.match(narrow, /<tspan font-size="20">6600<\/tspan><tspan font-size="15">FT/);
   assert.doesNotMatch(narrow, />1400</);

@@ -143,9 +143,12 @@ export const FPL_PAGES = {
                 continue;
             }
             const p = leg.point, active = multi && i === v.activeLeg, ink = active ? MAG : NEAR_WHITE;
-            let id, dtk = "", dis = "", alt = "", more = "";
-            if (p?.hold)
-                ({ Leg: id, DTK: dtk, DIS: dis } = holdRow(p.hold));
+            let id, dtk = "", dis = "", alt = "", more = "", disUnit = "NM";
+            if (p?.hold) {
+                ({ Leg: id, DTK: dtk, DIS: dis } = holdRow(p.hold, ""));
+                if (p.hold.distance == null)
+                    disUnit = ""; // a timed hold's turns, not a distance
+            }
             else {
                 id = esc(p ? p.id : String(leg.entry));
                 const flown = multi && i < v.activeLeg;
@@ -166,7 +169,7 @@ export const FPL_PAGES = {
                         (p ? cell(wc.brg, deg3(bearingDistance(s.lat, s.lon, p.lat, p.lon).brg - s.magVar)) : "");
                 }
             }
-            list += (cur ? hi(ix, y, id, 20) : t(ix, y, id, 20, active ? MAG : CYAN)) + t(col.dtk, y, dtk, 20, ink, "end") + t(col.dis, y, dis, 20, ink, "end") + alt + more;
+            list += (cur ? hi(ix, y, id, 20) : t(ix, y, id, 20, active ? MAG : CYAN)) + t(col.dtk, y, dtk, 20, ink, "end") + (dis ? valUnit(col.dis, y, dis, 20, disUnit, 14, ink) : "") + alt + more;
         }
         // The active leg's bracket: from the row it starts at, into the active waypoint.
         const a = v.activeLeg, rf = rowOf(a - 1), ra = rowOf(a);
@@ -184,12 +187,13 @@ export const FPL_PAGES = {
         }
         if (rows.length > N)
             list += scrollBar(1012, LIST_Y, LIST_Y + N * PITCH, top / rows.length, (top + N) / rows.length);
-        // Headers 14 white, each centered over its column's values (Figure 5-48): DTK, DIS (CUM with View > CUM) over (NM),
-        // ALT; Wide adds Fuel REM over (GAL), and ETE, ETA and BRG on the units' line.
+        // Headers 14 white, each centered over its column's values: DTK, DIS (CUM with View > CUM), ALT, the distances
+        // carrying NM as the altitudes carry FT (NXi Figures 5-47, 5-66); Wide adds Fuel REM over (GAL), and ETE, ETA and BRG
+        // on the units' line.
         const mid = (right, sample, unit = "") => +(right - (fontW(sample, 20) + fontW(unit, 14)) / 2).toFixed(1);
         const hd = (x, s1, y = 127) => t(x, y, s1, 14, "#ffffff", "middle"), un = (x, s1) => t(x, 142, s1, 11, "#ffffff", "middle");
-        const xDis = mid(col.dis, "00.0"), xFuel = mid(wc.fuel, fuelCell(fuel, ff, 0).replace("GAL", ""), "GAL");
-        const heads = hd(mid(col.dtk, "000°"), "DTK") + hd(xDis, view.cum ? "CUM" : "DIS") + un(xDis, "(NM)") + hd(mid(col.alt, "00000", "FT"), "ALT") +
+        const xDis = mid(col.dis, "00.0", "NM"), xFuel = mid(wc.fuel, fuelCell(fuel, ff, 0).replace("GAL", ""), "GAL");
+        const heads = hd(mid(col.dtk, "000°"), "DTK") + hd(xDis, view.cum ? "CUM" : "DIS") + hd(mid(col.alt, "00000", "FT"), "ALT") +
             (wide ? hd(xFuel, "Fuel REM") + un(xFuel, "(GAL)") + hd(mid(wc.ete, "00:00"), "ETE", 142) +
                 hd(mid(wc.eta, etaCell(c.now(), c.ui.setup)), "ETA", 142) + hd(mid(wc.brg, "000°"), "BRG", 142) : "");
         const planBottom = LIST_Y + N * PITCH + 8;

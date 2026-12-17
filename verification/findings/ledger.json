@@ -1061,28 +1061,6 @@
    "status": "open"
   },
   {
-   "id": "FPL-F5",
-   "profiles": [
-    "nxi"
-   ],
-   "contracts": [
-    "fpl"
-   ],
-   "assertion": "FPL-DIS-FMT",
-   "source": "Nav III Figures 5-86 (21.2NM, 102NM), 5-88 (134NM, 540NM); NXi Figures 5-47, 5-66 (243NM)",
-   "expected": "Distances in nautical miles with the NM unit: one decimal under 100 nm, whole numbers from 100 nm",
-   "current": "NXi shows distances without the NM unit, with (NM) under the column heading",
-   "handling": "accepted alternative form",
-   "classification": 1,
-   "consequence": "NXi distances without the NM unit",
-   "evidence": "strong: NXi Figure 5-66",
-   "correction": "Append NM",
-   "classificationName": "Confirmed defect",
-   "feature": "fpl",
-   "verification": "Contract fpl assertion FPL-DIS-FMT: remove the finding when corrected; the case must then pass without it",
-   "status": "open"
-  },
-  {
    "id": "FPL-F7",
    "profiles": [
     "classic",
@@ -2195,6 +2173,16 @@
    "classificationName": "Confirmed defect",
    "status": "resolved",
    "resolution": "Classic LEAN EGT and CHT readouts white, the cylinder number light blue (Nav III Figure 3-8, p.89)"
+  },
+  {
+   "id": "FPL-F5",
+   "classification": 1,
+   "consequence": "NXi distances without the NM unit",
+   "evidence": "strong: NXi Figure 5-66",
+   "correction": "Append NM",
+   "classificationName": "Confirmed defect",
+   "status": "resolved",
+   "resolution": "NXi flight plan distances carry NM (NXi Figures 5-47, 5-66); no (NM) under the heading"
   },
   {
    "id": "FPL-F11",

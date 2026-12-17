@@ -68,7 +68,6 @@ export const assertions = [
 
 export const FINDINGS = [
   { id: "FPL-F4", assertion: "FPL-ALT-FMT", accept: s => /^\d+[+-]\s*FT$/i.test(s), text: "Altitude constraints show the restriction as a sign in the text (3600+FT, 8000-FT) instead of the bar under or over the altitude" },
-  { id: "FPL-F5", assertion: "FPL-DIS-FMT", field: "unit", profiles: ["nxi"], accept: s => /^\d+(\.\d)?$/.test(s), text: "NXi shows distances without the NM unit, with (NM) under the column heading" },
   { id: "FPL-F7", assertion: "FPL-ROLE", waive: true, text: "Approach fixes show no role (iaf, faf, map, mahp) after the identifier on the MFD page (the classic PFD window shows them)" },
   { id: "FPL-F8", assertion: "FPL-ENROUTE", profiles: ["classic"], pages: ["MFD"], waive: true, text: "Classic MFD page shows no Enroute header after a departure" },
   { id: "FPL-F9", assertion: "FPL-HDR", pages: ["PFD"], waive: true, text: "The PFD window shows no procedure header rows" },

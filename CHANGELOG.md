@@ -20,6 +20,7 @@ Notable changes. The package is installed from GitHub, so a version here is the 
   - The user waypoint list shows each waypoint's comment (Nav III Figure 5-45, NXi Figure 5-39). It showed the distance.
   - Classic user waypoint page titles its reference box REFERENCE WAYPOINTS (Nav III Figure 5-45). It read REFERENCE.
   - Flight plan: the active waypoint's DIS is the distance from the aircraft on the Classic MFD page and on both PFD windows (Nav III Figures 5-56, 5-86), as the NXi MFD already showed; it was the leg's length. The PFD window reads whole miles from 100 nm.
+  - NXi flight plan distances carry NM, as altitudes carry FT (NXi Figures 5-47, 5-66). The page showed bare numbers with (NM) under the heading.
   - Flight plan: a hold defined by distance shows that distance in DIS (NXi Figure 5-70: HOLD 297° 7.0NM), on the MFD pages and PFD windows. It showed the turn direction; a timed hold still does.
   - Flight plan: the Classic MFD page dashes DTK and DIS for the From waypoint and earlier (___° ____NM, Nav III Figures 5-56, 5-86).
   - Engine strip (both profiles): a value that is not a finite number dashes its readout and draws no pointer, needle or fuel column (input validity policy). It printed Infinity or NaN, parked the pointer at a scale end, and on the NXi wrote NaN into SVG attributes. An invalid fuel flow burns nothing in the fuel calculator.
