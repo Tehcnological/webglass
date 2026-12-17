@@ -2174,6 +2174,73 @@
    "status": "open"
   },
   {
+   "id": "SEM-A1",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "afcs"
+   ],
+   "assertion": "AF-LOST",
+   "source": "Nav III p.443, Figure 7-4 (VOR in yellow); NXi p.343, Figure 7-3 (GPS in yellow); Nav III p.460 note (reversion rolls wings level)",
+   "expected": "Loss of the navigation signal reverts the lateral axis to roll hold, wings level, with a flashing yellow annunciation in the active field naming the lost mode, which stops after 10 s leaving ROL green",
+   "current": "After loss of the navigation signal the active lateral field flashes ROL in yellow, where both guides' figures show the lost mode itself in yellow (Nav III Figure 7-4: VOR; NXi Figure 7-3: GPS)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "After navigation signal loss the lateral field flashes ROL in yellow instead of the lost mode",
+   "evidence": "strong: Nav III Fig 7-4 (VOR yellow), NXi Fig 7-3 (GPS yellow)",
+   "correction": "Flash the lost mode in yellow, then the default mode",
+   "classificationName": "Confirmed defect",
+   "feature": "afcs",
+   "verification": "Contract afcs assertion AF-LOST: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-A3",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "afcs"
+   ],
+   "assertion": "AF-BARS-UNDER",
+   "source": "Nav III p.443; NXi p.343 (the 25% is this contract's tolerance for the shared apex and outlines)",
+   "expected": "The command bars do not override the aircraft symbol: they are drawn over at most 25% of either half of the symbol's yellow fill",
+   "current": "The classic command bars are drawn over the aircraft symbol where they meet it (more than half of a wing's yellow hidden with the bars a degree or two below it), where the guide says they do not override the aircraft symbol (Nav III p.443); the NXi draws the symbol on top",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Classic command bars drawn over the aircraft symbol",
+   "evidence": "strong: Nav III p.443 (the bars do not override the symbol)",
+   "correction": "Draw the aircraft symbol over the command bars",
+   "classificationName": "Confirmed defect",
+   "feature": "afcs",
+   "verification": "Contract afcs assertion AF-BARS-UNDER: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-A2",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "afcs"
+   ],
+   "assertion": "AF-VS-DIR",
+   "source": "Nav III Figures 7-2, 7-8 (VS up-arrow 500FPM); NXi Figures 7-2, 7-3, 7-8",
+   "expected": "The vertical speed reference shows its direction with an arrow (up for a climb, down for a descent) before the digits",
+   "current": "The classic vertical speed reference is a signed number (-700FPM, 500FPM) without the direction arrow the guide's figures show (Nav III Figures 7-2, 7-8: up-arrow 500FPM)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Classic VS reference is a signed number without the direction arrow",
+   "evidence": "strong: Nav III Figs 7-2, 7-8",
+   "correction": "Arrow before the digits, as the NXi draws it",
+   "classificationName": "Confirmed defect",
+   "feature": "afcs",
+   "verification": "Contract afcs assertion AF-VS-DIR: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
    "id": "SEM-F1",
    "classification": 1,
    "consequence": "Bearings read differently from the unit (25° for 025°); a misread is unlikely but the format departs from the figure",

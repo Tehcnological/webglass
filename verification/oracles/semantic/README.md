@@ -15,7 +15,7 @@ Every check passes through five separate layers:
 `harness.mjs` runs a contract over many seeds on a display, minimizes a failing scenario and reports its seed. Browser cases are in `test/browser/semantic-*.mjs`, each with its own runner page (so each stays inside the runner's time limit):
 
 ```sh
-node scripts/browser-check.mjs --browser=chromium --page=semantic-nrst.html   # also semantic-wpt, semantic-aux, semantic-pfd
+node scripts/browser-check.mjs --browser=chromium --page=semantic-nrst.html   # also semantic-wpt, -aux, -pfd, -fpl, -radios, -eis, -map, -afcs, -extract
 ```
 
 ## Registry and qualification

@@ -24,6 +24,10 @@ Where to start was decided by leverage, from the round 2b merged report: the MFD
 
 The radios contract reaches the Classic surround (35 of 99) but little of the NXi kit, and nothing in `nxi/mfd-draw.ts`, which is mostly the engine strip: no contract covers engine indications yet. The PFD's CDI and bearing-pointer checks raised `glass-pfd.ts` from 214 to 247 and `nxi/pfd-draw.ts` from 142 to 173.
 
+## Full Round 3 campaign (in progress)
+
+Started at b9b767d (every planned contract registered), inputs hash `6f0f125b7c0043b4`, 29,447 mutants in 86 files, at most 6 workers. The node phase finished: 15 shards, 06:17 to 07:11 UTC. Browser shard 1 of 7 (1,200 mutants, 5 workers) was still running when the session's background command reached its two-hour limit, and was stopped. No orphaned process was left. The finished shards are kept under `reports/campaign-6f0f125b7c0043b4/`, and a rerun with the same inputs resumes from them. Each browser shard takes more than an hour, so the remaining six or seven need a longer background limit or a run outside the session. There is no score yet: raw and approved-equivalent-adjusted scores, and the 7 runtime-error mutants, will be reported when it completes.
+
 ## Page run times
 
 Measured on this machine with the full runner (browser start included), Windows 11, Playwright engines:

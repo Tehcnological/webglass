@@ -37,4 +37,9 @@ Remove the three `src/glass-pfd.ts` regex assertions from `test/attitude-heading
 
 ## Rerun
 
-(filled in after the semantic self-test rerun)
+Commit 85172f3 (every planned contract registered, field associations tightened, observation fixes in), 2026-12-16:
+
+- Semantic self-test (`node verification/defects/run.mjs --catalog verification/defects/semantic.json --gates semantic`): clean baseline; S01 to S08 detected as intended (S06, S07, S08 by SEM-PFD); controls C01 to C04 clean; no false alarms, no errors.
+- Qualification (`qualify.mjs --mode qualify`): valid; every registered contract passes in Chromium, Firefox and WebKit (SEM-PFD 10/10 in each), with 126 recorded, unresolved findings relied on (none of them on FAIL-HDG).
+
+On this evidence the behavioral checks are qualified. Removing the three source-text assertions is the owner's decision.
