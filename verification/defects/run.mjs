@@ -73,12 +73,14 @@ const GATES = {
     const lines = r.stdout.split("\n").filter(l => /^browser:/.test(l) && !/^browser:count: 0 checks ran, \S+ declares 0$/.test(l)).map(l => l.replace(/^browser:/, ""));
     return r.status === 0 || !lines.length ? [] : lines;
   }),
-  // The trusted tree's semantic content checks (test/browser/semantic-*.html, verification/oracles/semantic/), one page each.
-  semantic: dir => ["semantic-nrst.html", "semantic-wpt.html", "semantic-aux.html", "semantic-pfd.html", "semantic-fpl.html", "semantic-radios.html"].filter(p => existsSync(join(ROOT, "test/browser", p))).flatMap(page => {
-    const r = sh(dir, process.execPath, [join(ROOT, "scripts/browser-check.mjs"), "--browser=chromium", `--policy=${join(ROOT, "verification/policy.json")}`, `--page=${page}`], 20 * 60e3);
+  // The trusted tree's semantic contract registry (verification/oracles/semantic/registry.json) through its qualifier, in
+  // gate mode: Chromium, every registered contract whose registered outcome is a clean pass, fail closed on any
+  // missing, extra or failing case.
+  semantic: dir => {
+    const r = sh(dir, process.execPath, [join(ROOT, "verification/oracles/semantic/qualify.mjs"), "--mode", "gate"], 60 * 60e3);
     if (r.error) return [`timeout or error: ${r.error.message}`];
-    return r.status === 0 ? [] : (r.stdout.split("\n").filter(l => /^browser:/.test(l)).map(l => l.replace(/^browser:/, "")) || [`exit ${r.status}`]);
-  }),
+    return r.status === 0 ? [] : (r.stdout.split("\n").filter(l => /^semantic:failed: /.test(l)).map(l => l.replace(/^semantic:/, "")).concat(r.stdout.includes("INVALID") ? ["invalid campaign"] : []) || [`exit ${r.status}`]);
+  },
 };
 
 function evaluate(defect) {

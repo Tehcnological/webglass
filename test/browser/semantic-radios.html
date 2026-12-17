@@ -15,7 +15,7 @@
   try {
     const { verify, cases } = await import("./semantic-radios.mjs");
     const rows = await verify(document.querySelector("#units"));
-    results.textContent = rows.map(({ test, error }) => (error ? "FAIL " : "PASS ") + test + (error ? "\n" + error : "")).join("\n");
+    results.textContent = rows.map(({ test, error, findings }) => (error ? "FAIL " : "PASS ") + test + (findings?.length ? " :: findings " + findings.join(",") : "") + (error ? "\n" + error : "")).join("\n");
     results.dataset.total = String(Object.keys(cases).length);
     results.dataset.status = rows.some(r => r.error) ? "failed" : "passed";
   } catch (e) {

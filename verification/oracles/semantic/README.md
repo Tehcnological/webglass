@@ -18,6 +18,23 @@ Every check passes through five separate layers:
 node scripts/browser-check.mjs --browser=chromium --page=semantic-nrst.html   # also semantic-wpt, semantic-aux, semantic-pfd
 ```
 
+## Registry and qualification
+
+`registry.json` lists every contract: its identifier, status (`registered` or `development`), contract files, case module and page, required browsers, its exact case inventory and minimum count, its requirement identifiers and evidence counts, and its registered outcome (`pass`, or `known-failures` for cases that must run and fail as recorded findings). `qualify.mjs` runs them through `scripts/browser-check.mjs` and fails closed:
+
+- a registered contract that does not run, runs zero cases, omits a registered case, runs an unregistered one, runs below its minimum, reports a case unsupported, or fails a case the registry does not list as known, fails;
+- a known failure that passes fails too, until the registry is updated;
+- a contract in `development` makes a `qualify` campaign invalid; `--mode development` leaves it out and says so;
+- cases that pass only by a recorded finding are reported as unresolved discrepancies, not as passing requirements.
+
+```sh
+node verification/oracles/semantic/qualify.mjs --mode qualify              # every contract, every required browser
+node verification/oracles/semantic/qualify.mjs --mode development --browsers chromium
+node verification/oracles/semantic/qualify.mjs --inventory --only SEM-NRST  # case names, for registering
+```
+
+The seeded-defect runner's `semantic` gate is `qualify.mjs --mode gate` (Chromium, contracts registered to pass). Optional case sets behind a query word (the AUX invalid-input cases, `?invalid`) are registered as their own contract (`SEM-AUX-INVALID`), so they cannot drop out of qualification.
+
 ## What counts as legible
 
 `observe.mjs` keeps a text run only if all of these hold. Each one closes a way to show correct data invisibly.

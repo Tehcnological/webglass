@@ -45,10 +45,11 @@ export async function evaluate({ mount, create, profile, contract, page, seeds, 
       return R;
     } finally { d.destroy(); }
   };
-  const survey = new Map();
+  const survey = new Map(), findings = new Set();
   for (const seed of seeds) {
     const sc = make(seed);
     const R = await run(sc, seed);
+    for (const f of R.findingsSeen) findings.add(f);
     if (!R.errors.length) continue;
     if (SURVEY) {
       for (const e of R.errors) { const k = e.id + ":" + (e.field ?? ""); if (!survey.has(k)) survey.set(k, { n: 0, seed, m: e.m }); survey.get(k).n++; }
@@ -59,6 +60,7 @@ export async function evaluate({ mount, create, profile, contract, page, seeds, 
     (Rs.errors.length ? Rs : R).done(`(${profile} ${page} seed ${seed}; minimized scenario ${JSON.stringify(Rs.errors.length ? small : sc)})`);
   }
   if (survey.size) throw new Error([...survey.values()].map(v => `${v.n}x seed ${v.seed}: ${v.m}`).join("\n"));
+  return findings; // the recorded findings (unresolved discrepancies) this case relied on
 }
 
 // Press the bezel softkey under a label, as a pilot does: find the label on the screen's softkey row and click the
@@ -86,7 +88,7 @@ export function verifyCases(cases) {
       if (grep && !test.includes(grep)) continue;
       const mount = document.createElement("div");
       root.replaceChildren(mount);
-      try { await fn(mount); results.push({ test }); } catch (error) { results.push({ test, error: error.stack ?? String(error) }); }
+      try { const f = await fn(mount); results.push({ test, findings: f instanceof Set ? [...f].sort() : [] }); } catch (error) { results.push({ test, error: error.stack ?? String(error) }); }
     }
     return results;
   };
