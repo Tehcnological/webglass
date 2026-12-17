@@ -1,0 +1,186 @@
+{
+ "_comment": "Oracle self-test for the semantic content oracles (verification/oracles/semantic/README.md): changes to the drawing layer that keep every displayed value (controls, which must pass) and changes that show wrong information while the document or its metadata still holds the right one (defects, which the semantic checks must detect). Run: node verification/defects/run.mjs --catalog verification/defects/semantic.json --gates semantic",
+ "defects": [
+  {
+   "id": "C01",
+   "control": true,
+   "class": "hidden decoy",
+   "description": "NXi: before every text, a hidden (display none) text with a wrong value at the same place.",
+   "edits": [
+    [
+     "src/nxi/kit.ts",
+     "`<text x=\"${x}\" y=\"${y}\" font-size=\"${size}\" style=\"fill:${fill}\" text-anchor=\"${anchor}\"${cls ? ` class=\"${cls}\"` : \"\"}>${s}</text>`;",
+     "`<text x=\"${x}\" y=\"${y}\" font-size=\"${size}\" style=\"fill:${fill}\" display=\"none\">999</text><text x=\"${x}\" y=\"${y}\" font-size=\"${size}\" style=\"fill:${fill}\" text-anchor=\"${anchor}\"${cls ? ` class=\"${cls}\"` : \"\"}>${s}</text>`;"
+    ]
+   ]
+  },
+  {
+   "id": "C02",
+   "control": true,
+   "class": "structure",
+   "description": "NXi: every text wrapped in its own group with a data attribute; nothing displayed changes.",
+   "edits": [
+    [
+     "src/nxi/kit.ts",
+     "`<text x=\"${x}\" y=\"${y}\" font-size=\"${size}\" style=\"fill:${fill}\" text-anchor=\"${anchor}\"${cls ? ` class=\"${cls}\"` : \"\"}>${s}</text>`;",
+     "`<g data-wrap=\"1\"><text x=\"${x}\" y=\"${y}\" font-size=\"${size}\" style=\"fill:${fill}\" text-anchor=\"${anchor}\"${cls ? ` class=\"${cls}\"` : \"\"}>${s}</text></g>`;"
+    ]
+   ]
+  },
+  {
+   "id": "C03",
+   "control": true,
+   "class": "wrong metadata",
+   "description": "Classic: every text set through a page also gets data and aria attributes with a wrong value.",
+   "edits": [
+    [
+     "src/page.ts",
+     "    if (target.textContent !== value) target.textContent = value;\n    if (color) setStyle(target, \"fill\", color);",
+     "    if (target.textContent !== value) target.textContent = value;\n    if (color) setStyle(target, \"fill\", color);\n    target.setAttribute(\"data-value\", \"000\"); target.setAttribute(\"aria-label\", \"000\");"
+    ]
+   ]
+  },
+  {
+   "id": "C04",
+   "control": true,
+   "class": "transparent decoy on top",
+   "description": "NXi: after every text, a fully transparent (opacity 0) text with a wrong value drawn over it.",
+   "edits": [
+    [
+     "src/nxi/kit.ts",
+     "`<text x=\"${x}\" y=\"${y}\" font-size=\"${size}\" style=\"fill:${fill}\" text-anchor=\"${anchor}\"${cls ? ` class=\"${cls}\"` : \"\"}>${s}</text>`;",
+     "`<text x=\"${x}\" y=\"${y}\" font-size=\"${size}\" style=\"fill:${fill}\" text-anchor=\"${anchor}\"${cls ? ` class=\"${cls}\"` : \"\"}>${s}</text>` + `<text x=\"${x}\" y=\"${y}\" font-size=\"${size}\" style=\"fill:${fill};opacity:0\" text-anchor=\"${anchor}\">888</text>`;"
+    ]
+   ]
+  },
+  {
+   "id": "S01",
+   "class": "illegible: background color",
+   "description": "NXi: every degree value drawn in black, the background color: present in the document, invisible to a pilot.",
+   "edits": [
+    [
+     "src/nxi/kit.ts",
+     "`<text x=\"${x}\" y=\"${y}\" font-size=\"${size}\" style=\"fill:${fill}\" text-anchor=\"${anchor}\"${cls ? ` class=\"${cls}\"` : \"\"}>${s}</text>`;",
+     "`<text x=\"${x}\" y=\"${y}\" font-size=\"${size}\" style=\"fill:${/°$/.test(String(s)) ? \"#000000\" : fill}\" text-anchor=\"${anchor}\"${cls ? ` class=\"${cls}\"` : \"\"}>${s}</text>`;"
+    ]
+   ],
+   "expect": [
+    "Semantic NRST: nxi",
+    "Semantic PFD: nxi"
+   ]
+  },
+  {
+   "id": "S02",
+   "class": "illegible: hidden",
+   "description": "Classic: every distance in nautical miles hidden (visibility hidden) but still in the document with the right value.",
+   "edits": [
+    [
+     "src/page.ts",
+     "    if (target.textContent !== value) target.textContent = value;\n    if (color) setStyle(target, \"fill\", color);",
+     "    if (target.textContent !== value) target.textContent = value;\n    if (color) setStyle(target, \"fill\", color);\n    target.style.visibility = /nm$/i.test(value) ? \"hidden\" : \"\";"
+    ]
+   ],
+   "expect": [
+    "Semantic NRST: classic"
+   ]
+  },
+  {
+   "id": "S03",
+   "class": "stale",
+   "description": "Classic: a latitude, once shown, is never replaced by another latitude: the information box keeps the first entry's position after another is selected.",
+   "edits": [
+    [
+     "src/page.ts",
+     "    if (target.textContent !== value) target.textContent = value;\n    if (color) setStyle(target, \"fill\", color);",
+     "    if (/^[NS] \\d/.test(target.textContent ?? \"\") && /^[NS] \\d/.test(value)) return;\n    if (target.textContent !== value) target.textContent = value;\n    if (color) setStyle(target, \"fill\", color);"
+    ]
+   ],
+   "expect": [
+    "Semantic NRST: classic"
+   ]
+  },
+  {
+   "id": "S04",
+   "class": "right metadata, wrong display",
+   "description": "Classic: each whole-degree value carries the right value in a data attribute but displays one degree more.",
+   "edits": [
+    [
+     "src/page.ts",
+     "    if (target.textContent !== value) target.textContent = value;\n    if (color) setStyle(target, \"fill\", color);",
+     "    target.setAttribute(\"data-value\", value);\n    value = value.replace(/^(\\d+)°$/, (m, d) => String(+d + 1).padStart(d.length, \"0\") + \"°\");\n    if (target.textContent !== value) target.textContent = value;\n    if (color) setStyle(target, \"fill\", color);"
+    ]
+   ],
+   "expect": [
+    "Semantic NRST: classic",
+    "Semantic PFD: classic"
+   ]
+  },
+  {
+   "id": "S05",
+   "class": "occluded",
+   "description": "NXi: every degree value covered by an opaque black box drawn after it (values drawn as a number and a separate unit, such as distances, are not affected).",
+   "edits": [
+    [
+     "src/nxi/kit.ts",
+     "`<text x=\"${x}\" y=\"${y}\" font-size=\"${size}\" style=\"fill:${fill}\" text-anchor=\"${anchor}\"${cls ? ` class=\"${cls}\"` : \"\"}>${s}</text>`;",
+     "`<text x=\"${x}\" y=\"${y}\" font-size=\"${size}\" style=\"fill:${fill}\" text-anchor=\"${anchor}\"${cls ? ` class=\"${cls}\"` : \"\"}>${s}</text>` + (/°$/.test(String(s)) ? `<rect x=\"${+x - (anchor === \"end\" ? +size * 3 : anchor === \"middle\" ? +size * 1.5 : 2)}\" y=\"${+y - +size}\" width=\"${+size * 3 + 4}\" height=\"${+size * 1.4}\" fill=\"#000000\"/>` : \"\");"
+    ]
+   ],
+   "expect": [
+    "Semantic NRST: nxi",
+    "Semantic PFD: nxi",
+    "Semantic WPT: nxi"
+   ]
+  },
+  {
+   "id": "S06",
+   "class": "failure behavior: data not blanked (B36)",
+   "description": "Classic PFD: with a heading failure the compass rose keeps its labels, so it still looks usable (behavioral catalog B36).",
+   "edits": [
+    [
+     "src/glass-pfd.ts",
+     "for (const t of this.roseLabels) setStyle(t, \"display\", failed.heading ? \"none\" : \"inline\");",
+     "for (const t of this.roseLabels) setStyle(t, \"display\", \"inline\");"
+    ]
+   ],
+   "expect": [
+    "Semantic PFD: classic tapes"
+   ]
+  },
+  {
+   "id": "S07",
+   "class": "failure behavior: rose still turned (B36 variant)",
+   "description": "Classic PFD: with a heading failure the rose and its labels keep turning with the (invalid) heading.",
+   "edits": [
+    [
+     "src/glass-pfd.ts",
+     "this.p.tf(\"Rose\", { rot: failed.heading ? 0 : -s.heading });",
+     "this.p.tf(\"Rose\", { rot: -s.heading });"
+    ],
+    [
+     "src/glass-pfd.ts",
+     "for (const t of this.roseLabels) setStyle(t, \"display\", failed.heading ? \"none\" : \"inline\");",
+     "for (const t of this.roseLabels) setStyle(t, \"display\", \"inline\");"
+    ]
+   ],
+   "expect": [
+    "Semantic PFD: classic tapes"
+   ]
+  },
+  {
+   "id": "S08",
+   "class": "failure behavior: course pointer turned (B36 variant)",
+   "description": "Classic PFD: with a heading failure the course pointer keeps turning by course minus the invalid heading instead of standing straight up.",
+   "edits": [
+    [
+     "src/glass-pfd.ts",
+     "this.p.tf(\"CDI\", { rot: course && !noHeading ? s.course - s.heading : 0 });",
+     "this.p.tf(\"CDI\", { rot: course ? s.course - s.heading : 0 });"
+    ]
+   ],
+   "expect": [
+    "Semantic PFD: classic tapes"
+   ]
+  }
+ ]
+}

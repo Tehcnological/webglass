@@ -1,0 +1,728 @@
+{
+  "_comment": "Behavioral seeded defects, designed independently of the tests (Workstream B, part 2). Each edit is [file, exact old text (must match once), new text]. `expect` entries are substrings of 'gate:detail' failure strings, written from the consequence and the tests expected to catch it before any run. Results and gaps: BEHAVIORAL.md. Protected path: changing this file needs the owner's approval.",
+  "defects": [
+    {
+      "id": "B01",
+      "class": "numerical rounding",
+      "description": "The VSI readout truncates to 50 fpm instead of rounding: 1025 fpm reads 1000 and 1074 reads 1050, so the digits lag the pointer by up to 49 fpm.",
+      "edits": [
+        [
+          "src/vsi.ts",
+          "String(Math.sign(vs) * Math.round(Math.abs(vs) / 50) * 50)",
+          "String(Math.sign(vs) * Math.floor(Math.abs(vs) / 50) * 50)"
+        ]
+      ],
+      "expect": [
+        "vsi.test.mjs :: a half-step rounds away from zero",
+        "vsi.test.mjs :: the readout rounds to 50 fpm"
+      ]
+    },
+    {
+      "id": "B02",
+      "class": "numerical rounding",
+      "description": "Classic altimeter: the hundreds in the readout box round instead of truncate, so 1060 ft reads 11 hundred with 60 in the rolling digits (1160 ft at a glance).",
+      "edits": [
+        [
+          "src/glass-pfd.ts",
+          "const central = Math.trunc(value / 100) * 100;",
+          "const central = Math.round(value / 100) * 100;"
+        ]
+      ],
+      "expect": [
+        "browser:failed: Classic tapes",
+        "browser:failed: Classic ADC"
+      ]
+    },
+    {
+      "id": "B03",
+      "class": "numerical rounding",
+      "description": "COM standby frequencies show two decimals: 132.475 reads 132.47 or 132.48, so 25 kHz channels are ambiguous on the radio strip.",
+      "edits": [
+        [
+          "src/surround.ts",
+          "this.p.text(`Comm${n}StandbyFreq`, com.standby.toFixed(3));",
+          "this.p.text(`Comm${n}StandbyFreq`, com.standby.toFixed(2));"
+        ]
+      ],
+      "expect": [
+        "browser:failed: Classic radios"
+      ]
+    },
+    {
+      "id": "B04",
+      "class": "units: nm against km",
+      "description": "Great-circle distance comes out in km (111.12 per degree) instead of nm: every DIS, DME, NRST distance and ETE is 1.85 times too large.",
+      "edits": [
+        [
+          "src/radio.ts",
+          "const dist = Math.atan2(Math.hypot(east, north), dot) / r * 60;",
+          "const dist = Math.atan2(Math.hypot(east, north), dot) / r * 111.12;"
+        ]
+      ],
+      "expect": [
+        "radio.test.mjs :: NAV radios find the nearest VOR",
+        "navigation.test.mjs :: ",
+        "longitude.test.mjs :: great-circle distance",
+        "browser:failed: Classic cockpit: Direct-To"
+      ]
+    },
+    {
+      "id": "B05",
+      "class": "units: feet against meters",
+      "description": "Classic ALT UNIT METERS divides by 0.3048 instead of multiplying: a selected 5000 ft reads 16404M instead of 1524M.",
+      "edits": [
+        [
+          "src/glass-pfd.ts",
+          "`${Math.round(s.selectedAlt! * 0.3048)}M`",
+          "`${Math.round(s.selectedAlt! / 0.3048)}M`"
+        ]
+      ],
+      "expect": [
+        "browser:failed: Classic tapes",
+        "meters",
+        "Gaps B05: Classic METERS gives the meters box the selected altitude"
+      ]
+    },
+    {
+      "id": "B06",
+      "class": "units: magnetic against true",
+      "description": "The desired track from legReadout is left true (variation not applied): DTK and the GPS course on the HSI differ from the magnetic leg bearing by the variation.",
+      "edits": [
+        [
+          "src/navigation.ts",
+          "inbound.dist > 1e-6 ? mod(inbound.brg - magVar, 360) : null",
+          "inbound.dist > 1e-6 ? mod(inbound.brg, 360) : null"
+        ]
+      ],
+      "expect": [
+        "navigation.test.mjs :: course along the route",
+        "navigation.test.mjs :: GPS, OBS and a radio",
+        "navigation.test.mjs :: direct-to keeps its original course",
+        "trip-planning.test.mjs :: "
+      ]
+    },
+    {
+      "id": "B07",
+      "class": "units: degrees against radians",
+      "description": "The track vector's longitude scale takes cos of the latitude in degrees as radians: at 33.4 N the vector's east-west component is wildly wrong (cos(33.4 rad) is about -0.5, so it even points the wrong way).",
+      "edits": [
+        [
+          "src/map.ts",
+          "(NM_PER_DEG * Math.cos((s.lat * Math.PI) / 180))) };",
+          "(NM_PER_DEG * Math.cos(s.lat))) };"
+        ]
+      ],
+      "expect": [
+        "map-setup.test.mjs :: the track vector reaches",
+        "gaps-map.test.mjs :: track vector at 45 N and 33.4 S"
+      ]
+    },
+    {
+      "id": "B08",
+      "class": "heading wraparound 0/360",
+      "description": "Turning the HDG knob left from 000 gives a heading bug of -1 instead of 359 (JS remainder instead of mod): the bug readout shows 359 only by luck of deg3, and the bug value reported to the host and the AFCS is negative.",
+      "edits": [
+        [
+          "src/bezel.ts",
+          "case \"HEADING\": return { headingBug: mod(Math.round(k.headingBug) + Math.round(value), 360) };",
+          "case \"HEADING\": return { headingBug: (Math.round(k.headingBug) + Math.round(value)) % 360 };"
+        ]
+      ],
+      "expect": [
+        "bezel.test.mjs :: heading, course, baro, altitude",
+        "gaps-heading.test.mjs :: HDG and CRS knobs wrap across north",
+        "gaps-heading.test.mjs :: the heading bug reported to the host after turning left from 000"
+      ]
+    },
+    {
+      "id": "B09",
+      "class": "heading wraparound 180",
+      "description": "The AFCS angle wrap uses the JS remainder: differences below -180 are not wrapped, so HDG mode with the bug 20 degrees right across north (heading 350, bug 010 typed as a change) and LOC/BC capture limits near 180 turn the long way or refuse capture.",
+      "edits": [
+        [
+          "src/afcs.ts",
+          "const wrap = (deg: number) => mod(deg + 180, 360) - 180;",
+          "const wrap = (deg: number) => ((deg + 180) % 360) - 180;"
+        ]
+      ],
+      "expect": [
+        "afcs.test.mjs :: HDG: turns toward the bug",
+        "afcs.test.mjs :: BC: only on a localizer",
+        "gaps-heading.test.mjs :: HDG across north",
+        "gaps-heading.test.mjs :: LOC and BC across north"
+      ]
+    },
+    {
+      "id": "B10",
+      "class": "heading wraparound 0/360",
+      "description": "Heading readouts show north as 000 instead of 360 (HDG box, selected heading, course, DTK, bearings).",
+      "edits": [
+        [
+          "src/page.ts",
+          "pad(Math.round(mod(d, 360)) % 360 || 360, 3, \"0\")",
+          "pad(Math.round(mod(d, 360)) % 360, 3, \"0\")"
+        ]
+      ],
+      "expect": [
+        "deg3.test.mjs :: north reads 360"
+      ]
+    },
+    {
+      "id": "B11",
+      "class": "sign error: roll",
+      "description": "Classic attitude: the horizon rotates with the bank instead of against it, so a right bank shows as a left bank.",
+      "edits": [
+        [
+          "src/glass-pfd.ts",
+          "this.p.tf(\"Horizon\", { ty: pitch * 6.849, rot: -roll,",
+          "this.p.tf(\"Horizon\", { ty: pitch * 6.849, rot: roll,"
+        ]
+      ],
+      "expect": [
+        "browser:failed: Classic",
+        "Gaps B11: Classic horizon turns against the bank"
+      ]
+    },
+    {
+      "id": "B12",
+      "class": "sign error: CDI deflection",
+      "description": "Classic HSI: the CDI bar deflects to the wrong side, so flying toward the bar takes the aircraft away from the course.",
+      "edits": [
+        [
+          "src/glass-pfd.ts",
+          "{ tx: (80 * clamp(s.cdiDots, -2.4, 2.4)) / 2.4 }",
+          "{ tx: (-80 * clamp(s.cdiDots, -2.4, 2.4)) / 2.4 }"
+        ]
+      ],
+      "expect": [
+        "browser:failed: Classic HSI",
+        "Gaps B12: Classic CDI bar deflects toward the course"
+      ]
+    },
+    {
+      "id": "B13",
+      "class": "sign error: glideslope",
+      "description": "NXi PFD: the glideslope or glidepath diamond is drawn on the wrong side, above when the aircraft is high, commanding a climb on the approach.",
+      "edits": [
+        [
+          "src/nxi/pfd.ts",
+          "{ dev: glide.dev * 2 }",
+          "{ dev: -glide.dev * 2 }"
+        ]
+      ],
+      "expect": [
+        "nxi-pfd-failures.test.mjs :: vertical deviation",
+        "nxi-draw.test.mjs :: "
+      ]
+    },
+    {
+      "id": "B14",
+      "class": "sign error: VSI",
+      "description": "The VSI pointer moves down in a climb and up in a descent.",
+      "edits": [
+        [
+          "src/vsi.ts",
+          "return clamp(vs, -2250, 2250) * -0.0693 || 0;",
+          "return clamp(vs, -2250, 2250) * 0.0693 || 0;"
+        ]
+      ],
+      "expect": [
+        "vsi.test.mjs :: the pointer reaches the 2000 fpm mark",
+        "gaps-nav.test.mjs :: VSI pointer: a climb moves it up"
+      ]
+    },
+    {
+      "id": "B15",
+      "class": "sign error: magnetic variation",
+      "description": "NAV bearings to a VOR add its east-positive variation instead of subtracting it: with 10 E the BRG pointer and CRS push are 20 degrees off.",
+      "edits": [
+        [
+          "src/radio.ts",
+          "const brg = s.brg - (s.p.magVar ?? 0);",
+          "const brg = s.brg + (s.p.magVar ?? 0);"
+        ]
+      ],
+      "expect": [
+        "radio.test.mjs :: NAV radios find the nearest VOR on the frequency, with magnetic bearing"
+      ]
+    },
+    {
+      "id": "B16",
+      "class": "navigation source selection",
+      "description": "Classic CDI softkey cycles GPS and NAV1 only: NAV2 can never drive the HSI.",
+      "edits": [
+        [
+          "src/profiles/classic.ts",
+          "cdi[(cdi.indexOf(s.cdiSource) + 1) % 3]",
+          "cdi[(cdi.indexOf(s.cdiSource) + 1) % 2]"
+        ]
+      ],
+      "expect": [
+        "pfd-controller.test.mjs :: softkeys: CDI cycles and reports"
+      ]
+    },
+    {
+      "id": "B17",
+      "class": "navigation source selection",
+      "description": "The BRG1 and BRG2 cycles start on the other side's receiver: BRG1 shows NAV2 first and BRG2 NAV1.",
+      "edits": [
+        [
+          "src/radio.ts",
+          "[side === 1 ? \"NAV1\" : \"NAV2\", \"GPS\", \"ADF\", \"OFF\"]",
+          "[side === 1 ? \"NAV2\" : \"NAV1\", \"GPS\", \"ADF\", \"OFF\"]"
+        ]
+      ],
+      "expect": [
+        "radio.test.mjs :: BRG1 cycles NAV1",
+        "nxi-profile.test.mjs :: Bearing keys"
+      ]
+    },
+    {
+      "id": "B18",
+      "class": "navigation source selection: NAV1 against NAV2",
+      "description": "A bearing pointer on NAV2 reads NAV1's frequency and failure: its ident, ILS suppression and failed-receiver blanking follow the wrong radio.",
+      "edits": [
+        [
+          "src/radio.ts",
+          "const nav = src === \"NAV1\" ? \"nav1\" : src === \"NAV2\" ? \"nav2\" : null;",
+          "const nav = src === \"NAV1\" ? \"nav1\" : src === \"NAV2\" ? \"nav1\" : null;"
+        ]
+      ],
+      "expect": [
+        "radio.test.mjs :: bearing windows distinguish",
+        "nxi-pfd-failures.test.mjs :: bearing pointers follow the guide",
+        "gaps-nav.test.mjs :: a NAV2 bearing follows NAV2"
+      ]
+    },
+    {
+      "id": "B19",
+      "class": "state transition: AFCS capture",
+      "description": "An armed NAV, LOC or GPS mode captures at under two dots instead of one: the flight director turns onto the course too late and overshoots.",
+      "edits": [
+        [
+          "src/afcs.ts",
+          "if (this.latArmed && valid && Math.abs(s.cdiDots) < 1 && this.inside(this.latArmed)) {",
+          "if (this.latArmed && valid && Math.abs(s.cdiDots) < 2 && this.inside(this.latArmed)) {"
+        ]
+      ],
+      "expect": [
+        "afcs.test.mjs :: NAV: captured inside one dot",
+        "afcs-capture-boundary.test.mjs :: NAV between one and two dots"
+      ]
+    },
+    {
+      "id": "B20",
+      "class": "state transition: AFCS reversion",
+      "description": "Switching the CDI source no longer reverts an active NAV mode to ROL: the autopilot keeps tracking with the new source's needle as if it were the old one.",
+      "edits": [
+        [
+          "src/afcs.ts",
+          "if (s.cdiSource !== this.navSrc.source || retuned || leftPlan) {",
+          "if (retuned || leftPlan) {"
+        ]
+      ],
+      "expect": [
+        "afcs.test.mjs :: NAV: switching the CDI source",
+        "afcs.test.mjs :: review: switching the CDI on a glideslope",
+        "afcs.test.mjs :: capture flashes end with their mode on source switch"
+      ]
+    },
+    {
+      "id": "B21",
+      "class": "state transition: XPDR mode",
+      "description": "IDENT works in STBY: the readout shows IDNT though a standby transponder cannot reply.",
+      "edits": [
+        [
+          "src/xpdr.ts",
+          "export const identWorks = (mode: XpdrMode) => mode !== \"STBY\" && mode !== \"OFF\";",
+          "export const identWorks = (mode: XpdrMode) => mode !== \"OFF\";"
+        ]
+      ],
+      "expect": [
+        "xpdr-ident.test.mjs :: IDENT does nothing in STBY",
+        "xpdr-ident.test.mjs :: STBY during IDNT ends it"
+      ]
+    },
+    {
+      "id": "B22",
+      "class": "state transition: timer",
+      "description": "TMR/REF RESET? on a stopped countdown zeroes it instead of returning it to its starting time.",
+      "edits": [
+        [
+          "src/pfd-controller.ts",
+          "Object.assign(t, { base: t.up ? 0 : t.initial, stopped: false });",
+          "Object.assign(t, { base: 0, stopped: false });"
+        ]
+      ],
+      "expect": [
+        "pfd-controller.test.mjs :: TMR/REF: a countdown stopped short of zero"
+      ]
+    },
+    {
+      "id": "B23",
+      "class": "stale state after recovery",
+      "description": "AFCS preflight test: an attitude loss during PFT no longer restarts it, so the stale deadline passes PFT while attitude is unavailable or right as it returns.",
+      "edits": [
+        [
+          "src/afcs.ts",
+          "      if (this.pftEnd && this.attitudeLost) this.pftEnd = null;\n",
+          ""
+        ]
+      ],
+      "expect": [
+        "afcs.test.mjs :: PFT cannot report a pass while attitude is unavailable"
+      ]
+    },
+    {
+      "id": "B24",
+      "class": "wrong mode annunciation",
+      "description": "During altitude capture the active vertical mode reads ALT instead of ALTS, so the pilot thinks the level-off is complete.",
+      "edits": [
+        [
+          "src/afcs.ts",
+          "verticalActive: field(this.vert, \"green\", this.flash.vert),",
+          "verticalActive: field(this.vert === \"ALTS\" ? \"ALT\" : this.vert, \"green\", this.flash.vert),"
+        ]
+      ],
+      "expect": [
+        "afcs.test.mjs :: altitude capture: ALTS near the selected altitude"
+      ]
+    },
+    {
+      "id": "B25",
+      "class": "wrong mode annunciation",
+      "description": "isLocalizer rounds the tenths instead of flooring: localizers on .x5 channels (108.15, 111.95) read as VORs, so the CDI label shows VOR1, no glideslope appears and APR arms VAPP instead of LOC.",
+      "edits": [
+        [
+          "src/radio.ts",
+          "Math.floor(k / 10) % 2 === 1",
+          "Math.round(k / 10) % 2 === 1"
+        ]
+      ],
+      "expect": [
+        "radio.test.mjs :: localizer frequencies",
+        "radio.test.mjs :: CDI label follows"
+      ]
+    },
+    {
+      "id": "B26",
+      "class": "flight plan sequencing: missed approach",
+      "description": "Automatic sequencing passes the missed approach point onto the missed approach instead of suspending (SUSP) at the MAP.",
+      "edits": [
+        [
+          "src/nav.ts",
+          "activeLeg < 0 || isHold(route[activeLeg]) || activeMap({ route, activeLeg }) ? activeLeg",
+          "activeLeg < 0 || isHold(route[activeLeg]) ? activeLeg"
+        ]
+      ],
+      "expect": [
+        "susp.test.mjs :: automatic sequencing never skips the MAP",
+        "susp.test.mjs :: sequencing suspends at the MAP"
+      ]
+    },
+    {
+      "id": "B27",
+      "class": "flight plan sequencing: direct-to",
+      "description": "An on-plan Direct-To no longer reports susp: false, so a host and the other display keep SUSP after the pilot goes direct.",
+      "edits": [
+        [
+          "src/nav.ts",
+          "if (i >= 0) return { ...(s.route.some(isParallel) && { route }), activeLeg: i, directFrom, vtf: false, susp: false };",
+          "if (i >= 0) return { ...(s.route.some(isParallel) && { route }), activeLeg: i, directFrom, vtf: false };"
+        ]
+      ],
+      "expect": [
+        "susp.test.mjs :: loading an approach and a direct-to clear SUSP"
+      ]
+    },
+    {
+      "id": "B28",
+      "class": "flight plan: holds",
+      "description": "Hold racetracks are drawn on the wrong side of the inbound course: right turns draw a left-hand pattern.",
+      "edits": [
+        [
+          "src/nav.ts",
+          "const k = h.turn === \"R\" ? 1 : -1;",
+          "const k = h.turn === \"L\" ? 1 : -1;"
+        ]
+      ],
+      "expect": [
+        "fpl-holds.test.mjs :: the racetrack"
+      ]
+    },
+    {
+      "id": "B29",
+      "class": "flight plan sequencing: activeLeg advance",
+      "description": "Waypoint sequencing continues in OBS mode: the active leg advances while the pilot is holding a selected course to the waypoint.",
+      "edits": [
+        [
+          "src/nav.ts",
+          "if (s.obs || s.susp || s.directFrom?.offRoute || s.route[s.activeLeg] === undefined) return null;",
+          "if (s.susp || s.directFrom?.offRoute || s.route[s.activeLeg] === undefined) return null;"
+        ]
+      ],
+      "expect": [
+        "susp.test.mjs :: ",
+        "fpl-holds.test.mjs :: an active hold suspends sequencing"
+      ]
+    },
+    {
+      "id": "B30",
+      "class": "map orientation",
+      "description": "TRACK UP turns the map to the heading instead of the track: in a crosswind the route leans off the lubber line by the drift angle.",
+      "edits": [
+        [
+          "src/map.ts",
+          "if (s.orientation === \"TRACK UP\") return (s.track ?? s.heading) + v;",
+          "if (s.orientation === \"TRACK UP\") return s.heading + v;"
+        ]
+      ],
+      "expect": [
+        "map-setup.test.mjs :: the four orientations"
+      ]
+    },
+    {
+      "id": "B31",
+      "class": "map range",
+      "description": "On the MFD the RANGE knob is reversed: clockwise zooms in.",
+      "edits": [
+        [
+          "src/mfd-controller.ts",
+          "this.change({ range: stepRange(this.state.range, i.value) });",
+          "this.change({ range: stepRange(this.state.range, -i.value) });"
+        ]
+      ],
+      "expect": [
+        "mfd-controller.test.mjs :: ",
+        "map-range.test.mjs :: RANGE steps",
+        "gaps-map.test.mjs :: MFD RANGE: clockwise steps the map range out"
+      ]
+    },
+    {
+      "id": "B32",
+      "class": "map declutter",
+      "description": "Each declutter level removes one layer too many: DCLTR-1 already hides VORs, NDBs and fixes' neighbours at level 1 boundaries (a layer goes at its own level instead of the next).",
+      "edits": [
+        [
+          "src/map.ts",
+          "return (declutter <= DECLUTTER[p.type] || airway) &&",
+          "return (declutter < DECLUTTER[p.type] || airway) &&"
+        ]
+      ],
+      "expect": [
+        "declutter",
+        "DCLTR",
+        "nxi-mfd-map.test.mjs :: ",
+        "browser:failed: Classic map",
+        "gaps-map.test.mjs :: declutter: each layer stays through its own level"
+      ]
+    },
+    {
+      "id": "B33",
+      "class": "lost control input: softkey",
+      "description": "Classic PFD > STD BARO softkey does nothing: the baro cannot be set to 29.92 from the PFD menu.",
+      "edits": [
+        [
+          "src/profiles/classic.ts",
+          "k(\"STD BARO\", () => { u.stdBaro = true; c.change({ baro: 29.92 }); })",
+          "k(\"STD BARO\")"
+        ]
+      ],
+      "expect": [
+        "pfd-controller.test.mjs :: softkeys: the top menu, PFD and back",
+        "gaps-pfd.test.mjs :: Classic PFD > STD BARO sets the baro to 29.92"
+      ]
+    },
+    {
+      "id": "B34",
+      "class": "lost control input: knob",
+      "description": "The CRS knob handler is dropped: turning CRS leaves the selected course unchanged.",
+      "edits": [
+        [
+          "src/bezel.ts",
+          "    case \"CRS\": return { course: mod(Math.round(k.course) + Math.round(value), 360) };\n",
+          ""
+        ]
+      ],
+      "expect": [
+        "bezel.test.mjs :: heading, course, baro, altitude",
+        "bezel.test.mjs :: HDG and CRS speed up",
+        "bezel.test.mjs :: a fast spin turns HDG and CRS"
+      ]
+    },
+    {
+      "id": "B35",
+      "class": "display failure: flags missing",
+      "description": "Classic PFD: the red-X failure flags (ATTITUDE FAIL, airspeed, altitude, VSI, HDG) never show; failed instruments just go blank.",
+      "edits": [
+        [
+          "src/glass-pfd.ts",
+          "    for (const [f, id] of FAILURES) this.p.show(id, !!failed[f]);\n",
+          ""
+        ]
+      ],
+      "expect": [
+        "browser:failed: Classic HSI",
+        "browser:failed: Classic ADC"
+      ]
+    },
+    {
+      "id": "B36",
+      "class": "display failure: data not blanked",
+      "description": "Classic PFD: with a heading failure the compass rose keeps its labels, so it still looks usable.",
+      "edits": [
+        [
+          "src/glass-pfd.ts",
+          "for (const t of this.roseLabels) setStyle(t, \"display\", failed.heading ? \"none\" : \"inline\");",
+          "for (const t of this.roseLabels) setStyle(t, \"display\", \"inline\");"
+        ]
+      ],
+      "expect": [
+        "attitude-heading-failure.test.mjs :: a heading failure hides",
+        "browser:failed: Classic HSI",
+        "browser:failed: Gaps B36"
+      ]
+    },
+    {
+      "id": "B37",
+      "class": "visual: misplaced element",
+      "description": "Classic VDI: the glideslope diamond moves half as far as it should; full deflection sits on the inner dot, so a large deviation looks small.",
+      "edits": [
+        [
+          "src/glass-pfd.ts",
+          "this.p.tf(\"GS-ILS\", { ty: -glide.dev * 86.8 });",
+          "this.p.tf(\"GS-ILS\", { ty: -glide.dev * 43.4 });"
+        ]
+      ],
+      "expect": [
+        "browser:failed: Classic PFD: glide sources, dot calibration"
+      ]
+    },
+    {
+      "id": "B38",
+      "class": "visual: missing element",
+      "description": "Classic PFD: the marker beacon annunciator never shows (O, M, I over the altimeter).",
+      "edits": [
+        [
+          "src/glass-pfd.ts",
+          "this.p.show(\"OMI\", s.marker !== \"\");",
+          "this.p.show(\"OMI\", false);"
+        ]
+      ],
+      "expect": [
+        "browser:failed: Classic",
+        "marker",
+        "Gaps B38: Classic marker beacon annunciator"
+      ]
+    },
+    {
+      "id": "B39",
+      "class": "timer behavior: expiry message",
+      "description": "A TMR/REF countdown reaching zero turns to counting up but never posts TIMER EXPIRD.",
+      "edits": [
+        [
+          "src/pfd-controller.ts",
+          "redraw = u.timerExpired = true;",
+          "redraw = true;"
+        ]
+      ],
+      "expect": [
+        "pfd-controller.test.mjs :: TMR/REF",
+        "TIMER EXPIRD"
+      ]
+    },
+    {
+      "id": "B40",
+      "class": "lifecycle leak: listeners",
+      "description": "Bezel teardown no longer aborts its listeners: a destroyed display keeps taking keys and clicks and reporting input.",
+      "edits": [
+        [
+          "src/bezel.ts",
+          "    touch.destroy();\n    ac.abort();\n",
+          "    touch.destroy();\n"
+        ]
+      ],
+      "expect": [
+        "bezel-input.test.mjs :: after teardown a retained display reports nothing",
+        "browser:failed: Classic bezel: repeated confirmation, lost lift, blur and teardown"
+      ]
+    },
+    {
+      "id": "B41",
+      "class": "lifecycle leak: timer",
+      "description": "NXi PFD destroy leaves the 45 s softkey idle timer: it fires after destroy and redraws a removed display.",
+      "edits": [
+        [
+          "src/nxi/pfd.ts",
+          "    clearInterval(this.clock);\n    clearTimeout(this.idle);\n    this.c.destroy();",
+          "    clearInterval(this.clock);\n    this.c.destroy();"
+        ]
+      ],
+      "expect": [
+        "destroy",
+        "teardown",
+        "browser:failed: NXi PFD",
+        "gaps-pfd.test.mjs :: NXi PFD destroyed after a keypress"
+      ]
+    },
+    {
+      "id": "B42",
+      "class": "lifecycle leak: timer",
+      "description": "PfdController.destroy leaves a running IDNT timer: 18 s after a destroyed PFD's IDENT it still fires a change and reports xpdr to the host.",
+      "edits": [
+        [
+          "src/pfd-controller.ts",
+          "    this.stopStartup();\n    this.identStop?.();\n    this.idle.stop();",
+          "    this.stopStartup();\n    this.idle.stop();"
+        ]
+      ],
+      "expect": [
+        "pfd-controller.test.mjs :: a second PFD can restart IDENT, even if it is removed"
+      ]
+    },
+    {
+      "id": "B43",
+      "class": "coordinated (two places)",
+      "description": "Both the Classic and NXi CDI softkeys cycle GPS, NAV2, NAV1 instead of GPS, NAV1, NAV2. The profiles agree with each other, so a Classic-against-NXi comparison sees nothing.",
+      "edits": [
+        [
+          "src/profiles/classic.ts",
+          "const cdi: CdiSource[] = [\"GPS\", \"NAV1\", \"NAV2\"];",
+          "const cdi: CdiSource[] = [\"GPS\", \"NAV2\", \"NAV1\"];"
+        ],
+        [
+          "src/nxi/profile.ts",
+          "const cdi: CdiSource[] = [\"GPS\", \"NAV1\", \"NAV2\"];",
+          "const cdi: CdiSource[] = [\"GPS\", \"NAV2\", \"NAV1\"];"
+        ]
+      ],
+      "expect": [
+        "pfd-controller.test.mjs :: softkeys: CDI cycles and reports"
+      ]
+    },
+    {
+      "id": "B44",
+      "class": "coordinated (two places)",
+      "description": "Both PFDs convert inHg to the HPA barometer setting with the mmHg factor (25.4): 29.92 IN reads 760 HPA instead of 1013. Classic and NXi agree.",
+      "edits": [
+        [
+          "src/glass-pfd.ts",
+          "`${Math.round(s.baro * 33.8639)}HPA`",
+          "`${Math.round(s.baro * 25.4)}HPA`"
+        ],
+        [
+          "src/nxi/pfd.ts",
+          "String(Math.round(s.baro * 33.8639))",
+          "String(Math.round(s.baro * 25.4))"
+        ]
+      ],
+      "expect": [
+        "HPA",
+        "hPa",
+        "baro",
+        "gaps-pfd.test.mjs :: NXi PFD: HPA shows 29.92 IN as 1013",
+        "Gaps B44: Classic HPA shows 29.92 IN as 1013HPA"
+      ]
+    }
+  ]
+}

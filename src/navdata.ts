@@ -1,4 +1,4 @@
-// FAA NASR and CIFP data (public domain) as glass-cockpit-web takes it: the NASR and CIFP records, the transformations
+// FAA NASR and CIFP data (public domain) as WebGlass takes it: the NASR and CIFP records, the transformations
 // from the FAA's files to them, and `near`, which picks what a map needs. Build-time code, moved here from instrumentready.com
 // on 2026-11-07; no display imports it. The host downloads and unpacks the files. Not for navigation.
 import type { Airport, ProcLeg, Procedure, Station } from "./nav.js";
@@ -69,7 +69,7 @@ function pointsOf(data: Nasr): Map<string, MapPoint> {
 }
 
 /**
- * Map points, airspace, airports, frequencies, procedures (approaches, SIDs and STARs) and airways near a position, in the shapes glass-cockpit-web
+ * Map points, airspace, airports, frequencies, procedures (approaches, SIDs and STARs) and airways near a position, in the shapes WebGlass
  * takes. An airway comes as the run of its segments within range, whole, and its points outside range join `points`.
  */
 export function near(data: Nasr, cifp: Cifp, lat: number, lon: number, range: number) {
@@ -246,14 +246,14 @@ export function buildNasr(cycle: string, csv: NasrCsv, airspace: Nasr["airspace"
   const vhf = (f: string) => Number(f) >= 118 && Number(f) < 137;
   const magVar = (v: string, hemis: string) => (Number(v) || 0) * (hemis === "W" ? -1 : 1);
 
-  // Navaids: VORs and NDBs, in service. Service volume as the G1000 names it.
+  // Navaids: VORs and NDBs, in service. Service volume as the G1000 names it, from the last letter of ALT_CODE: T, L, H, VL, VH.
   const NAV_TYPES: Record<string, "VOR" | "NDB"> = { VOR: "VOR", "VOR/DME": "VOR", VORTAC: "VOR", NDB: "NDB", "NDB/DME": "NDB" };
   const CLASS: Record<string, string> = { H: "HIGH ALT", L: "LOW ALT", T: "TERMINAL" };
   const navRows = csv.NAV_BASE;
   const navaids: Nasr["navaids"] = navRows
     .filter((r) => NAV_TYPES[r.NAV_TYPE] && r.NAV_STATUS.startsWith("OPERATIONAL"))
     .map((r) => [r.NAV_ID, NAV_TYPES[r.NAV_TYPE], round(r.LAT_DECIMAL), round(r.LONG_DECIMAL), Number(r.FREQ), r.NAME, r.NAV_TYPE,
-      r.CITY, r.STATE_CODE, magVar(r.MAG_VARN, r.MAG_VARN_HEMIS), CLASS[r.ALT_CODE?.[1]] ?? ""]);
+      r.CITY, r.STATE_CODE, magVar(r.MAG_VARN, r.MAG_VARN_HEMIS), CLASS[r.ALT_CODE?.at(-1) ?? ""] ?? ""]);
 
   const fixes: Nasr["fixes"] = csv.FIX_BASE.map((r) => [r.FIX_ID, round(r.LAT_DECIMAL), round(r.LONG_DECIMAL), r.STATE_CODE]);
 

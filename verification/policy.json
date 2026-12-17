@@ -1,0 +1,83 @@
+{
+  "_comment": "Protected verification policy. The Integrity workflow reads the BASE revision's copy of this file to judge a pull request. Any change to it, or to a protected path, needs the owner's approval (see verification/README.md, Integrity). Thresholds under a 'min' key may only rise and under a 'max' key may only fall.",
+  "version": 1,
+  "baseline_commit": "8948fb012c0f30c8c4f8289b4727938f87ce1900",
+  "reference": {
+    "repo": "Tehcnological/sentry-bridge",
+    "pr": 42,
+    "commit": "a9cf0804db421da99307f2c026e99de704bb3ced"
+  },
+  "owner": "Tehcnological",
+  "node_test_files": [
+    "test/*.test.mjs",
+    "verification/checks/**/*.test.mjs"
+  ],
+  "test_files": [
+    "test/*.test.mjs",
+    "verification/checks/**/*.mjs",
+    "test/browser/*.mjs"
+  ],
+  "protected_paths": [
+    ".github/**",
+    "verification/policy.json",
+    "verification/run.mjs",
+    "verification/integrity/**",
+    "verification/defects/**",
+    "verification/mutation/**",
+    "verification/oracles/**",
+    "verification/vectors/**",
+    "verification/sources.json",
+    "verification/requirements.json",
+    "verification/adjudications.json",
+    "test/fixtures/**",
+    "test/browser/index.html",
+    "bench/bench.mjs",
+    "bench/index.html",
+    "scripts/bench.mjs",
+    "scripts/browser-check.mjs",
+    "verification/reporter.mjs",
+    "scripts/serve.mjs",
+    "verification/harden.mjs",
+    "test/browser/*.html",
+    "bench/fixtures/**",
+    "scripts/nasr-fixture.mjs",
+    "scripts/profile.mjs"
+  ],
+  "allowed_skips": [],
+  "thresholds": {
+    "tests": {
+      "min": 696
+    },
+    "browser_checks": {
+      "min": 23
+    },
+    "performance": {
+      "max": {
+        "idle_mutation_records_per_frame_p50": {
+          "classic": 0,
+          "nxi": 0
+        }
+      }
+    }
+  },
+  "targets": {
+    "_comment": "Engineering objectives from the directive. Reported, not yet enforced; they become thresholds only with the owner's approval.",
+    "mutation_score": {
+      "critical": 0.95,
+      "overall": 0.9
+    },
+    "frame_ms_p95": 16.7,
+    "render_cpu_ms_p95_dual": 8,
+    "input_latency_ms_p95": 33,
+    "idle_mutation_records_per_frame": 0
+  },
+  "approval_command": "/approve-verification <head-sha>",
+  "unsupported_capabilities": {
+    "_comment": "Platform features an engine lacks, so the browser checks that need them report UNSUPPORTED there instead of PASS. Each entry cites its evidence in verification/BROWSERS.md. Failures are never listed here.",
+    "chromium": [],
+    "firefox": [
+      "OfflineAudioContext.suspend"
+    ],
+    "webkit": []
+  }
+}

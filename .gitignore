@@ -1,1 +1,8 @@
 node_modules/
+verification/reports/
+.stryker-tmp*/
+verification/mutation/reports/mutation*.json
+verification/mutation/reports/stryker-*incremental.json
+verification/mutation/reports/campaign-*/
+verification/mutation/reports/stryker-incremental-browser.json
+verification/mutation/reports/targeted*/

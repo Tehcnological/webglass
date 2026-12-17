@@ -1,0 +1,210 @@
+{
+  "defects": [
+    {
+      "id": "H3-01",
+      "class": "missed-span / off-by-one",
+      "description": "AUX - TRIP PLANNING's REM row leaves out the leg the aircraft is flying: the remaining distance covers only the legs after the active waypoint, so it reads short (and blank on the last leg).",
+      "edits": [
+        [
+          "src/trip-planning.ts",
+          "for (let i = s.activeLeg; i < s.route.length; i++) {",
+          "for (let i = s.activeLeg + 1; i < s.route.length; i++) {"
+        ]
+      ]
+    },
+    {
+      "id": "H3-02",
+      "class": "stale state",
+      "description": "AUX - UTILITY scheduler: after CLR clears one message's text, moving the cursor to another message and pressing ENT blanks that other message entirely (text, type and time) instead of moving on.",
+      "edits": [
+        [
+          "src/scheduler.ts",
+          "[this.i, this.f, this.editing, this.cleared] = [i, f, null, null];",
+          "[this.i, this.f, this.editing] = [i, f, null];"
+        ]
+      ],
+      "expect": [
+        "gaps-holdout-3.test.mjs :: H3-02"
+      ]
+    },
+    {
+      "id": "H3-03",
+      "class": "missed reset",
+      "description": "LST - CHECKLIST: pressing EMERGCY while the cursor is on NEXT CHECKLIST opens the emergency checklist with the cursor still on NEXT, so ENT jumps to the following checklist instead of checking the first emergency item.",
+      "edits": [
+        [
+          "src/mfd/lst.ts",
+          "if (i >= 0) [this.ci, this.sel, this.next] = [i, 0, false];",
+          "if (i >= 0) [this.ci, this.sel] = [i, 0];"
+        ]
+      ],
+      "expect": [
+        "gaps-holdout-3.test.mjs :: H3-03"
+      ]
+    },
+    {
+      "id": "H3-04",
+      "class": "missed update",
+      "description": "Renaming a user waypoint that has a hold in the flight plan renames the plan's plain entry but not the hold: the hold keeps the old name and no longer matches any waypoint.",
+      "edits": [
+        [
+          "src/user-wpt.ts",
+          ": isHold(r) && r.id === from ? { ...r, id: to } : r);",
+          ": r);"
+        ]
+      ]
+    },
+    {
+      "id": "H3-05",
+      "class": "flipped boundary",
+      "description": "NXi engine strip: a reading exactly at the top of a color band takes the next band's color or none, e.g. 5.0 gal of fuel reads green instead of yellow, 20 psi oil pressure yellow instead of red, and full tanks or 2700 RPM white.",
+      "edits": [
+        [
+          "src/nxi/mfd-draw.ts",
+          "bands.find(([a, b]) => v >= a && v <= b)",
+          "bands.find(([a, b]) => v >= a && v < b)"
+        ]
+      ],
+      "expect": [
+        "gaps-holdout-3.test.mjs :: H3-05"
+      ]
+    },
+    {
+      "id": "H3-06",
+      "class": "flipped boundary",
+      "description": "Navigation map airways vanish at exactly their range limit: with the default settings low airways are gone at the 200 nm map range and high airways at 300 nm, one range step early.",
+      "edits": [
+        [
+          "src/map.ts",
+          "&& range <= limits[a.type];",
+          "&& range < limits[a.type];"
+        ]
+      ]
+    },
+    {
+      "id": "H3-07",
+      "class": "missed reset",
+      "description": "WPT - APPROACH INFORMATION (and DP/STAR): turning to another procedure keeps the transition and runway picked on the previous one, so the preview and sequence start from a stale transition, or show nothing when the new procedure has fewer transitions.",
+      "edits": [
+        [
+          "src/apr-info.ts",
+          "else if (this.grp === \"APR\") [this.apr, this.trans, this.rwy, this.seq] = [clamp(this.apr + d, 0, Math.max(0, this.names(c).length - 1)), 0, 0, 0];",
+          "else if (this.grp === \"APR\") [this.apr, this.seq] = [clamp(this.apr + d, 0, Math.max(0, this.names(c).length - 1)), 0];"
+        ]
+      ]
+    },
+    {
+      "id": "H3-08",
+      "class": "stale state",
+      "description": "PFD inset map: turning the inset off while panning and turning it back on (within the minute pan mode lasts) reopens it still panned, on the old pointer position, instead of centered on the aircraft.",
+      "edits": [
+        [
+          "src/pfd-controller.ts",
+          "    if (!u.inset) u.pan = null;\n",
+          ""
+        ]
+      ],
+      "expect": [
+        "gaps-holdout-3.test.mjs :: H3-08"
+      ]
+    },
+    {
+      "id": "H3-09",
+      "class": "wrong source",
+      "description": "PFD DME window: with DME TUNING set to NAV2, the window's frequency still shows NAV1's active frequency (the distance does follow NAV2).",
+      "edits": [
+        [
+          "src/glass-pfd.ts",
+          "this.p.text(\"DME1-FREQ-text\", s.radios[src === \"NAV1\" ? \"nav1\" : \"nav2\"].active.toFixed(2));",
+          "this.p.text(\"DME1-FREQ-text\", s.radios.nav1.active.toFixed(2));"
+        ]
+      ],
+      "expect": [
+        "Gaps H3-09",
+        "gaps-holdout-3.test.mjs :: H3-09"
+      ]
+    },
+    {
+      "id": "H3-10",
+      "class": "off-by-one",
+      "description": "BRG1/BRG2 softkeys never cycle back to OFF: from OFF the first press goes to GPS instead of NAV1/NAV2, and ADF goes straight back to NAV, so a bearing pointer cannot be switched off with its key.",
+      "edits": [
+        [
+          "src/radio.ts",
+          "return cycle[(cycle.indexOf(b) + 1) % cycle.length];",
+          "return cycle[(cycle.indexOf(b) + 1) % (cycle.length - 1)];"
+        ]
+      ]
+    },
+    {
+      "id": "H3-11",
+      "class": "flipped hysteresis",
+      "description": "GPS CDI terminal/en route transition: the hysteresis is inverted, so the CDI goes to TERM at 31 nm on the way in and back to ENR already inside 31 nm (just past 30 nm) on the way out.",
+      "edits": [
+        [
+          "src/gps-cdi.ts",
+          "airportNm <= 30 || (wasTerminal && airportNm <= 31)",
+          "airportNm <= 30 || (!wasTerminal && airportNm <= 31)"
+        ]
+      ]
+    },
+    {
+      "id": "H3-12",
+      "class": "unit slip",
+      "description": "PFD TMR/REF timer: past one hour the minutes are not wrapped, so 1 h 5 min reads 01:65:00 instead of 01:05:00.",
+      "edits": [
+        [
+          "src/glass-pfd.ts",
+          "${p2(Math.floor(t / 3600))}:${p2(Math.floor(t / 60) % 60)}:${p2(t % 60)}",
+          "${p2(Math.floor(t / 3600))}:${p2(Math.floor(t / 60))}:${p2(t % 60)}"
+        ]
+      ],
+      "expect": [
+        "Gaps H3-12",
+        "gaps-holdout-3.test.mjs :: H3-12"
+      ]
+    },
+    {
+      "id": "H3-13",
+      "class": "wrong field",
+      "description": "CIFP parsing: a leg with a 'between' altitude constraint (B) is given its upper altitude as an at-or-above floor, so the procedure's sequence and flight plan show e.g. 5000+ where the chart's floor is 3000.",
+      "edits": [
+        [
+          "src/navdata.ts",
+          "desc === \"B\" && a2 !== null ? `${a2}+`",
+          "desc === \"B\" && a2 !== null ? `${a1}+`"
+        ]
+      ],
+      "expect": [
+        "gaps-holdout-3.test.mjs :: H3-13"
+      ]
+    },
+    {
+      "id": "H3-14",
+      "class": "swapped source",
+      "description": "Display failure: when one display loses power, the surviving display in reversionary mode flags its own NAV/COM fields invalid (NAV/COM 1 on the PFD, 2 on the MFD) instead of the failed unit's.",
+      "edits": [
+        [
+          "src/display-backup.ts",
+          "return { pfd: one(pfd, mfd, 2), mfd: one(mfd, pfd, 1) };",
+          "return { pfd: one(pfd, mfd, 1), mfd: one(mfd, pfd, 2) };"
+        ]
+      ]
+    },
+    {
+      "id": "H3-15",
+      "class": "missed reset",
+      "description": "MAP - TRAFFIC MAP: leaving the page with the ALT MODE softkeys up and coming back shows the ALT MODE keys instead of the page's top softkeys.",
+      "edits": [
+        [
+          "src/mfd/map.ts",
+          "    super.show(on);\n    this.menu = \"top\";\n",
+          "    super.show(on);\n"
+        ]
+      ],
+      "expect": [
+        "gaps-holdout-3.test.mjs :: H3-15"
+      ]
+    }
+  ]
+}

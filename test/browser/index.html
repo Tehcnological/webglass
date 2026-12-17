@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>GCW browser checks</title>
+<title>WebGlass browser checks</title>
 <style>
   body { margin: 0; background: #17191c; color: white; font: 14px system-ui, sans-serif }
   #units { display: flex; gap: 4px; align-items: start }
@@ -14,6 +14,7 @@
   import { verify } from "./verify.mjs";
   const results = document.querySelector("#results");
   const rows = await verify(document.querySelector("#units"));
-  results.textContent = rows.map(({ test, error }) => (error ? "FAIL " : "PASS ") + test + (error ? "\n" + error : "")).join("\n");
+  results.textContent = rows.map(({ test, error, unsupported }) =>
+    unsupported ? "UNSUPPORTED " + test + " :: " + unsupported : (error ? "FAIL " : "PASS ") + test + (error ? "\n" + error : "")).join("\n");
   results.dataset.status = rows.some(r => r.error) ? "failed" : "passed";
 </script>

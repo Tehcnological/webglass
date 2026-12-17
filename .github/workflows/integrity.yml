@@ -1,0 +1,170 @@
+name: Integrity
+
+# Judges whether a change weakens verification evidence, from the BASE revision only. It runs this workflow file as the base
+# branch has it (pull_request_target), installs the base revision's dependencies without install scripts, and runs the base
+# revision's inventory tool and policy against the candidate's files, read as data. No candidate code is installed, imported
+# or executed here, so a pull request cannot change the yardstick. The verdict is the commit status
+# "verification/integrity" on the pull request's head commit; require it in branch protection. See verification/README.md.
+#
+# Approval for a change that weakens or edits protected evidence: the owner comments "/approve-verification <head-sha>"
+# on the pull request, or the owner's latest review on that exact head commit is APPROVED. A new push needs a new approval.
+on:
+  # Only pull requests into main: the yardstick is always main's tool and policy (round 2, H1).
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+  issue_comment:
+    types: [created]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  integrity:
+    if: github.event_name != 'issue_comment' || (github.event.issue.pull_request && startsWith(github.event.comment.body, '/approve-verification'))
+    # At job level, so a comment that does not start the job cannot replace a pending run (round 2, M3).
+    concurrency:
+      group: integrity-${{ github.event.pull_request.number || github.event.issue.number || github.sha }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      statuses: write
+    env:
+      OWNER: Tehcnological
+      CONTEXT: verification/integrity
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      EVENT: ${{ github.event_name }}
+      PR_FROM_EVENT: ${{ github.event.pull_request.number || github.event.issue.number }}
+      PUSH_SHA: ${{ github.sha }}
+      PUSH_BEFORE: ${{ github.event.before }}
+    steps:
+      - name: Identify the candidate
+        id: id
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = push ]; then
+            echo "pr=" >> "$GITHUB_OUTPUT"; echo "head=$PUSH_SHA" >> "$GITHUB_OUTPUT"; echo "ref=$PUSH_SHA" >> "$GITHUB_OUTPUT"
+          # The whole push is measured, from the commit before it, not only its last commit (round 2, H3).
+          case "$PUSH_BEFORE" in ''|0000000000000000000000000000000000000000) echo "::error::no before commit for this push"; exit 1 ;; esac
+          echo "base=$PUSH_BEFORE" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          PR="$PR_FROM_EVENT"
+          case "$PR" in ''|*[!0-9]*) echo "::error::no pull request number"; exit 1 ;; esac
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .base.ref)" != main ]; then echo "::error::not a pull request into main"; exit 1; fi
+          HEAD=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.sha)
+          # GitHub computes the merge ref asynchronously; wait until it is the merge of the current head.
+          for i in 1 2 3 4 5 6; do
+            M=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.mergeable // "unknown"')
+            [ "$M" != unknown ] && break
+            sleep 10
+          done
+          if [ "$M" != true ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f state=failure -f context="$CONTEXT" -f description="No merge ref (conflict or not computed); resolve and push" -f target_url="$RUN_URL" > /dev/null
+            echo "::error::pull request #$PR has no merge ref"; exit 1
+          fi
+          echo "pr=$PR" >> "$GITHUB_OUTPUT"; echo "head=$HEAD" >> "$GITHUB_OUTPUT"; echo "ref=refs/pull/$PR/merge" >> "$GITHUB_OUTPUT"
+
+      # The candidate tree, as data. Its first parent is the base the change would land on.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.id.outputs.ref }}
+          fetch-depth: 0
+          path: cand
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Measure the candidate with the base revision's tool and policy
+        id: measure
+        env:
+          PR: ${{ steps.id.outputs.pr }}
+          HEAD: ${{ steps.id.outputs.head }}
+          BASE: ${{ steps.id.outputs.base }}
+        run: |
+          set -uo pipefail
+          mkdir -p reports
+          # A pull request: the merge ref must merge the current head into a commit of main, which is then the base.
+          if [ -n "$PR" ]; then
+            git -C cand fetch -q --no-tags origin main
+            if [ "$(git -C cand rev-parse HEAD^2)" != "$HEAD" ] || ! git -C cand merge-base --is-ancestor HEAD^1 FETCH_HEAD; then
+              echo "::error::the merge ref is not the merge of the current head into main; re-run"; echo "result=error" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            BASE=$(git -C cand rev-parse HEAD^1)
+          fi
+          git -C cand worktree add --detach ../base "$BASE"
+          echo "base=$(git -C base rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [ ! -f base/verification/integrity/inventory.mjs ]; then
+            echo "result=no-base-tool" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          (cd base && npm ci --ignore-scripts --no-audit --no-fund) || { echo "result=error" >> "$GITHUB_OUTPUT"; exit 0; }
+          TOOL=base/verification/integrity/inventory.mjs POLICY=base/verification/policy.json
+          node "$TOOL" snapshot --root base --policy "$POLICY" --out reports/base.json &&
+          node "$TOOL" snapshot --root cand --policy "$POLICY" --out reports/cand.json || { echo "result=error" >> "$GITHUB_OUTPUT"; exit 0; }
+          # Test names come from the candidate: stop workflow-command parsing while printing them (round 2, L1).
+          STOP=$(openssl rand -hex 16); echo "::stop-commands::$STOP"
+          node "$TOOL" check --base reports/base.json --cand reports/cand.json --report reports/integrity.json | tee reports/integrity.txt
+          code=${PIPESTATUS[0]}; echo "::$STOP::"
+          case "$code" in
+            0) echo "result=clean" >> "$GITHUB_OUTPUT" ;;
+            3) echo "result=violations" >> "$GITHUB_OUTPUT" ;;
+            *) echo "result=error" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: Decide and post the status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.id.outputs.pr }}
+          HEAD: ${{ steps.id.outputs.head }}
+          RESULT: ${{ steps.measure.outputs.result }}
+        run: |
+          set -euo pipefail
+          approved() { # $1: pull request number, $2: head commit
+            local review comment
+            review=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$1/reviews" |
+              jq -rs --arg o "$OWNER" --arg h "$2" 'add // [] | map(select(.user.login == $o and .commit_id == $h and .state != "COMMENTED")) | last | .state // "NONE"')
+            comment=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$1/comments" |
+              jq -rs --arg o "$OWNER" --arg h "$2" 'add // [] | map(select(.user.login == $o and (.body | test("^/approve-verification[ \t]+" + $h + "([^0-9a-f]|$)")))) | length')
+            [ "$review" = APPROVED ] || [ "$comment" -gt 0 ]
+          }
+          post() { gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f state="$1" -f context="$CONTEXT" -f description="$2" -f target_url="$RUN_URL" > /dev/null; echo "$1: $2"; }
+          if [ "$EVENT" = push ]; then
+            MERGED=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD/pulls" --jq '.[0].number // empty')
+            case "$RESULT" in
+              clean) post success "No weakened evidence" ;;
+              no-base-tool) if [ -f cand/verification/integrity/inventory.mjs ]; then post success "Bootstrap: this push introduces the integrity tool"; else post failure "No integrity tool"; exit 1; fi ;;
+              violations)
+                if [ -z "$MERGED" ]; then post failure "Verification changed by a direct push to main"; exit 1; fi
+                MHEAD=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$MERGED" --jq .head.sha)
+                if approved "$MERGED" "$MHEAD"; then post success "Verification changed with the owner's approval in #$MERGED"
+                else post failure "Verification changed in #$MERGED without the owner's approval"; exit 1; fi ;;
+              *) post failure "Integrity tool error; see the run"; exit 1 ;;
+            esac
+            exit 0
+          fi
+          case "$RESULT" in
+            clean) post success "No weakened evidence" ;;
+            violations)
+              if approved "$PR" "$HEAD"; then post success "Verification changed with the owner's approval"
+              else post failure "Verification weakened or protected files changed; owner approval needed"; exit 1; fi ;;
+            no-base-tool) post failure "The base revision has no integrity tool; owner review and override needed"; exit 1 ;;
+            *) post failure "Integrity tool error; never approvable; see the run"; exit 1 ;;
+          esac
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: integrity
+          path: reports/
+          retention-days: 90
+          if-no-files-found: ignore

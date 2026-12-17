@@ -34,8 +34,9 @@ export function mapPlan(s) {
     const diversion = s.directFrom?.offRoute;
     return { byId, route, diversion, active: diversion ?? route[s.activeLeg] };
 }
-/** The points drawn as symbols: a layer's by its range and declutter level, airway fixes past their range (still
- * decluttered), and the route's and a previewed procedure's always. A previewed fix already on the map draws once. */
+/** The points drawn as symbols: a layer's by its range and declutter level, NAVAIDs and intersections on an airway past
+ * their range and at any declutter level, and the route's and a previewed procedure's always. A previewed fix already on
+ * the map draws once. */
 export function symbolPoints(s, declutter = 0, plan = mapPlan(s)) {
     // Retain the database artwork when the preview and facility coincide. An ident alone would pin
     // unrelated facilities and could suppress the actual endpoint of a diversion or procedure leg.
@@ -57,7 +58,9 @@ export function symbolPoints(s, declutter = 0, plan = mapPlan(s)) {
             group.splice(i, 1);
             return true;
         }
-        return declutter <= DECLUTTER[p.type] && (s.range <= LAYER_RANGE[p.type] || onAirway.has(p.id));
+        // Nav III Table 5-3, NXi Table 5-4: NAVAIDs and intersections "do not declutter if used to define airway".
+        const airway = onAirway.has(p.id) && p.type !== "APT" && p.type !== "WPT";
+        return (declutter <= DECLUTTER[p.type] || airway) && (s.range <= LAYER_RANGE[p.type] || onAirway.has(p.id));
     });
     for (const group of extra.values())
         shown.push(...group);
@@ -85,12 +88,20 @@ export const TRAFFIC_DEFAULT = 2;
 /** The traffic map's ring labels at step `i` of `TRAFFIC_RANGES`: no inner ring at the first. */
 export const trafficRings = (i) => ({ inner: i > 0 ? `${TRAFFIC_RANGES[i - 1]}nm` : null, outer: `${TRAFFIC_RANGES[i]}nm` });
 const rgb = (r, g, b) => `rgb(${r * 255},${g * 255},${b * 255})`;
-// ConfigStore.nas layerRanges: each layer shows at map ranges up to `range` nm and declutter levels up to `declutter`.
-// Flight plan points always show.
+// ConfigStore.nas layerRanges: each layer shows at map ranges up to `range` nm. Flight plan points always show.
 const LAYER_RANGE = { APT: 150, VOR: 150, NDB: 15, FIX: 15, WPT: 2000 };
-const DECLUTTER = { APT: 2, VOR: 1, NDB: 1, FIX: 1, WPT: 3 };
+// The highest declutter level (0 to 3) at which each item still shows: Nav III Table 5-3 (p.157) and NXi Table 5-4
+// (p.136), which agree for these items. Airports go at level 1; user waypoints, NAVAIDs and intersections at level 2.
+// FG1000's ConfigStore kept airports to level 2 and never removed user waypoints. Both guides' softkey prose
+// ("level 1 declutters land data") contradicts the tables; the owner chose the tables (verification/specs/MAP-DECLUTTER.md).
+const DECLUTTER = { APT: 0, VOR: 1, NDB: 1, FIX: 1, WPT: 1 };
+/** Airspace by class, per profile, from the same tables: the highest declutter level at which each class still shows. */
+export const AIRSPACE_DECLUTTER = {
+    classic: { B: 1, C: 1, D: 2 }, // Table 5-3: B and C go at level 2, D at 3
+    nxi: { B: 1, C: 2, D: 2 }, // Table 5-4: B goes at Detail 2 (level 2), C and D at Detail 1 (level 3)
+};
 // Not in FG1000, which draws no airspace: the sectional chart's convention, B solid blue, C solid magenta, D dashed blue.
-// Airspace follows the airport layer's range and declutter level.
+// Airspace follows the airport layer's range.
 const AIRSPACE = {
     B: `stroke="${rgb(0.3, 0.5, 1)}"`, C: `stroke="${rgb(0.8, 0.3, 0.8)}"`, D: `stroke="${rgb(0.3, 0.5, 1)}" stroke-dasharray="6 4"`,
 };
@@ -131,7 +142,6 @@ const lastDrawing = new WeakMap();
 export function drawMap(g, s, m, declutter = 0) {
     const up = mapUp(s);
     const scale = m.px / s.range;
-    const shown = (layer) => s.range <= LAYER_RANGE[layer] && declutter <= DECLUTTER[layer];
     const cos = Math.cos((s.lat * Math.PI) / 180);
     const rad = (up * Math.PI) / 180;
     const c = s.center ?? s;
@@ -144,8 +154,10 @@ export function drawMap(g, s, m, declutter = 0) {
     const plan = mapPlan(s);
     const { byId, route, diversion } = plan;
     let out = "";
-    if (shown("APT")) {
+    if (s.range <= LAYER_RANGE.APT) {
         for (const a of s.airspaces) {
+            if (declutter > AIRSPACE_DECLUTTER.classic[a.cls])
+                continue;
             // Keep the whole ring on the same side of the far seam, even when the first vertex is at 180°.
             const d = a.rings.map((r) => "M" + r.map(([lat, lon]) => xy({ lat, lon }, r[0][1]).map((v) => v.toFixed(1)).join(" ")).join("L") + "Z").join("");
             out += `<path d="${d}" fill="none" stroke-width="1.5" ${AIRSPACE[a.cls]}/>`;

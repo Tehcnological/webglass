@@ -1,0 +1,500 @@
+[
+ {
+  "id": "test/trip-planning.test.mjs::trip planning: sunrise and sunset at Phoenix on 21 June 2026",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "Sunrise 05:19 / sunset 19:42 MST for Phoenix on 21 June match published almanac values; external oracle."
+ },
+ {
+  "id": "test/afcs.test.mjs::CWS: hand flying sets new references; AP shows CWS and the servos let go",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "CWS reference sync, servos released and \"CWS\" annunciation are GFC 700 guide behavior; 12 deg bank sits in the published 6-22 deg ROL hold band. Weak: no page."
+ },
+ {
+  "id": "test/xpdr-ident.test.mjs::IDENT still works in ON, ALT and GND",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "IDENT gives IDNT in ON/ALT/GND is the kind of statement pp.123-128 make; file header carries the citation."
+ },
+ {
+  "id": "test/dp-star.test.mjs::loading an arrival does not activate it: an empty plan, a replaced active fix, a hold at one",
+  "draft_class": "independent",
+  "audited_class": "requirement",
+  "reason": "Loading separate from activation traces to p.236, but the asserted edge cases (empty plan, replaced active fix, hold at a fix) are, per the test comment, \"Our reading: the guide names no fallback\". Owner interpretation, not guide-derived."
+ },
+ {
+  "id": "test/afcs.test.mjs::GA: disconnects the autopilot, GA in both fields with ALTS armed; NOSE keys revert to ROL and PIT",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "GA disconnects AP, GA/GA with ALTS armed, 7 deg pitch, TO on ground: published GFC 700 behavior. Weak: no page."
+ },
+ {
+  "id": "test/afcs.test.mjs::a failed preflight test requires a servo cycle and a full, uninterrupted retest",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "Mixed. Failed PFT needing a servo cycle and full retest traces to LMM / status alerts, but tone start/end 23700/24542 ms come from PASS_TONE = 842 ms, \"the v13.02 trainer's disconnect chime\" (src/afcs.ts:80): regression pins inside an independent test."
+ },
+ {
+  "id": "test/afcs.test.mjs::MET mutes manual AP without clearing yellow, AP DISC silences and clears it",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "AP DISC silences and clears, MET mutes the tone, 5 s yellow window: guide/LMM statements (pp.440, 468, 483)."
+ },
+ {
+  "id": "test/pfd-fpl-cursor.test.mjs::CLR asks Remove <IDENT>? for the selected row; OK removes that occurrence, CANCEL keeps it",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "Mixed. \"Remove <IDENT>?\" and OK/CANCEL behavior trace to the guide, but the asserted labels \"YES\"/\"NO\" are, per README, \"ours\" (the trainer's are not known), and the cursor-stays-on-next-row assertion is GCW design."
+ },
+ {
+  "id": "test/trip-planning.test.mjs::trip planning: fuel from groundspeed, fuel flow, fuel on board and the time en route",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "Fuel efficiency/endurance/range sums are hand-checkable arithmetic."
+ },
+ {
+  "id": "test/afcs.test.mjs::NAV: lost navigation data rolls wings level in ROL, flashing yellow",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "Loss of NAV data reverting to ROL, wings level, flashing yellow is a GFC 700 guide statement."
+ },
+ {
+  "id": "test/nxi-behavior-limits.test.mjs::NXi PFD loads an approach that fills the plan to 100 and refuses one that would pass it",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "100-waypoint NXi limit and the quoted \"Flight plan is full. Remove unnecessary waypoints.\" message are cited to NXi PG pp.186/192 in the file header."
+ },
+ {
+  "id": "test/nav.test.mjs::a published fix with no role before the FAF still starts its leg",
+  "draft_class": "independent",
+  "audited_class": "regression",
+  "reason": "The CIFP fixture only supplies the fact that JAMIL has no role; the expected { activeLeg: 4, directFrom: null, vtf: true } is GCW's VTF derivation. The draft note itself says \"leg index is implementation detail\"."
+ },
+ {
+  "id": "test/xpdr-ident.test.mjs::the transponder softkeys go back to the top after 45 s without a press (p.123)",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "45 s softkey timeout is cited to p.123 and plausible. Flag: FG1000's transponderEditResetTimer is also 45 s (src/xpdr.ts:6), so the value could have come from the port; worth a page check."
+ },
+ {
+  "id": "test/direct-to.test.mjs::direct to a waypoint off a loaded plan temporarily diverts from it",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "Off-plan direct-to keeping the plan for cancellation traces to pp.192, 455. The object shape is implementation, the semantics are not."
+ },
+ {
+  "id": "test/apr-info.test.mjs::ENT steps approach, transition, minimums (BARO and its altitude), then the sequence",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "Step order approach, transition, minimums, sequence follows the guide's APR info procedure named in the header; 10 ft minimums step plausible. Weak: no page."
+ },
+ {
+  "id": "test/fpl-tools.test.mjs::parallel track offsets the plan from the active leg on, names end in p, and cancels back",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "Equator geometry: 6 nm = 0.1 deg, bisector offset at the turn; hand-derivable. \"p\" suffix is G1000 convention."
+ },
+ {
+  "id": "test/nxi-mfd-softkeys.test.mjs::Inset goes back to Map Opt, then Map Opt to the top level",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "Step-wise revert of NXi softkey levels traces to \"back a level after 45 s\" (p.21)."
+ },
+ {
+  "id": "test/fpl-tool-window.test.mjs::ATK offset on the active leg: ahead or behind by along-track position, not slant distance",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "Along-track vs slant distance is geometry shown in the test comment; activeLeg 3 follows from it."
+ },
+ {
+  "id": "test/turn-rate.test.mjs::turn vector: clamped to the band, 24° (4 deg/s in 6 s), with the arrow tip there",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "Mixed. 24 deg = 4 deg/s x 6 s is guide-derived, but the asserted tip coordinate uses artwork origin 459.5,586.5 and ring radii; the draft's own pixel rule would make the pixel part regression."
+ },
+ {
+  "id": "test/afcs.test.mjs::APR on a localizer: LOC with GS armed; the glideslope captures as the needle centers",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "LOC with GS armed, capture as needle centers, PIT flashing yellow on GS loss: GFC 700 guide behavior."
+ },
+ {
+  "id": "test/display-failure.test.mjs::display modes: a PFD failure reverts the MFD and flags COM/NAV 1",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "PFD failure reverts the MFD and red-Xs COM1/NAV1: LMM display failure test content. Weak: no page."
+ },
+ {
+  "id": "test/browser/verify.mjs::Classic HSI: heading, signal and receiver failures have distinct indications",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "Mixed browser case. Course-minus-heading rotations (81, -76) and distinct HDG/signal/receiver failure indications trace to IFH Figs 7-73/7-74; the NaN/transform checks are robustness."
+ },
+ {
+  "id": "test/navdata.test.mjs::approach names",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "CIFP route-type codes (I, R, H, V) map to FAA chart names; checkable against ARINC 424 / FAA charts."
+ },
+ {
+  "id": "test/fpl-tool-window.test.mjs::parallel track: direction, then distance, then activate",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "Parallel Track direction, distance, activate steps follow the guide window; weak (no page) and the final patch is compared with parallelTrack() itself."
+ },
+ {
+  "id": "test/plan-limit.test.mjs::name + \" loads an approach that fits exactly",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "99-waypoint classic limit, p.200."
+ },
+ {
+  "id": "test/nxi-behavior-alerts.test.mjs::NXi Alerts stays on key 12 of every level",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "Alerts key reading Message on every level traces to NXi p.21 / pp.23, 446 per README."
+ },
+ {
+  "id": "test/browser/verify.mjs::Classic final approach: CLR and ENT cannot remove the FAF or MAP",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "FAF/MAP cannot be removed, \"Invalid flight plan modification\", p.214."
+ },
+ {
+  "id": "test/fpl-holds.test.mjs::an active hold suspends sequencing (SUSP), not in OBS mode",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "Active hold sets SUSP, OBS does not: guide behavior. Last assertion (shared susp ends) is GCW design."
+ },
+ {
+  "id": "test/airways-profile.test.mjs::airways: low altitude up to a 200 nm map range, high up to 300",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "200/300 nm airway ranges, generic \"as the Pilot's Guide describes\" header. Accepted as weak; see [40] for the inconsistency."
+ },
+ {
+  "id": "test/pfd-fpl-cursor.test.mjs::CLR on the FAF or MAP: Invalid flight plan modification, nothing removed",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "p.214 FAF/MAP protection and message text."
+ },
+ {
+  "id": "test/nxi-profile.test.mjs::ADF/DME window: with an ADF radio the outer knob moves to ADF, the inner tunes its standby, ENT swaps",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "ADF wrap 1799 -> 190 kHz and DME/ADF window flow, no citation."
+ },
+ {
+  "id": "test/lean.test.mjs::engine keys: GAL REM keeps the page keys, then -10, -1, +1, +10 GAL and the 35 and 53 GAL presets (the trainer); BACK goes to SYSTEM",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "Trainer presets 35/53 GAL."
+ },
+ {
+  "id": "test/nxi-draw.test.mjs::the map's range ring: a circle north up, a compass arc heading up",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "SVG regex pins (circle r=100, label suppression design choice)."
+ },
+ {
+  "id": "test/pfd-controller.test.mjs::a stopped timer can select DN while it is still zero",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "Timer direction flow, uncited."
+ },
+ {
+  "id": "test/mfd-controller.test.mjs::PAGE MENU: MENU opens it over the page, the FMS knob moves its cursor, ENT carries out the option, MENU closes it",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "PAGE MENU option list from the v13 trainer (src/page-menu.ts header), uncited in test."
+ },
+ {
+  "id": "test/map-range.test.mjs::the traffic map steps 1 to 40 nm, 6 nm at first, the inner ring a step below",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "Traffic ranges 1..40 nm, uncited."
+ },
+ {
+  "id": "test/mfd-controller.test.mjs::NRST - NEAREST AIRPORTS: CRSR, the FMS knob moves the cursor, the view and DIRECT TO follow it",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "NRST cursor flow and softkey labels, uncited."
+ },
+ {
+  "id": "test/mfd-controller.test.mjs::softkeys: ENGINE and MAP on the navigation map, MAP's menu and BACK, DCLTR, the profile's slots",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "Softkey label arrays, uncited."
+ },
+ {
+  "id": "test/bezel.test.mjs::touch boxes grow arrows and keep everything else",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "Invariant on own touch-box design; no golden values but no source either (catch-all regression)."
+ },
+ {
+  "id": "test/nearest-line.test.mjs::nearest line: none without a selected airport",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "Trivial pin."
+ },
+ {
+  "id": "test/map-setup-groups.test.mjs::map setup: airway ranges default to 200 and 300 nm and step through the map ranges up to 500",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "Mixed. 200/300 defaults carry the same weak header citation as [28] (independent there); 150/500 steps come from the trainer range list. Inconsistent with [28]."
+ },
+ {
+  "id": "test/map-setup-groups.test.mjs::map setup: the Map group keeps orientation and track vector working",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "Trainer mixed-case labels."
+ },
+ {
+  "id": "test/mfd-controller.test.mjs::page groups: the FMS knob shows the page group window, steps it, and loads the page half a second later",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "0.5 s page load delay trainer-observed."
+ },
+ {
+  "id": "test/bezel.test.mjs::a fast spin turns HDG and CRS five degrees a notch",
+  "draft_class": "regression",
+  "audited_class": "requirement",
+  "reason": "README line 218 documents \"A fast spin of the wheel turns HDG and CRS 5 deg a notch\". The same behavior is classed requirement in [60] (knob-touch). README behavior text is the draft's own requirement rule."
+ },
+ {
+  "id": "test/nxi-pfd-failures.test.mjs::vertical deviation: magenta glidepath on GPS, green glideslope on a localizer, NO GS without a slope, nothing on a VOR",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "Colors (magenta GP, green GS, NO GS) are traceable G1000 conventions but uncited in the test; dev scaling is implementation. Regression under the draft rule; a citation would promote it."
+ },
+ {
+  "id": "test/browser/verify.mjs::Classic FPL identifier, map, cursor and insertion",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "Browser insertion/cursor pins."
+ },
+ {
+  "id": "test/pfd-controller.test.mjs::CLR: the open window answers first, then XPDR code entry, then the window closes",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "CLR precedence, uncited."
+ },
+ {
+  "id": "test/fpl-holds.test.mjs::a hold at an approach fix goes with the approach and does not draw the fix twice",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "Own design for holds at approach fixes."
+ },
+ {
+  "id": "test/nxi-draw.test.mjs::heading up puts the aircraft 67% down and the range at 34% of the height; pan limits agree",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "67%/34% layout values and pan limit pins."
+ },
+ {
+  "id": "test/navdata.test.mjs::a weather station takes the FAA id when there is no ICAO id or no airport",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "GCW NASR transform rule; could be requirement if README-documented, regression acceptable."
+ },
+ {
+  "id": "test/browser/verify.mjs::Classic bezel: repeated confirmation, lost lift, blur and teardown",
+  "draft_class": "robustness",
+  "audited_class": "robustness",
+  "reason": "Auto-repeat, lost pointerup, blur, teardown."
+ },
+ {
+  "id": "test/nxi-pfd-failures.test.mjs::the airspeed trend vector stays on the tape",
+  "draft_class": "robustness",
+  "audited_class": "robustness",
+  "reason": "Trend vector clamped on the tape (bounds from artwork)."
+ },
+ {
+  "id": "test/bezel-input.test.mjs::a held Enter or Escape acts once: its auto-repeat confirms nothing more",
+  "draft_class": "robustness",
+  "audited_class": "robustness",
+  "reason": "Key auto-repeat guard."
+ },
+ {
+  "id": "test/stale-rows.test.mjs::followRow: rows before and after the other display's edit follow it; the edited row goes stale",
+  "draft_class": "robustness",
+  "audited_class": "robustness",
+  "reason": "Stale row following across displays."
+ },
+ {
+  "id": "test/nxi-pfd-failures.test.mjs::a failed attitude holds the roll scale level and cannot declutter the display",
+  "draft_class": "robustness",
+  "audited_class": "robustness",
+  "reason": "Failed attitude and NaN produce no invalid markup."
+ },
+ {
+  "id": "test/knob-touch.test.mjs::a right-click on a popout key does nothing",
+  "draft_class": "robustness",
+  "audited_class": "robustness",
+  "reason": "Right-click ignored."
+ },
+ {
+  "id": "test/mfd-fpl-entry.test.mjs::MFD FPL: a changed insertion point invalidates a pending entry",
+  "draft_class": "robustness",
+  "audited_class": "robustness",
+  "reason": "Stale insertion point."
+ },
+ {
+  "id": "test/procedures.test.mjs::a question about one approach never activates a different one",
+  "draft_class": "robustness",
+  "audited_class": "robustness",
+  "reason": "Question/answer race."
+ },
+ {
+  "id": "test/procedures.test.mjs::LOAD cannot turn a removed active approach leg into guidance for its replacement",
+  "draft_class": "robustness",
+  "audited_class": "robustness",
+  "reason": "Removed leg cannot become guidance."
+ },
+ {
+  "id": "test/plan-continuity.test.mjs::an off-route target cannot sequence even when a host supplies a conflicting active index",
+  "draft_class": "robustness",
+  "audited_class": "robustness",
+  "reason": "Conflicting host index."
+ },
+ {
+  "id": "test/knob-touch.test.mjs::holding CRS turns 5° a repeat, as a fast wheel spin does; a tap is still 1°, and BARO stays 1",
+  "draft_class": "requirement",
+  "audited_class": "requirement",
+  "reason": "README: CRS 5 deg a repeat, tap 1 deg."
+ },
+ {
+  "id": "test/bezel-touch.test.mjs::a touch held 2 s is one long press",
+  "draft_class": "requirement",
+  "audited_class": "requirement",
+  "reason": "README: 2 s hold is a long press."
+ },
+ {
+  "id": "test/pfd-controller.test.mjs::start-up: attitude and heading invalid until the AHRS aligns, reported once",
+  "draft_class": "requirement",
+  "audited_class": "requirement",
+  "reason": "README startup option and AHRS alignment; 45 s default is a pin but is documented."
+ },
+ {
+  "id": "test/knob-touch.test.mjs::PUSH acts on lift over the same key",
+  "draft_class": "requirement",
+  "audited_class": "requirement",
+  "reason": "README knob-touch: PUSH on lift over same key."
+ },
+ {
+  "id": "test/toy-fly.test.mjs::Cockpit.vue: PFD and MFD wired as KitDemo had them, the autopilot gating every unit, hidden units laid out",
+  "draft_class": "requirement",
+  "audited_class": "regression",
+  "reason": "Behavior is README-documented, but the test only regexes vue/Cockpit.vue source text; it proves the text exists, not the wiring works. The assessment itself lists it as a weak source-text test."
+ },
+ {
+  "id": "test/keyboard.test.mjs::keyInput: letters and digits are CHAR, upper case; Backspace, Enter and Escape",
+  "draft_class": "requirement",
+  "audited_class": "requirement",
+  "reason": "README keyboard entry mapping."
+ },
+ {
+  "id": "test/knob-touch.test.mjs::a display drawn with its bezel takes no pan or zoom from a press anywhere on it",
+  "draft_class": "requirement",
+  "audited_class": "regression",
+  "reason": "Single regex on src/bezel.ts text (\"touchAction = none\"); proves the string, not behavior."
+ },
+ {
+  "id": "test/nav.test.mjs::loading an approach keeps a host's en route point objects",
+  "draft_class": "requirement",
+  "audited_class": "requirement",
+  "reason": "README onChange route contract: host objects kept."
+ },
+ {
+  "id": "test/knob-touch.test.mjs::a tap on the popout's knob, inside its ring, closes it and pushes nothing",
+  "draft_class": "requirement",
+  "audited_class": "requirement",
+  "reason": "README knob-touch: tap on own knob closes popout."
+ },
+ {
+  "id": "test/toy-fly.test.mjs::Glass.vue emits aligned when the PFD's AHRS has aligned",
+  "draft_class": "requirement",
+  "audited_class": "regression",
+  "reason": "Regex on vue/Glass.vue source text only."
+ },
+ {
+  "id": "test/nxi-mfd-map.test.mjs::a CIFP fix one rounding unit from its NASR facility is drawn once and highlighted",
+  "draft_class": "consistency",
+  "audited_class": "regression",
+  "reason": "Not two implementations: one draw call deduplicating a CIFP fix and a NASR facility 1e-5 deg apart. A dedup pin (could be robustness), not consistency."
+ },
+ {
+  "id": "test/nxi-mfd-map.test.mjs::two facilities named DUP: the leg goes to the one navigation resolves, and only it is magenta",
+  "draft_class": "consistency",
+  "audited_class": "consistency",
+  "reason": "Map drawing agrees with navigation's routePoint resolution of a duplicate identifier: two code paths compared."
+ },
+ {
+  "id": "test/diversion.test.mjs::source + \" diversion keeps the plan and the other unit cancels onto its closest leg\"",
+  "draft_class": "consistency",
+  "audited_class": "consistency",
+  "reason": "PFD and MFD controllers as source reach identical state: two implementations compared."
+ },
+ {
+  "id": "test/navigation.test.mjs::off-plan diversion and cancellation switch all navigation fields together",
+  "draft_class": "consistency",
+  "audited_class": "independent",
+  "reason": "One function (legReadout); expected 60 nm, 170 deg, 1800 s are hand-derivable equator geometry with 10 E variation and 120 kt. \"Together\" is not two implementations."
+ },
+ {
+  "id": "test/nxi-behavior-limits.test.mjs::the profiles carry their own limits: Classic 99, NXi 100",
+  "draft_class": "consistency",
+  "audited_class": "independent",
+  "reason": "Asserts that the profiles differ (99 vs 100) with page citations (Nav III p.200, NXi p.192). Values traced to sources; the opposite of a consistency check."
+ },
+ {
+  "id": "test/longitude.test.mjs::date line: projection and panning agree across 180° in both directions, including track up",
+  "draft_class": "consistency",
+  "audited_class": "consistency",
+  "reason": "panProject vs panPoint/panUnder/trackVectorEnd agree across 180 deg; also hand math (24 px = 12 nm x 2)."
+ },
+ {
+  "id": "test/navigation.test.mjs::GPS, OBS and a radio use the same selected course on the HSI and AFCS",
+  "draft_class": "consistency",
+  "audited_class": "independent",
+  "reason": "Only courseReadout is called; no HSI or AFCS consumer is compared. Course 80 = 090 true - 10 E, 170 off-plan, OBS 253: hand-derivable. Broken-state part is robustness."
+ },
+ {
+  "id": "test/nxi-draw.test.mjs::review round 2: bearings, trend, unusual attitude, AFCS reference, radio failures, CDI flag, plan labels",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "Grab-bag review pins; includes escaping (robustness) and NXi markup pins."
+ },
+ {
+  "id": "test/radio.test.mjs::bearing windows distinguish a failed receiver, a localizer, no station, and a valid VOR",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "bearingInfo representation choices; p.61 cited in src, not test; LOC detection part is ICAO-derivable but not the asserted shape."
+ },
+ {
+  "id": "test/nxi-mfd-visual.test.mjs::latitude and longitude in the Pilot's Guide's HDDD°MM.MM' format",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "Decimal to degrees/minutes arithmetic (40.158667 -> 40 09.52, rounding carry 5.99999 -> 06 00.00) in the guide's format."
+ },
+ {
+  "id": "test/trip-planning.test.mjs::trip planning: the active leg runs from the aircraft, a later leg from its waypoint before",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "30 nm and 350 deg (360 true - 10 E) hand-derivable."
+ },
+ {
+  "id": "test/unusual-attitude.test.mjs::unusual attitude: past +30° or -20° pitch, or 65° bank either way",
+  "draft_class": "independent",
+  "audited_class": "independent",
+  "reason": "+30/-20 pitch, 65 deg bank are the guide's unusual attitude limits."
+ },
+ {
+  "id": "test/vsi.test.mjs::the pointer reaches the 2000 fpm mark and stops just past it",
+  "draft_class": "regression",
+  "audited_class": "regression",
+  "reason": "Trainer VSI scale and 2250 stop (src/vsi.ts header)."
+ }
+]

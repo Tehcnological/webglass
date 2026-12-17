@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGlass benchmark</title>
+<style>
+  body { margin: 0; background: #17191c }
+  #root { display: flex; gap: 4px; width: 1600px }
+  #root > div { flex: 1; min-width: 0 }
+  #root svg { display: block; width: 100%; height: auto }
+</style>
+<div id="root"></div>
+<script type="module">
+  import * as bench from "./bench.mjs";
+  window.bench = bench;
+  window.benchReady = true;
+</script>

@@ -10,7 +10,7 @@ import FPL from "./svg/fpl-pfd.js";
 import EIS from "./svg/eis.js";
 import { EisStrip, reversionaryLayout } from "./eis.js";
 import { buildDisplay } from "./display.js";
-import { Page, clamp, deg3, matrixAttr, mod, ownMatrix, pad, steady } from "./page.js";
+import { Page, clamp, deg3, matrixAttr, mod, ownMatrix, pad, setAttr, setStyle, steady } from "./page.js";
 import { Surround } from "./surround.js";
 import { bezelInput } from "./bezel.js";
 import { drawMap, mapGroup, rangeLabel } from "./map.js";
@@ -128,6 +128,10 @@ export class GlassPfd {
     /** FG1000's ATTITUDE FAIL text, which the alignment box replaces. */ alignText;
     /** The compass rose's N, 3, 6 ... 33, which a heading failure blanks. */ roseLabels;
     /** The AFCS status alert box above the airspeed tape (PFT, AFCS, PTCH, ROLL, PTRM, RTRM, YTRM). */ alertBox;
+    /** METERS: the selected altitude's text in the art's empty box, and the indicated altitude's box. */ selMeters;
+    altMeters;
+    /** VS mode's reference: the box above the VSI and the bug on its scale. */ vsBox;
+    vsBug;
     /** The heading the lubber line box shows. */ hdgShown = null;
     get state() {
         return this.c.state;
@@ -262,9 +266,36 @@ export class GlassPfd {
         this.alertBox = spd.parentNode.appendChild(document.createElementNS(NS, "g"));
         this.alertBox.innerHTML = `<rect x="153.4" y="61" width="86.1" height="26" fill="#000000" stroke="#ffffff" stroke-width="1.09"/>` +
             `<text x="196.4" y="82" text-anchor="middle" font-size="21.3"></text>`;
+        // METERS (Nav III p.53, Fig. 2-8): the selected and the indicated altitude in meters. The art has an empty box for the
+        // selected altitude and none for the indicated one; the second box sits above the altitude readout, as the NXi's does.
+        const inParent = (el) => {
+            const host = el.parentNode, m = host.getCTM().inverse().multiply(el.getCTM()), b = el.getBBox();
+            const a = new DOMPoint(b.x, b.y).matrixTransform(m), c = new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(m);
+            return { host, x: Math.min(a.x, c.x), y: Math.min(a.y, c.y), w: Math.abs(c.x - a.x), h: Math.abs(c.y - a.y) };
+        };
+        const sel = inParent(this.p.el("SelectedALT-meters"));
+        this.selMeters = sel.host.appendChild(document.createElementNS(NS, "text"));
+        for (const [k, v] of Object.entries({ x: sel.x + sel.w / 2, y: sel.y + sel.h - 5, "text-anchor": "middle", "font-size": 18, fill: CYAN }))
+            this.selMeters.setAttribute(k, String(v));
+        const ia = inParent(this.p.el("IA-bg"));
+        this.altMeters = ia.host.appendChild(document.createElementNS(NS, "g"));
+        this.altMeters.innerHTML = `<rect x="${ia.x}" y="${ia.y - 27}" width="${ia.w}" height="25" fill="#000000" stroke="#ffffff"/>` +
+            `<text x="${ia.x + ia.w / 2}" y="${ia.y - 8}" text-anchor="middle" font-size="18" fill="#ffffff"></text>`;
+        // VS reference (Nav III p.448): the selected vertical speed above the VSI and a cyan bug on its scale. FG1000 has no
+        // art for either, so they are drawn here, at the pointer's 0 fpm position, in the pointer's parent's coordinates.
+        const ptr = this.p.el("VSI"), host = ptr.parentNode;
+        const toHost = host.getCTM().inverse().multiply(ptr.getCTM()), pb = ptr.getBBox();
+        const a = new DOMPoint(pb.x, pb.y).matrixTransform(toHost), b = new DOMPoint(pb.x + pb.width, pb.y + pb.height).matrixTransform(toHost);
+        const zeroY = (a.y + b.y) / 2, left = Math.min(a.x, b.x), mid = (a.x + b.x) / 2, top = zeroY + vsiPointer(2250) - 30;
+        this.vsBug = host.appendChild(document.createElementNS(NS, "path"));
+        for (const [k, v] of Object.entries({ d: `M${left} ${zeroY - 8}h10v4l-6 4l6 4v4h-10Z`, fill: CYAN, stroke: "#000000", "stroke-width": "1" }))
+            this.vsBug.setAttribute(k, v);
+        this.vsBox = host.appendChild(document.createElementNS(NS, "g"));
+        this.vsBox.innerHTML = `<rect x="${mid - 34}" y="${top - 22}" width="68" height="26" fill="#000000" stroke="#ffffff" stroke-width="1.09"/>` +
+            `<text x="${mid}" y="${top - 2}" text-anchor="middle" font-size="20" fill="${CYAN}"></text>`;
         // Flashing AFCS annunciations (FG1000 draws none).
         svg.appendChild(document.createElementNS(NS, "style")).textContent =
-            ".gcw-flash{animation:gcw-flash 1s steps(1) infinite}@keyframes gcw-flash{50%{visibility:hidden}}";
+            ".webglass-flash{animation:webglass-flash 1s steps(1) infinite}@keyframes webglass-flash{50%{visibility:hidden}}";
         if (options.bezel)
             this.unbezel = bezelInput(svg, (i) => this.input(i), options.afcsKeys ?? false);
         // FG1000 draws the turn rate scale but never drives it; the trend vector is drawn here.
@@ -286,8 +317,8 @@ export class GlassPfd {
     // The scale spans about 24° each side, so standard rate (3°/s) reaches 18°.
     updateTurnRate(rate) {
         const v = turnVector(rate);
-        this.turnTrend.setAttribute("d", v.arc);
-        this.turnArrow.setAttribute("d", v.arrow);
+        setAttr(this.turnTrend, "d", v.arc);
+        setAttr(this.turnArrow, "d", v.arrow);
     }
     /** True while the AHRS aligns at power-up: attitude is invalid, so a host holds the autopilot off (`failed.attitude`
      * to `Afcs.update`). `onChange` reports `aligning: false` when it ends. */
@@ -321,8 +352,10 @@ export class GlassPfd {
         // Unusual attitude declutter, undone as the attitude recovers.
         this.p.hidden = this.ua ? UA_HIDDEN : new Set();
         this.surround.p.hidden = this.ua ? AFCS_HIDDEN : new Set();
+        // VDI is shown or hidden below from the glide view; showing it here first would flip it on every draw.
         for (const id of UA_ALWAYS)
-            this.p.show(id, true);
+            if (id !== "VDI")
+                this.p.show(id, true);
         for (const id of AFCS)
             this.surround.p.show(`Header${id}`, true);
         const failed = this.c.failed();
@@ -332,19 +365,26 @@ export class GlassPfd {
             this.updateAI(s.pitch, s.roll, s.slip);
         this.updateFD(s, !!failed.attitude);
         this.updateAfcs(s.afcs, failed.airspeed ? null : s.ias);
+        this.updateVsRef(s.afcs, !!failed.vsi);
         this.updateAirData(s, failed);
         this.p.show("SelectedALT", s.selectedAlt !== null);
         this.p.show("SelectedALT-bug", !failed.altitude && s.selectedAlt !== null);
         if (s.selectedAlt !== null)
             this.p.text("SelectedALT-text", String(Math.round(s.selectedAlt)));
-        this.p.text("BARO-text", this.ui.hpa ? `${Math.round(s.baro * 33.8639)}HPA` : `${s.baro.toFixed(2)}IN`);
+        // Nav III p.54: after STD BARO the box reads STD BARO, until the BARO knob or the host changes the setting.
+        this.p.text("BARO-text", this.ui.stdBaro && s.baro === 29.92 ? "STD BARO" : this.ui.hpa ? `${Math.round(s.baro * 33.8639)}HPA` : `${s.baro.toFixed(2)}IN`);
         this.p.show("SelectedALT-meters", this.ui.meters && s.selectedAlt !== null);
-        if (this.ui.meters && s.selectedAlt !== null)
-            this.p.text("SelectedALT-meters", `${Math.round(s.selectedAlt * 0.3048)}M`);
+        const selOn = this.ui.meters && s.selectedAlt !== null && !this.ua, altOn = this.ui.meters && !failed.altitude && Number.isFinite(s.alt) && !this.ua;
+        this.selMeters.style.display = selOn ? "inline" : "none";
+        if (selOn)
+            this.selMeters.textContent = `${Math.round(s.selectedAlt * 0.3048)}M`;
+        this.altMeters.style.display = altOn ? "inline" : "none";
+        if (altOn)
+            this.altMeters.lastElementChild.textContent = `${Math.round(s.alt * 0.3048)}M`;
         const showMin = !failed.altitude && !this.ua && s.minimums !== null;
-        this.minBug.style.display = showMin ? "inline" : "none";
+        setStyle(this.minBug, "display", showMin ? "inline" : "none");
         if (showMin && s.minimums !== null)
-            this.minBug.setAttribute("transform", `translate(0 ${tapeOffset(s.alt - s.minimums, ALT_STEP)})`);
+            setAttr(this.minBug, "transform", `translate(0 ${tapeOffset(s.alt - s.minimums, ALT_STEP)})`);
         this.p.text("OAT-text", Math.abs(s.oat) < 10 ? `${s.oat.toFixed(1)} °C` : `${Math.trunc(s.oat)} °C`);
         this.p.tf("Rose", { rot: failed.heading ? 0 : -s.heading });
         this.updateTurnRate(failed.heading || !Number.isFinite(s.turnRate) ? 0 : s.turnRate);
@@ -362,11 +402,12 @@ export class GlassPfd {
             this.p.show(id, !!failed[f]);
         const aligning = this.c.aligning;
         this.p.show("Horizon", !failed.attitude);
+        this.p.show("SlipSkid", !failed.attitude); // IFH 7-56, Nav III Fig. 1-13: no slip/skid indicator without attitude
         this.p.show("HDG-text", !failed.heading);
         for (const t of this.roseLabels)
-            t.style.display = failed.heading ? "none" : "inline";
-        this.alignBox.style.display = aligning ? "inline" : "none";
-        this.alignText.style.display = aligning ? "none" : "inline";
+            setStyle(t, "display", failed.heading ? "none" : "inline");
+        setStyle(this.alignBox, "display", aligning ? "inline" : "none");
+        setStyle(this.alignText, "display", aligning ? "none" : "inline");
         this.surround.setFailed(failed);
         this.p.show("DME1", this.ui.dme);
         if (this.ui.dme) {
@@ -385,7 +426,7 @@ export class GlassPfd {
             const color = glide.kind === "GP" ? MAGENTA : GREEN;
             this.p.text("GS-type", "G", color);
             this.p.show("GS-ILS", glide.dev !== null);
-            this.noGlide.style.display = glide.dev === null ? "inline" : "none";
+            setStyle(this.noGlide, "display", glide.dev === null ? "inline" : "none");
             if (glide.dev === null) {
                 const t = this.noGlide.querySelector("tspan");
                 if (t.textContent !== glide.kind)
@@ -401,6 +442,9 @@ export class GlassPfd {
         const two = this.updateBRG("BRG2", s.brg2, s, !!failed.heading);
         this.p.show("BRG-circle", one || two);
         this.p.show("OMI", s.marker !== "");
+        // Nav III p.74: outer marker blue, middle yellow, inner white (the NXi's colors).
+        if (s.marker)
+            this.p.fill("MarkerBG", { O: CYAN, M: "#ffff00" }[s.marker] ?? "#ffffff");
         this.p.text("MarkerText", s.marker);
         for (const r of ["nav", "com"])
             if (this.surround.sel[r] !== this.ui.sel[r])
@@ -481,10 +525,11 @@ export class GlassPfd {
     updateReversionary(s) {
         const on = s.reversionary;
         this.eis.show("Group", on);
-        this.eisBack.style.display = on ? "inline" : "none";
+        setStyle(this.eisBack, "display", on ? "inline" : "none");
         if (on)
             this.strip.paint(s.engine, this.ui.menu);
-        const move = (id, d) => this.p.el(id)?.setAttribute("transform", on ? `translate(${d.dx} ${d.dy})` : "");
+        const move = (id, d) => { const e = this.p.el(id); if (e)
+            setAttr(e, "transform", on ? `translate(${d.dx} ${d.dy})` : ""); };
         move("OAT", this.rev.oat);
         move("PFD-Map", this.rev.inset);
     }
@@ -494,8 +539,8 @@ export class GlassPfd {
         const on = v.on;
         for (const id of ["PFD-Map", "PFD-Map-bg", "PFD-Map-bg-1"])
             this.p.show(id, on);
-        this.inset.style.display = on ? "inline" : "none";
-        this.panLayer.style.display = on && v.pan ? "inline" : "none";
+        setStyle(this.inset, "display", on ? "inline" : "none");
+        setStyle(this.panLayer, "display", on && v.pan ? "inline" : "none");
         if (!on)
             return;
         this.p.text("RangeDisplay", rangeLabel(v.range));
@@ -747,10 +792,15 @@ export class GlassPfd {
         this.p.tf("Horizon", { ty: pitch * 6.849, rot: -roll, glide: true, center: [459, 282.8 - 6.849 * pitch] });
         this.p.tf("bankPointer", { rot: -roll });
         this.p.tf("SlipSkid", { tx: -20 * slip });
+        // IFH 7-55: some sky and some ground stay in view at any pitch. Past 47 degrees up and 27 down the sky, ground and
+        // horizon line stop while the pitch scale keeps moving, so the ladder still reads the true pitch at the symbol.
+        const pin = (clamp(pitch, -27, 47) - pitch) * 6.849;
+        for (const id of ["SkyAndGround", "HorizonLine"])
+            this.p.tf(id, { ty: pin });
         // The ladder moves inside the horizon; its window stays put on the screen. Only the horizon's own transform changes,
         // so this reads that attribute rather than the CTM (no layout, and no null while the display is hidden).
         const { clip, fromHorizon, fromScreen } = this.ladder;
-        clip.setAttribute("transform", matrixAttr(fromHorizon.multiply(ownMatrix(this.p.el("Horizon")).inverse()).multiply(fromScreen)));
+        setAttr(clip, "transform", matrixAttr(fromHorizon.multiply(ownMatrix(this.p.el("Horizon")).inverse()).multiply(fromScreen)));
     }
     // Pilot's Guide: the color-coded speed range strip on the moving tape; FG1000's tape has none. Drawn along its right
     // edge; where the flap range overlaps the normal range, white takes the inner half (as the arcs nest on a round gauge).
@@ -806,7 +856,7 @@ export class GlassPfd {
     }
     updateFD({ fd, pitch, roll }, failed) {
         // Command bars disappear in an unusual attitude.
-        const on = !!fd && !failed && !unusualAttitude(pitch, roll);
+        const on = !!fd && !failed && !this.ua; // the controller's declutter state, with its recovery hysteresis
         this.p.show("FlightDirector", on);
         if (fd && on)
             this.p.tf("FlightDirector", { ty: -(fd.pitch - pitch) * 6.849, rot: -(roll - fd.roll), center: [459, 282.8] });
@@ -817,7 +867,7 @@ export class GlassPfd {
         for (const [k, id] of AFCS_FIELDS) {
             const f = a?.[k];
             this.surround.p.text(`Header${id}`, f?.text ?? "", AFCS_COLORS[f?.color ?? "white"]);
-            this.surround.p.el(`Header${id}`)?.classList.toggle("gcw-flash", !!f?.flash);
+            this.surround.p.el(`Header${id}`)?.classList.toggle("webglass-flash", !!f?.flash);
         }
         const ref = ias === null ? null : a?.airspeedRef ?? null;
         const max = ias !== null && !!a?.maxspd;
@@ -826,14 +876,28 @@ export class GlassPfd {
         this.p.show("SelectedSPD-symbol", ref !== null && !max);
         this.p.show("SelectedSPD-bug", ref !== null);
         this.p.text("SelectedSPD-text", max ? "MAXSPD" : ref === null ? "" : `${ref}KT`, max ? "#ffff00" : CYAN);
-        this.p.el("SelectedSPD-text")?.classList.toggle("gcw-flash", max);
+        this.p.el("SelectedSPD-text")?.classList.toggle("webglass-flash", max);
         if (ref !== null && ias !== null)
             this.p.tf("SelectedSPD-bug", { ty: tapeOffset(ias - ref, IAS_STEP) });
         const alert = a?.alert;
-        this.alertBox.style.display = alert?.text ? "inline" : "none";
+        setStyle(this.alertBox, "display", alert?.text ? "inline" : "none");
         const text = this.alertBox.lastElementChild;
-        text.textContent = alert?.text ?? "";
-        text.setAttribute("fill", AFCS_COLORS[alert?.color ?? "white"]);
+        if (text.textContent !== (alert?.text ?? ""))
+            text.textContent = alert?.text ?? "";
+        setAttr(text, "fill", AFCS_COLORS[alert?.color ?? "white"]);
+    }
+    /** VS mode: the reference to the nearest 100 fpm above the VSI and its bug (Nav III p.448), as the NXi draws them. */
+    updateVsRef(a, vsiFailed) {
+        const ref = a?.verticalActive.text === "VS" ? Number(a.verticalReference.text.replace(/[^\d-]/g, "")) : NaN;
+        const on = Number.isFinite(ref) && !this.ua;
+        this.vsBox.style.display = on ? "inline" : "none";
+        this.vsBug.style.display = on && !vsiFailed ? "inline" : "none";
+        if (!on)
+            return;
+        const text = this.vsBox.lastElementChild;
+        if (text.textContent !== String(ref))
+            text.textContent = String(ref);
+        this.vsBug.setAttribute("transform", `translate(0 ${vsiPointer(ref)})`);
     }
     /** The red X is translucent. Suppress the live data itself, including all tape-relative markers. */
     updateAirData(s, failed) {

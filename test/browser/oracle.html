@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Oracle checks: attitude and VSI</title>
+<style>body { font: 13px monospace; margin: 8px; } #root { width: 1024px; height: 768px; } pre { white-space: pre-wrap; }</style>
+<p>Independent checks against verification/oracles/attitude-vsi. Serve the checkout over HTTP after a build.</p>
+<pre id="results">running</pre>
+<div id="root"></div>
+<script type="module">
+  const out = document.getElementById("results");
+  try {
+    const { verify, cases } = await import("./oracle-attitude-vsi.mjs");
+    const results = await verify(document.getElementById("root"));
+    out.textContent = results.map(r => (r.error ? "FAIL " : "PASS ") + r.test + (r.error ? "\n    " + r.error.split("\n")[0] : "")).join("\n");
+    out.dataset.total = String(Object.keys(cases).length);
+    out.dataset.status = results.every(r => !r.error) ? "passed" : "failed";
+  } catch (e) {
+    out.textContent = "FAIL loading oracle checks\n    " + (e.stack ?? e);
+    out.dataset.status = "error";
+  }
+</script>

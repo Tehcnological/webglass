@@ -55,7 +55,7 @@ export const CLASSIC = {
         },
         inset(c) {
             const u = c.ui;
-            // v13 trainer layout (FG1000: OFF, DCLTR, -, TRAFFIC, TOPO, TERRAIN). Keys for data GCW has no source for are dim;
+            // v13 trainer layout (FG1000: OFF, DCLTR, -, TRAFFIC, TOPO, TERRAIN). Keys for data WebGlass has no source for are dim;
             // DCLTR stays working although the trainer dims it.
             return [
                 k("OFF", () => { u.inset = false; c.go("top"); }), k(DCLTR[u.dcltr], () => (u.dcltr = (u.dcltr + 1) % 4)), dimKey("WX LGND"),
@@ -70,7 +70,7 @@ export const CLASSIC = {
                 k("DME", () => (u.dme = !u.dme), u.dme), // v13 trainer: the DME window (FG1000 has the artwork, no key)
                 k("BRG1", () => c.change({ brg1: nextBrg(1, s.brg1) }), s.brg1 !== "OFF"), k("HSI FRMT", () => c.go("hsi")),
                 k("BRG2", () => c.change({ brg2: nextBrg(2, s.brg2) }), s.brg2 !== "OFF"), blank, k("ALT UNIT", () => c.go("altunit")),
-                k("STD BARO", () => c.change({ baro: 29.92 })), back(c, "top"), alerts(c),
+                k("STD BARO", () => { u.stdBaro = true; c.change({ baro: 29.92 }); }), back(c, "top"), alerts(c),
             ];
         },
         wind(c) {
@@ -110,7 +110,7 @@ function top(c, extra = {}) {
         keys[Number(i)] = v;
     return keys;
 }
-// v13 trainer layouts: BACK in the eleventh slot, and dim keys for data GCW has no source for.
+// v13 trainer layouts: BACK in the eleventh slot, and dim keys for data WebGlass has no source for.
 function mfdEngine(c) {
     const u = c.ui;
     const to = (m) => () => (u.menu = m);

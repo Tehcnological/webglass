@@ -1,0 +1,161 @@
+{
+  "_comment": "Blind holdout 1: not run. Keep outside the repository.",
+  "defects": [
+    {
+      "id": "H01",
+      "class": "state transition: XPDR",
+      "description": "VFR forgets the code it replaced: pressing VFR again stays on 1200.",
+      "edits": [
+        [
+          "src/xpdr.ts",
+          "{ code: VFR_CODE, saved: code === VFR_CODE ? saved : code }",
+          "{ code: VFR_CODE, saved: null }"
+        ]
+      ],
+      "expect": [
+        "xpdr.test.mjs :: VFR sets 1200"
+      ]
+    },
+    {
+      "id": "H02",
+      "class": "frequency tuning",
+      "description": "The COM inner knob steps 50 kHz: 25 kHz channels are unreachable.",
+      "edits": [
+        [
+          "src/bezel.ts",
+          "inner(khz(k.radios[com].standby), d * 25)",
+          "inner(khz(k.radios[com].standby), d * 50)"
+        ]
+      ],
+      "expect": [
+        "bezel.test.mjs :: frequencies"
+      ]
+    },
+    {
+      "id": "H03",
+      "class": "lost/misrouted control input",
+      "description": "ALT inner and outer knobs are swapped: the inner ring steps 1000 ft, the outer 100 ft.",
+      "edits": [
+        [
+          "src/bezel.ts",
+          "control === \"ALT_INNER\" ? 100 : 1000",
+          "control === \"ALT_INNER\" ? 1000 : 100"
+        ]
+      ],
+      "expect": [
+        "bezel.test.mjs :: "
+      ]
+    },
+    {
+      "id": "H04",
+      "class": "sign error: FLC reference",
+      "description": "In FLC, NOSE UP raises the airspeed reference instead of lowering it.",
+      "edits": [
+        [
+          "src/afcs.ts",
+          "this.ref.spd = clamp(this.ref.spd - d, ...FLC);",
+          "this.ref.spd = clamp(this.ref.spd + d, ...FLC);"
+        ]
+      ],
+      "expect": [
+        "afcs.test.mjs :: FLC"
+      ]
+    },
+    {
+      "id": "H05",
+      "class": "sign error: back course",
+      "description": "BC steers with the front-course needle sense: the flight director turns away from the back course.",
+      "edits": [
+        [
+          "src/afcs.ts",
+          "const dots = this.lat === \"BC\" ? -s.cdiDots : s.cdiDots;",
+          "const dots = s.cdiDots;"
+        ]
+      ],
+      "expect": [
+        "afcs.test.mjs :: BC",
+        "gaps-holdout-1.test.mjs :: BC: the flight director banks toward the back course",
+        "gaps-holdout-1.test.mjs :: BC: flown on its flight director"
+      ]
+    },
+    {
+      "id": "H06",
+      "class": "units: degrees against radians",
+      "description": "The standard-rate bank limit is computed in radians and used as degrees: HDG and NAV bank limits collapse to under one degree.",
+      "edits": [
+        [
+          "src/afcs.ts",
+          "(Math.atan((kt * 0.5144 * Math.PI) / 60 / 9.81) * 180) / Math.PI",
+          "Math.atan((kt * 0.5144 * Math.PI) / 60 / 9.81)"
+        ]
+      ],
+      "expect": [
+        "afcs.test.mjs :: HDG"
+      ]
+    },
+    {
+      "id": "H07",
+      "class": "display limit",
+      "description": "The glideslope shows up to 117 degrees off the localizer course instead of 107.",
+      "edits": [
+        [
+          "src/pfd-controller.ts",
+          "return angle <= 107 ? { kind: \"GS\", dev } : null;",
+          "return angle <= 117 ? { kind: \"GS\", dev } : null;"
+        ]
+      ],
+      "expect": [
+        "glide.test.mjs :: Nav III fig. 2-11"
+      ]
+    },
+    {
+      "id": "H08",
+      "class": "units: range label",
+      "description": "Map ranges under 1 nm read in feet: 0.5 nm reads 3038ft instead of 0.5nm.",
+      "edits": [
+        [
+          "src/map.ts",
+          "(r < 0.4 ? `${Math.round(r * 6076.12)}ft`",
+          "(r < 1 ? `${Math.round(r * 6076.12)}ft`"
+        ]
+      ],
+      "expect": [
+        "map-range.test.mjs :: "
+      ]
+    },
+    {
+      "id": "H09",
+      "class": "lifecycle leak: timer",
+      "description": "Surround destroy leaves the NAV volume timer running after the display is removed.",
+      "edits": [
+        [
+          "src/surround.ts",
+          "    clearTimeout(this.volumeTimers.Nav);\n",
+          ""
+        ]
+      ],
+      "expect": [
+        "destroy",
+        "teardown",
+        "Gaps H09: destroy() leaves no timer"
+      ]
+    },
+    {
+      "id": "H10",
+      "class": "flight plan: cancel direct-to",
+      "description": "Cancel Direct-To never resumes on the plan's first leg: it skips to the nearest of the later legs.",
+      "edits": [
+        [
+          "src/nav.ts",
+          "let [leg, best] = [-1, Infinity];\n  for (let i = 1; i < pts.length; i++) {",
+          "let [leg, best] = [-1, Infinity];\n  for (let i = 2; i < pts.length; i++) {"
+        ]
+      ],
+      "expect": [
+        "direct-to.test.mjs :: cancel direct-to resumes",
+        "gaps-holdout-1.test.mjs :: Cancel Direct-To NAV resumes the plan",
+        "gaps-holdout-1.test.mjs :: Cancel Direct-To NAV from the DIRECT TO window"
+      ]
+    }
+  ]
+}

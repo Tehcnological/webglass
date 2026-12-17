@@ -26,10 +26,10 @@ test("an attitude failure hides the horizon: sky, ground and pitch ladder, not t
   assert.doesNotMatch(horizon, /id="PFDInstruments(BankPoint|RollPointer|aircraftSymbol|NoAttitude)"/);
 });
 
-test("a heading failure hides the heading readout and the rose's labels, not its ticks", () => {
-  assert.match(src, /this\.p\.show\("HDG-text", !failed\.heading\)/);
-  assert.match(src, /for \(const t of this\.roseLabels\) t\.style\.display = failed\.heading \? "none" : "inline"/);
-  assert.match(src, /this\.roseLabels = \[\.\.\.this\.p\.el\("Marks"\)!\.querySelectorAll<SVGElement>\("text"\)\]/);
+// The heading failure's behavior (readout and labels gone, ticks kept) is checked on the rendered display by the browser
+// case "Gaps B36" and SEM-PFD FAIL-HDG, which replaced the source-text pins here (verification/defects/B36-REPLACEMENT.md).
+// This test keeps the art: the labels are text and the ticks paths, which is what the behavior relies on.
+test("the rose's labels are text and its ticks paths, and the heading readout exists", () => {
   const marks = group("Marks");
   const labels = [...marks.matchAll(/<text[\s\S]*?<\/text>/g)].map((t) => t[0].replace(/<[^>]*>/g, "").trim());
   assert.deepEqual(labels, ["N", "3", "6", "E", "12", "15", "S", "21", "24", "W", "30", "33"]);

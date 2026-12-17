@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebGlass browser checks: semantic content, WPT</title>
+<style>
+  body { margin: 0; background: #17191c; color: white; font: 14px system-ui, sans-serif }
+  #units { display: flex; gap: 4px; align-items: start }
+  #units > div { flex: 1; min-width: 0 }
+  #units svg { display: block; width: 100%; height: auto }
+  pre { white-space: pre-wrap; margin: 12px }
+</style>
+<div id="units"></div>
+<pre id="results">Running</pre>
+<script type="module">
+  const results = document.querySelector("#results");
+  try {
+    const { verify, cases } = await import("./semantic-wpt.mjs");
+    const rows = await verify(document.querySelector("#units"));
+    results.textContent = rows.map(({ test, error, findings }) => (error ? "FAIL " : "PASS ") + test + (findings?.length ? " :: findings " + findings.join(",") : "") + (error ? "\n" + error : "")).join("\n");
+    results.dataset.total = String(Object.keys(cases).length);
+    results.dataset.status = rows.some(r => r.error) ? "failed" : "passed";
+  } catch (e) {
+    results.textContent = "FAIL loading semantic checks\n" + (e.stack ?? e);
+    results.dataset.status = "error";
+  }
+</script>

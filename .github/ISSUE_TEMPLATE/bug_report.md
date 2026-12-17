@@ -18,6 +18,6 @@ labels: bug
 
 - Display: PFD / MFD / Vue component
 - Browser and version:
-- Commit or version of glass-cockpit-web:
+- Commit or version of WebGlass:
 
 **Screenshot** (if it is something you can see)

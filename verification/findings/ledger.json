@@ -1,0 +1,3007 @@
+{
+ "classes": {
+  "1": "Confirmed defect",
+  "2": "Probable defect, more evidence needed",
+  "3": "Missing portion of a supported feature",
+  "4": "Unimplemented feature",
+  "5": "Aircraft configuration difference",
+  "6": "Documentation ambiguity",
+  "7": "Intentional documented approximation"
+ },
+ "findings": [
+  {
+   "id": "SEM-F1",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "nrst",
+    "pfd-nrst"
+   ],
+   "assertion": "NRST-BRG-FMT",
+   "source": "Nav III Figures 5-37, 5-40, 5-44 (080°, 029°)",
+   "expected": "Bearings show three digits and a degree sign",
+   "current": "Classic bearings under 100 degrees show without leading zeros (25° for 025°)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Bearings read differently from the unit (25° for 025°); a misread is unlikely but the format departs from the figure",
+   "evidence": "strong: Figures 5-37, 5-40, 5-44",
+   "correction": "Pad whole-degree bearings to three digits on the Classic NRST, WPT and PFD Nearest Airports displays",
+   "classificationName": "Confirmed defect",
+   "feature": "nrst",
+   "verification": "Contract nrst assertion NRST-BRG-FMT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-F2",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "nrst"
+   ],
+   "assertion": "NRST-EMPTY",
+   "source": "Nav III pp.170, 172 (NONE WITHIN 200NM), 175, 177, 179",
+   "expected": "With none in range, the page says so",
+   "current": "Classic Nearest Intersections shows nothing when no intersection is within 200 nm",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "An empty intersection list gives no indication that none is in range",
+   "evidence": "strong: Nav III p.175",
+   "correction": "Show the guide's no-intersections text when none is within 200 nm",
+   "classificationName": "Confirmed defect",
+   "feature": "nrst",
+   "verification": "Contract nrst assertion NRST-EMPTY: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-F3",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "nrst"
+   ],
+   "assertion": "NRST-APT-INFO",
+   "source": "Nav III Figure 5-37",
+   "expected": "Airport information: facility name, city, elevation in feet",
+   "current": "Classic Nearest Airports information omits the city",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "City missing from the airport information box",
+   "evidence": "strong: Figure 5-37",
+   "correction": "Draw the airport's city under its name (data field `city` exists)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "nrst",
+   "verification": "Contract nrst assertion NRST-APT-INFO: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-F4",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "nrst"
+   ],
+   "assertion": "NRST-NAVAID-INFO",
+   "source": "Nav III Figures 5-42, 5-44",
+   "expected": "VOR and NDB information: facility name, city, lat/long; VOR class; frequency",
+   "current": "Nearest VOR and NDB information omits the city",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "City missing from VOR and NDB information",
+   "evidence": "strong: Figures 5-42, 5-44",
+   "correction": "Draw the navaid's city (field `city`)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "nrst",
+   "verification": "Contract nrst assertion NRST-NAVAID-INFO: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-F5",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "nrst"
+   ],
+   "assertion": "NRST-NAVAID-INFO",
+   "source": "Nav III Figures 5-42, 5-44",
+   "expected": "VOR and NDB information: facility name, city, lat/long; VOR class; frequency",
+   "current": "NXi Nearest VOR and NDB information omits the facility name",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "NXi VOR and NDB information has no facility name",
+   "evidence": "strong: NXi equivalents of Figures 5-42, 5-44",
+   "correction": "Draw the facility name on the NXi pages",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "nrst",
+   "verification": "Contract nrst assertion NRST-NAVAID-INFO: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-F6",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "nrst"
+   ],
+   "assertion": "NRST-INT-REF-BRG",
+   "source": "Nav III Figure 5-40 (Bearing/Distance to VOR)",
+   "expected": "Reference VOR bearing and distance, from the intersection to the VOR",
+   "current": "The reference VOR's bearing is the radial from the VOR to the intersection; the guide's label reads Bearing/Distance to VOR",
+   "handling": "accepted alternative form",
+   "classification": 6,
+   "consequence": "The reference VOR bearing direction (radial from the VOR, or bearing to it) is unclear in the guide",
+   "evidence": "weak: one figure label",
+   "correction": "None until a second source settles the direction",
+   "classificationName": "Documentation ambiguity",
+   "feature": "nrst",
+   "verification": "Contract nrst assertion NRST-INT-REF-BRG: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-F10",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "nrst"
+   ],
+   "assertion": "NRST-RWY-ARROW",
+   "source": "Nav III Figure 5-37 (15-33 with an arrow, one runway of several); the arrow's meaning is read from the figure",
+   "expected": "With the cursor on the runway, an arrow beside it shows each side with more runways to scroll to, and none at either end",
+   "current": "NXi Nearest Airports draws the runway scroll arrows on both sides whatever runways remain (a single-runway airport shows both)",
+   "handling": "waived field",
+   "classification": 2,
+   "consequence": "NXi runway arrows suggest more runways that do not exist",
+   "evidence": "moderate: requirement read from Figure 5-37",
+   "correction": "Draw each arrow only when that side has runways",
+   "classificationName": "Probable defect, more evidence needed",
+   "feature": "nrst",
+   "verification": "Contract nrst assertion NRST-RWY-ARROW: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-F8",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "nrst"
+   ],
+   "assertion": "NRST-REGION",
+   "source": "Nav III Figure 5-44 (TOPEKA KS)",
+   "expected": "VOR and NDB city shows with its region",
+   "current": "VOR and NDB information omits the region after the city",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "Region missing after the city",
+   "evidence": "strong: Figure 5-44",
+   "correction": "Draw city and region (`region`)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "nrst",
+   "verification": "Contract nrst assertion NRST-REGION: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-F9",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "nrst"
+   ],
+   "assertion": "NRST-VOR-CLASS",
+   "source": "Nav III Figure 5-44 (LOW ALTITUDE 5°E); AIM 1-1-8 (class names)",
+   "expected": "VOR information: class (HIGH ALTITUDE, LOW ALTITUDE, TERMINAL) and the station's magnetic variation in whole degrees E or W",
+   "current": "Classic Nearest VOR information omits the class and magnetic variation",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "Classic VOR information omits class and magnetic variation",
+   "evidence": "strong: Figure 5-44",
+   "correction": "Draw class (LOW ALTITUDE, HIGH ALTITUDE, TERMINAL) and the station's variation",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "nrst",
+   "verification": "Contract nrst assertion NRST-VOR-CLASS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-F7",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "nrst"
+   ],
+   "assertion": "NRST-USER-INFO",
+   "source": "Nav III Figure 5-46",
+   "expected": "User waypoint comment and lat/long",
+   "current": "Classic Nearest User Waypoints omits the comment",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "Classic nearest user waypoints page omits the comment",
+   "evidence": "strong: Figure 5-46",
+   "correction": "Draw the comment (the point's name)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "nrst",
+   "verification": "Contract nrst assertion NRST-USER-INFO: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "WPT-F1",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "wpt"
+   ],
+   "assertion": "WPT-APT-DEFAULT",
+   "source": "Nav III p.167; NXi p.146",
+   "expected": "The airport page opens on the airport where the aircraft is (within 1 nm, our threshold), or with a flight plan loaded, on its destination",
+   "current": "With a flight plan loaded, the airport page opens on the nearest airport (or the one the aircraft is at), not the plan's destination",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "The airport page opens on the wrong airport with a plan loaded",
+   "evidence": "strong: Nav III p.167",
+   "correction": "Open on the plan's destination when a plan is loaded",
+   "classificationName": "Confirmed defect",
+   "feature": "wpt",
+   "verification": "Contract wpt assertion WPT-APT-DEFAULT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "WPT-F2",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "wpt"
+   ],
+   "assertion": "WPT-APT-INFO",
+   "source": "Nav III Figure 5-33 and p.168 (usage types); NXi Figure 5-26",
+   "expected": "Airport: facility name, city, elevation in feet, usage type, region, fuel available",
+   "current": "NXi airport page omits the usage type (Public)",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "NXi airport usage type missing",
+   "evidence": "strong: NXi Figure 5-26",
+   "correction": "Draw the usage type (`use`)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "wpt",
+   "verification": "Contract wpt assertion WPT-APT-INFO: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "WPT-F3",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "wpt"
+   ],
+   "assertion": "WPT-APT-INFO",
+   "source": "Nav III Figure 5-33 and p.168 (usage types); NXi Figure 5-26",
+   "expected": "Airport: facility name, city, elevation in feet, usage type, region, fuel available",
+   "current": "NXi airport page omits the region",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "NXi airport region missing",
+   "evidence": "strong: NXi Figure 5-26",
+   "correction": "Draw the region",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "wpt",
+   "verification": "Contract wpt assertion WPT-APT-INFO: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "WPT-F4",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "wpt"
+   ],
+   "assertion": "WPT-APT-INFO",
+   "source": "Nav III Figure 5-33 and p.168 (usage types); NXi Figure 5-26",
+   "expected": "Airport: facility name, city, elevation in feet, usage type, region, fuel available",
+   "current": "NXi airport page omits fuel available",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "NXi fuel available missing",
+   "evidence": "strong: NXi Figure 5-26",
+   "correction": "Draw fuel available (`fuel`)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "wpt",
+   "verification": "Contract wpt assertion WPT-APT-INFO: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "WPT-F5",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "wpt"
+   ],
+   "assertion": "WPT-APT-SURFACE",
+   "source": "Nav III p.168; NXi p.147",
+   "expected": "The surface is shown as the guide's surface type (Hard, Turf, Sealed, Gravel, Dirt, Soft, Unknown, Water)",
+   "current": "Classic airport page shows the runway's published surface (ASPHALT) instead of the guide's surface type (HARD SURFACE)",
+   "handling": "accepted alternative form",
+   "classification": 2,
+   "consequence": "Surface shown as published (ASPHALT) rather than the guide's category",
+   "evidence": "moderate: Figure 5-33 and p.168 list categories",
+   "correction": "Map published surfaces to the guide's categories",
+   "classificationName": "Probable defect, more evidence needed",
+   "feature": "wpt",
+   "verification": "Contract wpt assertion WPT-APT-SURFACE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "WPT-F13",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "wpt"
+   ],
+   "assertion": "WPT-APT-SURFACE",
+   "source": "Nav III p.168; NXi p.147",
+   "expected": "The surface is shown as the guide's surface type (Hard, Turf, Sealed, Gravel, Dirt, Soft, Unknown, Water)",
+   "current": "NXi airport page shows gravel, dirt and water runways as TURF SURFACE; the guide lists Gravel, Dirt and Water as their own surface types",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Gravel, dirt and water shown as turf",
+   "evidence": "strong: NXi p.147",
+   "correction": "Map gravel, dirt and water to their own categories",
+   "classificationName": "Confirmed defect",
+   "feature": "wpt",
+   "verification": "Contract wpt assertion WPT-APT-SURFACE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "WPT-F14",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "wpt"
+   ],
+   "assertion": "WPT-APT-RWY",
+   "source": "Nav III Figure 5-33 (17-35, 5000FT x 75FT, HARD SURFACE); NXi Figure 5-26",
+   "expected": "Runway: designation of one of the airport's runways, with that runway's length x width in feet and surface",
+   "current": "NXi airport page shows no surface for a water runway",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "A water runway shows no surface",
+   "evidence": "strong: NXi p.147",
+   "correction": "Show WATER",
+   "classificationName": "Confirmed defect",
+   "feature": "wpt",
+   "verification": "Contract wpt assertion WPT-APT-RWY: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "WPT-F6",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "wpt"
+   ],
+   "assertion": "WPT-VOR-CLASS",
+   "source": "Nav III p.178; NXi Figure 5-35 (Low Altitude)",
+   "expected": "VOR class as LOW ALTITUDE, HIGH ALTITUDE or TERMINAL (input class codes L, H, T)",
+   "current": "VOR class shows the class code (L) instead of LOW ALTITUDE, HIGH ALTITUDE or TERMINAL",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "VOR class shown as a code",
+   "evidence": "strong: Nav III p.178",
+   "correction": "Spell the class out, as the NXi NRST page does",
+   "classificationName": "Confirmed defect",
+   "feature": "wpt",
+   "verification": "Contract wpt assertion WPT-VOR-CLASS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "WPT-F7",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "wpt"
+   ],
+   "assertion": "WPT-NDB-FREQ-FMT",
+   "source": "Nav III Figure 5-41 (521.0); NXi Figure 5-33",
+   "expected": "NDB frequency in kHz with one decimal",
+   "current": "An NDB frequency given in whole kHz shows without the decimal (338 for 338.0)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "NDB frequency without its decimal",
+   "evidence": "strong: Figure 5-41",
+   "correction": "Format NDB frequencies to one decimal",
+   "classificationName": "Confirmed defect",
+   "feature": "wpt",
+   "verification": "Contract wpt assertion WPT-NDB-FREQ-FMT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "WPT-F8",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "wpt"
+   ],
+   "assertion": "WPT-BRG-FMT",
+   "source": "Nav III Figures 5-37, 5-40 (080°, 029°), 5-39, 5-41, 5-43",
+   "expected": "Bearings and radials show three digits and a degree sign",
+   "current": "Classic bearings under 100 degrees show without leading zeros (36° for 036°), as SEM-F1 on the NRST pages",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "As SEM-F1, on the WPT pages",
+   "evidence": "strong: Figures 5-37, 5-40",
+   "correction": "Same correction as SEM-F1",
+   "classificationName": "Confirmed defect",
+   "feature": "wpt",
+   "verification": "Contract wpt assertion WPT-BRG-FMT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "WPT-F9",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "wpt"
+   ],
+   "assertion": "WPT-USER-LIST",
+   "source": "Nav III Figure 5-45 (User Waypoint List: Identifier, Comment); NXi Figure 5-39; README: every user waypoint",
+   "expected": "User waypoint list: each user waypoint's identifier with its comment",
+   "current": "The user waypoint list shows each waypoint's distance instead of its comment",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "The user waypoint list shows distances where the guide lists comments",
+   "evidence": "strong: Figure 5-45",
+   "correction": "List each waypoint's comment",
+   "classificationName": "Confirmed defect",
+   "feature": "wpt",
+   "verification": "Contract wpt assertion WPT-USER-LIST: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "WPT-F10",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "wpt"
+   ],
+   "assertion": "WPT-USER-COUNT",
+   "source": "Nav III p.180, Figure 5-45 (USED WPTS 1 / 1000); NXi Figure 5-39",
+   "expected": "Number of user waypoints used, of 1000",
+   "current": "The user waypoint page omits the number of user waypoints used (USED WPTS n / 1000)",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "No count of user waypoints used",
+   "evidence": "strong: Figure 5-45",
+   "correction": "Show USED WPTS n / 1000",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "wpt",
+   "verification": "Contract wpt assertion WPT-USER-COUNT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "WPT-F11",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "wpt"
+   ],
+   "assertion": "WPT-BOXES",
+   "source": "Nav III pp.167, 174, 176, 178, Figure 5-45; NXi pp.147, 154, 156, 158, Figure 5-39",
+   "expected": "The page shows its boxes under the guide's labels",
+   "current": "Classic user waypoint page has no COMMENT box; the comment shows under the identifier",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "Classic user waypoint page lacks the COMMENT box",
+   "evidence": "strong: Figure 5-45",
+   "correction": "Add the COMMENT box",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "wpt",
+   "verification": "Contract wpt assertion WPT-BOXES: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "WPT-F12",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "wpt"
+   ],
+   "assertion": "WPT-BOXES",
+   "source": "Nav III pp.167, 174, 176, 178, Figure 5-45; NXi pp.147, 154, 156, 158, Figure 5-39",
+   "expected": "The page shows its boxes under the guide's labels",
+   "current": "Classic user waypoint page labels the reference box REFERENCE",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Box label differs from the guide",
+   "evidence": "strong: Figure 5-45",
+   "correction": "Label it REFERENCE WAYPOINTS",
+   "classificationName": "Confirmed defect",
+   "feature": "wpt",
+   "verification": "Contract wpt assertion WPT-BOXES: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F1",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "TP-SEG",
+   "source": "Nav III p.250, Figure 5-105; NXi p.233, Figure 5-83",
+   "expected": "Active plan: REM runs from the present position (P.POS) to the end of the plan; leg NN runs from P.POS to the end of leg NN along the plan; a leg already flown is dashed",
+   "current": "Trip Planning, a leg of the active plan past the active leg: statistics are for that leg alone (from its first waypoint), not from P.POS along the plan to its end",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Trip planning for a later leg understates distance and time to its end",
+   "evidence": "strong: Nav III p.250, Figure 5-105",
+   "correction": "Measure a later leg from P.POS along the plan to its end",
+   "classificationName": "Confirmed defect",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion TP-SEG: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F2",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "TP-SEG",
+   "source": "Nav III p.250, Figure 5-105; NXi p.233, Figure 5-83",
+   "expected": "Active plan: REM runs from the present position (P.POS) to the end of the plan; leg NN runs from P.POS to the end of leg NN along the plan; a leg already flown is dashed",
+   "current": "Trip Planning, a leg of the active plan already flown: statistics are shown for that leg alone instead of dashed",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "A flown leg shows statistics instead of dashes",
+   "evidence": "strong: Nav III p.250",
+   "correction": "Dash a flown leg's statistics",
+   "classificationName": "Confirmed defect",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion TP-SEG: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F3",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "TP-DIS-FMT",
+   "source": "Nav III p.250; NXi p.233",
+   "expected": "DIS is shown in tenths up to 99.9 and in whole units above",
+   "current": "Trip Planning DIS shows tenths above 99.9 nm (206.0NM for 206NM)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Distance format above 99.9 nm differs",
+   "evidence": "strong: Nav III p.251",
+   "correction": "Whole units above 99.9 nm",
+   "classificationName": "Confirmed defect",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion TP-DIS-FMT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F4",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "TP-TIME-FMT",
+   "source": "Nav III Figure 5-104; NXi Figure 5-82",
+   "expected": "Hours and minutes print as the figures do: two-digit hours HH:MM on the classic unit (04:17), H+MM on the NXi (4+59)",
+   "current": "Classic Trip Planning ETE of an hour or more shows one-digit hours (1:43 for 01:43)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "ETE format differs (1:43 for 01:43)",
+   "evidence": "strong: Figure 5-104",
+   "correction": "Two-digit hours",
+   "classificationName": "Confirmed defect",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion TP-TIME-FMT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F5",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "TP-TIME-FMT",
+   "source": "Nav III Figure 5-104; NXi Figure 5-82",
+   "expected": "Hours and minutes print as the figures do: two-digit hours HH:MM on the classic unit (04:17), H+MM on the NXi (4+59)",
+   "current": "NXi Trip Planning ETE of an hour or more shows H:MM (1:43) where Figure 5-82 shows H+MM (4+59)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "NXi ETE format differs (1:43 for 1+43)",
+   "evidence": "strong: NXi Figure 5-82",
+   "correction": "H+MM for an hour or more",
+   "classificationName": "Confirmed defect",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion TP-TIME-FMT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F6",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "TP-ESA",
+   "source": "Nav III p.250; NXi p.233",
+   "expected": "ESA is shown as nnnnnFT",
+   "current": "Trip Planning ESA is always dashed (no grid MORA data)",
+   "handling": "waived field",
+   "classification": 7,
+   "consequence": "ESA always dashed",
+   "evidence": "README documents ESA grey (no terrain data)",
+   "correction": "None (no data source)",
+   "classificationName": "Intentional documented approximation",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion TP-ESA: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F7",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "TP-INPUT",
+   "source": "Nav III p.249, Figure 5-104; NXi p.232",
+   "expected": "Automatic page mode shows the sensor inputs: ground speed, fuel flow, fuel on board, indicated altitude and baro; calibrated airspeed from air data, or GPS ground speed",
+   "current": "Trip Planning in automatic mode dashes calibrated airspeed; the guide's secondary source is GPS ground speed",
+   "handling": "waived field",
+   "classification": 2,
+   "consequence": "Automatic mode dashes CAS where the guide falls back to GPS ground speed",
+   "evidence": "moderate: Nav III p.251",
+   "correction": "Use ground speed as the guide's secondary source",
+   "classificationName": "Probable defect, more evidence needed",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion TP-INPUT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F8",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "TP-MODE",
+   "source": "Nav III Figure 5-104; NXi Figure 5-82",
+   "expected": "The page shows its page mode (AUTOMATIC or MANUAL)",
+   "current": "Classic Trip Planning shows no PAGE MODE readout (the AUTO and MANUAL softkeys only)",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "No page mode readout",
+   "evidence": "strong: Figure 5-104",
+   "correction": "Show PAGE MODE",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion TP-MODE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F9",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "TP-FPL",
+   "source": "Nav III Figure 5-105; NXi Figure 5-83",
+   "expected": "The selected flight plan number shows (00 is the active flight plan)",
+   "current": "Trip Planning shows no flight plan number (FPL 00)",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "No flight plan number",
+   "evidence": "strong: Figure 5-104",
+   "correction": "Show FPL 00 for the active plan",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion TP-FPL: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F13",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "TP-INPUT",
+   "source": "Nav III p.249, Figure 5-104; NXi p.232",
+   "expected": "Automatic page mode shows the sensor inputs: ground speed, fuel flow, fuel on board, indicated altitude and baro; calibrated airspeed from air data, or GPS ground speed",
+   "current": "Trip Planning in automatic mode shows the indicated altitude rounded to 100 ft (9200FT for 9169 ft; Figure 5-104 shows 11999FT)",
+   "handling": "accepted alternative form",
+   "classification": 2,
+   "consequence": "Indicated altitude rounded to 100 ft",
+   "evidence": "moderate: Figure 5-104 shows 11999FT",
+   "correction": "Show the altitude to the foot",
+   "classificationName": "Probable defect, more evidence needed",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion TP-INPUT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F14",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "SS-MAGVAR",
+   "source": "Nav III Figure 1-29 (3°E); NXi Figure 1-12 (2°E)",
+   "expected": "MAG VAR shows the magnetic variation, whole degrees with E or W",
+   "current": "Classic System Setup shows no MAG VAR row (Figure 1-29 shows MAG VAR 3°E)",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "Classic System Setup lacks the MAG VAR row",
+   "evidence": "strong: Figure 1-29",
+   "correction": "Add MAG VAR",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion SS-MAGVAR: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F15",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "SS-CDI",
+   "source": "Nav III p.39; NXi Figure 1-12",
+   "expected": "GPS CDI: selected range AUTO by default, choices AUTO, 2.0, 1.0, 0.3 nm; with a range selected the system CDI is no wider",
+   "current": "Classic System Setup's SYSTEM CDI is dashed",
+   "handling": "waived field",
+   "classification": 7,
+   "consequence": "SYSTEM CDI dashed",
+   "evidence": "README documents it grey",
+   "correction": "None",
+   "classificationName": "Intentional documented approximation",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion SS-CDI: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F16",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "GPS-ACC",
+   "source": "Nav III p.26",
+   "expected": "EPU, DOP (0.0-9.9), HFOM and VFOM are shown",
+   "current": "GPS Status accuracy figures (EPU, DOP, HFOM, VFOM) are dashed",
+   "handling": "waived field",
+   "classification": 7,
+   "consequence": "GPS accuracy figures dashed",
+   "evidence": "README: no satellite data",
+   "correction": "None (no data source)",
+   "classificationName": "Intentional documented approximation",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion GPS-ACC: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F17",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "GPS-SAT",
+   "source": "Nav III pp.26, 28",
+   "expected": "Satellite sky view and signal strength bars are shown",
+   "current": "GPS Status has no satellite sky view or signal strength bars (classic omits them, NXi shows No Data)",
+   "handling": "waived field",
+   "classification": 7,
+   "consequence": "No sky view or signal bars",
+   "evidence": "README: no satellite data",
+   "correction": "None (no data source)",
+   "classificationName": "Intentional documented approximation",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion GPS-SAT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F18",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "GPS-SOL",
+   "source": "Nav III p.27; NXi pp.17-18",
+   "expected": "Solution is one of ACQUIRING, 2D NAV, 2D DIFF NAV, 3D NAV, 3D DIFF NAV, and not ACQUIRING with a valid fix",
+   "current": "NXi GPS Status shows no solution (3D NAV, 3D DIFF NAV ...); NXi pp.17-18 place it upper right",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "NXi GPS Status shows no solution",
+   "evidence": "strong: NXi pp.17-18",
+   "correction": "Show the solution state the host's GPS validity implies",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion GPS-SOL: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F19",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "SY-VER",
+   "source": "Nav III p.40, Figure 1-30",
+   "expected": "Each LRU shows its software version",
+   "current": "System Status shows no LRU software versions",
+   "handling": "waived field",
+   "classification": 7,
+   "consequence": "No LRU software versions",
+   "evidence": "no data source",
+   "correction": "None",
+   "classificationName": "Intentional documented approximation",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion SY-VER: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F20",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "SY-DB",
+   "source": "Nav III pp.40-41",
+   "expected": "Database information is shown; the database softkey steps the display (MFD1 DB, PFD1 DB) and the box follows it",
+   "current": "System Status database information is dashed",
+   "handling": "waived field",
+   "classification": 7,
+   "consequence": "Database information dashed",
+   "evidence": "no data source (cycle known to the host only)",
+   "correction": "None, or the host's cycle when supplied",
+   "classificationName": "Intentional documented approximation",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion SY-DB: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F21",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "SY-KEYS",
+   "source": "Nav III p.40, Figure 1-30",
+   "expected": "LRU and ARFRM softkeys select the LRU INFO and AIRFRAME windows",
+   "current": "System Status has no LRU or ARFRM softkeys",
+   "handling": "waived field",
+   "classification": 4,
+   "consequence": "No LRU or ARFRM softkeys",
+   "evidence": "Nav III pp.40-41",
+   "correction": "Not planned",
+   "classificationName": "Unimplemented feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion SY-KEYS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F22",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "AUX-NAN",
+   "source": "Invariant (no guide text)",
+   "expected": "No page shows NaN, undefined or Infinity: invalid data is dashed",
+   "current": "With a NaN position, ground speed, altitude and track, GPS Status and the data bar print NaN (S NaN°00NaN', NaNFT, NaNKT, NaNkts) instead of dashes",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Invalid position, speed, altitude or track print NaN and break SVG geometry: plausible-looking garbage and console errors",
+   "evidence": "strong: invariant, browser errors",
+   "correction": "Input validity policy: invalid values dashed or flagged, never drawn",
+   "classificationName": "Confirmed defect",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion AUX-NAN: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F23",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "AUX-NAN",
+   "source": "Invariant (no guide text)",
+   "expected": "No page shows NaN, undefined or Infinity: invalid data is dashed",
+   "current": "A host dtk and ete that are not numbers show NaN in the data bar: TKE NaN°, ETE NaN:NaN, ETA 12:NaNpm (DTK alone is dashed)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "A host dtk or ete that is not a number prints NaN",
+   "evidence": "strong",
+   "correction": "Same policy as SEM-AUX-F22",
+   "classificationName": "Confirmed defect",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion AUX-NAN: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F24",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "UT-RESET",
+   "source": "Nav III p.43; NXi p.39",
+   "expected": "Reset All zeroes the flight timer, departure time (to now), odometers and ground speed readouts, which then count from the reset",
+   "current": "Classic Utility: MENU opens no page menu, so the reset options (Nav III p.43) cannot be reached",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Classic Utility resets unreachable: MENU opens nothing (README says it works)",
+   "evidence": "strong: Nav III p.43, README",
+   "correction": "Open the Utility page menu",
+   "classificationName": "Confirmed defect",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion UT-RESET: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F25",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "UT-DEPART",
+   "source": "Nav III p.42, Figure 1-31; NXi Figure 1-16",
+   "expected": "Departure time (PWR-ON) is the time of power-up in system time, hours:minutes",
+   "current": "Classic Utility departure time shows seconds (01:18:47pm) where Figure 1-31 shows hours:minutes",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Departure time shows seconds",
+   "evidence": "strong: Figure 1-31",
+   "correction": "Hours and minutes",
+   "classificationName": "Confirmed defect",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion UT-DEPART: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F26",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "TP-ZERO",
+   "source": "Interpretation: the guides give no rule",
+   "expected": "A quantity divided by a zero ground speed or fuel flow, or too long for its field (100 h or more), is dashed rather than shown wrong; an exact zero result may show as 0",
+   "current": "Classic Trip Planning cuts an endurance of 100 hours or more short (285:4 for 285:40) instead of dashing it",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Endurance over 100 h cut short (285:4)",
+   "evidence": "strong",
+   "correction": "Dash or widen the field",
+   "classificationName": "Confirmed defect",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion TP-ZERO: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F10",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "TP-UNITS",
+   "source": "Nav III Figure 5-104; NXi Figure 5-82",
+   "expected": "Fuel in gallons as the figures print it (GL on the classic unit, GAL on the NXi), speeds KT, distances NM",
+   "current": "NXi Trip Planning prints fuel as GL (GL/HR, NM/GL) where Figure 5-82 prints GAL",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "NXi fuel unit GL for GAL",
+   "evidence": "strong: NXi Figure 5-82",
+   "correction": "GAL",
+   "classificationName": "Confirmed defect",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion TP-UNITS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F11a",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "DB-OPTIONS",
+   "source": "Nav III pp.38, 139; NXi p.121",
+   "expected": "Each field offers every item the guide lists",
+   "current": "Classic data bar fields do not offer XTK",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "A data bar field the guide lists is not offered (Classic)",
+   "evidence": "strong: Nav III pp.35, 38 and glossary",
+   "correction": "Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion DB-OPTIONS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F11b",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "DB-OPTIONS",
+   "source": "Nav III pp.38, 139; NXi p.121",
+   "expected": "Each field offers every item the guide lists",
+   "current": "Classic data bar fields do not offer ESA",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "A data bar field the guide lists is not offered (Classic)",
+   "evidence": "strong: Nav III pp.35, 38 and glossary",
+   "correction": "Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion DB-OPTIONS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F11c",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "DB-OPTIONS",
+   "source": "Nav III pp.38, 139; NXi p.121",
+   "expected": "Each field offers every item the guide lists",
+   "current": "Classic data bar fields do not offer FOD",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "A data bar field the guide lists is not offered (Classic)",
+   "evidence": "strong: Nav III pp.35, 38 and glossary",
+   "correction": "Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion DB-OPTIONS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F11d",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "DB-OPTIONS",
+   "source": "Nav III pp.38, 139; NXi p.121",
+   "expected": "Each field offers every item the guide lists",
+   "current": "Classic data bar fields do not offer MSA",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "A data bar field the guide lists is not offered (Classic)",
+   "evidence": "strong: Nav III pp.35, 38 and glossary",
+   "correction": "Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion DB-OPTIONS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F11e",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "DB-OPTIONS",
+   "source": "Nav III pp.38, 139; NXi p.121",
+   "expected": "Each field offers every item the guide lists",
+   "current": "Classic data bar fields do not offer TAS",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "A data bar field the guide lists is not offered (Classic)",
+   "evidence": "strong: Nav III pp.35, 38 and glossary",
+   "correction": "Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion DB-OPTIONS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F11f",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "DB-OPTIONS",
+   "source": "Nav III pp.38, 139; NXi p.121",
+   "expected": "Each field offers every item the guide lists",
+   "current": "Classic data bar fields do not offer VSR",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "A data bar field the guide lists is not offered (Classic)",
+   "evidence": "strong: Nav III pp.35, 38 and glossary",
+   "correction": "Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion DB-OPTIONS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F12a",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "DB-OPTIONS",
+   "source": "Nav III pp.38, 139; NXi p.121",
+   "expected": "Each field offers every item the guide lists",
+   "current": "NXi data bar fields do not offer DEST",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "A data bar field the guide lists is not offered (NXi)",
+   "evidence": "strong: NXi p.121",
+   "correction": "Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion DB-OPTIONS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F12b",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "DB-OPTIONS",
+   "source": "Nav III pp.38, 139; NXi p.121",
+   "expected": "Each field offers every item the guide lists",
+   "current": "NXi data bar fields do not offer DTG",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "A data bar field the guide lists is not offered (NXi)",
+   "evidence": "strong: NXi p.121",
+   "correction": "Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion DB-OPTIONS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F12c",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "DB-OPTIONS",
+   "source": "Nav III pp.38, 139; NXi p.121",
+   "expected": "Each field offers every item the guide lists",
+   "current": "NXi data bar fields do not offer ESA",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "A data bar field the guide lists is not offered (NXi)",
+   "evidence": "strong: NXi p.121",
+   "correction": "Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion DB-OPTIONS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F12d",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "DB-OPTIONS",
+   "source": "Nav III pp.38, 139; NXi p.121",
+   "expected": "Each field offers every item the guide lists",
+   "current": "NXi data bar fields do not offer FLT",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "A data bar field the guide lists is not offered (NXi)",
+   "evidence": "strong: NXi p.121",
+   "correction": "Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion DB-OPTIONS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F12e",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "DB-OPTIONS",
+   "source": "Nav III pp.38, 139; NXi p.121",
+   "expected": "Each field offers every item the guide lists",
+   "current": "NXi data bar fields do not offer FOD",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "A data bar field the guide lists is not offered (NXi)",
+   "evidence": "strong: NXi p.121",
+   "correction": "Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion DB-OPTIONS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F12f",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "DB-OPTIONS",
+   "source": "Nav III pp.38, 139; NXi p.121",
+   "expected": "Each field offers every item the guide lists",
+   "current": "NXi data bar fields do not offer MSA",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "A data bar field the guide lists is not offered (NXi)",
+   "evidence": "strong: NXi p.121",
+   "correction": "Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion DB-OPTIONS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F12g",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "DB-OPTIONS",
+   "source": "Nav III pp.38, 139; NXi p.121",
+   "expected": "Each field offers every item the guide lists",
+   "current": "NXi data bar fields do not offer TAS",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "A data bar field the guide lists is not offered (NXi)",
+   "evidence": "strong: NXi p.121",
+   "correction": "Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion DB-OPTIONS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F12h",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "DB-OPTIONS",
+   "source": "Nav III pp.38, 139; NXi p.121",
+   "expected": "Each field offers every item the guide lists",
+   "current": "NXi data bar fields do not offer VSR",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "A data bar field the guide lists is not offered (NXi)",
+   "evidence": "strong: NXi p.121",
+   "correction": "Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion DB-OPTIONS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-AUX-F12i",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "aux-pages"
+   ],
+   "assertion": "DB-OPTIONS",
+   "source": "Nav III pp.38, 139; NXi p.121",
+   "expected": "Each field offers every item the guide lists",
+   "current": "NXi data bar fields do not offer XTK",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "A data bar field the guide lists is not offered (NXi)",
+   "evidence": "strong: NXi p.121",
+   "correction": "Add the field where its data exists (ESA, MSA need terrain data: not planned)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "aux-pages",
+   "verification": "Contract aux-pages assertion DB-OPTIONS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F1",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-DIS-ACTIVE",
+   "source": "Nav III Figures 5-56 and 5-86 together (TOP 5.1NM, the TIFTO-TOP leg 32.3NM)",
+   "expected": "DIS of the active waypoint: the distance from the aircraft to it",
+   "current": "Classic MFD page and PFD window show the active waypoint's leg length as DIS, not the distance from the aircraft (and no DIS when the plan's first waypoint is active)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Active waypoint DIS shows the leg length, not the distance from the aircraft: the pilot misreads distance to go",
+   "evidence": "strong: Figures 5-56, 5-86",
+   "correction": "Active waypoint DIS from the aircraft (Classic MFD and PFD)",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-DIS-ACTIVE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F2",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-DIS-ACTIVE",
+   "source": "Nav III Figures 5-56 and 5-86 together (TOP 5.1NM, the TIFTO-TOP leg 32.3NM)",
+   "expected": "DIS of the active waypoint: the distance from the aircraft to it",
+   "current": "NXi PFD window shows the active waypoint's leg length as DIS, not the distance from the aircraft",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "As FPL-F1 on the NXi PFD",
+   "evidence": "strong: Figures 5-56, 5-86",
+   "correction": "Same as FPL-F1",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-DIS-ACTIVE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F3",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-PAST",
+   "source": "Nav III Figures 5-56, 5-86 (___° ____NM); NXi Figure 5-47; Nav III Figure 5-57",
+   "expected": "The From waypoint and those before it show dashes for DTK and DIS; the plan's first waypoint shows no DTK or DIS",
+   "current": "Classic MFD page shows the From and earlier waypoints' leg DTK and DIS instead of dashes",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Flown legs show values instead of dashes",
+   "evidence": "strong: Figures 5-56, 5-86",
+   "correction": "Dash From and earlier rows (Classic MFD)",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-PAST: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F4",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-ALT-FMT",
+   "source": "Nav III Figure 5-93; NXi Figure 5-70",
+   "expected": "The constraint shows as the altitude and FT (3600FT); at-or-above and at-or-below are shown by a bar, not by a sign in the text",
+   "current": "Altitude constraints show the restriction as a sign in the text (3600+FT, 8000-FT) instead of the bar under or over the altitude",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Constraint type shown as 3600+ instead of the guide's bar",
+   "evidence": "strong: Figure 5-93, pp.232-233",
+   "correction": "Bar under (at or above) or over (at or below) the altitude",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-ALT-FMT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F5",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-DIS-FMT",
+   "source": "Nav III Figures 5-86 (21.2NM, 102NM), 5-88 (134NM, 540NM); NXi Figures 5-47, 5-66 (243NM)",
+   "expected": "Distances in nautical miles with the NM unit: one decimal under 100 nm, whole numbers from 100 nm",
+   "current": "NXi shows distances without the NM unit, with (NM) under the column heading",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "NXi distances without the NM unit",
+   "evidence": "strong: NXi Figure 5-66",
+   "correction": "Append NM",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-DIS-FMT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F6",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-DIS-FMT",
+   "source": "Nav III Figures 5-86 (21.2NM, 102NM), 5-88 (134NM, 540NM); NXi Figures 5-47, 5-66 (243NM)",
+   "expected": "Distances in nautical miles with the NM unit: one decimal under 100 nm, whole numbers from 100 nm",
+   "current": "Distances of 100 nm and over show a decimal (204.6NM for 205NM)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Distances of 100 nm and over keep a decimal",
+   "evidence": "strong: Figures 5-86, 5-88",
+   "correction": "Whole numbers from 100 nm",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-DIS-FMT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F7",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-ROLE",
+   "source": "Nav III Figures 5-88, 5-93; NXi Figure 5-70",
+   "expected": "An approach fix shows its role (iaf, faf, map, mahp) after its identifier",
+   "current": "Approach fixes show no role (iaf, faf, map, mahp) after the identifier on the MFD page (the classic PFD window shows them)",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "Fix roles (iaf, faf, map, mahp) missing on the MFD",
+   "evidence": "strong: Figures 5-88, 5-93",
+   "correction": "Show the role after the identifier",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-ROLE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F8",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-ENROUTE",
+   "source": "Nav III Figures 5-56, 5-57",
+   "expected": "An Enroute header separates a departure from the en route waypoints after it",
+   "current": "Classic MFD page shows no Enroute header after a departure",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "Classic MFD lacks the Enroute header",
+   "evidence": "strong: Figure 5-56",
+   "correction": "Add the Enroute header after a departure",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-ENROUTE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F9",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-HDR",
+   "source": "Nav III p.194, Figures 5-56, 5-57, 5-88; NXi Figures 5-66, 5-70",
+   "expected": "A header row describing each loaded procedure (Departure, Arrival, Approach and its name) sits directly above its first waypoint",
+   "current": "The PFD window shows no procedure header rows",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "PFD window lacks procedure headers",
+   "evidence": "strong: p.194",
+   "correction": "Add headers in the PFD window",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-HDR: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F10",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-ENROUTE",
+   "source": "Nav III Figures 5-56, 5-57",
+   "expected": "An Enroute header separates a departure from the en route waypoints after it",
+   "current": "The PFD window shows no Enroute header",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "PFD window lacks the Enroute header",
+   "evidence": "strong: Figure 5-57",
+   "correction": "Add the Enroute header",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-ENROUTE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F11",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-HOLD",
+   "source": "NXi Figure 5-70 (HOLD 297° 7.0NM)",
+   "expected": "A hold shows as a HOLD row with the hold's course in the DTK column and, for a hold defined by distance, that distance in the DIS column",
+   "current": "A hold row shows the turn direction (RIGHT, LEFT) in the DIS column instead of the hold's leg distance",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "A hold defined by distance does not show its distance",
+   "evidence": "strong: NXi Figure 5-70",
+   "correction": "Show the hold distance in DIS",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-HOLD: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F12",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-DTO",
+   "source": "Nav III pp.190, 192; NXi p.175",
+   "expected": "After a Direct-To to a plan waypoint: it is the active waypoint, its DTK the great-circle course from the aircraft and its DIS the distance from the aircraft; later legs unchanged",
+   "current": "After a Direct-To to a plan waypoint, its DTK stays the course of the plan leg into it (none for the plan's first waypoint) instead of the direct course from the aircraft",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "After Direct-To the DTK stays on the plan leg's course: the pilot reads a course that is not flown",
+   "evidence": "strong: p.192; NXi p.175",
+   "correction": "Show the direct course from the aircraft",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-DTO: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F13",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-DTO",
+   "source": "Nav III pp.190, 192; NXi p.175",
+   "expected": "After a Direct-To to a plan waypoint: it is the active waypoint, its DTK the great-circle course from the aircraft and its DIS the distance from the aircraft; later legs unchanged",
+   "current": "Classic: after a Direct-To to a plan waypoint, its DIS stays the plan leg's length (none for the plan's first waypoint)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "After Direct-To the Classic keeps the leg length as DIS",
+   "evidence": "strong: p.192",
+   "correction": "Distance from the aircraft",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-DTO: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F14",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-WIDE",
+   "source": "Nav III p.224, Figure 5-87; NXi p.204",
+   "expected": "Wide view: FUEL REM, ETE, ETA and BRG columns; ETE of each leg at the current groundspeed (the active one from the aircraft), ETA advancing by each ETE, BRG the magnetic bearing from the aircraft",
+   "current": "Classic MFD page has no VIEW softkey, so no wide view",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "Classic MFD has no VIEW softkey: no wide view",
+   "evidence": "strong: p.224",
+   "correction": "Add VIEW (wide)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-WIDE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F15",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-CUM",
+   "source": "Nav III p.224, Figure 5-86; NXi p.204",
+   "expected": "Cumulative view: the DIS column reads CUM; the active waypoint's distance from the aircraft, then running totals along the plan",
+   "current": "Classic MFD page has no VIEW softkey, so no cumulative distance",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "Classic MFD has no CUM view",
+   "evidence": "strong: p.224",
+   "correction": "Add VIEW (CUM)",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-CUM: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F17",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-WINDOW",
+   "source": "Nav III p.225; NXi p.205",
+   "expected": "The From, To and Next waypoints are always among those shown",
+   "current": "The MFD list opens at the top of the plan and does not scroll to the active leg: with the active leg past the rows shown, From, To and Next are out of view",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "The MFD list does not keep From, To and Next in view",
+   "evidence": "strong: p.225; NXi p.205",
+   "correction": "Scroll the list to keep the active leg in view",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-WINDOW: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F18",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-ACTIVE",
+   "source": "Nav III Figures 5-56, 5-57, 5-86; NXi Figures 5-47, 5-48",
+   "expected": "A magenta bracket beside the identifiers runs from the From waypoint to the active (To) waypoint, with nothing magenta beside other rows; none without an active leg",
+   "current": "Classic MFD: with a header row between From and To, the bracket starts at the header, one row above the active waypoint, not at the From waypoint",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "With a header between From and To, the Classic bracket starts at the header",
+   "evidence": "strong: Figures 5-56, 5-88",
+   "correction": "Bracket from From to To",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-ACTIVE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F19",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-ACTIVE",
+   "source": "Nav III Figures 5-56, 5-57, 5-86; NXi Figures 5-47, 5-48",
+   "expected": "A magenta bracket beside the identifiers runs from the From waypoint to the active (To) waypoint, with nothing magenta beside other rows; none without an active leg",
+   "current": "NXi PFD window marks the active waypoint with an arrowhead only, without the bracket from the From waypoint (Figure 5-48 shows the bracket)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi PFD shows only an arrowhead, no bracket",
+   "evidence": "strong: NXi Figure 5-48",
+   "correction": "Draw the bracket",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-ACTIVE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F20",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-ALT",
+   "source": "Nav III Figure 5-93, pp.232-233; NXi Figure 5-70",
+   "expected": "A waypoint's altitude constraint shows in the ALT column in feet; a waypoint without one shows no altitude",
+   "current": "NXi MFD shows no ALT field on departure legs, so a departure fix's altitude constraint is not shown (Nav III Figure 5-56 shows the field on departure rows)",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "NXi omits the ALT field on departure legs",
+   "evidence": "strong: NXi Figure 5-70",
+   "correction": "Show departure leg altitudes",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-ALT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F21",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-WINDOW-PFD",
+   "source": "Interpretation: Nav III p.225 and NXi p.205 name the page; Figures 5-57 and 5-48 show the window around the active leg",
+   "expected": "The PFD window also shows the From, To and Next waypoints, after the active leg advances too",
+   "current": "The PFD window does not scroll when the active leg advances: the new Next waypoint can be out of view",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "The PFD window does not scroll when the active leg advances",
+   "evidence": "strong: p.225",
+   "correction": "Keep the active leg in view",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-WINDOW-PFD: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "FPL-F16",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "fpl"
+   ],
+   "assertion": "FPL-WIDE-FMT",
+   "source": "Nav III Figure 5-87 (08:41, 15:02LCL)",
+   "expected": "ETE under an hour as minutes:seconds; ETA as a 24-hour time with LCL",
+   "current": "NXi wide view shows ETA as a 12-hour time with am/pm (3:20pm) instead of 24-hour with LCL (15:20LCL)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "NXi ETA format 3:20pm instead of 15:02LCL",
+   "evidence": "strong: Figure 5-87",
+   "correction": "hh:mmLCL",
+   "classificationName": "Confirmed defect",
+   "feature": "fpl",
+   "verification": "Contract fpl assertion FPL-WIDE-FMT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-P3",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "pfd"
+   ],
+   "assertion": "HSI-SRC",
+   "source": "Nav III pp.58-59; NXi pp.54-55",
+   "expected": "The navigation source shows on the HSI: GPS in magenta, VOR1/LOC1 in green",
+   "current": "The course pointer can be drawn over the navigation source label (GPS, VOR1), hiding most of it",
+   "handling": "accepted alternative form",
+   "classification": 6,
+   "consequence": "The course pointer can hide the navigation source label",
+   "evidence": "weak: the guides do not say which is on top",
+   "correction": "None until a source says which is drawn on top",
+   "classificationName": "Documentation ambiguity",
+   "feature": "pfd",
+   "verification": "Contract pfd assertion HSI-SRC: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-P4",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "pfd-tmr"
+   ],
+   "assertion": "TMR-MENU",
+   "source": "Nav III p.51",
+   "expected": "The menu's All References On and Off set every flag; Restore Defaults puts back the default speeds without asterisks",
+   "current": "With the Timer/References window open, MENU opens the PFD setup menu, not the window's menu (All References On, All References Off, Restore Defaults, Nav III p.51)",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "TMR/REF window has no page menu (All References On/Off, Restore Defaults)",
+   "evidence": "strong: Nav III p.51",
+   "correction": "Open the references menu with MENU while the window is open",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "pfd-tmr",
+   "verification": "Contract pfd-tmr assertion TMR-MENU: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-P5",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "pfd-tmr"
+   ],
+   "assertion": "TMR-FLAG",
+   "source": "Nav III p.51 step 5",
+   "expected": "The small FMS knob on a flag: clockwise ON, counterclockwise OFF",
+   "current": "The small FMS knob toggles a speed's flag on every click in either direction, where the guide turns it ON clockwise and OFF counterclockwise (Nav III p.51)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "The flag toggles on every click: two counterclockwise clicks leave it ON",
+   "evidence": "strong: Nav III p.51",
+   "correction": "Clockwise ON, counterclockwise OFF",
+   "classificationName": "Confirmed defect",
+   "feature": "pfd-tmr",
+   "verification": "Contract pfd-tmr assertion TMR-FLAG: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-R2",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "radios",
+    "radios"
+   ],
+   "assertion": "RAD-STBY-NXI",
+   "source": "NXi 190-02177-00 pp.96 (COM), 101 (NAV)",
+   "expected": "NXi: the standby frequency in the tuning box is white, the other standby gray",
+   "current": "NXi: the NAV standby outside the tuning box is white, where the guide makes it gray (NXi p.101)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi NAV standby outside the tuning box is white: the tuned radio is harder to tell",
+   "evidence": "strong: NXi p.101",
+   "correction": "Gray for the untuned NAV standby",
+   "classificationName": "Confirmed defect",
+   "feature": "radios",
+   "verification": "Contract radios assertion RAD-STBY-NXI: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-R1",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "radios"
+   ],
+   "assertion": "RAD-FAIL-BLANK",
+   "source": "Interpretation of Nav III Figure 1-13 (the figure's crossed fields show no values); a failed receiver's data is invalid",
+   "expected": "A failed radio's frequencies are no longer readable",
+   "current": "Classic: a failed radio's frequencies stay readable under its red X (the NXi blanks them)",
+   "handling": "waived field",
+   "classification": 2,
+   "consequence": "A failed radio's frequencies stay readable under the red X: a pilot may read invalid data",
+   "evidence": "moderate: Nav III Figure 1-13 shows crossed fields without values; requirement-level",
+   "correction": "Blank a failed radio's frequencies, as the NXi does",
+   "classificationName": "Probable defect, more evidence needed",
+   "feature": "radios",
+   "verification": "Contract radios assertion RAD-FAIL-BLANK: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E1",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "GAUGE-DIAL",
+   "source": "Nav III p.84, Figure 3-5 (tachometer dial, 0 and 3000 at its ends); NXi Figure 3-3",
+   "expected": "A dial's needle points to its value between the dial's end labels, interpolated by angle along the arc; past an end it stays at that end",
+   "current": "Classic: the RPM needle sweeps farther than its arc. Against the arc's end labels it reads about 70 rpm high at 0 and grows to over 200 high: at 2500 rpm it points at the start of the red arc, at 2700 near 2900, at 3000 past the arc's end onto the 3000 label (Nav III Figure 3-5: the needle reads its value on the dial)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Classic RPM needle reads up to 200 rpm high against its own arc",
+   "evidence": "strong: Nav III Figure 3-5",
+   "correction": "Scale the needle to the arc's end labels",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion GAUGE-DIAL: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E2",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "READ-OILP",
+   "source": "Nav III Figure 3-10 (72.6); NXi Figure 3-3 (72.6)",
+   "expected": "The OIL PSI readout is the oil pressure to one decimal",
+   "current": "The OIL PSI readout is in whole psi (60, 73); both guides show it to one decimal (Nav III Figure 3-10, NXi Figure 3-3: 72.6)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "OIL PSI in whole psi",
+   "evidence": "strong: Nav III Figure 3-10, NXi Figure 3-3 (72.6)",
+   "correction": "One decimal",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion READ-OILP: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E3",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "READ-HRS",
+   "source": "Nav III Figure 3-10 (0000.3, 182T), Figure 3-5 (4382.5); NXi Figure 3-3 (0001.0)",
+   "expected": "ENG HRS is the engine hours to one decimal, four digits before the point",
+   "current": "Classic: ENG HRS has no leading zeros (12.3, 0.3); the guides show four digits before the point (Nav III Figure 3-10: 0000.3; NXi Figure 3-3: 0001.0)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Classic ENG HRS without leading zeros",
+   "evidence": "strong: Nav III Figure 3-10 (0000.3)",
+   "correction": "Four digits before the point",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion READ-HRS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E4",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "PRESENT",
+   "source": "Nav III Figures 3-5, 3-8, 3-10 (Model 172S); NXi Figure 3-3 (Model 172S)",
+   "expected": "Each page shows the 172S's instruments: ENGINE the RPM dial with its readout, FFLOW, OIL PRES, OIL TEMP, EGT, VAC and FUEL QTY gauges, ENG HRS and bus volts; SYSTEM the RPM dial, OIL PSI, OIL °F and FFLOW readouts, FUEL QTY and volts; LEAN (Classic) the RPM dial, FFLOW, the EGT and CHT bars and readouts, FUEL QTY",
+   "current": "NXi: no ENG HRS on the engine strip; NXi Figure 3-3 (Model 172S Engine Display) shows ENG HRS 0001.0",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "NXi engine strip has no ENG HRS",
+   "evidence": "strong: NXi Figure 3-3",
+   "correction": "Show ENG HRS",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "eis",
+   "verification": "Contract eis assertion PRESENT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E5",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "PRESENT",
+   "source": "Nav III Figures 3-5, 3-8, 3-10 (Model 172S); NXi Figure 3-3 (Model 172S)",
+   "expected": "Each page shows the 172S's instruments: ENGINE the RPM dial with its readout, FFLOW, OIL PRES, OIL TEMP, EGT, VAC and FUEL QTY gauges, ENG HRS and bus volts; SYSTEM the RPM dial, OIL PSI, OIL °F and FFLOW readouts, FUEL QTY and volts; LEAN (Classic) the RPM dial, FFLOW, the EGT and CHT bars and readouts, FUEL QTY",
+   "current": "NXi: no VAC gauge on the engine strip; NXi Figure 3-3 (Model 172S) and Nav III Figure 3-5 show it",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "NXi engine strip has no VAC gauge",
+   "evidence": "strong: NXi Figure 3-3",
+   "correction": "Draw the VAC gauge",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "eis",
+   "verification": "Contract eis assertion PRESENT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E6",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "PRESENT",
+   "source": "Nav III Figures 3-5, 3-8, 3-10 (Model 172S); NXi Figure 3-3 (Model 172S)",
+   "expected": "Each page shows the 172S's instruments: ENGINE the RPM dial with its readout, FFLOW, OIL PRES, OIL TEMP, EGT, VAC and FUEL QTY gauges, ENG HRS and bus volts; SYSTEM the RPM dial, OIL PSI, OIL °F and FFLOW readouts, FUEL QTY and volts; LEAN (Classic) the RPM dial, FFLOW, the EGT and CHT bars and readouts, FUEL QTY",
+   "current": "NXi: the Engine System page has no RPM dial and no FUEL QTY gauge; NXi Figure 3-3 (Engine System Display) shows both",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "NXi Engine System page lacks the RPM dial and fuel gauge",
+   "evidence": "strong: NXi Figure 3-3",
+   "correction": "Draw both",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "eis",
+   "verification": "Contract eis assertion PRESENT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E7",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "COLOR",
+   "source": "Nav III p.81 (readouts change color with the level of the condition), Figures 3-5, 3-8, 3-10 (normal readouts white); POH Figure 2-3",
+   "expected": "Classic: a readout whose value is in a red band reads red, in a yellow band yellow, otherwise white; bands from POH Figure 2-3 (RPM red above 2700, OIL PRES red below 20 and above 115, OIL TEMP red above 245, FUEL yellow below 5)",
+   "current": "Classic: readouts stay white in a red or yellow band (RPM above 2700, OIL PSI below 20 or above 115, OIL °F above 245); Nav III p.81: readouts change color with the level of the condition",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Classic readouts stay white in a caution or warning band",
+   "evidence": "strong: Nav III p.81",
+   "correction": "Color readouts by band",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion COLOR: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E8",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "COLOR-NXI",
+   "source": "Nav III p.81 carried to the NXi; NXi p.71, p.88, Figure 3-3",
+   "expected": "NXi: the same readout colors (amber for yellow). The NXi guide says only that the displays flash (p.71) and that a caution or warning is issued in the band (p.88); its Figure 3-3 shows normal readouts white",
+   "current": "NXi: readouts in the normal range are green; NXi Figure 3-3 shows them white (2200, 72.6, 170)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "NXi normal-range readouts green",
+   "evidence": "strong: NXi Figure 3-3 (white)",
+   "correction": "White in the normal range",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion COLOR-NXI: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E9",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "COLOR-NXI",
+   "source": "Nav III p.81 carried to the NXi; NXi p.71, p.88, Figure 3-3",
+   "expected": "NXi: the same readout colors (amber for yellow). The NXi guide says only that the displays flash (p.71) and that a caution or warning is issued in the band (p.88); its Figure 3-3 shows normal readouts white",
+   "current": "NXi: a readout past its gauge's end turns white again (RPM above 2700, OIL PSI above 115, OIL °F above 250), though the value is past the POH's limit (Figure 2-3: maximum operating limit is the lower end of the red arc)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "NXi readout past its gauge's end turns white",
+   "evidence": "strong: POH Figure 2-3 (past the red line)",
+   "correction": "Keep the warning color past the end",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion COLOR-NXI: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E10",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "COLOR-NXI",
+   "source": "Nav III p.81 carried to the NXi; NXi p.71, p.88, Figure 3-3",
+   "expected": "NXi: the same readout colors (amber for yellow). The NXi guide says only that the displays flash (p.71) and that a caution or warning is issued in the band (p.88); its Figure 3-3 shows normal readouts white",
+   "current": "NXi: readout colors follow the strip's own bands where they differ from POH Figure 2-3: OIL PSI amber from 20 to 50 and 90 to 115 (unmarked in the POH), fuel red below 2 gal (POH yellow 0 to 5, red line at 0)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "NXi readout colors follow strip bands that differ from the POH",
+   "evidence": "strong: POH Figure 2-3",
+   "correction": "Bands per the POH (with SEM-E21, SEM-E22)",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion COLOR-NXI: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E11",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "READ-EGT",
+   "source": "README (egt as 0 to 1 of the gauge)",
+   "expected": "An EGT readout beside an EGT gauge reads the gauge's value at `egt` (0 to 1 of the gauge) between its end labels, in whole degrees",
+   "current": "NXi: `egt` maps to 1100 to 1600 F on a dial labeled 1100 to 1700 (egt 1 reads 1600, not the gauge's end); README: egt is 0 to 1 of the gauge",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "NXi egt maps to 1100 to 1600 on a 1100 to 1700 dial",
+   "evidence": "requirement: README egt definition",
+   "correction": "Map 0 to 1 onto the whole dial",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion READ-EGT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E12",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "GAUGE-EGT",
+   "source": "README (egt as 0 to 1 of the gauge)",
+   "expected": "The EGT gauge's pointer sits `egt` (0 to 1) of the way along the gauge, at an end past 0 or 1",
+   "current": "NXi: the EGT needle follows the same 1100 to 1600 mapping on its 1100 to 1700 dial (consistent with its readout, SEM-E11)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "As SEM-E11, the needle",
+   "evidence": "requirement: README egt definition",
+   "correction": "As SEM-E11",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion GAUGE-EGT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E13",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "COLOR",
+   "source": "Nav III p.81 (readouts change color with the level of the condition), Figures 3-5, 3-8, 3-10 (normal readouts white); POH Figure 2-3",
+   "expected": "Classic: a readout whose value is in a red band reads red, in a yellow band yellow, otherwise white; bands from POH Figure 2-3 (RPM red above 2700, OIL PRES red below 20 and above 115, OIL TEMP red above 245, FUEL yellow below 5)",
+   "current": "Classic LEAN: the selected cylinder's EGT and CHT readouts are cyan; Nav III Figure 3-8 shows them white, with only the cylinder number in light blue (p.89)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Classic LEAN EGT and CHT readouts cyan",
+   "evidence": "strong: Nav III Figure 3-8, p.89",
+   "correction": "White, cylinder number light blue",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion COLOR: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E15",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "MARK-CLASSIC",
+   "source": "Nav III Figure 3-5 and p.84 (band order); POH 172SPHCUS-00 Figure 2-3 (values)",
+   "expected": "Classic: the same bands. The Nav III guide's 172S figure draws these bands (RPM green, white, red; OIL PRES red, green, red with no yellow; FUEL red, yellow, green), but the Nav III POH is not available: its values are taken from the NXi POH (same IO-360-L2A engine)",
+   "current": "Classic RPM arc against its 0 and 3000 end labels: green about 1810 to 2520, red about 2620 to 3000 (POH Figure 2-3: green 2100 to 2500 at sea level, red 2700 to 3000; Nav III p.84: green top 2500 below 4700 ft)",
+   "handling": "waived field",
+   "classification": 2,
+   "consequence": "Classic RPM arc bands differ from the 172S POH",
+   "evidence": "medium: NXi POH Figure 2-3; the Nav III POH is not at hand",
+   "correction": "Check against the Nav III POH, then mark per it",
+   "classificationName": "Probable defect, more evidence needed",
+   "feature": "eis",
+   "verification": "Contract eis assertion MARK-CLASSIC: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E16",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "MARK-CLASSIC",
+   "source": "Nav III Figure 3-5 and p.84 (band order); POH 172SPHCUS-00 Figure 2-3 (values)",
+   "expected": "Classic: the same bands. The Nav III guide's 172S figure draws these bands (RPM green, white, red; OIL PRES red, green, red with no yellow; FUEL red, yellow, green), but the Nav III POH is not available: its values are taken from the NXi POH (same IO-360-L2A engine)",
+   "current": "Classic OIL TEMP: the pointer's scale runs 0 to about 245 °F, green from about 46 to 237 and red 237 to 245 on it (POH: green 100 to 245, red 245 to 250)",
+   "handling": "waived field",
+   "classification": 2,
+   "consequence": "Classic oil temperature scale and bands differ from the 172S POH",
+   "evidence": "medium: as SEM-E15",
+   "correction": "As SEM-E15",
+   "classificationName": "Probable defect, more evidence needed",
+   "feature": "eis",
+   "verification": "Contract eis assertion MARK-CLASSIC: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E17",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "MARK-CLASSIC",
+   "source": "Nav III Figure 3-5 and p.84 (band order); POH 172SPHCUS-00 Figure 2-3 (values)",
+   "expected": "Classic: the same bands. The Nav III guide's 172S figure draws these bands (RPM green, white, red; OIL PRES red, green, red with no yellow; FUEL red, yellow, green), but the Nav III POH is not available: its values are taken from the NXi POH (same IO-360-L2A engine)",
+   "current": "Classic OIL PRES: the pointer's scale runs 0 to about 115 psi, red 0 to about 18, green about 55 to 88, red about 111 to 115 (POH: red 0 to 20, green 50 to 90, red 115 to 120)",
+   "handling": "waived field",
+   "classification": 2,
+   "consequence": "Classic oil pressure scale and bands differ from the 172S POH",
+   "evidence": "medium: as SEM-E15",
+   "correction": "As SEM-E15",
+   "classificationName": "Probable defect, more evidence needed",
+   "feature": "eis",
+   "verification": "Contract eis assertion MARK-CLASSIC: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E18",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "MARK-CLASSIC",
+   "source": "Nav III Figure 3-5 and p.84 (band order); POH 172SPHCUS-00 Figure 2-3 (values)",
+   "expected": "Classic: the same bands. The Nav III guide's 172S figure draws these bands (RPM green, white, red; OIL PRES red, green, red with no yellow; FUEL red, yellow, green), but the Nav III POH is not available: its values are taken from the NXi POH (same IO-360-L2A engine)",
+   "current": "Classic FUEL QTY (ticks 0, 10, 20): red 0 to about 1.1, yellow to about 3.7, green to about 26.2 (POH: red line at 0, yellow 0 to 5, green 5 to 24)",
+   "handling": "waived field",
+   "classification": 2,
+   "consequence": "Classic fuel bands differ from the 172S POH",
+   "evidence": "medium: as SEM-E15",
+   "correction": "As SEM-E15",
+   "classificationName": "Probable defect, more evidence needed",
+   "feature": "eis",
+   "verification": "Contract eis assertion MARK-CLASSIC: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E19",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "MARK-CLASSIC",
+   "source": "Nav III Figure 3-5 and p.84 (band order); POH 172SPHCUS-00 Figure 2-3 (values)",
+   "expected": "Classic: the same bands. The Nav III guide's 172S figure draws these bands (RPM green, white, red; OIL PRES red, green, red with no yellow; FUEL red, yellow, green), but the Nav III POH is not available: its values are taken from the NXi POH (same IO-360-L2A engine)",
+   "current": "Classic FFLOW: green 0 to about 11.3 gph on its 0 to 20 scale (POH: green 0 to 12; Nav III Figure 3-5 draws it to about 11 as well)",
+   "handling": "waived field",
+   "classification": 6,
+   "consequence": "Classic fuel flow green to about 11.3 gph where the POH marks 0 to 12; the Nav III figure draws about 11",
+   "evidence": "weak: figure and POH differ",
+   "correction": "None until the Nav III POH settles it",
+   "classificationName": "Documentation ambiguity",
+   "feature": "eis",
+   "verification": "Contract eis assertion MARK-CLASSIC: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E20",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "MARK",
+   "source": "POH 172SPHCUS-00 Figure 2-3 (p.2-7); sea level as the MFD has no altitude input",
+   "expected": "NXi: each gauge's colored bands are the POH's: RPM green 2100 to 2500 (sea level) and red 2700 to 3000; OIL TEMP green 100 to 245, red 245 to 250; OIL PRES red 0 to 20, green 50 to 90, red 115 to 120; FUEL QTY red line at 0, yellow 0 to 5, green 5 to 24; FFLOW green 0 to 12; no other bands; each scale reaches its bands",
+   "current": "NXi RPM dial ends at 2700: green 2100 to 2700 with a red line at 2700 (POH Figure 2-3: green 2100 to 2500 at sea level, red arc 2700 to 3000; NXi Figure 3-3 labels the dial 0 to 3000)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi RPM dial ends at 2700, no 2700 to 3000 red arc",
+   "evidence": "strong: POH Figure 2-3, NXi Figure 3-3 (0 to 3000)",
+   "correction": "Dial to 3000 with the red arc",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion MARK: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E21",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "MARK",
+   "source": "POH 172SPHCUS-00 Figure 2-3 (p.2-7); sea level as the MFD has no altitude input",
+   "expected": "NXi: each gauge's colored bands are the POH's: RPM green 2100 to 2500 (sea level) and red 2700 to 3000; OIL TEMP green 100 to 245, red 245 to 250; OIL PRES red 0 to 20, green 50 to 90, red 115 to 120; FUEL QTY red line at 0, yellow 0 to 5, green 5 to 24; FFLOW green 0 to 12; no other bands; each scale reaches its bands",
+   "current": "NXi OIL PSI: amber 20 to 50 and 90 to 115, and the scale ends at 115 with a red line, so the POH's upper red arc 115 to 120 is missing (POH: red 0 to 20, green 50 to 90, red 115 to 120, no yellow)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi oil pressure amber arcs and no upper red arc",
+   "evidence": "strong: POH Figure 2-3",
+   "correction": "Bands per the POH",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion MARK: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E22",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "MARK",
+   "source": "POH 172SPHCUS-00 Figure 2-3 (p.2-7); sea level as the MFD has no altitude input",
+   "expected": "NXi: each gauge's colored bands are the POH's: RPM green 2100 to 2500 (sea level) and red 2700 to 3000; OIL TEMP green 100 to 245, red 245 to 250; OIL PRES red 0 to 20, green 50 to 90, red 115 to 120; FUEL QTY red line at 0, yellow 0 to 5, green 5 to 24; FFLOW green 0 to 12; no other bands; each scale reaches its bands",
+   "current": "NXi FUEL QTY: red 0 to 2, amber 2 to 5, green 5 to 26 on a 0 to 26 scale (POH: red line at 0, yellow 0 to 5, green 5 to 24)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi fuel red 0 to 2, amber 2 to 5, green to 26",
+   "evidence": "strong: POH Figure 2-3",
+   "correction": "Red line at 0, yellow 0 to 5, green 5 to 24",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion MARK: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E23",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "FAIL-X",
+   "source": "Nav III p.81; NXi p.71, Table 1-1 (p.12, engine instrumentation fields)",
+   "expected": "An engine value that is not a finite number is invalid data: a red X across its instrument, no readout and no pointer reading a value",
+   "current": "No red X across an engine instrument whose value is not a finite number (Nav III p.81; NXi p.71 and Table 1-1); the readout goes blank instead",
+   "handling": "waived field",
+   "classification": 7,
+   "consequence": "No red X over an engine instrument with invalid data",
+   "evidence": "strong: Nav III p.81; README Not ported lists the engine invalid flags",
+   "correction": "Port the invalid flags (owner decision)",
+   "classificationName": "Intentional documented approximation",
+   "feature": "eis",
+   "verification": "Contract eis assertion FAIL-X: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E24",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "FAIL-X",
+   "source": "Nav III p.81; NXi p.71, Table 1-1 (p.12, engine instrumentation fields)",
+   "expected": "An engine value that is not a finite number is invalid data: a red X across its instrument, no readout and no pointer reading a value",
+   "current": "An invalid (non-finite) value leaves a pointer reading a value: Classic parks the pointer or needle at a scale end (NaN at the low end, Infinity at the high end); the NXi removes it for NaN but parks it at an end for Infinity, and its fuel column empties (reads 0) for NaN",
+   "handling": "waived field",
+   "classification": 7,
+   "consequence": "An invalid value parks a pointer at a scale end",
+   "evidence": "strong: as SEM-E23",
+   "correction": "Remove the pointer with the invalid flag",
+   "classificationName": "Intentional documented approximation",
+   "feature": "eis",
+   "verification": "Contract eis assertion FAIL-X: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E25",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "FAIL-X",
+   "source": "Nav III p.81; NXi p.71, Table 1-1 (p.12, engine instrumentation fields)",
+   "expected": "An engine value that is not a finite number is invalid data: a red X across its instrument, no readout and no pointer reading a value",
+   "current": "An infinite engine value prints as Infinity or -Infinity in its readout (Classic RPM, ENG HRS, volts, OIL PSI and the fuel calculator from fuel flow; NXi RPM, EGT, OIL PSI, fuel), and the NXi prints NaN for volts (Classic SYSTEM for OIL °F); the guides show a red X for invalid data (Nav III p.81; NXi Table 1-1)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Infinity and NaN printed in engine readouts",
+   "evidence": "strong: input validity policy, Nav III p.81",
+   "correction": "Dash or flag non-finite values",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion FAIL-X: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E26",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "LEAN-DEFAULT",
+   "source": "Nav III pp.88-89 (by default, the hottest cylinder)",
+   "expected": "Classic LEAN: the selected cylinder is by default the hottest (highest EGT)",
+   "current": "Classic LEAN opens on cylinder 1 whichever is hottest; Nav III pp.88-89: the selected cylinder is by default the hottest",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Classic LEAN opens on cylinder 1, not the hottest",
+   "evidence": "strong: Nav III pp.88-89",
+   "correction": "Select the hottest cylinder by default",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion LEAN-DEFAULT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E27",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis",
+    "eis"
+   ],
+   "assertion": "GAUGE-LINEAR",
+   "source": "Nav III Figure 3-5 (OIL PRES, OIL TEMP, VAC unlabeled); interpretation",
+   "expected": "An unlabeled bar's pointer moves linearly with its value, higher values right (or up), and past an end stays at that end (the guides draw these bars without numbers)",
+   "current": "NXi reversionary PFD: the fuel columns have no level pointers (only the readouts), where the MFD's strip has them; NXi p.89: the Engine Display in reversionary mode is identical to the MFD's",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "NXi reversionary fuel columns have no pointers",
+   "evidence": "strong: NXi p.89 (identical to the MFD)",
+   "correction": "Draw the pointers",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "eis",
+   "verification": "Contract eis assertion GAUGE-LINEAR: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E28",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "FAIL-X",
+   "source": "Nav III p.81; NXi p.71, Table 1-1 (p.12, engine instrumentation fields)",
+   "expected": "An engine value that is not a finite number is invalid data: a red X across its instrument, no readout and no pointer reading a value",
+   "current": "NXi: a NaN RPM, EGT, fuel flow, oil pressure, oil temperature or fuel quantity is written into the SVG (rotate(NaN), path data MNaN): Chromium and WebKit log an error, and the pointer vanishes only because the attribute is invalid. Not exercised by the cases (the console error fails the whole runner page): those fields get infinite values on the NXi",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi NaN engine values written into SVG attributes",
+   "evidence": "strong: console errors in Chromium and WebKit",
+   "correction": "Guard non-finite values (input validity policy)",
+   "classificationName": "Confirmed defect",
+   "feature": "eis",
+   "verification": "Contract eis assertion FAIL-X: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-E14",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "eis"
+   ],
+   "assertion": "LEAN-SEL",
+   "source": "Nav III p.88 (CYL SLCT cycles, the number in light blue); NXi p.86",
+   "expected": "LEAN: one cylinder number is highlighted as selected under each bar graph; CYL SLCT moves the selection to the next cylinder, after 4 back to 1, and the readouts follow",
+   "current": "Classic LEAN: the CHT bar graph has no cylinder numbers under it; Nav III Figure 3-8 numbers both graphs",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "Classic LEAN CHT graph without cylinder numbers",
+   "evidence": "strong: Nav III Figure 3-8",
+   "correction": "Number the CHT graph",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "eis",
+   "verification": "Contract eis assertion LEAN-SEL: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F1",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-SCALE",
+   "source": "Nav III pp.137, 142; NXi pp.119, 124",
+   "expected": "Nav III: the range is the map's top to bottom distance. NXi: the range is the radius of the range ring around the aircraft icon",
+   "current": "Classic: the map is twice the range from top to bottom (the range is the distance from the aircraft to the top edge); Nav III pp.137 and 142 say the range is the top to bottom distance",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Classic map shows twice the selected range top to bottom",
+   "evidence": "strong: Nav III pp.137, 142 (range is the top-to-bottom distance)",
+   "correction": "Scale the map so the range spans top to bottom",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-SCALE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F2",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-ORIENT-TEXT",
+   "source": "Nav III p.140 and Figure 5-3; NXi p.119, p.122 and Figure 5-5",
+   "expected": "The orientation is annunciated: NORTH UP, TRK UP, DTK UP or HDG UP, in the upper right corner of the map (NXi: upper left)",
+   "current": "Track up is annunciated TRACK UP; Nav III p.140 (Figure 5-3 list) and NXi p.119 print TRK UP",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Track up annunciated TRACK UP",
+   "evidence": "strong: Nav III p.140, NXi p.119 (TRK UP)",
+   "correction": "TRK UP",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-ORIENT-TEXT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F3",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-NOPOS",
+   "source": "Nav III p.284",
+   "expected": "Without a GPS position the map says NO GPS POSITION and draws no symbol at a position it cannot compute",
+   "current": "Without a position the map shows no NO GPS POSITION annunciation (Nav III p.284); it draws no symbols",
+   "handling": "waived field",
+   "classification": 3,
+   "consequence": "No NO GPS POSITION annunciation without a position",
+   "evidence": "strong: Nav III p.284",
+   "correction": "Annunciate NO GPS POSITION",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-NOPOS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F4",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-CLASS-RANGE",
+   "source": "Nav III Table 5-2 p.153; NXi Table 5-2 p.133",
+   "expected": "Each class shows up to its default maximum range: Nav III VOR 150, NDB and intersection 15, airports 50 (small) to 250 (large); NXi VOR 50, NDB and intersection 25, airports 25 to 100",
+   "current": "NXi: VORs show up to 150 nm; NXi Table 5-2 (p.133) gives 50 nm as the default",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi VORs show to 150 nm by default",
+   "evidence": "strong: NXi Table 5-2 (50 nm)",
+   "correction": "NXi defaults per Table 5-2",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-CLASS-RANGE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F5",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-CLASS-RANGE",
+   "source": "Nav III Table 5-2 p.153; NXi Table 5-2 p.133",
+   "expected": "Each class shows up to its default maximum range: Nav III VOR 150, NDB and intersection 15, airports 50 (small) to 250 (large); NXi VOR 50, NDB and intersection 25, airports 25 to 100",
+   "current": "NXi: NDBs go above 15 nm; NXi Table 5-2 (p.133) gives 25 nm as the default",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi NDBs go above 15 nm by default",
+   "evidence": "strong: NXi Table 5-2 (25 nm)",
+   "correction": "As MAP-F4",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-CLASS-RANGE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F6",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-CLASS-RANGE",
+   "source": "Nav III Table 5-2 p.153; NXi Table 5-2 p.133",
+   "expected": "Each class shows up to its default maximum range: Nav III VOR 150, NDB and intersection 15, airports 50 (small) to 250 (large); NXi VOR 50, NDB and intersection 25, airports 25 to 100",
+   "current": "NXi: intersections go above 15 nm; NXi Table 5-2 (p.133) gives 25 nm as the default",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi intersections go above 15 nm by default",
+   "evidence": "strong: NXi Table 5-2 (25 nm)",
+   "correction": "As MAP-F4",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-CLASS-RANGE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F7",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-RANGE-ENDS",
+   "source": "Nav III p.142; NXi p.124",
+   "expected": "The ranges run from 500 ft to 2000 nm (NXi: 250 ft to 1000 nm)",
+   "current": "NXi: the largest range is 2000 nm; NXi p.124 gives 1000 nm",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi largest map range 2000 nm",
+   "evidence": "strong: NXi p.124 (1000 nm)",
+   "correction": "NXi range list per p.124",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-RANGE-ENDS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F8",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-RANGE-ENDS",
+   "source": "Nav III p.142; NXi p.124",
+   "expected": "The ranges run from 500 ft to 2000 nm (NXi: 250 ft to 1000 nm)",
+   "current": "NXi: the smallest range is 500 ft; NXi p.124 gives 250 ft",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi smallest map range 500 ft",
+   "evidence": "strong: NXi p.124 (250 ft)",
+   "correction": "As MAP-F7",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-RANGE-ENDS: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F9",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-CLASS-RANGE",
+   "source": "Nav III Table 5-2 p.153; NXi Table 5-2 p.133",
+   "expected": "Each class shows up to its default maximum range: Nav III VOR 150, NDB and intersection 15, airports 50 (small) to 250 (large); NXi VOR 50, NDB and intersection 25, airports 25 to 100",
+   "current": "Classic PFD inset: NDBs show at 10 nm; Nav III p.155 removes inset items two range levels below their Map Setup range (15 nm: above 8 nm)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Classic inset shows NDBs two levels past their range",
+   "evidence": "strong: Nav III p.155",
+   "correction": "Inset class ranges two levels below Map Setup",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-CLASS-RANGE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F10",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-CLASS-RANGE",
+   "source": "Nav III Table 5-2 p.153; NXi Table 5-2 p.133",
+   "expected": "Each class shows up to its default maximum range: Nav III VOR 150, NDB and intersection 15, airports 50 (small) to 250 (large); NXi VOR 50, NDB and intersection 25, airports 25 to 100",
+   "current": "Classic PFD inset: intersections show at 10 nm; Nav III p.155 removes inset items two range levels below their Map Setup range (15 nm: above 8 nm)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Classic inset shows intersections two levels past their range",
+   "evidence": "strong: Nav III p.155",
+   "correction": "As MAP-F9",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-CLASS-RANGE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F11",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-CLASS-RANGE",
+   "source": "Nav III Table 5-2 p.153; NXi Table 5-2 p.133",
+   "expected": "Each class shows up to its default maximum range: Nav III VOR 150, NDB and intersection 15, airports 50 (small) to 250 (large); NXi VOR 50, NDB and intersection 25, airports 25 to 100",
+   "current": "NXi: airports show up to 150 nm; NXi Table 5-2 (p.133) gives 100 nm as the largest airports' default",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi airports show to 150 nm by default",
+   "evidence": "strong: NXi Table 5-2 (100 nm largest)",
+   "correction": "As MAP-F4",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-CLASS-RANGE: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F12",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-ORIENT-TEXT",
+   "source": "Nav III p.140 and Figure 5-3; NXi p.119, p.122 and Figure 5-5",
+   "expected": "The orientation is annunciated: NORTH UP, TRK UP, DTK UP or HDG UP, in the upper right corner of the map (NXi: upper left)",
+   "current": "PFD inset: annunciates NORTH UP when the navigation map is HDG UP; Nav III p.141 and NXi p.123: other maps reflect the Navigation Map's orientation",
+   "handling": "accepted alternative form",
+   "classification": 3,
+   "consequence": "PFD inset annunciates NORTH UP when the navigation map is HDG UP",
+   "evidence": "strong: Nav III p.141, NXi p.123",
+   "correction": "The inset follows the navigation map's orientation",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-ORIENT-TEXT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F13",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-ROT",
+   "source": "Nav III pp.140-141; NXi p.122; PHAK ch.16",
+   "expected": "The map is turned so that up is true north (NORTH UP), the ground track (TRK UP), the desired track (DTK UP) or the heading (HDG UP); magnetic references are converted with the variation",
+   "current": "PFD inset: stays north up when the navigation map is HDG UP (same sources as MAP-F12)",
+   "handling": "accepted alternative form",
+   "classification": 3,
+   "consequence": "PFD inset stays north up when the navigation map is HDG UP",
+   "evidence": "strong: Nav III p.141, NXi p.123",
+   "correction": "As MAP-F12",
+   "classificationName": "Missing portion of a supported feature",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-ROT: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "MAP-F14",
+   "profiles": [
+    "nxi"
+   ],
+   "contracts": [
+    "map"
+   ],
+   "assertion": "MAP-ORIENT-MENU",
+   "source": "Nav III p.141 steps 1-6; NXi p.123",
+   "expected": "The Map Setup ORIENTATION field selects each orientation the guide lists (Nav III four, NXi three), and the map turns to it",
+   "current": "NXi: Map Settings also offers DTK UP; NXi pp.119 and 122 list three orientations (North up, Track up, Heading up)",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "NXi Map Settings offers DTK UP",
+   "evidence": "strong: NXi pp.119, 122 (three orientations)",
+   "correction": "Offer North, Track and Heading up on the NXi",
+   "classificationName": "Confirmed defect",
+   "feature": "map",
+   "verification": "Contract map assertion MAP-ORIENT-MENU: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-A1",
+   "profiles": [
+    "classic",
+    "nxi"
+   ],
+   "contracts": [
+    "afcs"
+   ],
+   "assertion": "AF-LOST",
+   "source": "Nav III p.443, Figure 7-4 (VOR in yellow); NXi p.343, Figure 7-3 (GPS in yellow); Nav III p.460 note (reversion rolls wings level)",
+   "expected": "Loss of the navigation signal reverts the lateral axis to roll hold, wings level, with a flashing yellow annunciation in the active field naming the lost mode, which stops after 10 s leaving ROL green",
+   "current": "After loss of the navigation signal the active lateral field flashes ROL in yellow, where both guides' figures show the lost mode itself in yellow (Nav III Figure 7-4: VOR; NXi Figure 7-3: GPS)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "After navigation signal loss the lateral field flashes ROL in yellow instead of the lost mode",
+   "evidence": "strong: Nav III Fig 7-4 (VOR yellow), NXi Fig 7-3 (GPS yellow)",
+   "correction": "Flash the lost mode in yellow, then the default mode",
+   "classificationName": "Confirmed defect",
+   "feature": "afcs",
+   "verification": "Contract afcs assertion AF-LOST: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-A3",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "afcs"
+   ],
+   "assertion": "AF-BARS-UNDER",
+   "source": "Nav III p.443; NXi p.343 (the 25% is this contract's tolerance for the shared apex and outlines)",
+   "expected": "The command bars do not override the aircraft symbol: they are drawn over at most 25% of either half of the symbol's yellow fill",
+   "current": "The classic command bars are drawn over the aircraft symbol where they meet it (more than half of a wing's yellow hidden with the bars a degree or two below it), where the guide says they do not override the aircraft symbol (Nav III p.443); the NXi draws the symbol on top",
+   "handling": "waived field",
+   "classification": 1,
+   "consequence": "Classic command bars drawn over the aircraft symbol",
+   "evidence": "strong: Nav III p.443 (the bars do not override the symbol)",
+   "correction": "Draw the aircraft symbol over the command bars",
+   "classificationName": "Confirmed defect",
+   "feature": "afcs",
+   "verification": "Contract afcs assertion AF-BARS-UNDER: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  },
+  {
+   "id": "SEM-A2",
+   "profiles": [
+    "classic"
+   ],
+   "contracts": [
+    "afcs"
+   ],
+   "assertion": "AF-VS-DIR",
+   "source": "Nav III Figures 7-2, 7-8 (VS up-arrow 500FPM); NXi Figures 7-2, 7-3, 7-8",
+   "expected": "The vertical speed reference shows its direction with an arrow (up for a climb, down for a descent) before the digits",
+   "current": "The classic vertical speed reference is a signed number (-700FPM, 500FPM) without the direction arrow the guide's figures show (Nav III Figures 7-2, 7-8: up-arrow 500FPM)",
+   "handling": "accepted alternative form",
+   "classification": 1,
+   "consequence": "Classic VS reference is a signed number without the direction arrow",
+   "evidence": "strong: Nav III Figs 7-2, 7-8",
+   "correction": "Arrow before the digits, as the NXi draws it",
+   "classificationName": "Confirmed defect",
+   "feature": "afcs",
+   "verification": "Contract afcs assertion AF-VS-DIR: remove the finding when corrected; the case must then pass without it",
+   "status": "open"
+  }
+ ]
+}

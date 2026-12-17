@@ -157,6 +157,7 @@ export declare function pfdUi(): {
     wind: number;
     meters: boolean;
     hpa: boolean;
+    stdBaro: boolean;
     xpdrEdit: string | null;
     fpl: boolean;
     /** The flight plan window's cursor (a profile with `fplCursor`): on as the window opens, the FMS push toggles it. */ fplCrsr: boolean;

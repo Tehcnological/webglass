@@ -1,5 +1,5 @@
 {
-  "name": "glass-cockpit-web",
+  "name": "webglass",
   "version": "0.1.0",
   "description": "A working glass cockpit for the browser: PFD and MFD with bezel, softkey menus, radios, transponder, timer, nearest airports and nav map. Ported from FlightGear's FG1000.",
   "license": "GPL-2.0-or-later",
@@ -19,7 +19,14 @@
   "files": ["dist", "src", "vue", "LICENSE", "NOTICE.md"],
   "scripts": {
     "test": "tsc && node --test test/*.test.mjs",
-    "build": "node scripts/build-svg.mjs && tsc -p tsconfig.json"
+    "build": "node scripts/build-svg.mjs && tsc -p tsconfig.json",
+    "verify": "node verification/run.mjs",
+    "browser-check": "node scripts/browser-check.mjs",
+    "bench": "node scripts/bench.mjs",
+    "mutation": "stryker run",
+    "mutation:incremental": "stryker run --incremental",
+    "mutation:generator": "stryker run stryker.generator.config.mjs",
+    "mutation:sample": "node verification/mutation/sample.mjs"
   },
   "peerDependencies": {
     "vue": "^3.0.0"
@@ -28,6 +35,10 @@
     "vue": { "optional": true }
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/instrumenter": "10.1.1",
+    "@stryker-mutator/tap-runner": "10.1.1",
     "typescript": "^5.6.0"
   }
 }

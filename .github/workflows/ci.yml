@@ -1,11 +1,14 @@
 name: CI
 
 # No path filters: a required check that never starts leaves its PR stuck waiting. See "CI" in README.md.
+# Require the aggregate "ci" job in branch protection; it fails unless every job below succeeded. Also require the
+# "verification/integrity" status that integrity.yml posts. Every job installs with --ignore-scripts.
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
 
 # A new push to a PR cancels that PR's older run. Main keeps a result for every commit.
 concurrency:
@@ -18,22 +21,38 @@ permissions:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22 # instrumentready.com, the consumer, runs on Node 22 or newer
           cache: npm
 
       - name: Install
-        run: npm ci
+        run: npm ci --ignore-scripts # no install-time code from a pull request
 
       - name: Type check and unit tests
         run: npm test
+
+      # Also runs verification/checks/ (the integrity tool's self-tests). Fails on any skip, todo, cancellation, a test
+      # count under the policy floor, or a listed test that did not run.
+      - name: Fail-closed verification run
+        run: node verification/run.mjs --report verification/reports/run.json
+
+      # The base revision's tests that this change left unchanged, run against this build: nothing added to a test file
+      # can reach the tests that already existed (verification/README.md, Integrity).
+      - name: Base revision's unchanged tests on this build
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch -q --no-tags --depth=1 origin "$BASE"
+          git worktree add --detach ../base "$BASE"
+          node verification/run.mjs --base ../base --report verification/reports/base-tests.json
 
       # Sites install this commit from GitHub without building, so dist/ and the generated src/svg/ have to match.
       - name: Committed dist/ and src/svg/ are current
@@ -48,9 +67,74 @@ jobs:
           cd "$(mktemp -d)"
           npm init -y > /dev/null
           npm install --no-audit --no-fund "git+file://$GITHUB_WORKSPACE#$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)"
-          node --input-type=module -e "const { GlassPfd, GlassMfd } = await import('glass-cockpit-web'); const { tuneNav } = await import('glass-cockpit-web/radio'); for (const f of [GlassPfd, GlassMfd, tuneNav]) if (typeof f !== 'function') throw new Error('a public export is missing'); const n = await import('glass-cockpit-web/navdata'); for (const f of [n.buildNasr, n.parseCifp, n.near, n.approachName]) if (typeof f !== 'function') throw new Error('a navdata export is missing');"
+          node --input-type=module -e "const { GlassPfd, GlassMfd } = await import('webglass'); const { tuneNav } = await import('webglass/radio'); for (const f of [GlassPfd, GlassMfd, tuneNav]) if (typeof f !== 'function') throw new Error('a public export is missing'); const n = await import('webglass/navdata'); for (const f of [n.buildNasr, n.parseCifp, n.near, n.approachName]) if (typeof f !== 'function') throw new Error('a navdata export is missing');"
           # The displays must not pull in the build-time navdata code.
-          if grep -q navdata node_modules/glass-cockpit-web/dist/glass-pfd.js; then echo "::error::the main entry references navdata"; exit 1; fi
-          test -f node_modules/glass-cockpit-web/vue/Glass.vue
-          test -f node_modules/glass-cockpit-web/vue/KitDemo.vue
-          test -f node_modules/glass-cockpit-web/vue/state.ts
+          if grep -q navdata node_modules/webglass/dist/glass-pfd.js; then echo "::error::the main entry references navdata"; exit 1; fi
+          test -f node_modules/webglass/vue/Glass.vue
+          test -f node_modules/webglass/vue/KitDemo.vue
+          test -f node_modules/webglass/vue/state.ts
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: verification-run
+          path: verification/reports/
+          retention-days: 30
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --ignore-scripts && npx playwright install --with-deps chromium
+
+      # Real layout, input listeners, rendered styles and focus, in Chromium. Firefox and WebKit run nightly.
+      - name: Browser checks (Chromium)
+        run: node scripts/browser-check.mjs --browser=chromium
+
+      # Checks that close gaps found by seeded behavioral defects (verification/defects/GAPS.md).
+      - name: Gap checks (Chromium)
+        run: node scripts/browser-check.mjs --browser=chromium --page=gaps.html
+      # Independent attitude and VSI checks, derived from the Garmin guides and FAA handbooks (verification/oracles/).
+      - name: Independent oracle checks (Chromium)
+        run: node scripts/browser-check.mjs --browser=chromium --page=oracle.html
+      # Regression pins, history independence and the zero-mutation count for an unchanged Classic state.
+      - name: Classic unchanged-state checks (Chromium)
+        run: node scripts/browser-check.mjs --browser=chromium --page=classic-state.html
+
+      # Structural gate only (DOM mutations with unchanged state); timings are recorded, not gated, on shared runners.
+      - name: Benchmark and structural performance gate
+        run: node scripts/bench.mjs ci --runs=1 --gate=verification/policy.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bench
+          path: bench/results/
+          retention-days: 30
+
+  # A manual run is named differently, so it can never stand in for the pull request's required "ci" check.
+  # Integrity is a separate, base-revision workflow (integrity.yml) that posts the "verification/integrity" status.
+  ci:
+    name: ${{ github.event_name == 'workflow_dispatch' && 'ci (manual run)' || 'ci' }}
+    if: always()
+    needs: [build-and-test, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          [ -n "$RESULTS" ] || { echo "::error::no job results"; exit 1; }
+          for r in $RESULTS; do [ "$r" = success ] || { echo "::error::a required job did not succeed: $r"; exit 1; }; done

@@ -193,7 +193,7 @@ export function bezelInput(svg, onInput, afcs = false) {
     const boxes = touchBoxes(spots, touchy ? TOUCH_PAD : 0);
     // For the mouse, a slight glow shows where an arrow is, and its drawn arrow brightens.
     layer.appendChild(document.createElementNS(NS, "style")).textContent =
-        '[data-input="mouse"] .gcw-arrow:hover{fill:rgba(255,255,255,.14)}[data-input="mouse"] .gcw-arrow:hover+path{fill-opacity:1}';
+        '[data-input="mouse"] .webglass-arrow:hover{fill:rgba(255,255,255,.14)}[data-input="mouse"] .webglass-arrow:hover+path{fill-opacity:1}';
     for (const [i, s] of spots.entries()) {
         const [x1, y1, x2, y2] = s.box;
         const [h1, v1, h2, v2] = boxes[i];
@@ -203,7 +203,7 @@ export function bezelInput(svg, onInput, afcs = false) {
         r.dataset.spot = String(i);
         if (!s.arrow)
             continue;
-        r.classList.add("gcw-arrow");
+        r.classList.add("webglass-arrow");
         if (s.arrow === "printed")
             continue;
         const a = (s.size ?? 1) * 6;

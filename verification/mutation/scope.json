@@ -1,0 +1,50 @@
+{
+  "_comment": "Mutation scope and criticality. Committed in its own commit before the first mutation run of any kind (including dry runs), so no mutation result could influence it. Protected path: changes need the owner's approval. A module may move from standard to critical, never the reverse.",
+  "version": 1,
+  "decided_at_commit_parent": "fff5cbf",
+  "rule": "A module is critical when a defect in it could, without a visible sign of failure, produce a wrong instrument indication, navigation calculation, active flight plan or procedure, AFCS or FD state, misleading failure indication, wrong radio or nav source selection, or wrong annunciation. Shared code feeding any of those is critical. Every file in mutation scope that is not listed under 'standard' is critical, including files added later.",
+  "source": "verification/W0-ASSESSMENT.md section 3 (independent reviewer, before any mutation result). Every module it rated critical stays critical. Some it rated standard are promoted below.",
+  "default": "critical",
+  "standard": {
+    "src/mfd/lst.ts": "Checklist page model. A wrong checklist item state is visible on the page and is not one of the listed consequences.",
+    "src/mfd/fg1000/lst.ts": "Checklist page drawing.",
+    "src/nxi/index.ts": "Re-exports only; no executable logic.",
+    "vue/KitDemo.vue": "Demo wiring for the instrument kit page.",
+    "vue/state.ts": "Sample flight state for the demo."
+  },
+  "promoted_to_critical": {
+    "src/display.ts": "W0 said standard (visual only). It scopes element ids per display unit and applies NO_SELECT from display-backup; an id scoping defect can route one unit's values into another unit's elements, a wrong indication with no visible failure.",
+    "src/lean.ts": "W0 said standard. Lean assist marks the peak EGT cylinder and the fuel calculator shows fuel figures on the engine strip: engine indications.",
+    "src/pan.ts": "W0 said standard. The pointer info bar shows bearing and distance from the aircraft, a navigation calculation.",
+    "src/trip-planning.ts": "W0 said standard. Trip planning computes DTK, distance, ETE and fuel sums: navigation calculations.",
+    "src/scheduler.ts": "W0 said standard. Scheduler reminders are messages in the PFD ALERTS window; a missed or early message is a wrong annunciation.",
+    "src/mfd/fg1000/aux-group.ts": "W0 said standard. Draws the System Setup (GPS CDI) and Trip Planning values.",
+    "src/nxi/mfd-pages/page.ts": "W0 said standard. Holds the right-hand data panel the NXi WPT and NRST pages share, which shows bearing, distance and frequencies."
+  },
+  "mutate": {
+    "main": [
+      "src/**/*.ts",
+      "vue/**/*.vue",
+      "vue/**/*.ts"
+    ],
+    "generator": [
+      "scripts/build-svg.mjs"
+    ]
+  },
+  "strategies": {
+    "main": "StrykerJS with the tap runner, mutant schemata, buildCommand tsc, per-test-file coverage analysis. Tests import dist/, which tsc builds from the instrumented src/ in the sandbox.",
+    "generated": "src/svg/*.ts (generated from src/fg1000/*.svg by scripts/build-svg.mjs) stays in the main mutate set and is scored like any other critical file. It is not excluded.",
+    "generator": "scripts/build-svg.mjs is mutated in a separate run with the command runner: each mutant regenerates src/svg, runs tsc and the full node:test suite, at concurrency 1 because all three steps write the shared sandbox.",
+    "vue": "vue/*.vue and vue/*.ts are in scope although no node:test file loads them. Their mutants report as no coverage and count as not detected."
+  },
+  "mutators": "Every StrykerJS 10.1.1 default mutator. None excluded. ignoreStatic is false: static mutants (module-load time) are run and scored.",
+  "scoring": "Raw score = detected / (detected + undetected), where detected = killed + timeout and undetected = survived + no coverage. Compile errors and runtime errors are reported separately and not scored, as StrykerJS does. No mutant is classified equivalent; proposed equivalents go to verification/mutation/proposed-equivalents.json and do not change the raw or approved score.",
+  "exclusions": [
+    { "path": "dist/**", "reason": "tsc output of src/. Mutating src/ and rebuilding covers it; mutating both would double count." },
+    { "path": "src/fg1000/*.svg", "reason": "FlightGear art data (input, not code). Its transformation, scripts/build-svg.mjs, is in scope." },
+    { "path": "src/fonts/**", "reason": "Font binary, not code." },
+    { "path": "test/**, verification/**", "reason": "The tests and the verification layer are the yardstick, not the subject." },
+    { "path": "bench/**, scripts/bench.mjs, scripts/browser-check.mjs, scripts/serve.mjs", "reason": "Benchmark, browser check and dev server tooling. Not shipped library behavior." },
+    { "path": "index.html", "reason": "Demo page. Its inline script drives the library for a person; nothing ships from it." }
+  ]
+}

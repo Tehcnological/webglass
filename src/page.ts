@@ -1,3 +1,15 @@
+// Write only on change, so a set() with an unchanged state costs no DOM mutation, style recalculation or layout.
+// The comparison reads the live DOM, never a cache, so a write from anywhere else can't make it skip a needed update.
+export function setAttr(e: Element, name: string, value: string) {
+  if (e.getAttribute(name) !== value) e.setAttribute(name, value);
+}
+// Inline style reads back normalized: browsers serialize "#00ffff" as "rgb(0, 255, 255)". Compare in both forms.
+const rgb = (v: string) => (/^#[0-9a-f]{6}$/i.test(v) ? `rgb(${parseInt(v.slice(1, 3), 16)}, ${parseInt(v.slice(3, 5), 16)}, ${parseInt(v.slice(5, 7), 16)})` : v);
+export function setStyle(e: Element, prop: "display" | "fill", value: string) {
+  const style = (e as HTMLElement).style as unknown as Record<string, string>;
+  if (style[prop] !== value && style[prop] !== rgb(value)) style[prop] = value;
+}
+
 // The SVG side of an FG1000 page: elements are looked up as <prefix><name>, as FlightGear's MFDPage does.
 //
 // FlightGear's Canvas composes an element's transforms as: its SVG transform, then translation/scale, then a
@@ -59,7 +71,7 @@ export class Page {
   show(name: string, on: boolean) {
     on &&= !this.hidden.has(name);
     const e = this.el(name);
-    if (e) e.style.display = on ? "inline" : "none";
+    if (e) setStyle(e, "display", on ? "inline" : "none");
   }
 
   text(name: string, value: string, color?: string) {
@@ -67,12 +79,12 @@ export class Page {
     if (!e) return;
     const target = e.querySelector("tspan") ?? e;
     if (target.textContent !== value) target.textContent = value;
-    if (color) target.style.fill = color;
+    if (color) setStyle(target, "fill", color);
   }
 
   fill(name: string, color: string) {
     const e = this.el(name);
-    if (e) e.style.fill = color;
+    if (e) setStyle(e, "fill", color);
   }
 
   tf(name: string, t: Tf) {
@@ -88,7 +100,7 @@ export class Page {
       const [cx, cy] = t.center ?? this.center(e);
       out += ` rotate(${rot} ${cx} ${cy})`;
     }
-    e.setAttribute("transform", out.trim());
+    setAttr(e, "transform", out.trim());
   }
 
   // FlightGear's default rotation center: bounding box center plus Inkscape's offset (Inkscape's y points up).

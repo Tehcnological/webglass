@@ -35,7 +35,7 @@ function pointsOf(data) {
     return at;
 }
 /**
- * Map points, airspace, airports, frequencies, procedures (approaches, SIDs and STARs) and airways near a position, in the shapes glass-cockpit-web
+ * Map points, airspace, airports, frequencies, procedures (approaches, SIDs and STARs) and airways near a position, in the shapes WebGlass
  * takes. An airway comes as the run of its segments within range, whole, and its points outside range join `points`.
  */
 export function near(data, cifp, lat, lon, range) {
@@ -215,14 +215,14 @@ export function buildNasr(cycle, csv, airspace) {
     const round = (v) => Math.round(Number(v) * 1e5) / 1e5;
     const vhf = (f) => Number(f) >= 118 && Number(f) < 137;
     const magVar = (v, hemis) => (Number(v) || 0) * (hemis === "W" ? -1 : 1);
-    // Navaids: VORs and NDBs, in service. Service volume as the G1000 names it.
+    // Navaids: VORs and NDBs, in service. Service volume as the G1000 names it, from the last letter of ALT_CODE: T, L, H, VL, VH.
     const NAV_TYPES = { VOR: "VOR", "VOR/DME": "VOR", VORTAC: "VOR", NDB: "NDB", "NDB/DME": "NDB" };
     const CLASS = { H: "HIGH ALT", L: "LOW ALT", T: "TERMINAL" };
     const navRows = csv.NAV_BASE;
     const navaids = navRows
         .filter((r) => NAV_TYPES[r.NAV_TYPE] && r.NAV_STATUS.startsWith("OPERATIONAL"))
         .map((r) => [r.NAV_ID, NAV_TYPES[r.NAV_TYPE], round(r.LAT_DECIMAL), round(r.LONG_DECIMAL), Number(r.FREQ), r.NAME, r.NAV_TYPE,
-        r.CITY, r.STATE_CODE, magVar(r.MAG_VARN, r.MAG_VARN_HEMIS), CLASS[r.ALT_CODE?.[1]] ?? ""]);
+        r.CITY, r.STATE_CODE, magVar(r.MAG_VARN, r.MAG_VARN_HEMIS), CLASS[r.ALT_CODE?.at(-1) ?? ""] ?? ""]);
     const fixes = csv.FIX_BASE.map((r) => [r.FIX_ID, round(r.LAT_DECIMAL), round(r.LONG_DECIMAL), r.STATE_CODE]);
     // Airport frequencies under the G1000's labels; NASR's other uses (STAR and DP names, CLASS B, ...) are left out.
     const USES = [[/^D?-?ATIS$/, "ATIS"], [/^LCL\//, "TOWER"], [/^GND\//, "GROUND"], [/^CD(\/|$)/, "CLEARANCE"],
