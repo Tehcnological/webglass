@@ -553,6 +553,24 @@
     "requirement": 7
    },
    "minCases": 20
+  },
+  {
+   "id": "SEM-EXTRACT",
+   "status": "development",
+   "contracts": [],
+   "module": "test/browser/semantic-extract.mjs",
+   "page": "semantic-extract.html",
+   "author": "independent (extraction audit)",
+   "environments": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "expect": "pass",
+   "cases": [],
+   "requirements": [],
+   "evidence": {},
+   "note": "Adversarial fixtures for the extractor itself (EXTRACTION-AUDIT.md). 37 of 57 cases fail today by design: each is a demonstrated weakness. Registered once the extractor fixes make them pass."
   }
  ]
 }
