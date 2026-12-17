@@ -1,0 +1,88 @@
+// Builds the findings ledger (ledger.json, LEDGER.md) from the semantic contracts' FINDINGS and assertions, with the
+// classification and correction decided per finding in DECISIONS below. Rerun after a contract's findings change:
+//   node verification/findings/build-ledger.mjs
+import { writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+
+const CONTRACTS = ["nrst", "wpt", "aux-pages", "pfd", "pfd-nrst", "pfd-tmr", "pfd-brg", "radios"];
+const CLASSES = { 1: "Confirmed defect", 2: "Probable defect, more evidence needed", 3: "Missing portion of a supported feature", 4: "Unimplemented feature", 5: "Aircraft configuration difference", 6: "Documentation ambiguity", 7: "Intentional documented approximation" };
+// [classification, consequence, evidence strength, correction]
+const D = (c, consequence, evidence, correction) => ({ classification: c, consequence, evidence, correction });
+const DECISIONS = {
+  "SEM-F1": D(1, "Bearings read differently from the unit (25° for 025°); a misread is unlikely but the format departs from the figure", "strong: Figures 5-37, 5-40, 5-44", "Pad whole-degree bearings to three digits on the Classic NRST, WPT and PFD Nearest Airports displays"),
+  "WPT-F8": D(1, "As SEM-F1, on the WPT pages", "strong: Figures 5-37, 5-40", "Same correction as SEM-F1"),
+  "SEM-F2": D(1, "An empty intersection list gives no indication that none is in range", "strong: Nav III p.175", "Show the guide's no-intersections text when none is within 200 nm"),
+  "SEM-F3": D(3, "City missing from the airport information box", "strong: Figure 5-37", "Draw the airport's city under its name (data field `city` exists)"),
+  "SEM-F4": D(3, "City missing from VOR and NDB information", "strong: Figures 5-42, 5-44", "Draw the navaid's city (field `city`)"),
+  "SEM-F5": D(3, "NXi VOR and NDB information has no facility name", "strong: NXi equivalents of Figures 5-42, 5-44", "Draw the facility name on the NXi pages"),
+  "SEM-F6": D(6, "The reference VOR bearing direction (radial from the VOR, or bearing to it) is unclear in the guide", "weak: one figure label", "None until a second source settles the direction"),
+  "SEM-F7": D(3, "Classic nearest user waypoints page omits the comment", "strong: Figure 5-46", "Draw the comment (the point's name)"),
+  "SEM-F8": D(3, "Region missing after the city", "strong: Figure 5-44", "Draw city and region (`region`)"),
+  "SEM-F9": D(3, "Classic VOR information omits class and magnetic variation", "strong: Figure 5-44", "Draw class (LOW ALTITUDE, HIGH ALTITUDE, TERMINAL) and the station's variation"),
+  "WPT-F1": D(1, "The airport page opens on the wrong airport with a plan loaded", "strong: Nav III p.167", "Open on the plan's destination when a plan is loaded"),
+  "WPT-F2": D(3, "NXi airport usage type missing", "strong: NXi Figure 5-26", "Draw the usage type (`use`)"),
+  "WPT-F3": D(3, "NXi airport region missing", "strong: NXi Figure 5-26", "Draw the region"),
+  "WPT-F4": D(3, "NXi fuel available missing", "strong: NXi Figure 5-26", "Draw fuel available (`fuel`)"),
+  "WPT-F5": D(2, "Surface shown as published (ASPHALT) rather than the guide's category", "moderate: Figure 5-33 and p.168 list categories", "Map published surfaces to the guide's categories"),
+  "WPT-F13": D(1, "Gravel, dirt and water shown as turf", "strong: NXi p.147", "Map gravel, dirt and water to their own categories"),
+  "WPT-F14": D(1, "A water runway shows no surface", "strong: NXi p.147", "Show WATER"),
+  "WPT-F6": D(1, "VOR class shown as a code", "strong: Nav III p.178", "Spell the class out, as the NXi NRST page does"),
+  "WPT-F7": D(1, "NDB frequency without its decimal", "strong: Figure 5-41", "Format NDB frequencies to one decimal"),
+  "WPT-F9": D(1, "The user waypoint list shows distances where the guide lists comments", "strong: Figure 5-45", "List each waypoint's comment"),
+  "WPT-F10": D(3, "No count of user waypoints used", "strong: Figure 5-45", "Show USED WPTS n / 1000"),
+  "WPT-F11": D(3, "Classic user waypoint page lacks the COMMENT box", "strong: Figure 5-45", "Add the COMMENT box"),
+  "WPT-F12": D(1, "Box label differs from the guide", "strong: Figure 5-45", "Label it REFERENCE WAYPOINTS"),
+  "SEM-AUX-F1": D(1, "Trip planning for a later leg understates distance and time to its end", "strong: Nav III p.250, Figure 5-105", "Measure a later leg from P.POS along the plan to its end"),
+  "SEM-AUX-F2": D(1, "A flown leg shows statistics instead of dashes", "strong: Nav III p.250", "Dash a flown leg's statistics"),
+  "SEM-AUX-F3": D(1, "Distance format above 99.9 nm differs", "strong: Nav III p.251", "Whole units above 99.9 nm"),
+  "SEM-AUX-F4": D(1, "ETE format differs (1:43 for 01:43)", "strong: Figure 5-104", "Two-digit hours"),
+  "SEM-AUX-F5": D(1, "NXi ETE format differs (1:43 for 1+43)", "strong: NXi Figure 5-82", "H+MM for an hour or more"),
+  "SEM-AUX-F6": D(7, "ESA always dashed", "README documents ESA grey (no terrain data)", "None (no data source)"),
+  "SEM-AUX-F7": D(2, "Automatic mode dashes CAS where the guide falls back to GPS ground speed", "moderate: Nav III p.251", "Use ground speed as the guide's secondary source"),
+  "SEM-AUX-F8": D(3, "No page mode readout", "strong: Figure 5-104", "Show PAGE MODE"),
+  "SEM-AUX-F9": D(3, "No flight plan number", "strong: Figure 5-104", "Show FPL 00 for the active plan"),
+  "SEM-AUX-F13": D(2, "Indicated altitude rounded to 100 ft", "moderate: Figure 5-104 shows 11999FT", "Show the altitude to the foot"),
+  "SEM-AUX-F14": D(3, "Classic System Setup lacks the MAG VAR row", "strong: Figure 1-29", "Add MAG VAR"),
+  "SEM-AUX-F15": D(7, "SYSTEM CDI dashed", "README documents it grey", "None"),
+  "SEM-AUX-F16": D(7, "GPS accuracy figures dashed", "README: no satellite data", "None (no data source)"),
+  "SEM-AUX-F17": D(7, "No sky view or signal bars", "README: no satellite data", "None (no data source)"),
+  "SEM-AUX-F18": D(3, "NXi GPS Status shows no solution", "strong: NXi pp.17-18", "Show the solution state the host's GPS validity implies"),
+  "SEM-AUX-F19": D(7, "No LRU software versions", "no data source", "None"),
+  "SEM-AUX-F20": D(7, "Database information dashed", "no data source (cycle known to the host only)", "None, or the host's cycle when supplied"),
+  "SEM-AUX-F21": D(4, "No LRU or ARFRM softkeys", "Nav III pp.40-41", "Not planned"),
+  "SEM-AUX-F22": D(1, "Invalid position, speed, altitude or track print NaN and break SVG geometry: plausible-looking garbage and console errors", "strong: invariant, browser errors", "Input validity policy: invalid values dashed or flagged, never drawn"),
+  "SEM-AUX-F23": D(1, "A host dtk or ete that is not a number prints NaN", "strong", "Same policy as SEM-AUX-F22"),
+  "SEM-AUX-F24": D(1, "Classic Utility resets unreachable: MENU opens nothing (README says it works)", "strong: Nav III p.43, README", "Open the Utility page menu"),
+  "SEM-AUX-F25": D(1, "Departure time shows seconds", "strong: Figure 1-31", "Hours and minutes"),
+  "SEM-AUX-F26": D(1, "Endurance over 100 h cut short (285:4)", "strong", "Dash or widen the field"),
+  "SEM-AUX-F10": D(1, "NXi fuel unit GL for GAL", "strong: NXi Figure 5-82", "GAL"),
+  "SEM-P1": D(1, "A failed airspeed lacks the AIRSPEED FAIL legend", "strong: Nav III Figure 1-13", "Draw the legend over the red X (Classic)"),
+  "SEM-P2": D(1, "A failed altitude lacks the ALTITUDE FAIL legend", "strong: Nav III Figure 1-13", "Draw the legend over the red X (Classic)"),
+  "SEM-P3": D(6, "The course pointer can hide the navigation source label", "weak: the guides do not say which is on top", "None until a source says which is drawn on top"),
+  "SEM-P4": D(3, "TMR/REF window has no page menu (All References On/Off, Restore Defaults)", "strong: Nav III p.51", "Open the references menu with MENU while the window is open"),
+  "SEM-P5": D(1, "The flag toggles on every click: two counterclockwise clicks leave it ON", "strong: Nav III p.51", "Clockwise ON, counterclockwise OFF"),
+};
+for (const k of ["a", "b", "c", "d", "e", "f"]) DECISIONS["SEM-AUX-F11" + k] = D(3, "A data bar field the guide lists is not offered (Classic)", "strong: Nav III pp.35, 38 and glossary", "Add the field where its data exists (ESA, MSA need terrain data: not planned)");
+for (const k of ["a", "b", "c", "d", "e", "f", "g", "h", "i"]) DECISIONS["SEM-AUX-F12" + k] = D(3, "A data bar field the guide lists is not offered (NXi)", "strong: NXi p.121", "Add the field where its data exists (ESA, MSA need terrain data: not planned)");
+
+const out = [], missing = [];
+const seen = new Map();
+for (const c of CONTRACTS) {
+  const m = await import(pathToFileURL(new URL(`../oracles/semantic/contracts/${c}.mjs`, import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1")).href);
+  for (const f of m.FINDINGS ?? []) {
+    const a = (m.assertions ?? []).find(a => a.id === f.assertion);
+    const d = DECISIONS[f.id];
+    if (!d) missing.push(f.id);
+    if (seen.has(f.id)) { seen.get(f.id).contracts.push(c); continue; }
+    const e = { id: f.id, profiles: f.profiles ?? ["classic", "nxi"], contracts: [c], assertion: f.assertion, source: a?.source ?? "", expected: a?.text ?? "", current: f.text, handling: f.waive ? "waived field" : "accepted alternative form", ...(d ?? {}), classificationName: d ? CLASSES[d.classification] : "UNDECIDED", feature: c, verification: `Contract ${c} assertion ${f.assertion}: remove the finding when corrected; the case must then pass without it`, status: "open" };
+    seen.set(f.id, e); out.push(e);
+  }
+}
+if (missing.length) throw new Error("findings without a decision: " + missing.join(", "));
+writeFileSync(new URL("ledger.json", import.meta.url), JSON.stringify({ classes: CLASSES, findings: out }, null, 1) + "\n");
+const count = n => out.filter(e => e.classification === n).length;
+let md = "# Findings ledger\n\nGenerated by `build-ledger.mjs` from the semantic contracts' findings (`verification/oracles/semantic/contracts/`) and the decisions in that script. Each finding is a place where the rendered display disagrees with its source. `ledger.json` has every field; this table is the summary.\n\n";
+md += "| Class | Count |\n| --- | --- |\n" + Object.entries(CLASSES).map(([k, v]) => `| ${k}. ${v} | ${count(+k)} |`).join("\n") + "\n\n";
+md += "| Id | Profiles | Class | Current behavior | Correction | Evidence |\n| --- | --- | --- | --- | --- | --- |\n" + out.map(e => `| ${e.id} | ${e.profiles.join(", ")} | ${e.classification} | ${e.current.replace(/\|/g, "/")} | ${e.correction} | ${e.evidence} |`).join("\n") + "\n";
+writeFileSync(new URL("LEDGER.md", import.meta.url), md);
+console.log(`${out.length} findings: ` + Object.keys(CLASSES).map(k => `${k}:${count(+k)}`).join(" "));
