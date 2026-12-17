@@ -619,21 +619,31 @@
     "Extraction: a shape under an opaque later shape is not legible",
     "Extraction: a shape at opacity 0.02 is not legible",
     "Association: PFD altitude tape and readout covered by a gradient-filled box (pilot sees no altitude) fails the altitude checks",
+    "Association: classic PFD baro setting gone from under the tape and drawn above it fails ALT-BARO",
+    "Association: classic PFD selected altitude gone from its box and drawn unboxed above the tape fails ALT-SEL",
+    "Association: nxi PFD baro setting gone from under the tape and drawn above it fails ALT-BARO",
+    "Association: nxi PFD selected altitude gone from its box and drawn unboxed above the tape fails ALT-SEL",
+    "Association: classic PFD airspeed failed with the AIRSPEED FAIL glyph legend hidden fails FAIL-ASI (legend drawn as outlines)",
     "Association: NXi PFD airspeed 'failed' as a translucent red box over a still readable tape fails FAIL-ASI",
     "Association: NXi PFD 500 px wide, heading 'failed' with the heading still legible in its box fails FAIL-HDG (pixel threshold)",
     "Association: PFD HSI with its center blacked out (no deviation dots or bar visible) fails the CDI checks",
     "Association: classic PFD NAV1 'failed' with a red X over NAV2 and NAV1's frequencies still shown fails RAD-FAIL",
+    "Association: classic PFD COM2 frequencies gone from the radio row and drawn mid-display fail RAD-FIELDS",
+    "Association: classic PFD Nearest window bearing gone from its row and drawn level with it outside the window fails the PNRST checks",
+    "Association: NXi FPL wide view ETE value drawn in the ETA column band fails FPL-WIDE (one column per cell)",
     "Association: NRST selected airport's elevation moved out of its information box onto the map fails NRST-APT-INFO",
-    "Association: NRST bearings exchanged between two list rows are caught (row association)"
+    "Association: NRST bearings exchanged between two list rows are caught (row association)",
+    "Association: NRST row bearing missing from the list and shown level with it outside the list's frame fails NRST-BRG",
+    "Association: Nearest Frequencies FSS frequency moved out of its box, level with it, fails NRST-FREQ-FSS"
    ],
    "requirements": [],
    "evidence": {},
-   "minCases": 57,
+   "minCases": 67,
    "note": "Adversarial fixtures for the extractor itself (EXTRACTION-AUDIT.md); all pass since the extractor fixes of the audit response."
   },
   {
    "id": "SEM-EIS",
-   "status": "development",
+   "status": "registered",
    "contracts": [
     "contracts/eis.mjs"
    ],
@@ -646,9 +656,49 @@
     "webkit"
    ],
    "expect": "pass",
-   "cases": [],
-   "requirements": [],
-   "evidence": {}
+   "cases": [
+    "Semantic EIS: classic ENGINE strip readouts, needles and pointers read the engine values, clamp at the scale ends, bands against POH Figure 2-3 and readout colors (generated scenarios)",
+    "Semantic EIS: classic SYSTEM page readouts and colors (generated scenarios)",
+    "Semantic EIS: classic LEAN page selected cylinder, its EGT and CHT readouts, CYL SLCT and the bar graphs (generated scenarios)",
+    "Semantic EIS: classic invalid (not finite) engine values: red X, no readout or pointer, the others unaffected, values back on recovery (generated scenarios)",
+    "Semantic EIS: classic reversionary PFD engine strip reads the engine values as the MFD's does (generated scenarios)",
+    "Semantic EIS: nxi ENGINE strip readouts, needles and pointers read the engine values, clamp at the scale ends, bands against POH Figure 2-3 and readout colors (generated scenarios)",
+    "Semantic EIS: nxi SYSTEM page readouts and colors (generated scenarios)",
+    "Semantic EIS: nxi LEAN page selected cylinder, its EGT and CHT readouts, CYL SLCT and the bar graphs (generated scenarios)",
+    "Semantic EIS: nxi invalid (not finite) engine values: red X, no readout or pointer, the others unaffected, values back on recovery (generated scenarios)",
+    "Semantic EIS: nxi reversionary PFD engine strip reads the engine values as the MFD's does (generated scenarios)"
+   ],
+   "requirements": [
+    "PRESENT",
+    "READ-RPM",
+    "READ-FF",
+    "READ-OILP",
+    "READ-OILT",
+    "READ-HRS",
+    "READ-VOLTS",
+    "READ-EGT",
+    "READ-FUEL",
+    "READ-CYL",
+    "GAUGE-DIAL",
+    "GAUGE-BAR",
+    "GAUGE-LINEAR",
+    "GAUGE-EGT",
+    "MARK",
+    "MARK-CLASSIC",
+    "COLOR",
+    "COLOR-NXI",
+    "LEAN-SEL",
+    "LEAN-DEFAULT",
+    "LEAN-BARS",
+    "FAIL-X",
+    "FAIL-ISOLATE",
+    "FAIL-RECOVER"
+   ],
+   "evidence": {
+    "independent": 16,
+    "requirement": 8
+   },
+   "minCases": 10
   },
   {
    "id": "SEM-MAP",

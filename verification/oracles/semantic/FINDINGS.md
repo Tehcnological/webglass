@@ -22,8 +22,6 @@ Guide page numbers are printed page numbers (Nav III 190-00498-08 Rev. A; NXi 19
 
 | Id | Profiles | Source says | Display shows |
 | --- | --- | --- | --- |
-| SEM-P1 | Classic | A failed airspeed shows the red X with `AIRSPEED FAIL` (Nav III Figure 1-13) | The red X alone. The NXi guide's Table 1-1 shows the X alone, as the NXi does. |
-| SEM-P2 | Classic | A failed altitude shows the red X with `ALTITUDE FAIL` (Nav III Figure 1-13) | The red X alone |
 | SEM-P4 | Both | With the Timer/References window open, MENU opens its menu: All References On, All References Off, Restore Defaults (Nav III p.51, Figure 2-5) | MENU opens the PFD setup menu; the references menu is not there |
 | SEM-P5 | Both | On a speed's flag, the small FMS knob turns it ON clockwise and OFF counterclockwise (Nav III p.51) | Every click toggles the flag, in either direction: two counterclockwise clicks leave it ON |
 | SEM-P3 | Classic | The navigation source label (`GPS`, `VOR1`) on the HSI (Nav III pp.58-59) | The course pointer can be drawn over the label, hiding most of it. The guides do not say which is drawn on top. |
@@ -55,6 +53,21 @@ Guide page numbers are printed page numbers (Nav III 190-00498-08 Rev. A; NXi 19
 - GPS Status and System Status: accuracy figures dashed, no sky view or signal bars, NXi no solution; no LRU versions, database information dashed, no LRU or ARFRM softkeys.
 - Utility: Classic MENU opens no page menu (README says it does), so the resets cannot be reached; Classic departure time shows seconds.
 - Invalid input: a NaN position, speed, altitude or track prints `NaN` (`S NaN°00NaN'`, `NaNFT`) and the displays log SVG attribute errors; a host `dtk` or `ete` that is not a number prints `NaN°`, `NaN:NaN`. These two cases run with `?invalid` only, as the logged errors fail the runner page.
+
+## EIS (`contracts/eis.mjs`, independent author)
+
+28 findings (SEM-E1 to SEM-E28), each listed with its source in the contract's `FINDINGS`; markings against Cessna 172S NAV III NXi POH 172SPHCUS-00 Figure 2-3 (`verification/specs/EIS-MARKINGS-172S-NXI.md`). In short:
+
+- Gauges: the Classic RPM needle sweeps past its own arc (SEM-E1); NXi `egt` maps to 1100 to 1600 on a 1100 to 1700 dial (E11, E12); NXi reversionary fuel columns have no pointers (E27).
+- Formats: OIL PSI in whole psi where both guides show 72.6 (E2); Classic ENG HRS not zero padded (E3).
+- Missing on the NXi (NXi Figure 3-3): ENG HRS, VAC, and the Engine System page's RPM dial and fuel gauge (E4 to E6). Classic LEAN: no cylinder numbers under CHT (E14), opens on cylinder 1, not the hottest (E26).
+- Readout colors: Classic readouts never turn yellow or red (E7, Nav III p.81); NXi normal readouts green where Figure 3-3 shows white (E8), white again past a gauge's end (E9), and colors from the strip's bands where they differ from the POH (E10); Classic LEAN readouts cyan (E13).
+- Markings: NXi RPM dial ends at 2700 without the POH's 2700 to 3000 red arc (E20), OIL PSI amber arcs and no upper red arc (E21), fuel red 0 to 2 (E22). Classic markings (E15 to E19) are compared with the NXi POH, as the Nav III POH is not at hand: class 2 until it is.
+- Invalid data: no red X (E23, the README's "Not ported" list names the engine invalid flags), pointers parked at a scale end (E24), `Infinity` and `NaN` printed (E25), NXi NaN written into SVG attributes (E28, not exercised: the console error fails the page).
+
+## Withdrawn
+
+- SEM-P1, SEM-P2 (Classic AIRSPEED FAIL and ALTITUDE FAIL legends missing): the legends are drawn, as yellow glyph outlines from the FG1000 art, which the extractor could not read as text. The contract now also accepts a column of at least twelve legible letter-sized yellow or red shapes over the X (`glyphLegend`): weaker than reading the words, and an extraction case checks that hiding them fails.
 
 ## Not findings
 

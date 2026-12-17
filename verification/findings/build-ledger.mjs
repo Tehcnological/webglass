@@ -4,7 +4,7 @@
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const CONTRACTS = ["nrst", "wpt", "aux-pages", "fpl", "pfd", "pfd-nrst", "pfd-tmr", "pfd-brg", "radios"];
+const CONTRACTS = ["nrst", "wpt", "aux-pages", "fpl", "pfd", "pfd-nrst", "pfd-tmr", "pfd-brg", "radios", "eis"];
 const CLASSES = { 1: "Confirmed defect", 2: "Probable defect, more evidence needed", 3: "Missing portion of a supported feature", 4: "Unimplemented feature", 5: "Aircraft configuration difference", 6: "Documentation ambiguity", 7: "Intentional documented approximation" };
 // [classification, consequence, evidence strength, correction]
 const D = (c, consequence, evidence, correction) => ({ classification: c, consequence, evidence, correction });
@@ -80,8 +80,34 @@ const DECISIONS = {
   "FPL-F21": D(1, "The PFD window does not scroll when the active leg advances", "strong: p.225", "Keep the active leg in view"),
   "SEM-R2": D(1, "NXi NAV standby outside the tuning box is white: the tuned radio is harder to tell", "strong: NXi p.101", "Gray for the untuned NAV standby"),
   "SEM-R1": D(2, "A failed radio's frequencies stay readable under the red X: a pilot may read invalid data", "moderate: Nav III Figure 1-13 shows crossed fields without values; requirement-level", "Blank a failed radio's frequencies, as the NXi does"),
-  "SEM-P1": D(1, "A failed airspeed lacks the AIRSPEED FAIL legend", "strong: Nav III Figure 1-13", "Draw the legend over the red X (Classic)"),
-  "SEM-P2": D(1, "A failed altitude lacks the ALTITUDE FAIL legend", "strong: Nav III Figure 1-13", "Draw the legend over the red X (Classic)"),
+  "SEM-E1": D(1, "Classic RPM needle reads up to 200 rpm high against its own arc", "strong: Nav III Figure 3-5", "Scale the needle to the arc's end labels"),
+  "SEM-E2": D(1, "OIL PSI in whole psi", "strong: Nav III Figure 3-10, NXi Figure 3-3 (72.6)", "One decimal"),
+  "SEM-E3": D(1, "Classic ENG HRS without leading zeros", "strong: Nav III Figure 3-10 (0000.3)", "Four digits before the point"),
+  "SEM-E4": D(3, "NXi engine strip has no ENG HRS", "strong: NXi Figure 3-3", "Show ENG HRS"),
+  "SEM-E5": D(3, "NXi engine strip has no VAC gauge", "strong: NXi Figure 3-3", "Draw the VAC gauge"),
+  "SEM-E6": D(3, "NXi Engine System page lacks the RPM dial and fuel gauge", "strong: NXi Figure 3-3", "Draw both"),
+  "SEM-E7": D(1, "Classic readouts stay white in a caution or warning band", "strong: Nav III p.81", "Color readouts by band"),
+  "SEM-E8": D(1, "NXi normal-range readouts green", "strong: NXi Figure 3-3 (white)", "White in the normal range"),
+  "SEM-E9": D(1, "NXi readout past its gauge's end turns white", "strong: POH Figure 2-3 (past the red line)", "Keep the warning color past the end"),
+  "SEM-E10": D(1, "NXi readout colors follow strip bands that differ from the POH", "strong: POH Figure 2-3", "Bands per the POH (with SEM-E21, SEM-E22)"),
+  "SEM-E11": D(1, "NXi egt maps to 1100 to 1600 on a 1100 to 1700 dial", "requirement: README egt definition", "Map 0 to 1 onto the whole dial"),
+  "SEM-E12": D(1, "As SEM-E11, the needle", "requirement: README egt definition", "As SEM-E11"),
+  "SEM-E13": D(1, "Classic LEAN EGT and CHT readouts cyan", "strong: Nav III Figure 3-8, p.89", "White, cylinder number light blue"),
+  "SEM-E14": D(3, "Classic LEAN CHT graph without cylinder numbers", "strong: Nav III Figure 3-8", "Number the CHT graph"),
+  "SEM-E15": D(2, "Classic RPM arc bands differ from the 172S POH", "medium: NXi POH Figure 2-3; the Nav III POH is not at hand", "Check against the Nav III POH, then mark per it"),
+  "SEM-E16": D(2, "Classic oil temperature scale and bands differ from the 172S POH", "medium: as SEM-E15", "As SEM-E15"),
+  "SEM-E17": D(2, "Classic oil pressure scale and bands differ from the 172S POH", "medium: as SEM-E15", "As SEM-E15"),
+  "SEM-E18": D(2, "Classic fuel bands differ from the 172S POH", "medium: as SEM-E15", "As SEM-E15"),
+  "SEM-E19": D(6, "Classic fuel flow green to about 11.3 gph where the POH marks 0 to 12; the Nav III figure draws about 11", "weak: figure and POH differ", "None until the Nav III POH settles it"),
+  "SEM-E20": D(1, "NXi RPM dial ends at 2700, no 2700 to 3000 red arc", "strong: POH Figure 2-3, NXi Figure 3-3 (0 to 3000)", "Dial to 3000 with the red arc"),
+  "SEM-E21": D(1, "NXi oil pressure amber arcs and no upper red arc", "strong: POH Figure 2-3", "Bands per the POH"),
+  "SEM-E22": D(1, "NXi fuel red 0 to 2, amber 2 to 5, green to 26", "strong: POH Figure 2-3", "Red line at 0, yellow 0 to 5, green 5 to 24"),
+  "SEM-E23": D(7, "No red X over an engine instrument with invalid data", "strong: Nav III p.81; README Not ported lists the engine invalid flags", "Port the invalid flags (owner decision)"),
+  "SEM-E24": D(7, "An invalid value parks a pointer at a scale end", "strong: as SEM-E23", "Remove the pointer with the invalid flag"),
+  "SEM-E25": D(1, "Infinity and NaN printed in engine readouts", "strong: input validity policy, Nav III p.81", "Dash or flag non-finite values"),
+  "SEM-E26": D(1, "Classic LEAN opens on cylinder 1, not the hottest", "strong: Nav III pp.88-89", "Select the hottest cylinder by default"),
+  "SEM-E27": D(3, "NXi reversionary fuel columns have no pointers", "strong: NXi p.89 (identical to the MFD)", "Draw the pointers"),
+  "SEM-E28": D(1, "NXi NaN engine values written into SVG attributes", "strong: console errors in Chromium and WebKit", "Guard non-finite values (input validity policy)"),
   "SEM-P3": D(6, "The course pointer can hide the navigation source label", "weak: the guides do not say which is on top", "None until a source says which is drawn on top"),
   "SEM-P4": D(3, "TMR/REF window has no page menu (All References On/Off, Restore Defaults)", "strong: Nav III p.51", "Open the references menu with MENU while the window is open"),
   "SEM-P5": D(1, "The flag toggles on every click: two counterclockwise clicks leave it ON", "strong: Nav III p.51", "Clockwise ON, counterclockwise OFF"),

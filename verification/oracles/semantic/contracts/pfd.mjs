@@ -41,9 +41,7 @@ export const assertions = [
 ];
 
 export const FINDINGS = [
-  { id: "SEM-P1", assertion: "FAIL-ASI", field: "flag", profiles: ["classic"], waive: true, text: "Classic: a failed airspeed shows the red X without the AIRSPEED FAIL legend of Nav III Figure 1-13" },
   { id: "SEM-P3", assertion: "HSI-SRC", field: "source", profiles: ["classic", "nxi"], accept: true, text: "The course pointer can be drawn over the navigation source label (GPS, VOR1), hiding most of it" },
-  { id: "SEM-P2", assertion: "FAIL-ALT", field: "flag", profiles: ["classic"], waive: true, text: "Classic: a failed altitude shows the red X without the ALTITUDE FAIL legend of Nav III Figure 1-13" },
 ];
 
 // ---- Reading the PFD ----
@@ -264,7 +262,7 @@ export function check(texts, sc, page, profile, R, _sel, d) {
     // The true airspeed is derived from the failed air data: it goes too (requirement: README, failed data blanked).
     R.check("FAIL-ASI-TAS", !texts.some(t => /^\d+\s*KT$/i.test(t.text) && left(t) && texts.some(u => u.text === "TAS" && level(u, t))), "airspeed failed, but a true airspeed still shows", "tas");
     R.check("FAIL-ASI", !asi, `airspeed failed, but a tape of ${asi?.values} still shows`, "tape");
-    if (profile === "classic") R.check("FAIL-ASI", flag(texts, "AIRSPEED"), "airspeed failed, no AIRSPEED FAIL flag", "flag");
+    if (profile === "classic") R.check("FAIL-ASI", flag(texts, "AIRSPEED") || glyphLegend(shapes, left, 12), "airspeed failed, no AIRSPEED FAIL flag", "flag");
     R.check("FAIL-ASI", redX(shapes, left, d.svg), "airspeed failed, no red X over the tape", "x");
   } else if (R.check(failed ? "FAIL-ISOLATE" : "ASI-SCALE", asi, `no airspeed tape (ias ${sc.ias})`, "tape")) {
     R.check("ASI-SCALE", asi.b < 0 && (asi.items.length < 3 || asi.resid < 3), `airspeed tape not linear with higher speeds up (slope ${asi.b.toFixed(3)}, residual ${asi.resid.toFixed(1)} px)`, "linear");
@@ -301,7 +299,7 @@ export function check(texts, sc, page, profile, R, _sel, d) {
   R.check(failed === "altitude" ? "FAIL-ALT" : "ALT-BARO", baro, `baro setting ${sc.baro.toFixed(2)}IN not shown${failed === "altitude" ? " under the failed altimeter" : ""}`, "baro");
   if (failed === "altitude") {
     R.check("FAIL-ALT", !alt, `altitude failed, but a tape of ${alt?.values} still shows`, "tape");
-    if (profile === "classic") R.check("FAIL-ALT", flag(texts, "ALTITUDE"), "altitude failed, no ALTITUDE FAIL flag", "flag");
+    if (profile === "classic") R.check("FAIL-ALT", flag(texts, "ALTITUDE") || glyphLegend(shapes, right, 12), "altitude failed, no ALTITUDE FAIL flag", "flag");
     R.check("FAIL-ALT", redX(shapes, right, d.svg), "altitude failed, no red X over the tape", "x");
   } else if (R.check(failed ? "FAIL-ISOLATE" : "ALT-SCALE", alt, `no altitude tape (alt ${sc.alt})`, "tape")) {
     R.check("ALT-SCALE", alt.b < 0 && alt.resid < 3, `altitude tape not linear with higher altitudes up (residual ${alt.resid.toFixed(1)} px)`, "linear");
@@ -413,6 +411,17 @@ function checkCdi(shapes, texts, sc, rose, R, unturned) {
 }
 
 // A failure flag: the word (AIRSPEED, ALTITUDE) with FAIL, as one run, a few runs, or letters stacked vertically.
+// A legend drawn as glyph outlines (the Classic's FG1000 art draws AIRSPEED FAIL and ALTITUDE FAIL as paths, not
+// text): at least `n` legible yellow or red letter-sized filled shapes in the region, in one or two vertical columns.
+// Weaker than reading the words: it shows a legend is drawn over the X, not what it says.
+function glyphLegend(all, region, n) {
+  const g = all.filter(s => s.shown && s.fill && ["yellow", "red"].includes(colorName(s.fill)) && region(s) && s.h >= 8 && s.h <= 40 && s.w <= 30 && s.legible);
+  const cols = [];
+  for (const s of g) { const c = cols.find(c => Math.abs(c.cx - s.cx) < 12); if (c) c.items.push(s); else cols.push({ cx: s.cx, items: [s] }); }
+  const tall = cols.filter(c => c.items.length >= 4);
+  return tall.length >= 1 && tall.length <= 2 && tall.reduce((k, c) => k + c.items.length, 0) >= n;
+}
+
 function flag(texts, word) {
   const all = texts.filter(t => colorName(t.color) === "yellow" || colorName(t.color) === "red" || colorName(t.color) === "white");
   if (all.some(t => t.text.replace(/\s+/g, "").toUpperCase().includes(word + "FAIL"))) return true;

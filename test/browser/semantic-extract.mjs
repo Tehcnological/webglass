@@ -250,6 +250,23 @@ for (const profile of ["classic", "nxi"]) {
   };
 }
 
+cases["Association: classic PFD airspeed failed with the AIRSPEED FAIL glyph legend hidden fails FAIL-ASI (legend drawn as outlines)"] = async mount => {
+  const sc = { ...PFD.scenario(500), failed: "airspeed" };
+  const d = await pfd(mount, "classic", sc);
+  try {
+    d.set({ failed: { airspeed: true } });
+    await frame();
+    control(check(PFD, d, sc, "PFD", "classic"));
+    const w = W(d);
+    // The legend's letters: yellow filled paths in the left third (the FG1000 art draws them as outlines).
+    const letters = observeShapes(d.svg).filter(s => s.shown && s.fill && s.cx < w * 0.34 && s.h >= 8 && s.h <= 40 && s.w <= 30 && s.fill[0] > 200 && s.fill[1] > 200 && s.fill[2] < 80);
+    if (letters.length < 12) throw new Error(`setup: ${letters.length} legend glyphs found`);
+    for (const s of letters) s.el.style.display = "none";
+    const errs = check(PFD, d, sc, "PFD", "classic").filter(e => e.id === "FAIL-ASI" && e.field === "flag");
+    if (!errs.length) throw new Error("the AIRSPEED FAIL legend is gone and the contract accepts the failure without it");
+  } finally { d.destroy(); }
+};
+
 cases["Association: NXi PFD airspeed 'failed' as a translucent red box over a still readable tape fails FAIL-ASI"] = async mount => {
   const sc = PFD.scenario(500 + 7919);
   const d = await pfd(mount, "nxi", sc);
