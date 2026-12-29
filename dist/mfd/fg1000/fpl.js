@@ -33,7 +33,7 @@ export class FlightPlanDraw extends MapPageDraw {
             // The From waypoint and those before it dash DTK and DIS (Nav III Figures 5-56, 5-86: ___° ____NM); the active
             // waypoint's DIS is from the aircraft (Figures 5-56 and 5-86 together: TOP 5.1NM on a 32.3 NM leg).
             const flown = multi && i < v.activeLeg, active = i === v.activeLeg && p && here ? bearingDistance(s.lat, s.lon, p.lat, p.lon).dist : null;
-            rows.push(p?.hold ? { Header: "", ...holdRow(p.hold), ALT: "" } : {
+            rows.push(p?.hold ? { Header: "", ...holdRow(p.hold, "nm"), ALT: "" } : {
                 Header: "",
                 Leg: p ? p.id.slice(0, 7) : String(entry),
                 DTK: flown ? "___°" : leg ? deg3(leg.brg - s.magVar) : "",

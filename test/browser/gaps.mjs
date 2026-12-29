@@ -32,6 +32,19 @@ function classic(mount) {
 }
 
 export const cases = {
+  async "Classic PFD: the failed heading flag covers the heading box, its text centered inside"(mount) {
+    const { pfd, e } = classic(mount);
+    try {
+      pfd.set({ failed: { heading: true } });
+      await document.fonts.ready;
+      const box = center(pfd.svg, e("HDG-bg")), flag = center(pfd.svg, e("NoHDG").querySelector("rect")), text = e("NoHDG").querySelector("text");
+      check(Math.hypot(flag.x - box.x, flag.y - box.y) < 0.5, `flag at ${flag.x}, ${flag.y}, box at ${box.x}, ${box.y}`);
+      check(Math.abs(center(pfd.svg, text).x - flag.x) < 1, "text off center");
+      check(text.getBBox().width < e("NoHDG").querySelector("rect").getBBox().width, "text wider than its box");
+    } finally {
+      pfd.destroy();
+    }
+  },
   // Nav III Pilot's Guide p.53: PFD > ALT UNIT > METERS "to turn on metric altitude readouts"; Figure 2-8 shows the
   // reference (selected) altitude in meters in a box above it. 1 ft = 0.3048 m: 4321 ft is 1317 m, 5000 ft is 1524 m.
   // This checks the value given to the box. The box is an SVG rect, so the digits never render: candidate C1 in GAPS.md.

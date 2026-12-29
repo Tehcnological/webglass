@@ -12,8 +12,17 @@
   #yoke { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   #yoke label { display: flex; gap: 4px; }
   #cws { touch-action: none; user-select: none; }
+  #faa:not([hidden]) { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  #faa label { display: flex; gap: 6px; } #faa p { flex-basis: 100%; margin: 0; max-width: 90ch; }
 </style>
 <div class="units"><div id="pfd"></div><div id="backup"></div><div id="mfd"></div></div>
+<section id="faa" hidden>
+  <label>Procedure <select id="scenario"></select></label>
+  <label><input type="checkbox" id="flying"> Fly the plan</label>
+  <label>Speed <select id="rate"><option value="1">1x</option><option value="10" selected>10x</option><option value="30">30x</option></select></label>
+  <label>Skin <select id="skin"><option value="">Classic</option><option value="nxi">NXi</option></select></label>
+  <p id="note" role="status"></p>
+</section>
 <form id="f"></form>
 <div id="yoke">
   <button id="disc">AP DISC</button>
@@ -34,7 +43,8 @@
   import { AfcsAudio } from "./dist/afcs-audio.js";
   import { RADIOS } from "./dist/surround.js";
   import { courseReadout, legReadout } from "./dist/navigation.js";
-  import { suspended } from "./dist/nav.js";
+  import { approachPatch, legLine, procedurePatch, procedurePoints, routePoint, sequencePatch, suspended } from "./dist/nav.js";
+  import { importOpenFlightNavProcedures } from "./dist/navdata.js";
   import { tuneNav } from "./dist/radio.js";
   // The GFC 700: its keys are on the MFD (and on the second PFD in its place), its annunciations on the PFDs. With the
   // autopilot engaged, the loop below flies the sliders toward the command bars (`toyFly`, a toy model, not flight dynamics). Once
@@ -262,4 +272,81 @@
   const plan = { points, airports, procedures, lat: 33.42, lon: -112.02, radios: RADIOS, cdiSource: "NAV1",
     route: ["ABC", "WPONE", "KAAA"], activeLeg: 1, directFrom: null, susp: false };
   update();
+
+  // ?faa: real FAA procedures (demo/faa-2613.json, scripts/faa-demo.py) through the OpenFlightNav import, in place of the
+  // made-up points. `start` is the active waypoint; `rwy` and `tr` pick the runway and transition, by name or place in the list, as PROC would.
+  const SCENARIOS = [
+    { apt: "KDCA", name: "RNAV (RNP) Z RWY 19", start: "GREYZ", range: 5, note: "RF legs: GREYZ to FONVI, JUBOL and FIROP follow the Potomac on published radii. The missed approach climbs first (CA, no published track), then a hold at BADDN." },
+    { apt: "KHLN", name: "ILS Z RWY 27", tr: "CUSDA", start: "ZIMUM", range: 20, note: "AF legs: the DME arc about the Helena VORTAC. The timed hold at WOKEN has no published size, so no track is drawn for it." },
+    { apt: "KPRC", name: "VOR/DME RWY 12", tr: "DRK", start: "DRK", range: 15, note: "A procedure turn at Drake (PI) and a climbing missed approach (CA, FA): the FAA gives neither a fixed track, so only the fixes and the straight legs between them are drawn." },
+    { apt: "KPHX", name: "RNAV (GPS) Y RWY 08", start: 0, range: 15, note: "Final approach, missed approach and holds from real data. PROC on either display loads the others." },
+    { apt: "KPHX", name: "BROAK1", rwy: 0, tr: 0, start: 1, range: 30, note: "A departure whose first leg is a heading to an altitude (VA). It has no fix, so it adds no waypoint." },
+    { apt: "KPHX", name: "BRUSR1", rwy: "RW07L", tr: 0, start: 1, range: 40, note: "An arrival with between-altitude windows, ending in radar vectors (FM)." },
+  ];
+  const el = (id) => document.getElementById(id);
+  const faa = async () => {
+    const { airports: data } = await (await fetch("demo/faa-2613.json")).json();
+    const procedures = data.flatMap((a) => importOpenFlightNavProcedures(a.bundle));
+    const airports = data.map(({ airport }) => ({ ...airport, approaches: procedures.filter((p) => p.airport === airport.id && !p.kind).map((p) => p.name) }));
+    const pick = (o, k) => (typeof k === "number" ? Object.keys(o ?? {})[k] : k) ?? "";
+    const load = (sc) => {
+      const a = data.find((x) => x.airport.id === sc.apt), p = procedures.find((x) => x.airport === sc.apt && x.name === sc.name);
+      const pts = procedurePoints(p, pick(p.transitions, sc.tr) || (p.kind ? "" : "VECTORS"), pick(p.runways, sc.rwy));
+      const { lat, lon } = a.airport;
+      Object.assign(plan, { points: [...a.points], airports, airspaces: a.airspaces, procedures, magVar: a.magVar, cdiSource: "GPS", vtf: false,
+        ...(p.kind ? procedurePatch([sc.apt], 0, p, pts) : approachPatch([], pts, "load", { lat, lon })), directFrom: null, susp: false, minimums: null });
+      indications.obs = false;
+      const i = plan.route.findIndex((r) => r.id === pts[typeof sc.start === "number" ? sc.start : pts.findIndex((q) => q.id === sc.start)].id);
+      plan.activeLeg = Math.max(1, i);
+      const from = routePoint(plan.route[plan.activeLeg - 1], plan.points, airports);
+      Object.assign(plan, { lat: from.lat, lon: from.lon });
+      Object.assign(ac, { alt: a.airport.elev + 3000, ias: 120, range: sc.range, cdiDots: 0, vsi: 0, pitch: 0, roll: 0, heading: Math.round(legReadout(plan).dtk ?? 0) });
+      path = null;
+      el("note").textContent = sc.note;
+      syncForm();
+      f.elements.range.value = ac.range;
+      update();
+    };
+    // A point moved along the plan as the maps draw it, on its present ground speed: no wind, no turn radius. It
+    // stops at the last fix. Suspended at the MAP or a hold, or in OBS, it keeps going straight; SUSP on the PFD goes on to the missed approach.
+    let path = null, key = "", at = 0;
+    const step = (now) => {
+      requestAnimationFrame(step);
+      const dt = Math.min(0.1, (now - at) / 1000);
+      at = now;
+      if (!el("flying").checked) return;
+      const to = plan.directFrom?.offRoute ?? routePoint(plan.route[plan.activeLeg] ?? "", plan.points, airports);
+      if (!to) return;
+      const from = plan.directFrom ?? routePoint(plan.route[plan.activeLeg - 1] ?? "", plan.points, airports) ?? plan, k = `${plan.activeLeg} ${to.id} ${plan.directFrom?.lat} ${plan.directFrom?.lon}`;
+      if (!path || k !== key) [path, key] = [plan.directFrom ? [to] : legLine(from, to).slice(1), k];
+      let nm = (ac.ias / 3600) * dt * Number(el("rate").value);
+      const cos = Math.cos((plan.lat * Math.PI) / 180);
+      while (nm > 0 && path.length) {
+        const [n, e] = [(path[0].lat - plan.lat) * 60, (path[0].lon - plan.lon) * 60 * cos], d = Math.hypot(n, e);
+        if (d > 1e-6) ac.heading = ((Math.atan2(e, n) * 180) / Math.PI - plan.magVar + 720) % 360;
+        const t = d > nm ? nm / d : 1;
+        Object.assign(plan, { lat: plan.lat + (path[0].lat - plan.lat) * t, lon: plan.lon + (path[0].lon - plan.lon) * t });
+        if (d <= nm) path.shift();
+        nm -= d;
+      }
+      if (nm > 0) {
+        const next = sequencePatch({ ...plan, obs: indications.obs }), h = ((ac.heading + plan.magVar) * Math.PI) / 180;
+        if (next) share(next);
+        else if (plan.activeLeg === plan.route.length - 1) el("flying").checked = false;
+        else Object.assign(plan, { lat: plan.lat + (nm * Math.cos(h)) / 60, lon: plan.lon + (nm * Math.sin(h)) / 60 / cos });
+      }
+      syncForm();
+      update();
+    };
+    el("scenario").append(...SCENARIOS.map((s, i) => new Option(`${s.apt} ${s.name}`, i)));
+    el("scenario").onchange = () => load(SCENARIOS[el("scenario").value]);
+    el("skin").value = nxi ? "nxi" : "";
+    el("skin").onchange = () => { const u = new URL(location.href); u.searchParams.set("skin", el("skin").value); location.href = u; };
+    el("faa").hidden = false;
+    load(SCENARIOS[0]);
+    requestAnimationFrame(step);
+  };
+  if (new URLSearchParams(location.search).has("faa")) {
+    faa().catch((e) => { el("faa").hidden = false; el("note").textContent = `FAA data did not load: ${e.message}`; });
+  }
 </script>

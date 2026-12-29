@@ -136,7 +136,7 @@ export interface OpenFlightNavWebGlassBundle {
  * Non-fabrication guarantees:
  * - Fix-bearing legs preserve `geomStatus`, `flyOver`, `vpaDeg`, `rnpNm`, and exact WGS84 `geometry`
  *   ONLY for `RESOLVED`/`RESOLVED_NOMINAL` legs (`geometry: null` for `CONDITIONAL`/underdetermined legs).
- * - Non-fix conditional legs (`CA`, `VA`, `VI`, `VM`, `VD`, `VR`, etc.) are preserved in
+ * - Conditional legs that do not end at a fix (`CA`, `VA`, `VI`, `VM`, `VD`, `VR`, etc., with or without a reference fix) are preserved in
  *   `Procedure.conditionalLegs` with `geometry: null` and full structured `parameters` rather than
  *   fabricating synthetic waypoints.
  */

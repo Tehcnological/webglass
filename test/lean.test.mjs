@@ -155,3 +155,9 @@ test("LEAN: the selected cylinder follows the hottest until CYL SLCT picks one, 
   l.update(cyl(1), 10);
   assert.equal(l.selected, 1, "ASSIST starts on the hottest");
 });
+
+test("engine hours: a negative value is dashed, not padded as 00-0.3", async () => {
+  const { drawEis } = await import("../dist/eis.js");
+  const read = (engineHours) => { const text = {}; drawEis({ text: (id, v) => (text[id] = v), tf() {}, el: () => ({ style: {} }) }, { rpm: 0, volts: 28, fuelFlow: 0, oilPressure: 0, oilTemp: 0, egt: 0, vacuum: 5, fuelLeft: 0, fuelRight: 0, engineHours }); return text.EngineHours; };
+  assert.deepEqual([read(-0.3), read(0), read(1234.56)], ["----.-", "0000.0", "1234.6"]);
+});

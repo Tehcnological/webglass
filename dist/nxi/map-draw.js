@@ -1,8 +1,8 @@
 // The G1000 NXi moving map drawn from the same MapData as the classic map (map.ts): airspace, flight plan, holds, airways,
 // procedure preview, symbols with boxed or haloed labels, track vector and aircraft, as the G1000 NXi Pilot's Guide shows
 // them (190-03296-00, section 5). This package's own art. Returns markup in screen coordinates; DOM-free.
-import { AIRSPACE_DECLUTTER, mapPlan, mapUp, orientationLabel, symbolPoints, trackVectorEnd } from "../map.js";
-import { behindMap, holdTrack, sameFix, wrapLon } from "../nav.js";
+import { AIRSPACE_DECLUTTER, mapPlan, mapUp, orientationLabel, symbolPoints, trackPath, trackVectorEnd } from "../map.js";
+import { behindMap, holdTrack, isHold, legLine, lonLat, sameFix, wrapLon } from "../nav.js";
 import { CYAN, MAG, pol, ray, mapAircraft, mapBox, northArrow, fplLabel, fontW } from "./kit.js";
 const NM_PER_DEG = 60;
 const BLUE_APT = "#70a0f0", NDB_INK = "#d050d0", ORANGE = "#f08020", AIRSPACE_BLUE = "#3080f0", AIRSPACE_MAROON = "#500040";
@@ -85,6 +85,7 @@ export function drawNxiMap(s, m, declutter = 0) {
     const plan = mapPlan(s), { byId, route } = plan;
     const line = (a, b, stroke, w, extra = "") => { if (behindMap(c, a, b))
         return ""; const [[x1, y1], [x2, y2]] = [xy(a), xy(b)]; return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${stroke}" stroke-width="${w}"${extra}/>`; };
+    const track = (pts, stroke, w, extra = "") => pts.length > 2 ? `<path d="${trackPath(pts, c, xy)}" fill="none" stroke="${stroke}" stroke-width="${w}"${extra}/>` : line(pts[0], pts[1], stroke, w, extra);
     let out = "";
     // Airspace under everything: B solid blue, C solid maroon, D dashed blue.
     for (const a of s.airspaces) {
@@ -105,9 +106,10 @@ export function drawNxiMap(s, m, declutter = 0) {
         const from = i === s.activeLeg && s.directFrom ? s.directFrom : route[i - 1], to = route[i], act = i === s.activeLeg, done = i < s.activeLeg;
         if (!from || !to || behindMap(c, from, to))
             continue;
-        out += line(from, to, act ? MAG : done ? "#d0d0d0" : "#ffffff", done ? 2 : 4);
+        const pts = from === s.directFrom ? [from, to] : legLine(from, to), mid = pts.length >> 1;
+        out += track(pts, act ? MAG : done ? "#d0d0d0" : "#ffffff", done ? 2 : 4);
         if (!done) {
-            const [[x1, y1], [x2, y2]] = [xy(from), xy(to)], a = (Math.atan2(x2 - x1, y1 - y2) * 180) / Math.PI;
+            const [[x1, y1], [x2, y2]] = [xy(pts[mid - 1]), xy(pts[mid])], a = (Math.atan2(x2 - x1, y1 - y2) * 180) / Math.PI;
             out += `<path transform="translate(${(x1 + x2) / 2} ${(y1 + y2) / 2}) rotate(${a.toFixed(1)})" d="M0 -7L5 4H-5Z" fill="${act ? MAG : "#ffffff"}" stroke="#404040" stroke-opacity=".7" stroke-width="3" paint-order="stroke"/>`;
         }
     }
@@ -125,9 +127,17 @@ export function drawNxiMap(s, m, declutter = 0) {
     };
     route.forEach((p, i) => hold(p, i === s.activeLeg));
     hold(plan.diversion, true);
+    // A published hold, until the pilot puts one of their own there.
+    route.forEach((p, i) => { if (p?.holding && !isHold(route[i + 1]))
+        out += track(p.holding.map(lonLat), "#ffffff", 3); });
     const preview = s.preview ?? [];
-    for (let i = 1; i < preview.length; i++)
-        out += line(preview[i - 1], preview[i], "#ffffff", preview[i].role === "MISSED" ? 2 : 3, preview[i].role === "MISSED" ? ` stroke-dasharray="8 6"` : "");
+    preview.forEach((p, i) => {
+        const missed = p.role === "MISSED", look = ["#ffffff", missed ? 2 : 3, missed ? ` stroke-dasharray="8 6"` : ""];
+        if (i)
+            out += track(legLine(preview[i - 1], p), ...look);
+        if (p.holding)
+            out += track(p.holding.map(lonLat), ...look);
+    });
     if (s.nearestLine && !behindMap(c, s, s.nearestLine)) {
         const [[x1, y1], [x2, y2]] = [xy(s), xy(s.nearestLine)];
         out += `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#000000" stroke-width="4"/><path d="M${x1} ${y1}L${x2} ${y2}" stroke="#ffffff" stroke-width="2" stroke-dasharray="6 3 1.5 3"/>`;

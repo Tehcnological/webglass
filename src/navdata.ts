@@ -166,10 +166,13 @@ function cifpPositions(lines: string[]): Map<string, [number, number]> {
     const sec = l[4] === "P" ? (l[5] === "N" ? "PN" : `P${l[12]}`) : l.slice(4, 6);
     let key: string | null = null;
     if (sec === "PC" || sec === "PG" || sec === "PN") key = `${sec}|${l.slice(6, 10).trim()}|${l.slice(13, 18).trim()}`;
+    else if (sec === "PA") key = `PA|${l.slice(6, 10).trim()}|${l.slice(6, 10).trim()}`; // the airport's reference point
     else if (sec === "EA" || sec === "D " || sec === "DB") key = `${sec}|${l.slice(13, 18).trim()}|${l.slice(19, 21)}`;
     if (!key || at.has(key)) continue;
-    const la = coord(l.slice(32, 41));
-    const lo = coord(l.slice(41, 51));
+    // A navaid with no VOR (DME or TACAN only) leaves the VOR's position blank and gives the DME's.
+    const o = sec === "D " && !l.slice(32, 51).trim() ? 23 : 0;
+    const la = coord(l.slice(32 + o, 41 + o));
+    const lo = coord(l.slice(41 + o, 51 + o));
     if (la !== null && lo !== null) at.set(key, [la, lo]);
   }
   return at;
@@ -194,6 +197,13 @@ function cifpAlt(l: string): [string | null, number | undefined] {
   if (desc === "B" && a2 !== null) return [`${a2}+`, a1];
   return [`${a1}${desc === "+" || desc === "-" ? desc : ""}`, undefined];
 }
+
+/** A leg that does not go to the fix it names, so it is never a waypoint: heading legs (VM names the airport on vectored
+ * procedures), course legs to an altitude, distance, intercept or radial, and FA and FM, which fly a course from their
+ * fix, unless the leg before (`prev`, its fix) ended there. Also a departure transition that starts (IF) at the
+ * departure airport (`home`), which the plan has. */
+const offFix = (type: string, fix: string | null, prev?: string, home?: string) =>
+  /^(V|C[^F])/.test(type) || (/^F[AM]$/.test(type) && fix !== prev) || (type === "IF" && fix === home);
 
 /** Waypoint description code, 4th character: the fix's role on the way in. */
 const cifpRole = (l: string): CifpLeg[5] => ("ACD".includes(l[42]) ? "IAF" : "BI".includes(l[42]) ? "IF" : l[42] === "F" ? "FAF" : l[42] === "M" ? "MAP" : null);
@@ -226,10 +236,9 @@ export function parseCifp(text: string): Cifp["procedures"] {
     const [alt, ceiling] = cifpAlt(l);
     const leg: CifpLeg = [fix, pos[0], pos[1], l.slice(47, 49), alt, role];
     if (ceiling !== undefined) leg.push(ceiling);
-    if (rwy) rwy.push(leg);
-    else if (kind) (!trans || trans === "ALL" ? p[3] : (p[2][trans] ??= [])).push(leg);
-    else if (l[19] === "A") (p[2][trans || "VECTORS"] ??= []).push(leg);
-    else p[3].push(leg);
+    const list = rwy ?? (kind ? (!trans || trans === "ALL" ? p[3] : (p[2][trans] ??= [])) : l[19] === "A" ? (p[2][trans || "VECTORS"] ??= []) : p[3]);
+    if (offFix(leg[3], fix, list.at(-1)?.[0], kind === "SID" ? airport : undefined)) continue;
+    list.push(leg);
     if (role === "MAP") p.missed = true;
   }
   const some = (r: Record<string, CifpLeg[]>) => Object.values(r).some((x) => x.length);
@@ -410,6 +419,14 @@ function formatOfnAlt(desc: string | null, a1: number | null, a2: number | null)
   return [`${Math.round(a1)}${desc === "+" || desc === "-" ? desc : ""}`, undefined];
 }
 
+/** Whether the maps can draw it: finite [longitude, latitude] positions, two or more to a line. */
+function validGeometry(g: GeoJsonGeometry | null): boolean {
+  const pos = (c: unknown) => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]);
+  const line = (c: unknown) => Array.isArray(c) && c.length > 1 && c.every(pos);
+  if (g?.type === "Point") return pos(g.coordinates);
+  return g?.type === "LineString" ? line(g.coordinates) : g?.type === "MultiLineString" && Array.isArray(g.coordinates) && g.coordinates.length > 0 && g.coordinates.every(line);
+}
+
 function isResolvedStatus(s: GeomStatus | null): boolean {
   return s === "RESOLVED" || s === "RESOLVED_NOMINAL";
 }
@@ -421,7 +438,7 @@ function isResolvedStatus(s: GeomStatus | null): boolean {
  * Non-fabrication guarantees:
  * - Fix-bearing legs preserve `geomStatus`, `flyOver`, `vpaDeg`, `rnpNm`, and exact WGS84 `geometry`
  *   ONLY for `RESOLVED`/`RESOLVED_NOMINAL` legs (`geometry: null` for `CONDITIONAL`/underdetermined legs).
- * - Non-fix conditional legs (`CA`, `VA`, `VI`, `VM`, `VD`, `VR`, etc.) are preserved in
+ * - Conditional legs that do not end at a fix (`CA`, `VA`, `VI`, `VM`, `VD`, `VR`, etc., with or without a reference fix) are preserved in
  *   `Procedure.conditionalLegs` with `geometry: null` and full structured `parameters` rather than
  *   fabricating synthetic waypoints.
  */
@@ -446,14 +463,15 @@ export function importOpenFlightNavProcedures(bundle: OpenFlightNavWebGlassBundl
       for (const lg of list) {
         const [alt, ceiling] = formatOfnAlt(lg.alt_desc, lg.alt1_ft, lg.alt2_ft);
         const status: GeomStatus = lg.geom_status ?? "CONDITIONAL";
-        const safeGeom = isResolvedStatus(status) ? (lg.geometry ?? null) : null;
+        const safeGeom = isResolvedStatus(status) && validGeometry(lg.geometry) ? lg.geometry : null;
         const hasFixCoords =
           typeof lg.fix_ident === "string" &&
           lg.fix_ident.length > 0 &&
           typeof lg.lat === "number" &&
           Number.isFinite(lg.lat) &&
           typeof lg.lon === "number" &&
-          Number.isFinite(lg.lon);
+          Number.isFinite(lg.lon) &&
+          !offFix(lg.path_term, lg.fix_ident, converted.at(-1)?.fix, kind === "SID" ? p.airport_id : undefined);
 
         if (!hasFixCoords) {
           conditionalLegs.push({
@@ -519,10 +537,8 @@ export function importOpenFlightNavProcedures(bundle: OpenFlightNavWebGlassBundl
       }
     }
 
-    const hasAny =
-      legs.length > 0 ||
-      Object.values(transitions).some((x) => x.length > 0) ||
-      (runways !== undefined && Object.values(runways).some((x) => x.length > 0));
+    // As parseCifp: an approach needs its final legs (the FAA publishes a few with transitions only).
+    const hasAny = legs.length > 0 || (runways !== undefined && [...Object.values(transitions), ...Object.values(runways)].some((x) => x.length > 0));
     if (!hasAny) continue;
 
     out.push({

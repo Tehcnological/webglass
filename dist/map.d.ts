@@ -17,6 +17,8 @@ export interface MapPoint {
     /** Flight plan legs: the approach PROC loaded this fix from, e.g. "ILS RWY 36". */ approach?: string;
     /** Flight plan legs: the departure (SID) PROC loaded this fix from, e.g. "JEEON1". */ departure?: string;
     /** Flight plan legs: the arrival (STAR) PROC loaded this fix from, e.g. "ZONNA2". */ arrival?: string;
+    /** Flight plan legs: the published RF or AF arc into this fix, [longitude, latitude] pairs (see `legLine`). */ arc?: number[][];
+    /** Flight plan legs: the hold published at this fix, as a closed track of the same pairs. */ holding?: number[][];
     /** Flight plan legs: Parallel Track's point, offset from this flight plan entry (see `parallelTrack`). */ parallel?: string | MapPoint;
     /** Flight plan legs: a hold leg, after the fix it holds at and at its position (see `Hold`, `holdAtWaypoint`). */ hold?: Hold;
 }
@@ -143,6 +145,8 @@ export declare function trackVectorEnd(s: LatLon & {
     groundspeed: number;
     magVar?: number;
 }, secs: number): LatLon;
+/** A track through `pts` as path data, broken where it passes behind the map centered on `c`. */
+export declare function trackPath(pts: LatLon[], c: LatLon, xy: (p: LatLon) => [number, number]): string;
 /** A group in screen coordinates, clipped to the map window, inserted before `before` (in whatever group holds it). */
 export declare function mapGroup(screen: SVGGElement, before: Element, m: MapGeometry): SVGGElement;
 /** Draws the map into `g`, which must be in screen coordinates (see `mapGroup`). */

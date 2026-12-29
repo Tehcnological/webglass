@@ -154,7 +154,7 @@ export const FPL_PAGES: Record<string, PageDraw> = {
       let id: string, dtk = "", dis = "", alt = "", more = "", disUnit = "NM";
       if (p?.hold) {
         ({ Leg: id, DTK: dtk, DIS: dis } = holdRow(p.hold, ""));
-        if (p.hold.distance == null) disUnit = ""; // a timed hold's turns, not a distance
+        if (!Number.isFinite(p.hold.distance)) disUnit = ""; // a timed hold's turns, not a distance
       }
       else {
         id = esc(p ? p.id : String(leg.entry));
