@@ -330,7 +330,7 @@
         nm -= d;
       }
       if (nm > 0) {
-        const next = sequencePatch(plan), h = ((ac.heading + plan.magVar) * Math.PI) / 180;
+        const next = sequencePatch({ ...plan, obs: indications.obs }), h = ((ac.heading + plan.magVar) * Math.PI) / 180;
         if (next) share(next);
         else Object.assign(plan, { lat: plan.lat + (nm * Math.cos(h)) / 60, lon: plan.lon + (nm * Math.sin(h)) / 60 / cos });
       }
