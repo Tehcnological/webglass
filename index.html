@@ -25,6 +25,7 @@
 </section>
 <form id="f"></form>
 <div id="yoke">
+  <button id="powerup">Power up from cold</button>
   <button id="disc">AP DISC</button>
   <button id="cws">CWS (hold)</button>
   <button id="ga">GA</button>
@@ -48,8 +49,12 @@
   import { tuneNav } from "./dist/radio.js";
   // The GFC 700: its keys are on the MFD (and on the second PFD in its place), its annunciations on the PFDs. With the
   // autopilot engaged, the loop below flies the sliders toward the command bars (`toyFly`, a toy model, not flight dynamics). Once
-  // the AHRS has aligned it runs its preflight test (PFT above the airspeed tape).
-  const afcs = new Afcs({ maxSpeed: 140 });
+  // the AHRS has aligned on a power-up it runs its preflight test (PFT above the airspeed tape).
+  // The demo starts in flight, everything running. "Power up from cold" reloads once with the AHRS alignment and that test.
+  let cold = false;
+  try { cold = !!sessionStorage.getItem("cold"); sessionStorage.removeItem("cold"); } catch { /* no storage: always in flight */ }
+  document.getElementById("powerup").onclick = () => { try { sessionStorage.setItem("cold", "1"); } catch { /* as above */ } location.reload(); };
+  const afcs = new Afcs({ maxSpeed: 140, pft: cold ? undefined : 0 });
   let out = null;
   const press = key => { afcs.press(key, performance.now()); update(); };
   const afcsKey = i => { if (AFCS_KEYS.includes(i.control)) press(i.control); };
@@ -84,7 +89,7 @@
   // DISPLAY BACKUP, or a failed display, puts the MFD's place in reversionary mode: a second PFD, laid over the MFD so it
   // keeps its pages for when the button is pushed again.
   let backup = false, rev = null;
-  const startup = new Startup(AHRS_ALIGN_S);
+  const startup = new Startup(cold ? AHRS_ALIGN_S : 0);
   const revBox = Object.assign(document.createElement("div"), { id: "rev" });
   new DisplayBackup(document.getElementById("backup"), { onChange: (on) => { backup = on; update(); } });
   const revUnit = () => {

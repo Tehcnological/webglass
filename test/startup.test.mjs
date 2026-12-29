@@ -52,8 +52,8 @@ test("destroying a PFD detaches its clock listener without stopping a host-owned
   clock.stop();
 });
 
-test("the AHRS aligns for 40 to 60 s by default, the ADC for a few", () => {
-  assert.ok(AHRS_ALIGN_S >= 40 && AHRS_ALIGN_S <= 60);
+test("at power-up the AHRS aligns in 10 to 30 s once the screen is up (owner decision), after the ADC", () => {
+  assert.ok(AHRS_ALIGN_S >= 10 && AHRS_ALIGN_S <= 30);
   assert.ok(ADC_START_S > 0 && ADC_START_S < AHRS_ALIGN_S);
 });
 
@@ -92,4 +92,12 @@ test("0 skips the start-up; stop cancels it", (t) => {
   t.mock.timers.tick(AHRS_ALIGN_S * 1000);
   assert.equal(calls, 2);
   assert.equal(stopped.aligning, true);
+});
+
+test("the displays start aligned, as in flight: alignment shows only when a host asks for a power-up", () => {
+  const changes = [], pfd = new PfdController({ onChange: (p) => changes.push(p) });
+  assert.equal(pfd.aligning, false);
+  assert.deepEqual(pfd.failed(), {});
+  assert.deepEqual(changes, []);
+  pfd.destroy();
 });

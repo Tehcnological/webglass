@@ -23,7 +23,7 @@ export interface PfdOptions extends DisplayOptions {
     /** IAS pointer turns red at this speed. */ vne?: number;
     /** Speed references, switched on and off in TMR/REF. */ vspeeds?: Partial<Record<VSpeed, number>>;
     /** The airspeed tape's color strip, knots (default: the 172S's). */ speedRanges?: SpeedRanges;
-    /** AHRS alignment seconds (default `AHRS_ALIGN_S`, 0 to skip) or a host-owned Startup shared by both PFDs. */
+    /** To show a power-up: AHRS alignment seconds (`AHRS_ALIGN_S`), or a host-owned Startup shared by both PFDs. Default 0: already aligned, as in flight. */
     startup?: number | Startup;
 }
 /** Speed range strip limits, knots: flaps operating vso to vfe (white), normal vs1 to vno (green), caution vno to vne

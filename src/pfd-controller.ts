@@ -114,8 +114,9 @@ export type PfdChange = Partial<PfdState> & { aligning?: boolean };
 
 export type Failure = "attitude" | "airspeed" | "altitude" | "vsi" | "heading" | RadioFailure;
 
-/** How long the AHRS aligns at power-up, seconds (Line Maintenance Manual: 40 to 60 s). */
-export const AHRS_ALIGN_S = 45;
+/** How long the AHRS aligns at power-up, seconds, once the screen is up: an owner decision from the aircraft. The Line
+ * Maintenance Manual's 40 to 60 s (p.130) runs from PFD power-up, so it includes the screen's own boot, not shown here. */
+export const AHRS_ALIGN_S = 20;
 /** How long air data is invalid at power-up, seconds. Assumed: the manuals give the AHRS's time only, and the ADC is
  * ready well before it. */
 export const ADC_START_S = 5;
@@ -247,7 +248,7 @@ export interface PfdHost {
   /** True if a line fits the alert window. Defaults to a 38-character line. */ alertFits?(line: string): boolean;
   /** Host messages already acknowledged when the pilot closes ALERTS. */ onAlertsClosed?(messages: string[]): void;
   /** Every input, before the controller acts on it. */ onInput?(i: Input): void;
-  /** Seconds (default `AHRS_ALIGN_S`) or the host's shared alignment. */ startup?: number | Startup;
+  /** Seconds of alignment (default 0: already running, as in flight) or the host's shared alignment. */ startup?: number | Startup;
   /** The inset map window pan mode moves over: its size and half width in px, and the height its info bar covers. */
   inset?: { w: number; h: number; px: number; bar: number };
   later?: Later;
@@ -293,7 +294,7 @@ export class PfdController {
       this.startup = host.startup;
       this.stopStartup = this.startup.subscribe(changed);
     } else {
-      this.startup = new Startup(host.startup ?? AHRS_ALIGN_S, changed, this.later);
+      this.startup = new Startup(host.startup ?? 0, changed, this.later);
       this.stopStartup = () => this.startup.stop();
     }
   }

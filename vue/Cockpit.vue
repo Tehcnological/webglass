@@ -50,9 +50,9 @@ onMounted(async () => {
     emit("layout", l);
     return;
   }
-  const { AHRS_ALIGN_S, DisplayBackup, Startup } = await import("webglass");
+  const { DisplayBackup, Startup } = await import("webglass");
   if (disposed) return;
-  alignment.value = new Startup(props.startup ?? AHRS_ALIGN_S);
+  alignment.value = new Startup(props.startup ?? 0);
   resolved.value = l;
   emit("layout", l);
   if (l === "single") (pageOverflow = document.documentElement.style.overflow), (document.documentElement.style.overflow = "hidden");
