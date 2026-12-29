@@ -145,9 +145,9 @@ export declare function trackVectorEnd(s: LatLon & {
     groundspeed: number;
     magVar?: number;
 }, secs: number): LatLon;
-/** A group in screen coordinates, clipped to the map window, inserted before `before` (in whatever group holds it). */
 /** A track through `pts` as path data, broken where it passes behind the map centered on `c`. */
 export declare function trackPath(pts: LatLon[], c: LatLon, xy: (p: LatLon) => [number, number]): string;
+/** A group in screen coordinates, clipped to the map window, inserted before `before` (in whatever group holds it). */
 export declare function mapGroup(screen: SVGGElement, before: Element, m: MapGeometry): SVGGElement;
 /** Draws the map into `g`, which must be in screen coordinates (see `mapGroup`). */
 export declare function drawMap(g: SVGGElement, s: MapData, m: MapGeometry, declutter?: number): void;

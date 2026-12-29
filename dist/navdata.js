@@ -169,9 +169,11 @@ function cifpAlt(l) {
         return [`${a2}+`, a1];
     return [`${a1}${desc === "+" || desc === "-" ? desc : ""}`, undefined];
 }
-/** Heading legs and the course legs that end at an altitude, distance, intercept or radial. One that names a fix (VM: the
- * airport, on most vectored arrivals) only refers to it: the leg does not go there, so it is never a waypoint. */
-const offFix = (type) => /^(V|C[^F])/.test(type);
+/** A leg that does not go to the fix it names, so it is never a waypoint: heading legs (VM names the airport on vectored
+ * procedures), course legs to an altitude, distance, intercept or radial, and FA and FM, which fly a course from their
+ * fix, unless the leg before (`prev`, its fix) ended there. Also a departure transition that starts (IF) at the
+ * departure airport (`home`), which the plan has. */
+const offFix = (type, fix, prev, home) => /^(V|C[^F])/.test(type) || (/^F[AM]$/.test(type) && fix !== prev) || (type === "IF" && fix === home);
 /** Waypoint description code, 4th character: the fix's role on the way in. */
 const cifpRole = (l) => ("ACD".includes(l[42]) ? "IAF" : "BI".includes(l[42]) ? "IF" : l[42] === "F" ? "FAF" : l[42] === "M" ? "MAP" : null);
 /**
@@ -197,7 +199,7 @@ export function parseCifp(text) {
             procs.set(k, (p = Object.assign((kind ? [airport, id, {}, [], kind, {}] : [airport, approachName(id), {}, []]), { missed: false })));
         const rwy = kind && trans.startsWith("RW") ? (p[5][trans] ??= []) : null; // named even when its legs have no fix
         const fix = l.slice(29, 34).trim();
-        if (!fix || offFix(l.slice(47, 49)))
+        if (!fix)
             continue;
         const pos = at.get(cifpFixKey(l, airport, fix));
         if (!pos)
@@ -207,14 +209,10 @@ export function parseCifp(text) {
         const leg = [fix, pos[0], pos[1], l.slice(47, 49), alt, role];
         if (ceiling !== undefined)
             leg.push(ceiling);
-        if (rwy)
-            rwy.push(leg);
-        else if (kind)
-            (!trans || trans === "ALL" ? p[3] : (p[2][trans] ??= [])).push(leg);
-        else if (l[19] === "A")
-            (p[2][trans || "VECTORS"] ??= []).push(leg);
-        else
-            p[3].push(leg);
+        const list = rwy ?? (kind ? (!trans || trans === "ALL" ? p[3] : (p[2][trans] ??= [])) : l[19] === "A" ? (p[2][trans || "VECTORS"] ??= []) : p[3]);
+        if (offFix(leg[3], fix, list.at(-1)?.[0], kind === "SID" ? airport : undefined))
+            continue;
+        list.push(leg);
         if (role === "MAP")
             p.missed = true;
     }
@@ -350,6 +348,14 @@ function formatOfnAlt(desc, a1, a2) {
         return [`${Math.round(a2)}+`, Math.round(a1)];
     return [`${Math.round(a1)}${desc === "+" || desc === "-" ? desc : ""}`, undefined];
 }
+/** Whether the maps can draw it: finite [longitude, latitude] positions, two or more to a line. */
+function validGeometry(g) {
+    const pos = (c) => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]);
+    const line = (c) => Array.isArray(c) && c.length > 1 && c.every(pos);
+    if (g?.type === "Point")
+        return pos(g.coordinates);
+    return g?.type === "LineString" ? line(g.coordinates) : g?.type === "MultiLineString" && Array.isArray(g.coordinates) && g.coordinates.length > 0 && g.coordinates.every(line);
+}
 function isResolvedStatus(s) {
     return s === "RESOLVED" || s === "RESOLVED_NOMINAL";
 }
@@ -378,14 +384,14 @@ export function importOpenFlightNavProcedures(bundle) {
             for (const lg of list) {
                 const [alt, ceiling] = formatOfnAlt(lg.alt_desc, lg.alt1_ft, lg.alt2_ft);
                 const status = lg.geom_status ?? "CONDITIONAL";
-                const safeGeom = isResolvedStatus(status) ? (lg.geometry ?? null) : null;
+                const safeGeom = isResolvedStatus(status) && validGeometry(lg.geometry) ? lg.geometry : null;
                 const hasFixCoords = typeof lg.fix_ident === "string" &&
                     lg.fix_ident.length > 0 &&
                     typeof lg.lat === "number" &&
                     Number.isFinite(lg.lat) &&
                     typeof lg.lon === "number" &&
                     Number.isFinite(lg.lon) &&
-                    !offFix(lg.path_term);
+                    !offFix(lg.path_term, lg.fix_ident, converted.at(-1)?.fix, kind === "SID" ? p.airport_id : undefined);
                 if (!hasFixCoords) {
                     conditionalLegs.push({
                         section,

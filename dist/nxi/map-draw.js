@@ -106,7 +106,7 @@ export function drawNxiMap(s, m, declutter = 0) {
         const from = i === s.activeLeg && s.directFrom ? s.directFrom : route[i - 1], to = route[i], act = i === s.activeLeg, done = i < s.activeLeg;
         if (!from || !to || behindMap(c, from, to))
             continue;
-        const pts = legLine(from, to), mid = pts.length >> 1;
+        const pts = from === s.directFrom ? [from, to] : legLine(from, to), mid = pts.length >> 1;
         out += track(pts, act ? MAG : done ? "#d0d0d0" : "#ffffff", done ? 2 : 4);
         if (!done) {
             const [[x1, y1], [x2, y2]] = [xy(pts[mid - 1]), xy(pts[mid])], a = (Math.atan2(x2 - x1, y1 - y2) * 180) / Math.PI;

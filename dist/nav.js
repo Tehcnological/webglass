@@ -85,7 +85,7 @@ function shapes(legs, i) {
     return { ...(arc.length && { arc }), ...(holding.length && { holding }) };
 }
 /** The leg from `from` to `to` as the maps draw it: along `to`'s arc when that is the published path between these two,
- * else straight (a direct-to, a waypoint put between them, an arc that starts away from the fix before it). */
+ * else straight (a waypoint put between them, an arc that starts away from the fix before it). Not for a direct-to. */
 export function legLine(from, to) {
     const at = (c, p) => Math.abs(c[1] - p.lat) < 1e-3 && Math.abs(wrapLon(c[0] - p.lon)) < 1e-3;
     return to.arc && at(to.arc[0], from) && at(to.arc[to.arc.length - 1], to) ? to.arc.map(lonLat) : [from, to];

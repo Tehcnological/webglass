@@ -198,12 +198,12 @@ export function trackVectorEnd(s: LatLon & { track: number; groundspeed: number;
   return { lat: s.lat + (nm * Math.cos(r)) / NM_PER_DEG, lon: wrapLon(s.lon + (nm * Math.sin(r)) / (NM_PER_DEG * Math.cos((s.lat * Math.PI) / 180))) };
 }
 
-/** A group in screen coordinates, clipped to the map window, inserted before `before` (in whatever group holds it). */
 /** A track through `pts` as path data, broken where it passes behind the map centered on `c`. */
 export function trackPath(pts: LatLon[], c: LatLon, xy: (p: LatLon) => [number, number]): string {
   return pts.map((p, i) => (i && !behindMap(c, pts[i - 1], p) ? "L" : "M") + xy(p).map((v) => v.toFixed(1)).join(" ")).join("");
 }
 
+/** A group in screen coordinates, clipped to the map window, inserted before `before` (in whatever group holds it). */
 export function mapGroup(screen: SVGGElement, before: Element, m: MapGeometry): SVGGElement {
   const parent = before.parentNode as SVGGElement;
   const t = parent.getCTM()!.inverse().multiply(screen.getCTM()!);
@@ -256,7 +256,7 @@ export function drawMap(g: SVGGElement, s: MapData, m: MapGeometry, declutter = 
   // RTE: the active leg magenta, the rest white.
   for (let i = 1; i < route.length; i++) {
     const from = i === s.activeLeg && s.directFrom ? s.directFrom : route[i - 1], to = route[i];
-    if (from && to) out += track(legLine(from, to), `stroke="${i === s.activeLeg ? "#ff00ff" : "#ffffff"}" stroke-width="2"`);
+    if (from && to) out += track(from === s.directFrom ? [from, to] : legLine(from, to), `stroke="${i === s.activeLeg ? "#ff00ff" : "#ffffff"}" stroke-width="2"`);
   }
   // A published hold, until the pilot puts one of their own there.
   route.forEach((p, i) => { if (p?.holding && !isHold(route[i + 1])) out += track(p.holding.map(lonLat), `stroke="#ffffff" stroke-width="2"`); });

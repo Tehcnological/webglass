@@ -274,7 +274,7 @@
   update();
 
   // ?faa: real FAA procedures (demo/faa-2613.json, scripts/faa-demo.py) through the OpenFlightNav import, in place of the
-  // made-up points. `start` is the active waypoint; `from` and `to` pick the runway or transition PROC would.
+  // made-up points. `start` is the active waypoint; `rwy` and `tr` pick the runway and transition, by name or place in the list, as PROC would.
   const SCENARIOS = [
     { apt: "KDCA", name: "RNAV (RNP) Z RWY 19", start: "GREYZ", range: 5, note: "RF legs: GREYZ to FONVI, JUBOL and FIROP follow the Potomac on published radii. The missed approach climbs first (CA, no published track), then a hold at BADDN." },
     { apt: "KHLN", name: "ILS Z RWY 27", tr: "CUSDA", start: "ZIMUM", range: 20, note: "AF legs: the DME arc about the Helena VORTAC. The timed hold at WOKEN has no published size, so no track is drawn for it." },
@@ -294,12 +294,13 @@
       const pts = procedurePoints(p, pick(p.transitions, sc.tr) || (p.kind ? "" : "VECTORS"), pick(p.runways, sc.rwy));
       const { lat, lon } = a.airport;
       Object.assign(plan, { points: [...a.points], airports, airspaces: a.airspaces, procedures, magVar: a.magVar, cdiSource: "GPS", vtf: false,
-        ...(p.kind ? procedurePatch([sc.apt], 0, p, pts) : approachPatch([], pts, "load", { lat, lon })), directFrom: null, susp: false });
+        ...(p.kind ? procedurePatch([sc.apt], 0, p, pts) : approachPatch([], pts, "load", { lat, lon })), directFrom: null, susp: false, minimums: null });
+      indications.obs = false;
       const i = plan.route.findIndex((r) => r.id === pts[typeof sc.start === "number" ? sc.start : pts.findIndex((q) => q.id === sc.start)].id);
       plan.activeLeg = Math.max(1, i);
       const from = routePoint(plan.route[plan.activeLeg - 1], plan.points, airports);
       Object.assign(plan, { lat: from.lat, lon: from.lon });
-      Object.assign(ac, { alt: a.airport.elev + 3000, ias: 120, range: sc.range, cdiDots: 0, vsi: 0, heading: Math.round(legReadout(plan).dtk ?? 0) });
+      Object.assign(ac, { alt: a.airport.elev + 3000, ias: 120, range: sc.range, cdiDots: 0, vsi: 0, pitch: 0, roll: 0, heading: Math.round(legReadout(plan).dtk ?? 0) });
       path = null;
       el("note").textContent = sc.note;
       syncForm();
@@ -313,11 +314,11 @@
       requestAnimationFrame(step);
       const dt = Math.min(0.1, (now - at) / 1000);
       at = now;
-      if (!el("flying").checked) return void (path = null);
+      if (!el("flying").checked) return;
       const to = plan.directFrom?.offRoute ?? routePoint(plan.route[plan.activeLeg] ?? "", plan.points, airports);
       if (!to) return;
-      const from = plan.directFrom ?? routePoint(plan.route[plan.activeLeg - 1] ?? "", plan.points, airports) ?? plan, k = `${plan.activeLeg} ${to.id}`;
-      if (!path || k !== key) [path, key] = [legLine(from, to).slice(1), k];
+      const from = plan.directFrom ?? routePoint(plan.route[plan.activeLeg - 1] ?? "", plan.points, airports) ?? plan, k = `${plan.activeLeg} ${to.id} ${plan.directFrom?.lat} ${plan.directFrom?.lon}`;
+      if (!path || k !== key) [path, key] = [plan.directFrom ? [to] : legLine(from, to).slice(1), k];
       let nm = (ac.ias / 3600) * dt * Number(el("rate").value);
       const cos = Math.cos((plan.lat * Math.PI) / 180);
       while (nm > 0 && path.length) {

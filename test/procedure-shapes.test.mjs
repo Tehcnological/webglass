@@ -41,11 +41,13 @@ test("KHLN ILS Z RWY 27: the DME arc keeps its distance from the VOR", () => {
 
 test("only the published leg curves: a direct-to, an inserted waypoint or a removed fix goes straight", () => {
   const pts = procedurePoints(proc("KDCA", "RNAV (RNP) Z RWY 19"), "VECTORS"), i = pts.findIndex((p) => p.id === "FIROP");
-  const here = { lat: 38.9, lon: -77 };
-  assert.deepEqual(legLine(here, pts[i]), [here, pts[i]]);
+  const here = { lat: pts[i - 1].lat, lon: pts[i - 1].lon }; // a direct-to pressed right at the arc's start is still direct
   assert.deepEqual(legLine(pts[i - 2], pts[i]), [pts[i - 2], pts[i]]);
   assert.equal(curves(drawNxiMap(map({ route: pts, activeLeg: i }), M)).filter((m) => m[2] === "#ff00ff").length, 1);
   assert.equal(curves(drawNxiMap(map({ route: pts, activeLeg: i, directFrom: here }), M)).filter((m) => m[2] === "#ff00ff").length, 0);
+  const bad = (coordinates) => importOpenFlightNavProcedures({ contract: "openflightnav.webglass_procedures.v1", procedures: [{ airport_id: "KX", proc_type: "STAR", proc_id: "X1", runways: {}, transitions: {}, missed: [],
+    common: [{ path_term: "RF", fix_ident: "A", lat: 1, lon: 1, alt1_ft: null, geom_status: "RESOLVED", geometry: { type: "LineString", coordinates } }] }] })[0].legs[0].geometry;
+  assert.deepEqual([undefined, [], [[1, 1]], [[1, 1], ["x", 2]]].map(bad), [null, null, null, null], "geometry the maps cannot draw is left out");
   assert.ok(!("arc" in asWaypoint(pts[i])) && !("holding" in asWaypoint(pts.at(-1))));
 });
 
@@ -71,8 +73,6 @@ test("legs the FAA does not define add no waypoint and no line", () => {
 
 // parseCifp and the import above, compared over the whole cycle, found these. Records: FAACIFP18, cycle 2613, unchanged.
 const CIFP = `
-SPACP PHOGPHAOGG     0     069YHN20535514W156254965E011000055         1800018000C    MNAR    KAHULUI                       234942011
-SPACP PHOGPHDSTACY2VCKH   010PHOG PHPA0A       IF                                             18000                        235861404
 SUSAD        GTH   K4011450 DLW                    GTH N33464180W100201031E0046019411     NARGUTHRIE                       253602605
 SUSAP 06FAK7A        0     070YHN26542935W080194229W005000028         1800018000P    MNAR    WILLIAM P GWINN               796591105
 SUSAP 06FAK7ECLMNT35ALL   010CLMNTK EA0E       IF                                 B 110000900018000250                     796722607
@@ -95,11 +95,10 @@ SUSAEAENRT   CLMNT K 0    W     N27123469W079494541                       W0077 
 SUSAEAENRT   FRWAY K70    W     N26570804W079585671                       W0076     NAR           FRWAY                    358062605
 SUSAEAENRT   MAZEL K70    W     N27013365W079561898                       W0076     NAR           MAZEL                    441772504`;
 
-test("CIFP: a fix at a DME with no VOR (GTH) or at the airport itself (PHOG) keeps its leg", () => {
-  const procs = parseCifp(CIFP), [rnav] = procs.filter((p) => p[0] === "3F6"), [sid] = procs.filter((p) => p[0] === "PHOG");
+test("CIFP: a fix at a DME with no VOR (GTH) keeps its leg", () => {
+  const [rnav] = parseCifp(CIFP).filter((p) => p[0] === "3F6");
   assert.deepEqual(rnav[2].GTH.map((l) => l.slice(0, 5)), [["GTH", 33.77828, -100.3362, "HF", "3600+"]]);
   assert.deepEqual(rnav[3].map((l) => l[0]), ["GTH", "GUTWO", "RW36", "GTH", "GTH"]);
-  assert.equal(Object.values(sid[2]).flat()[0][0], "PHOG");
 });
 
 test("a vector leg's reference fix is no waypoint, in either import (06FA CLMNT THREE ends in heading 270, vectors)", () => {
@@ -109,6 +108,9 @@ test("a vector leg's reference fix is no waypoint, in either import (06FA CLMNT 
   const bundle = (proc_type, common, transitions = {}) => ({ contract: "openflightnav.webglass_procedures.v1", procedures: [{ airport_id: "06FA", proc_type, proc_id: "CLMNT3", runways: {}, transitions, common, missed: [] }] });
   const [p] = importOpenFlightNavProcedures(bundle("STAR", [leg("TF", "AMILA", 26.8, -80.4), leg("VM", "06FA", 26.90815, -80.32897)]));
   assert.deepEqual([p.legs.map((l) => l.fix), p.conditionalLegs.map((l) => [l.type, l.fix])], [["AMILA"], [["VM", "06FA"]]]);
+  // KSHD SNDOA3 off runway 05: heading 060, then the MOL 036 radial. MOL is behind the aircraft and never flown to.
+  const [sid] = importOpenFlightNavProcedures(bundle("SID", [leg("VI", null, null, null), leg("FM", "MOL", 37.9, -79.1), leg("DF", "SNDOA", 38.4, -78.6)], { OUT: [leg("IF", "06FA", 26.90815, -80.32897), leg("TF", "NEXTT", 39, -78)] }));
+  assert.deepEqual([sid.legs.map((l) => l.fix), sid.transitions.OUT.map((l) => l.fix)], [["SNDOA"], ["NEXTT"]], "nor the departure airport again");
   // An approach the FAA gives transitions for but no final legs is not offered, as in parseCifp.
   assert.deepEqual(importOpenFlightNavProcedures(bundle("IAP", [], { PVD: [leg("IF", "PVD", 41.7, -71.4)] })), []);
 });
