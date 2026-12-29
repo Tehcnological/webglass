@@ -1,7 +1,7 @@
 // FAA NASR and CIFP data (public domain) as WebGlass takes it: the NASR and CIFP records, the transformations
 // from the FAA's files to them, and `near`, which picks what a map needs. Build-time code, moved here from instrumentready.com
 // on 2026-11-07; no display imports it. The host downloads and unpacks the files. Not for navigation.
-import type { Airport, ProcLeg, Procedure, Station } from "./nav.js";
+import type { Airport, ConditionalProcLeg, GeoJsonGeometry, GeomStatus, ProcLeg, Procedure, Station } from "./nav.js";
 import type { Airspace, Airway, MapPoint } from "./map.js";
 
 export type NasrRunway = [id: string, /** feet */ length: number, /** feet */ width: number, surface: string, lights: string];
@@ -163,7 +163,7 @@ function cifpPositions(lines: string[]): Map<string, [number, number]> {
   const at = new Map<string, [number, number]>();
   for (const l of lines) {
     if (l[0] !== "S") continue;
-    const sec = l[4] === "P" ? `P${l[12]}` : l.slice(4, 6);
+    const sec = l[4] === "P" ? (l[5] === "N" ? "PN" : `P${l[12]}`) : l.slice(4, 6);
     let key: string | null = null;
     if (sec === "PC" || sec === "PG" || sec === "PN") key = `${sec}|${l.slice(6, 10).trim()}|${l.slice(13, 18).trim()}`;
     else if (sec === "EA" || sec === "D " || sec === "DB") key = `${sec}|${l.slice(13, 18).trim()}|${l.slice(19, 21)}`;
@@ -355,4 +355,185 @@ export function buildNasr(cycle: string, csv: NasrCsv, airspace: Nasr["airspace"
   close();
 
   return { cycle, navaids, fixes, airports, stations, airspace, airways };
+}
+
+// ---- OpenFlightNav Schema v2 (`openflightnav.webglass_procedures.v1`) adapter ----
+
+export interface OpenFlightNavWebGlassLeg {
+  leg_uid: string;
+  seq_no: number;
+  path_term: string;
+  fix_ident: string | null;
+  lat: number | null;
+  lon: number | null;
+  role: "IAF" | "IF" | "FAF" | "MAP" | "MISSED" | null;
+  is_flyover: boolean;
+  turn_dir: "L" | "R" | null;
+  course_deg: number | null;
+  course_is_true: boolean;
+  true_course_deg: number | null;
+  dist_nm: number | null;
+  hold_time_min: number | null;
+  alt_desc: string | null;
+  alt1_ft: number | null;
+  alt2_ft: number | null;
+  speed_kt: number | null;
+  speed_desc: string | null;
+  vpa_deg: number | null;
+  rnp_nm: number | null;
+  geom_status: GeomStatus | null;
+  geometry: GeoJsonGeometry | null;
+  parameters: Record<string, unknown>;
+}
+
+export interface OpenFlightNavWebGlassProcedure {
+  airport_id: string;
+  proc_type: "IAP" | "SID" | "STAR";
+  proc_id: string;
+  runways: Record<string, OpenFlightNavWebGlassLeg[]>;
+  common: OpenFlightNavWebGlassLeg[];
+  transitions: Record<string, OpenFlightNavWebGlassLeg[]>;
+  missed: OpenFlightNavWebGlassLeg[];
+}
+
+export interface OpenFlightNavWebGlassBundle {
+  contract: string;
+  schema_version: string;
+  airac_cycle: string;
+  airport_id: string;
+  procedures: OpenFlightNavWebGlassProcedure[];
+}
+
+function formatOfnAlt(desc: string | null, a1: number | null, a2: number | null): [string | null, number | undefined] {
+  if (a1 === null) return [null, undefined];
+  if (desc === "B" && a2 !== null) return [`${Math.round(a2)}+`, Math.round(a1)];
+  return [`${Math.round(a1)}${desc === "+" || desc === "-" ? desc : ""}`, undefined];
+}
+
+function isResolvedStatus(s: GeomStatus | null): boolean {
+  return s === "RESOLVED" || s === "RESOLVED_NOMINAL";
+}
+
+/**
+ * Convert an OpenFlightNav Schema v2 WebGlass bundle (`openflightnav.webglass_procedures.v1`)
+ * into WebGlass `Procedure[]` compatible with `ProcFlow` and `near()`.
+ *
+ * Non-fabrication guarantees:
+ * - Fix-bearing legs preserve `geomStatus`, `flyOver`, `vpaDeg`, `rnpNm`, and exact WGS84 `geometry`
+ *   ONLY for `RESOLVED`/`RESOLVED_NOMINAL` legs (`geometry: null` for `CONDITIONAL`/underdetermined legs).
+ * - Non-fix conditional legs (`CA`, `VA`, `VI`, `VM`, `VD`, `VR`, etc.) are preserved in
+ *   `Procedure.conditionalLegs` with `geometry: null` and full structured `parameters` rather than
+ *   fabricating synthetic waypoints.
+ */
+export function importOpenFlightNavProcedures(bundle: OpenFlightNavWebGlassBundle): Procedure[] {
+  if (!bundle || !bundle.contract?.startsWith("openflightnav.webglass_procedures.")) {
+    throw new Error(`Unsupported OpenFlightNav WebGlass contract: ${bundle?.contract ?? "unknown"}`);
+  }
+  const out: Procedure[] = [];
+
+  for (const p of bundle.procedures) {
+    const kind: "SID" | "STAR" | undefined = p.proc_type === "IAP" ? undefined : p.proc_type;
+    const name = kind ? p.proc_id : approachName(p.proc_id);
+    const conditionalLegs: ConditionalProcLeg[] = [];
+
+    const convertList = (
+      list: OpenFlightNavWebGlassLeg[],
+      section: ConditionalProcLeg["section"],
+      transition?: string,
+      forceMissed = false,
+    ): ProcLeg[] => {
+      const converted: ProcLeg[] = [];
+      for (const lg of list) {
+        const [alt, ceiling] = formatOfnAlt(lg.alt_desc, lg.alt1_ft, lg.alt2_ft);
+        const status: GeomStatus = lg.geom_status ?? "CONDITIONAL";
+        const safeGeom = isResolvedStatus(status) ? (lg.geometry ?? null) : null;
+        const hasFixCoords =
+          typeof lg.fix_ident === "string" &&
+          lg.fix_ident.length > 0 &&
+          typeof lg.lat === "number" &&
+          Number.isFinite(lg.lat) &&
+          typeof lg.lon === "number" &&
+          Number.isFinite(lg.lon);
+
+        if (!hasFixCoords) {
+          conditionalLegs.push({
+            section,
+            ...(transition ? { transition } : {}),
+            seqNo: lg.seq_no,
+            type: lg.path_term,
+            fix: lg.fix_ident,
+            alt,
+            ...(ceiling !== undefined ? { ceiling } : {}),
+            turnDir: lg.turn_dir,
+            courseDeg: lg.course_deg,
+            courseIsTrue: lg.course_is_true,
+            trueCourseDeg: lg.true_course_deg,
+            geomStatus: status,
+            geometry: null,
+            parameters: lg.parameters ?? {},
+          });
+          continue;
+        }
+
+        const role: ProcLeg["role"] | undefined = kind
+          ? undefined
+          : forceMissed
+            ? "MISSED"
+            : (lg.role ?? undefined);
+
+        converted.push({
+          fix: lg.fix_ident!,
+          lat: lg.lat!,
+          lon: lg.lon!,
+          type: lg.path_term,
+          alt,
+          ...(ceiling !== undefined ? { ceiling } : {}),
+          ...(role ? { role } : {}),
+          flyOver: lg.is_flyover,
+          turnDir: lg.turn_dir,
+          courseDeg: lg.course_deg,
+          courseIsTrue: lg.course_is_true,
+          trueCourseDeg: lg.true_course_deg,
+          vpaDeg: lg.vpa_deg,
+          rnpNm: lg.rnp_nm,
+          geomStatus: status,
+          geometry: safeGeom,
+          ...(lg.parameters && Object.keys(lg.parameters).length ? { parameters: lg.parameters } : {}),
+        });
+      }
+      return converted;
+    };
+
+    const transitions: Record<string, ProcLeg[]> = kind ? {} : { VECTORS: [] };
+    for (const [tid, tlegs] of Object.entries(p.transitions)) {
+      transitions[tid] = convertList(tlegs, "transition", tid);
+    }
+    const common = convertList(p.common, "common");
+    const missed = convertList(p.missed, "missed", undefined, true);
+    const legs = kind ? common : [...common, ...missed];
+
+    const runways: Record<string, ProcLeg[]> | undefined = kind ? {} : undefined;
+    if (runways) {
+      for (const [rid, rlegs] of Object.entries(p.runways)) {
+        runways[rid] = convertList(rlegs, "runway", rid);
+      }
+    }
+
+    const hasAny =
+      legs.length > 0 ||
+      Object.values(transitions).some((x) => x.length > 0) ||
+      (runways !== undefined && Object.values(runways).some((x) => x.length > 0));
+    if (!hasAny) continue;
+
+    out.push({
+      airport: p.airport_id,
+      name,
+      ...(kind ? { kind, runways } : {}),
+      transitions,
+      legs,
+      ...(conditionalLegs.length ? { conditionalLegs } : {}),
+    });
+  }
+
+  return out.sort((a, b) => a.airport.localeCompare(b.airport) || a.name.localeCompare(b.name));
 }

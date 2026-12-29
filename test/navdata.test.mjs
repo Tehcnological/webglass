@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { approachName, buildNasr, near, parseCifp } from "../dist/navdata.js";
+import { approachName, buildNasr, importOpenFlightNavProcedures, near, parseCifp } from "../dist/navdata.js";
 
 const fixture = (f) => JSON.parse(readFileSync(new URL(`fixtures/${f}`, import.meta.url), "utf8"));
 const rows = fixture("nasr-rows.json");
@@ -250,4 +250,178 @@ test("main entry and radio do not load navdata, directly or through their import
   for (const f of ["glass-pfd.js", "radio.js"]) walk(new URL(`../dist/${f}`, import.meta.url));
   assert.ok(seen.size > 5, `only ${seen.size} modules found; the import walk is broken`);
   assert.ok(![...seen].some((u) => u.endsWith("/navdata.js")), [...seen].join("\n"));
+});
+
+test("importOpenFlightNavProcedures bridges Schema v2 bundles without fabricating conditional geometry", () => {
+  const bundle = {
+    contract: "openflightnav.webglass_procedures.v1",
+    schema_version: "2.0.0",
+    airac_cycle: "2613",
+    airport_id: "KPHX",
+    procedures: [
+      {
+        airport_id: "KPHX",
+        proc_type: "IAP",
+        proc_id: "I25L",
+        runways: {},
+        transitions: {
+          ZERLO: [
+            {
+              leg_uid: "2613:KPHX:IAP:I25L:A:ZERLO:10",
+              seq_no: 10,
+              path_term: "IF",
+              fix_ident: "ZERLO",
+              lat: 33.59372,
+              lon: -111.52854,
+              role: "IAF",
+              is_flyover: false,
+              turn_dir: null,
+              course_deg: null,
+              course_is_true: false,
+              true_course_deg: null,
+              dist_nm: null,
+              hold_time_min: null,
+              alt_desc: "+",
+              alt1_ft: 6000,
+              alt2_ft: null,
+              speed_kt: null,
+              speed_desc: null,
+              vpa_deg: null,
+              rnp_nm: null,
+              geom_status: "RESOLVED",
+              geometry: { type: "Point", coordinates: [-111.52854, 33.59372] },
+              parameters: {},
+            },
+          ],
+        },
+        common: [
+          {
+            leg_uid: "2613:KPHX:IAP:I25L:I::20",
+            seq_no: 20,
+            path_term: "CF",
+            fix_ident: "SCADE",
+            lat: 33.42874,
+            lon: -111.88922,
+            role: "FAF",
+            is_flyover: false,
+            turn_dir: null,
+            course_deg: 258.0,
+            course_is_true: false,
+            true_course_deg: 269.5,
+            dist_nm: 3.8,
+            hold_time_min: null,
+            alt_desc: "B",
+            alt1_ft: 4000,
+            alt2_ft: 3000,
+            speed_kt: null,
+            speed_desc: null,
+            vpa_deg: null,
+            rnp_nm: null,
+            geom_status: "RESOLVED",
+            geometry: { type: "LineString", coordinates: [[-111.81, 33.428], [-111.88922, 33.42874]] },
+            parameters: {},
+          },
+          {
+            leg_uid: "2613:KPHX:IAP:I25L:I::30",
+            seq_no: 30,
+            path_term: "CF",
+            fix_ident: "RW25L",
+            lat: 33.42884,
+            lon: -112.00154,
+            role: "MAP",
+            is_flyover: true,
+            turn_dir: null,
+            course_deg: 258.0,
+            course_is_true: false,
+            true_course_deg: 269.5,
+            dist_nm: 5.6,
+            hold_time_min: null,
+            alt_desc: "@",
+            alt1_ft: 1175,
+            alt2_ft: null,
+            speed_kt: null,
+            speed_desc: null,
+            vpa_deg: -3.0,
+            rnp_nm: null,
+            geom_status: "RESOLVED",
+            geometry: { type: "LineString", coordinates: [[-111.88922, 33.42874], [-112.00154, 33.42884]] },
+            parameters: {},
+          },
+        ],
+        missed: [
+          {
+            leg_uid: "2613:KPHX:IAP:I25L:I::40",
+            seq_no: 40,
+            path_term: "CA",
+            fix_ident: null,
+            lat: null,
+            lon: null,
+            role: "MISSED",
+            is_flyover: false,
+            turn_dir: null,
+            course_deg: 258.0,
+            course_is_true: false,
+            true_course_deg: 269.5,
+            dist_nm: null,
+            hold_time_min: null,
+            alt_desc: "+",
+            alt1_ft: 3000,
+            alt2_ft: null,
+            speed_kt: null,
+            speed_desc: null,
+            vpa_deg: null,
+            rnp_nm: null,
+            geom_status: "CONDITIONAL",
+            geometry: null,
+            parameters: { course_deg: 258.0, target_alt_ft: 3000 },
+          },
+          {
+            leg_uid: "2613:KPHX:IAP:I25L:I::60",
+            seq_no: 60,
+            path_term: "CF",
+            fix_ident: "POPKE",
+            lat: 33.18366,
+            lon: -111.94206,
+            role: "MISSED",
+            is_flyover: true,
+            turn_dir: null,
+            course_deg: 162.6,
+            course_is_true: false,
+            true_course_deg: 174.6,
+            dist_nm: 3.0,
+            hold_time_min: null,
+            alt_desc: "+",
+            alt1_ft: 5000,
+            alt2_ft: null,
+            speed_kt: null,
+            speed_desc: null,
+            vpa_deg: null,
+            rnp_nm: null,
+            geom_status: "RESOLVED",
+            geometry: { type: "LineString", coordinates: [[-111.95, 33.23], [-111.94206, 33.18366]] },
+            parameters: {},
+          },
+        ],
+      },
+    ],
+  };
+
+  const [proc] = importOpenFlightNavProcedures(bundle);
+  assert.equal(proc.airport, "KPHX");
+  assert.equal(proc.name, "ILS RWY 25L");
+  assert.deepEqual(Object.keys(proc.transitions), ["VECTORS", "ZERLO"]);
+  // Only fix-bearing legs enter ProcFlow's flight plan legs; MAP vs MISSED accurately preserved
+  assert.deepEqual(proc.legs.map((l) => [l.fix, l.role, l.alt, l.ceiling, l.flyOver, l.geomStatus]), [
+    ["SCADE", "FAF", "3000+", 4000, false, "RESOLVED"],
+    ["RW25L", "MAP", "1175", undefined, true, "RESOLVED"],
+    ["POPKE", "MISSED", "5000+", undefined, true, "RESOLVED"],
+  ]);
+  assert.equal(proc.legs[1].vpaDeg, -3.0);
+  assert.equal(proc.legs[1].geometry?.type, "LineString");
+  // Non-fix CA leg preserved in conditionalLegs with geometry === null (never fabricated!)
+  assert.equal(proc.conditionalLegs?.length, 1);
+  assert.equal(proc.conditionalLegs[0].type, "CA");
+  assert.equal(proc.conditionalLegs[0].section, "missed");
+  assert.equal(proc.conditionalLegs[0].geometry, null);
+  assert.equal(proc.conditionalLegs[0].courseDeg, 258.0);
 });

@@ -1,4 +1,4 @@
-import type { Airport, ProcLeg, Procedure, Station } from "./nav.js";
+import type { Airport, GeoJsonGeometry, GeomStatus, ProcLeg, Procedure, Station } from "./nav.js";
 import type { Airspace, Airway, MapPoint } from "./map.js";
 export type NasrRunway = [id: string, /** feet */ length: number, /** feet */ width: number, surface: string, lights: string];
 export interface Nasr {
@@ -87,3 +87,57 @@ export type NasrCsv = Record<"NAV_BASE" | "FIX_BASE" | "APT_BASE" | "APT_RWY" | 
  * airways. Class B, C and D airspace comes from a shapefile, so the host builds it and passes it in.
  */
 export declare function buildNasr(cycle: string, csv: NasrCsv, airspace: Nasr["airspace"]): Nasr;
+export interface OpenFlightNavWebGlassLeg {
+    leg_uid: string;
+    seq_no: number;
+    path_term: string;
+    fix_ident: string | null;
+    lat: number | null;
+    lon: number | null;
+    role: "IAF" | "IF" | "FAF" | "MAP" | "MISSED" | null;
+    is_flyover: boolean;
+    turn_dir: "L" | "R" | null;
+    course_deg: number | null;
+    course_is_true: boolean;
+    true_course_deg: number | null;
+    dist_nm: number | null;
+    hold_time_min: number | null;
+    alt_desc: string | null;
+    alt1_ft: number | null;
+    alt2_ft: number | null;
+    speed_kt: number | null;
+    speed_desc: string | null;
+    vpa_deg: number | null;
+    rnp_nm: number | null;
+    geom_status: GeomStatus | null;
+    geometry: GeoJsonGeometry | null;
+    parameters: Record<string, unknown>;
+}
+export interface OpenFlightNavWebGlassProcedure {
+    airport_id: string;
+    proc_type: "IAP" | "SID" | "STAR";
+    proc_id: string;
+    runways: Record<string, OpenFlightNavWebGlassLeg[]>;
+    common: OpenFlightNavWebGlassLeg[];
+    transitions: Record<string, OpenFlightNavWebGlassLeg[]>;
+    missed: OpenFlightNavWebGlassLeg[];
+}
+export interface OpenFlightNavWebGlassBundle {
+    contract: string;
+    schema_version: string;
+    airac_cycle: string;
+    airport_id: string;
+    procedures: OpenFlightNavWebGlassProcedure[];
+}
+/**
+ * Convert an OpenFlightNav Schema v2 WebGlass bundle (`openflightnav.webglass_procedures.v1`)
+ * into WebGlass `Procedure[]` compatible with `ProcFlow` and `near()`.
+ *
+ * Non-fabrication guarantees:
+ * - Fix-bearing legs preserve `geomStatus`, `flyOver`, `vpaDeg`, `rnpNm`, and exact WGS84 `geometry`
+ *   ONLY for `RESOLVED`/`RESOLVED_NOMINAL` legs (`geometry: null` for `CONDITIONAL`/underdetermined legs).
+ * - Non-fix conditional legs (`CA`, `VA`, `VI`, `VM`, `VD`, `VR`, etc.) are preserved in
+ *   `Procedure.conditionalLegs` with `geometry: null` and full structured `parameters` rather than
+ *   fabricating synthetic waypoints.
+ */
+export declare function importOpenFlightNavProcedures(bundle: OpenFlightNavWebGlassBundle): Procedure[];

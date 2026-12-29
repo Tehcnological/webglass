@@ -36,6 +36,36 @@ export interface Station {
     lon: number;
     freq: string;
 }
+/** OpenFlightNav Schema v2 epistemic geometry status for a procedure leg. */
+export type GeomStatus = "RESOLVED" | "RESOLVED_NOMINAL" | "CONDITIONAL" | "AMBIGUOUS" | "UNSUPPORTED" | "MISSING_REQUIRED_DATA";
+export type GeoJsonGeometry = {
+    type: "Point";
+    coordinates: number[];
+} | {
+    type: "LineString";
+    coordinates: number[][];
+} | {
+    type: "MultiLineString";
+    coordinates: number[][][];
+};
+/** Metadata for a non-fix or conditional procedure leg (never fabricated with synthetic coordinates). */
+export interface ConditionalProcLeg {
+    section: "runway" | "common" | "transition" | "missed";
+    transition?: string;
+    seqNo: number;
+    type: string;
+    fix: string | null;
+    alt: string | null;
+    ceiling?: number;
+    turnDir?: "L" | "R" | null;
+    courseDeg?: number | null;
+    courseIsTrue?: boolean;
+    trueCourseDeg?: number | null;
+    geomStatus: GeomStatus;
+    /** Strictly null for conditional/underdetermined legs. */
+    geometry: null;
+    parameters: Record<string, unknown>;
+}
 /** A leg of a procedure (ARINC 424 path terminators, simplified): fly to `fix`. */
 export interface ProcLeg {
     fix: string;
@@ -45,6 +75,19 @@ export interface ProcLeg {
     /** Feet, with "+" at or above, "-" at or below, "" at; null none. */ alt: string | null;
     /** A between window's upper altitude (at or below), feet; `alt` is then its floor ("3000+"). */ ceiling?: number;
     /** Fix role: initial, intermediate, final approach, missed approach point, missed approach. */ role?: "IAF" | "IF" | "FAF" | "MAP" | "MISSED";
+    /** Additive Schema v2 procedure semantics (omitted on legacy Cifp records). */
+    flyOver?: boolean;
+    turnDir?: "L" | "R" | null;
+    courseDeg?: number | null;
+    courseIsTrue?: boolean;
+    trueCourseDeg?: number | null;
+    vpaDeg?: number | null;
+    rnpNm?: number | null;
+    geomStatus?: GeomStatus;
+    /** Authoritative resolved/nominal WGS84 curve geometry (RF/AF/TF/CF/holds); strictly null when CONDITIONAL. */
+    geometry?: GeoJsonGeometry | null;
+    /** Structured ray/target/pattern parameters for conditional or curve legs. */
+    parameters?: Record<string, unknown>;
 }
 /** An approach, departure or arrival, with its transitions, as the PROC key lists and loads them. */
 export interface Procedure {
@@ -57,6 +100,8 @@ export interface Procedure {
      * STAR: the common legs (may be empty). */ legs: ProcLeg[];
     /** SID and STAR: runway transitions ("RW30"; "RW13B" both 13s) to their legs, before a SID's `legs` and after a STAR's. */
     runways?: Record<string, ProcLeg[]>;
+    /** Additive Schema v2 conditional/non-fix legs preserved without fabricating synthetic waypoints. */
+    conditionalLegs?: ConditionalProcLeg[];
 }
 /** Which PROC list a procedure is on. */
 export type ProcKind = "APR" | "SID" | "STAR";

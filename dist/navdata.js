@@ -130,7 +130,7 @@ function cifpPositions(lines) {
     for (const l of lines) {
         if (l[0] !== "S")
             continue;
-        const sec = l[4] === "P" ? `P${l[12]}` : l.slice(4, 6);
+        const sec = l[4] === "P" ? (l[5] === "N" ? "PN" : `P${l[12]}`) : l.slice(4, 6);
         let key = null;
         if (sec === "PC" || sec === "PG" || sec === "PN")
             key = `${sec}|${l.slice(6, 10).trim()}|${l.slice(13, 18).trim()}`;
@@ -335,4 +335,121 @@ export function buildNasr(cycle, csv, airspace) {
     }
     close();
     return { cycle, navaids, fixes, airports, stations, airspace, airways };
+}
+function formatOfnAlt(desc, a1, a2) {
+    if (a1 === null)
+        return [null, undefined];
+    if (desc === "B" && a2 !== null)
+        return [`${Math.round(a2)}+`, Math.round(a1)];
+    return [`${Math.round(a1)}${desc === "+" || desc === "-" ? desc : ""}`, undefined];
+}
+function isResolvedStatus(s) {
+    return s === "RESOLVED" || s === "RESOLVED_NOMINAL";
+}
+/**
+ * Convert an OpenFlightNav Schema v2 WebGlass bundle (`openflightnav.webglass_procedures.v1`)
+ * into WebGlass `Procedure[]` compatible with `ProcFlow` and `near()`.
+ *
+ * Non-fabrication guarantees:
+ * - Fix-bearing legs preserve `geomStatus`, `flyOver`, `vpaDeg`, `rnpNm`, and exact WGS84 `geometry`
+ *   ONLY for `RESOLVED`/`RESOLVED_NOMINAL` legs (`geometry: null` for `CONDITIONAL`/underdetermined legs).
+ * - Non-fix conditional legs (`CA`, `VA`, `VI`, `VM`, `VD`, `VR`, etc.) are preserved in
+ *   `Procedure.conditionalLegs` with `geometry: null` and full structured `parameters` rather than
+ *   fabricating synthetic waypoints.
+ */
+export function importOpenFlightNavProcedures(bundle) {
+    if (!bundle || !bundle.contract?.startsWith("openflightnav.webglass_procedures.")) {
+        throw new Error(`Unsupported OpenFlightNav WebGlass contract: ${bundle?.contract ?? "unknown"}`);
+    }
+    const out = [];
+    for (const p of bundle.procedures) {
+        const kind = p.proc_type === "IAP" ? undefined : p.proc_type;
+        const name = kind ? p.proc_id : approachName(p.proc_id);
+        const conditionalLegs = [];
+        const convertList = (list, section, transition, forceMissed = false) => {
+            const converted = [];
+            for (const lg of list) {
+                const [alt, ceiling] = formatOfnAlt(lg.alt_desc, lg.alt1_ft, lg.alt2_ft);
+                const status = lg.geom_status ?? "CONDITIONAL";
+                const safeGeom = isResolvedStatus(status) ? (lg.geometry ?? null) : null;
+                const hasFixCoords = typeof lg.fix_ident === "string" &&
+                    lg.fix_ident.length > 0 &&
+                    typeof lg.lat === "number" &&
+                    Number.isFinite(lg.lat) &&
+                    typeof lg.lon === "number" &&
+                    Number.isFinite(lg.lon);
+                if (!hasFixCoords) {
+                    conditionalLegs.push({
+                        section,
+                        ...(transition ? { transition } : {}),
+                        seqNo: lg.seq_no,
+                        type: lg.path_term,
+                        fix: lg.fix_ident,
+                        alt,
+                        ...(ceiling !== undefined ? { ceiling } : {}),
+                        turnDir: lg.turn_dir,
+                        courseDeg: lg.course_deg,
+                        courseIsTrue: lg.course_is_true,
+                        trueCourseDeg: lg.true_course_deg,
+                        geomStatus: status,
+                        geometry: null,
+                        parameters: lg.parameters ?? {},
+                    });
+                    continue;
+                }
+                const role = kind
+                    ? undefined
+                    : forceMissed
+                        ? "MISSED"
+                        : (lg.role ?? undefined);
+                converted.push({
+                    fix: lg.fix_ident,
+                    lat: lg.lat,
+                    lon: lg.lon,
+                    type: lg.path_term,
+                    alt,
+                    ...(ceiling !== undefined ? { ceiling } : {}),
+                    ...(role ? { role } : {}),
+                    flyOver: lg.is_flyover,
+                    turnDir: lg.turn_dir,
+                    courseDeg: lg.course_deg,
+                    courseIsTrue: lg.course_is_true,
+                    trueCourseDeg: lg.true_course_deg,
+                    vpaDeg: lg.vpa_deg,
+                    rnpNm: lg.rnp_nm,
+                    geomStatus: status,
+                    geometry: safeGeom,
+                    ...(lg.parameters && Object.keys(lg.parameters).length ? { parameters: lg.parameters } : {}),
+                });
+            }
+            return converted;
+        };
+        const transitions = kind ? {} : { VECTORS: [] };
+        for (const [tid, tlegs] of Object.entries(p.transitions)) {
+            transitions[tid] = convertList(tlegs, "transition", tid);
+        }
+        const common = convertList(p.common, "common");
+        const missed = convertList(p.missed, "missed", undefined, true);
+        const legs = kind ? common : [...common, ...missed];
+        const runways = kind ? {} : undefined;
+        if (runways) {
+            for (const [rid, rlegs] of Object.entries(p.runways)) {
+                runways[rid] = convertList(rlegs, "runway", rid);
+            }
+        }
+        const hasAny = legs.length > 0 ||
+            Object.values(transitions).some((x) => x.length > 0) ||
+            (runways !== undefined && Object.values(runways).some((x) => x.length > 0));
+        if (!hasAny)
+            continue;
+        out.push({
+            airport: p.airport_id,
+            name,
+            ...(kind ? { kind, runways } : {}),
+            transitions,
+            legs,
+            ...(conditionalLegs.length ? { conditionalLegs } : {}),
+        });
+    }
+    return out.sort((a, b) => a.airport.localeCompare(b.airport) || a.name.localeCompare(b.name));
 }
