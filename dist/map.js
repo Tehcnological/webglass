@@ -1,7 +1,7 @@
 // The navigation map shared by the MFD map page and the PFD inset: FG1000's map layers (Nasal/canvas/map/*.symbol.nas,
 // NavigationMapStyles.nas, ConfigStore.nas; Copyright 2018 Stuart Buchanan, GPL-2.0-or-later) drawn from the points given.
 import { clipRect, TEXT_GLIDE } from "./page.js";
-import { behindMap, holdTrack, routePoint, sameFix, wrapLon } from "./nav.js";
+import { behindMap, holdTrack, isHold, legLine, lonLat, routePoint, sameFix, wrapLon } from "./nav.js";
 /** Map orientations in MAP SETUP's order, as the map annunciates them (the trainer); FG1000 has north up and heading up. */
 export const ORIENTATIONS = ["NORTH UP", "TRACK UP", "DTK UP", "HDG UP"];
 /** The orientation as the map annunciates it: TRK UP for track up (Nav III p.140, NXi p.119); the state value stays TRACK UP. */
@@ -130,6 +130,10 @@ export function trackVectorEnd(s, secs) {
     return { lat: s.lat + (nm * Math.cos(r)) / NM_PER_DEG, lon: wrapLon(s.lon + (nm * Math.sin(r)) / (NM_PER_DEG * Math.cos((s.lat * Math.PI) / 180))) };
 }
 /** A group in screen coordinates, clipped to the map window, inserted before `before` (in whatever group holds it). */
+/** A track through `pts` as path data, broken where it passes behind the map centered on `c`. */
+export function trackPath(pts, c, xy) {
+    return pts.map((p, i) => (i && !behindMap(c, pts[i - 1], p) ? "L" : "M") + xy(p).map((v) => v.toFixed(1)).join(" ")).join("");
+}
 export function mapGroup(screen, before, m) {
     const parent = before.parentNode;
     const t = parent.getCTM().inverse().multiply(screen.getCTM());
@@ -170,15 +174,23 @@ export function drawMap(g, s, m, declutter = 0) {
             out += `<path d="${d}" fill="none" stroke-width="1.5" ${AIRSPACE[a.cls]}/>`;
         }
     }
+    const track = (pts, look) => {
+        if (pts.length > 2)
+            return `<path d="${trackPath(pts, c, xy)}" fill="none" ${look}/>`;
+        if (behindMap(c, pts[0], pts[1]))
+            return "";
+        const [[x1, y1], [x2, y2]] = pts.map((p) => xy(p));
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${look}/>`;
+    };
     // RTE: the active leg magenta, the rest white.
     for (let i = 1; i < route.length; i++) {
         const from = i === s.activeLeg && s.directFrom ? s.directFrom : route[i - 1], to = route[i];
-        if (!from || !to || behindMap(c, from, to))
-            continue;
-        const [x1, y1] = xy(from);
-        const [x2, y2] = xy(to);
-        out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${i === s.activeLeg ? "#ff00ff" : "#ffffff"}" stroke-width="2"/>`;
+        if (from && to)
+            out += track(legLine(from, to), `stroke="${i === s.activeLeg ? "#ff00ff" : "#ffffff"}" stroke-width="2"`);
     }
+    // A published hold, until the pilot puts one of their own there.
+    route.forEach((p, i) => { if (p?.holding && !isHold(route[i + 1]))
+        out += track(p.holding.map(lonLat), `stroke="#ffffff" stroke-width="2"`); });
     // Holds: a racetrack of our own drawing, in the leg's color. Under 30 kt (on the ground, or no groundspeed, as on the
     // PFD inset) it is sized for 90 kt.
     const drawHold = (p, i) => {
@@ -203,13 +215,13 @@ export function drawMap(g, s, m, declutter = 0) {
         }
     }
     const preview = s.preview ?? [];
-    for (let i = 1; i < preview.length; i++) {
-        if (behindMap(c, preview[i - 1], preview[i]))
-            continue;
-        const [[x1, y1], [x2, y2]] = [xy(preview[i - 1]), xy(preview[i])];
-        const dash = preview[i].role === "MISSED" ? ` stroke-dasharray="8 6"` : "";
-        out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-width="${dash ? 2 : 3}"${dash}/>`;
-    }
+    preview.forEach((p, i) => {
+        const dash = p.role === "MISSED" ? ` stroke-dasharray="8 6"` : "", look = `stroke="#ffffff" stroke-width="${dash ? 2 : 3}"${dash}`;
+        if (i)
+            out += track(legLine(preview[i - 1], p), look);
+        if (p.holding)
+            out += track(p.holding.map(lonLat), look);
+    });
     const direct = diversion ?? (s.activeLeg === 0 ? route[0] : undefined);
     if (s.directFrom && direct && !direct.hold && !behindMap(c, s.directFrom, direct)) {
         const [[x1, y1], [x2, y2]] = [xy(s.directFrom), xy(direct)];

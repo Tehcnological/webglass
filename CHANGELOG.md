@@ -4,6 +4,16 @@ Notable changes. The package is installed from GitHub, so a version here is the 
 
 ## Unreleased
 
+- **OpenFlightNav Schema v2 procedures.** `importOpenFlightNavProcedures` (`webglass/navdata`) turns an OpenFlightNav bundle into `Procedure`s. The maps on both skins draw its RF and AF legs along their published arcs, and its distance-coded holds, on the flight plan and in PROC and WPT previews. They were straight lines. Guidance is unchanged: DTK and distance are straight to the fix. Checked against `parseCifp` on the whole of cycle 2613: 14,264 procedures, every fix, position, path type, altitude, window and role the same.
+- A heading leg that names a fix for reference only (VM, on 566 vectored arrival and departure segments) no longer becomes a waypoint in the OpenFlightNav import. It put the airport into the plan. An approach the FAA publishes with no final legs is not listed.
+- `parseCifp` keeps legs to a DME or TACAN that has no VOR, and to an airport's reference point. It dropped them: at 3F6 the RNAV (GPS) RWY 36 lost its GTH transition. A `cifp.json` needs regenerating to gain them.
+- Classic PFD: the failed heading flag covers the heading box, with its text centered. It sat about 17 units low and ran out of its left side.
+- Classic MFD: a hold's distance reads `7.0nm`, as its other rows do. It read `7.0NM`.
+- NXi flight plan: a hold with a distance that is not a finite number reads `LEFT` or `RIGHT`. It read `LEFTNM`.
+- Engine hours below zero are dashed. They read `00-0.3`.
+- The demo shows real FAA procedures with `?faa`.
+- 121 tests from mutation round 1 (#70) and an independent check of the CIFP altitude windows against FAA records and charts (#77). Track B research C to F (#80) and the C172S marking sources (#79) are in `docs/research/` and `verification/specs/`.
+
 ## 0.2.0 (2026-12-17)
 
 Intermediate release before a development pause. Simulation and training only, not for navigation or flight use. It collects the verification work of December 2026 and the display fixes it led to: the entries below, from the rename to WebGlass onward. Install it as `github:Tehcnological/webglass#v0.2.0`. The package name is `webglass`, so imports move from `glass-cockpit-web/...` to `webglass/...`.

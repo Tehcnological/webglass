@@ -1,6 +1,6 @@
 # Resuming WebGlass
 
-Development paused on 2026-12-17, after release 0.2.0. This page is the starting point for picking work up again: what state everything is in, what is waiting on the owner, and what to do first.
+Development paused on 2026-12-17, after release 0.2.0, and resumed on 2026-12-29 with a reconciliation (below). This page is the starting point for picking work up: what state everything is in, what is waiting on the owner, and what to do first.
 
 ## State at the pause
 
@@ -38,10 +38,7 @@ Development paused on 2026-12-17, after release 0.2.0. This page is the starting
 
 1. **Wrong-value findings** (CHANGELOG 0.2.0, "Known limitations"): MAP-F1, SEM-E1, SEM-E11, SEM-AUX-F1, SEM-AUX-F2, SEM-AUX-F24, MAP-F4 to F11 and F14.
 2. **The other unresolved findings** in `RECONCILIATION.md`, mostly formats and presentation.
-3. **Minor items from the 0.2.0 release review:**
-   - `src/nxi/mfd-pages/fpl.ts`: a hold whose distance is not finite reads "LEFTNM". Clear the unit with `Number.isFinite`, not a null check.
-   - `src/mfd/fg1000/fpl.ts`: the Classic MFD calls `holdRow` with the default "NM" where its other rows read "nm". Pass "nm".
-   - `src/eis.ts`: negative `engineHours` pads as "00-0.3".
+3. The three minor items from the 0.2.0 release review are fixed (CHANGELOG, Unreleased).
 4. **Open verification items:** at 85172f3, the waivers of six findings never fired, and the cause is not established: SEM-AUX-F9, FPL-F14, FPL-F16 and MAP-F5 (still open), and SEM-AUX-F25 and F26 (since fixed). Two more have a confirmed cause: their check was never called. See `RECONCILIATION.md`, "Dormant".
 5. **Dev dependency advisories:** six moderate Dependabot alerts, all in development tooling (glob, minimatch, qs, via Stryker and Playwright). `npm audit --omit=dev` finds none.
 6. **CI:** allow `pull_request_target` in the repository's Actions policy so `verification/integrity` can judge pull requests. It fails at startup until then. Owner setting.
@@ -91,16 +88,15 @@ Round 3 has **no complete measurement**. Do not quote partial counts as a score.
    - Then run `node verification/mutation/campaign-report.mjs` and the quiet-machine timeout recheck it describes.
 2. **Start a new campaign on main.** The inputs have changed (the 34 fixes and the verification work), so the inventory hash changes and nothing is reused. This measures what was released.
 
-## Open pull requests not in the release
+## Reconciliation of 2026-12-29
 
-These were never part of the #85 stack. Each is research or a side branch: rebase it on main or close it.
+Every pull request left open at the pause, and every branch with commits not on main, was compared with main.
 
-- #61, #62: protective checks and the Classic unchanged-state optimization. Main already has an equivalent (`test/browser/classic-state.*`, CHANGELOG), so compare before rebasing. These are probably superseded.
-- #64, #71, #78, #80: Track B research (implementation audit, VOR propagation prototypes, systems and performance).
-- #70: mutation round 1 survivors and 24 proposed equivalents (not counted).
-- #76: blind holdout campaign 4 record (9/15).
-- #77: H3-13, FAA evidence for the CIFP B altitude windows.
-- #79: H3-05 sources, C172S POH Figure 2-3 against the gauges (three band disagreements for the owner; related to SEM-E19).
+- **Integrated:** #64 and #80 (research documents), #77 (test and evidence), #79 (evidence for SEM-E19; the owner's decision is still open), the 14 test files of #70.
+- **Superseded, already on main:** #61 and #62 (main has the same change, renamed), #71 (contained in #78).
+- **Waiting on the owner:** #76, and #70's `PROGRESS-1.md`. They add files under `verification/defects/` and `verification/mutation/`, which only the owner approves. #70's 24 proposed equivalents point at old line numbers and are not integrated.
+- **Deferred:** #78, the VOR propagation prototype. Research code and 1.7 MB of evidence that no display uses.
+- **Local branches:** the ten unpushed `t3/*` fix branches and `worktree-agent-afc091c4bf118273f` are on main in later form (their tests, or their successors, pass there). `trainer-map`'s range ladder was replaced by the trainer's own 28 ranges. Nothing was deleted.
 
 ## Constraints that still bind
 

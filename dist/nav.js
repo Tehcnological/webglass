@@ -67,12 +67,29 @@ export function planName(legs) {
  * transition's end and the approach's start once). An unknown transition gives the approach's own. */
 export function approachPoints(p, transition) {
     const legs = [...(p.transitions[transition] ?? []), ...p.legs];
-    return legs
-        .filter(once)
-        .map((l) => ({ id: l.fix, type: "WPT", lat: l.lat, lon: l.lon, alt: l.alt, ...ceil(l), role: l.role, approach: p.name }));
+    return legs.flatMap((l, i) => once(l, i, legs) ? [{ id: l.fix, type: "WPT", lat: l.lat, lon: l.lon, alt: l.alt, ...ceil(l), ...shapes(legs, i), role: l.role, approach: p.name }] : []);
 }
 const once = (l, i, legs) => i === 0 || l.fix !== legs[i - 1].fix;
 const ceil = (l) => (l.ceiling !== undefined ? { ceiling: l.ceiling } : {});
+/** A GeoJSON position as a point. */
+export const lonLat = ([lon, lat]) => ({ lat, lon });
+const coords = (l) => (l.geometry?.type === "LineString" ? l.geometry.coordinates : l.geometry?.type === "MultiLineString" ? l.geometry.coordinates.flat() : []);
+/** What a procedure's fix at `i` carries for the maps: the RF or AF arc into it, and the hold there, which ARINC 424
+ * codes as a leg of its own to the same fix. Only from legs with published geometry (`ProcLeg.geometry`). */
+function shapes(legs, i) {
+    const arc = legs[i].type === "RF" || legs[i].type === "AF" ? coords(legs[i]) : [];
+    let holding = [];
+    for (let j = i; legs[j]?.fix === legs[i].fix; j++)
+        if (/^H[AFM]$/.test(legs[j].type) && coords(legs[j]).length)
+            holding = coords(legs[j]);
+    return { ...(arc.length && { arc }), ...(holding.length && { holding }) };
+}
+/** The leg from `from` to `to` as the maps draw it: along `to`'s arc when that is the published path between these two,
+ * else straight (a direct-to, a waypoint put between them, an arc that starts away from the fix before it). */
+export function legLine(from, to) {
+    const at = (c, p) => Math.abs(c[1] - p.lat) < 1e-3 && Math.abs(wrapLon(c[0] - p.lon)) < 1e-3;
+    return to.arc && at(to.arc[0], from) && at(to.arc[to.arc.length - 1], to) ? to.arc.map(lonLat) : [from, to];
+}
 /** A procedure's fixes as flight plan points: an approach's as `approachPoints`; a SID's from `runway` through its common
  * legs to `transition`, a STAR's from `transition` through them to `runway`, marked `departure` or `arrival` with its
  * name (a fix shared by two parts once). An unknown runway or transition adds none. */
@@ -82,7 +99,7 @@ export function procedurePoints(p, transition = "", runway = "") {
     const [t, r] = [p.transitions[transition] ?? [], p.runways?.[runway] ?? []];
     const legs = p.kind === "SID" ? [...r, ...p.legs, ...t] : [...t, ...p.legs, ...r];
     const mark = p.kind === "SID" ? { departure: p.name } : { arrival: p.name };
-    return legs.filter(once).map((l) => ({ id: l.fix, type: "WPT", lat: l.lat, lon: l.lon, alt: l.alt, ...ceil(l), ...mark }));
+    return legs.flatMap((l, i) => once(l, i, legs) ? [{ id: l.fix, type: "WPT", lat: l.lat, lon: l.lon, alt: l.alt, ...ceil(l), ...shapes(legs, i), ...mark }] : []);
 }
 /** Whether the GPS may fly an approach (by `approachName`'s names): RNAV (GPS) and GPS approaches. The rest ask NOT APPROVED FOR GPS. */
 export function gpsApproved(name) {
@@ -177,7 +194,7 @@ export function procedurePatch(route0, active, p, pts) {
 }
 /** A fix entered by hand (WAYPOINT ENTRY, DIRECT TO) is an ordinary waypoint, even when picked from a loaded procedure. */
 export function asWaypoint(p) {
-    const { approach: _a, role: _r, departure: _d, arrival: _ar, hold: _h, ...w } = p;
+    const { approach: _a, role: _r, departure: _d, arrival: _ar, hold: _h, arc: _c, holding: _hd, ...w } = p;
     return w;
 }
 /** An identifier alone cannot distinguish a facility from a procedure fix elsewhere with the same name. */

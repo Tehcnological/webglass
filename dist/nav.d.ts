@@ -131,6 +131,11 @@ export declare function planName(legs: (MapPoint | undefined)[]): string;
 /** An approach's fixes from `transition` on, through the missed approach, as flight plan points (a fix shared by the
  * transition's end and the approach's start once). An unknown transition gives the approach's own. */
 export declare function approachPoints(p: Procedure, transition: string): MapPoint[];
+/** A GeoJSON position as a point. */
+export declare const lonLat: ([lon, lat]: number[]) => LatLon;
+/** The leg from `from` to `to` as the maps draw it: along `to`'s arc when that is the published path between these two,
+ * else straight (a direct-to, a waypoint put between them, an arc that starts away from the fix before it). */
+export declare function legLine(from: LatLon, to: MapPoint): LatLon[];
 /** A procedure's fixes as flight plan points: an approach's as `approachPoints`; a SID's from `runway` through its common
  * legs to `transition`, a STAR's from `transition` through them to `runway`, marked `departure` or `arrival` with its
  * name (a fix shared by two parts once). An unknown runway or transition adds none. */

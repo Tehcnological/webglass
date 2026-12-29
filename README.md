@@ -45,7 +45,7 @@ Releases are tagged: `#v0.2.0` installs 0.2.0. See [CHANGELOG.md](CHANGELOG.md) 
 | `webglass/radio` | `tuneNav` selects the nearest VOR on the frequency for each NAV receiver. `bearingDistance` gives initial true bearing and great-circle distance in nm, as used by NRST. |
 | `webglass/navigation` | `legReadout` computes the active leg, magnetic track and estimated time. `courseReadout` also resolves the course and CDI validity for the HSI and AFCS. |
 | `webglass/afcs` | `Afcs`, `AFCS_KEYS`, `toyFly` and their types (see [Autopilot](#autopilot)), without loading the displays |
-| `webglass/navdata` | Build-time FAA NASR and CIFP transformations: `buildNasr`, `parseCifp`, `near`, `approachName` (see [Navdata](#navdata)). The displays never load it |
+| `webglass/navdata` | Build-time FAA NASR and CIFP transformations: `buildNasr`, `parseCifp`, `near`, `approachName`, `importOpenFlightNavProcedures` (see [Navdata](#navdata)). The displays never load it |
 | `webglass/vue/*` | The Vue components (see [Vue](#vue)); `vue` is an optional peer dependency |
 
 ## Use
@@ -332,6 +332,9 @@ Where Garmin's G1000 trainer (v13.02, Cessna 172S) and FG1000 differ, this packa
 | `parseCifp(text)` | The CIFP file `FAACIFP18` (ARINC 424) as text | `Cifp["procedures"]`: approaches with transitions, legs, altitudes and fix roles; SIDs and STARs with their runway transitions, common legs and en route transitions |
 | `near(nasr, cifp, lat, lon, range)` | The two above, a position and a range in nm | `{ points, airspaces, airports, stations, procedures, airways }` for `set()`. `procedures` has the approaches, SIDs and STARs of the airports in range; an airport's `approaches` names its approaches only. VORs, NDBs and stations reach 200 nm, as the NRST pages do. Airways come as their segments within range, whole, and their points beyond range join `points` |
 | `approachName(id)` | A CIFP approach id such as `R08-Y` | The chart name, `RNAV (GPS) Y RWY 08` |
+| `importOpenFlightNavProcedures(bundle)` | One airport's bundle from [OpenFlightNav](https://github.com/Tehcnological/openflightnav) (`export_webglass_procedures`, contract `openflightnav.webglass_procedures.v1`, Schema v2) | `Procedure[]` for `set({ procedures })`, as `near` gives, with the published geometry below |
+
+An imported leg also carries `geometry` (the published track, WGS84), `geomStatus`, course, turn, vertical angle and RNP. The maps draw an RF or AF leg along its published arc and a hold whose legs have a published distance as its racetrack (OpenFlightNav assumes 1 nm turns). Anything else is a straight line between fixes, as with `parseCifp`, whose legs have no geometry. A leg whose end the FAA does not fix (to an altitude, an intercept, a radial, or vectors) is never given a position: it goes to `Procedure.conditionalLegs` for the host, and the displays do not show it. That includes a heading leg that names a fix for reference only. A procedure turn or timed hold keeps its published fix but gets no track. **Guidance does not follow arcs:** `legReadout` gives the course and distance straight to the next fix, so on an arc DTK is the chord's and a host's cross-track must come from the host.
 
 Airways are the Victor and T routes (`LO`) and the jet and Q routes (`HI`), as AIM 5-3-4 splits them; colored, oceanic and helicopter routes are left out. An airway breaks where NASR marks a gap and where a point has no navaid or fix record (border points, DME and TACAN points, navaids out of service), so every point `near` returns on one is in `points`. The record keeps each point's type (VOR, NDB or fix), so a fix and a navaid sharing an id are told apart; where another point in `points` has an airway point's id, the airway's comes last, the one the map uses. Rows may come in any order. Distances are measured the short way across 180 degrees longitude.
 
@@ -374,7 +377,7 @@ npx serve .
 
 Needs Node 22 or newer.
 
-Development is paused after 0.2.0. Start from [RESUMING.md](RESUMING.md): the state at the pause, open owner decisions and the backlog.
+Open owner decisions and the backlog are in [RESUMING.md](RESUMING.md).
 
 ```sh
 npm install
@@ -438,12 +441,14 @@ gh api -X PUT repos/Tehcnological/webglass/branches/main/protection --input - <<
 EOF
 ```
 
+Add `?faa` for real FAA procedures (cycle 2613) in place of the made-up points: a menu of approaches, a departure and an arrival, and a box that flies the plan. `?skin=nxi` shows the NXi. The data is [`demo/faa-2613.json`](demo/faa-2613.json), written by [`scripts/faa-demo.py`](scripts/faa-demo.py). Not for navigation.
+
 ## Not ported
 
 - MFD pages that need data this package has no source for: weather, terrain, XM, stored flight plans, nearest airspaces.
 - AUX - UTILITY's flight data logger and typed scheduler times, the AUX - SYSTEM SETUP settings shown grey, Trip Planning's WPTS mode and ESA, GPS Status's sky view, signal bars, accuracy, RAIM and SBAS, and System Status's airframe, databases and ANN TEST.
-- DIRECT TO's VNAV fields; a hold's expect further clearance time and entry procedures, procedure holding legs (CIFP HF, HM, HA: the navdata has no hold course, turn or leg length).
-- Procedure header rows in the PFD flight plan windows (Classic and NXi), and so CLR on a header there (the MFD page has both; use the PAGE MENU's Remove option on the PFD); the NXi's selectable Enroute header; SID and STAR legs without a fix (heading, altitude and vector legs), as with approaches.
+- DIRECT TO's VNAV fields; a hold's expect further clearance time and entry procedures, procedure holding legs as legs of the plan (CIFP HF, HM, HA: `parseCifp` has no hold course, turn or leg length; an OpenFlightNav import draws those with a published distance on the maps only).
+- Procedure header rows in the PFD flight plan windows (Classic and NXi), and so CLR on a header there (the MFD page has both; use the PAGE MENU's Remove option on the PFD); the NXi's selectable Enroute header; SID and STAR legs without a fix (heading, altitude and vector legs), as with approaches; guidance along RF and AF arcs (the maps draw them, DTK and distance are straight to the fix).
 - The AIRWAY waypoint list; user waypoints' reference waypoint entry, comments and temporary waypoints (Waypoint Setup).
 - Synthetic vision, the arc HSI, DME HOLD and the GPS course-to-intercept diamond.
 - Planned for the NXi skin: synthetic vision (needs terrain data and a design pass first), and data for the boxes that show No Data now (approach channel, weather, flight data logger, GPS satellites).

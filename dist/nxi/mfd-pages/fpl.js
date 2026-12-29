@@ -146,7 +146,7 @@ export const FPL_PAGES = {
             let id, dtk = "", dis = "", alt = "", more = "", disUnit = "NM";
             if (p?.hold) {
                 ({ Leg: id, DTK: dtk, DIS: dis } = holdRow(p.hold, ""));
-                if (p.hold.distance == null)
+                if (!Number.isFinite(p.hold.distance))
                     disUnit = ""; // a timed hold's turns, not a distance
             }
             else {

@@ -243,7 +243,13 @@ export class GlassPfd {
         for (const [id, r] of Object.entries(CLIPS))
             this.p.clip(id, r);
         this.ladderWindow();
-        this.p.el("HDG")?.setAttribute("transform", `translate(0 ${-HDG_LIFT})`);
+        // The failure flag sits over the heading box, so it goes up with it. FG1000 starts its text at the box's left edge,
+        // for a narrower font: centered here.
+        for (const id of ["HDG", "NoHDG"])
+            this.p.el(id)?.setAttribute("transform", `translate(0 ${-HDG_LIFT})`);
+        const flag = this.p.el("NoHDG")?.querySelector("tspan");
+        flag?.setAttribute("x", "460");
+        flag?.style.setProperty("text-anchor", "middle");
         this.speedStrip(options.speedRanges ?? SPEEDS_172S, tag);
         // Color the whole ones drum at once when the six-second trend crosses VNE.
         for (const t of this.p.el("SpeedLint1").querySelectorAll("tspan"))

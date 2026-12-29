@@ -23,7 +23,7 @@ export function drawEis(eis, e) {
     eis.text("RPMDisplay", engineText(e.rpm, 0, "----"));
     eis.text("MBusVolts", engineText(e.volts, 1, "--.-"));
     eis.text("EBusVolts", engineText(e.volts, 1, "--.-")); // FG1000 shows the main bus on both
-    eis.text("EngineHours", Number.isFinite(e.engineHours) ? e.engineHours.toFixed(1).padStart(6, "0") : "----.-");
+    eis.text("EngineHours", Number.isFinite(e.engineHours) && e.engineHours >= 0 ? e.engineHours.toFixed(1).padStart(6, "0") : "----.-");
     for (const [name, k, min, max] of POINTERS) {
         pointer(eis, name, Number.isFinite(e[k]));
         if (Number.isFinite(e[k]))
