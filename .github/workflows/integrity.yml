@@ -113,8 +113,12 @@ jobs:
           node "$TOOL" snapshot --root cand --policy "$POLICY" --out reports/cand.json || { echo "result=error" >> "$GITHUB_OUTPUT"; exit 0; }
           # Test names come from the candidate: stop workflow-command parsing while printing them (round 2, L1).
           STOP=$(openssl rand -hex 16); echo "::stop-commands::$STOP"
+          # Runners start this shell with -e: without the pause, exit 3 (violations) ends the step before the approval is read.
+          set +e
           node "$TOOL" check --base reports/base.json --cand reports/cand.json --report reports/integrity.json | tee reports/integrity.txt
-          code=${PIPESTATUS[0]}; echo "::$STOP::"
+          code=${PIPESTATUS[0]}
+          set -e
+          echo "::$STOP::"
           case "$code" in
             0) echo "result=clean" >> "$GITHUB_OUTPUT" ;;
             3) echo "result=violations" >> "$GITHUB_OUTPUT" ;;
