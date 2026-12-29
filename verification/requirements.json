@@ -1271,17 +1271,17 @@
    "id": "AHRS-001",
    "profile": "both",
    "area": "ahrs",
-   "description": "At power-up attitude and heading are flagged while the AHRS aligns for `startup` seconds (default AHRS_ALIGN_S 45, within the LMM's 40 to 60 s; 0 skips it): no horizon, FG1000's red X with 'AHRS ALIGN: Keep Wings Level' in yellow in a black box, and the heading box flagged; `aligning` is true and onChange reports { aligning: false } once at the end.",
+   "description": "At power-up attitude and heading are flagged while the AHRS aligns for `startup` seconds (default 0, already aligned as in flight; AHRS_ALIGN_S, 20, for a power-up): no horizon, FG1000's red X with 'AHRS ALIGN: Keep Wings Level' in yellow in a black box, and the heading box flagged; `aligning` is true and onChange reports { aligning: false } once at the end.",
    "source": {
     "kind": "garmin-classic",
-    "ref": "Nav III Line Maintenance Manual, start-up, no page cited"
+    "ref": "Nav III Line Maintenance Manual, 190-00352-00 Rev. L, 4.1.3 GDU Testing, p.130"
    },
    "status": "specified",
    "evidence": "requirement",
    "criticality": "critical",
    "checks": [
     "test/pfd-controller.test.mjs::start-up: attitude and heading invalid until the AHRS aligns, reported once",
-    "test/startup.test.mjs::the AHRS aligns for 40 to 60 s by default, the ADC for a few",
+    "test/startup.test.mjs::at power-up the AHRS aligns in 10 to 30 s once the screen is up (owner decision), after the ADC",
     "test/startup.test.mjs::0 skips the start-up; stop cancels it"
    ],
    "implementation": [
@@ -1291,7 +1291,7 @@
    ],
    "exceptions": [
     "The alignment box and wording placement are this package's own; FG1000 starts valid.",
-    "45 s default is a choice inside the LMM range."
+    "20 s is an owner decision (2026-12-29): the LMM's 40 to 60 s run from PFD power-up and include the screen's own boot, which is not shown."
    ]
   },
   {

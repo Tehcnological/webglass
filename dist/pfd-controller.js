@@ -21,8 +21,9 @@ import { uaIgnores, unusualAttitude } from "./unusual-attitude.js";
 import { EngineCalc } from "./eis.js";
 import { CLASSIC } from "./profiles/classic.js";
 import { clamp, deg3, later, mod } from "./page.js";
-/** How long the AHRS aligns at power-up, seconds (Line Maintenance Manual: 40 to 60 s). */
-export const AHRS_ALIGN_S = 45;
+/** How long the AHRS aligns at power-up, seconds, once the screen is up: an owner decision from the aircraft. The Line
+ * Maintenance Manual's 40 to 60 s (p.130) runs from PFD power-up, so it includes the screen's own boot, not shown here. */
+export const AHRS_ALIGN_S = 20;
 /** How long air data is invalid at power-up, seconds. Assumed: the manuals give the AHRS's time only, and the ADC is
  * ready well before it. */
 export const ADC_START_S = 5;
@@ -147,7 +148,7 @@ export class PfdController {
             this.stopStartup = this.startup.subscribe(changed);
         }
         else {
-            this.startup = new Startup(host.startup ?? AHRS_ALIGN_S, changed, this.later);
+            this.startup = new Startup(host.startup ?? 0, changed, this.later);
             this.stopStartup = () => this.startup.stop();
         }
     }
