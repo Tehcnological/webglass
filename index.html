@@ -307,8 +307,8 @@
       f.elements.range.value = ac.range;
       update();
     };
-    // A point moved along the plan as the maps draw it, on its present ground speed: no wind, no turn radius. Past the
-    // last fix, or suspended at the MAP or a hold, it keeps going straight; SUSP on the PFD goes on to the missed approach.
+    // A point moved along the plan as the maps draw it, on its present ground speed: no wind, no turn radius. It
+    // stops at the last fix. Suspended at the MAP or a hold, or in OBS, it keeps going straight; SUSP on the PFD goes on to the missed approach.
     let path = null, key = "", at = 0;
     const step = (now) => {
       requestAnimationFrame(step);
@@ -332,6 +332,7 @@
       if (nm > 0) {
         const next = sequencePatch({ ...plan, obs: indications.obs }), h = ((ac.heading + plan.magVar) * Math.PI) / 180;
         if (next) share(next);
+        else if (plan.activeLeg === plan.route.length - 1) el("flying").checked = false;
         else Object.assign(plan, { lat: plan.lat + (nm * Math.cos(h)) / 60, lon: plan.lon + (nm * Math.sin(h)) / 60 / cos });
       }
       syncForm();
