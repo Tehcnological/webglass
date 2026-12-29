@@ -2,7 +2,26 @@
 
 Notable changes. The package is installed from GitHub, so a version here is the `version` in `package.json`, not an npm release.
 
-## Unreleased
+## 0.3.0 (2026-12-29)
+
+Simulation and training only, not for navigation or flight use. Install it as `github:Tehcnological/webglass#v0.3.0`.
+
+**Upgrading from 0.2.0:**
+
+- A host that wants the power-up alignment passes `startup: AHRS_ALIGN_S`. The displays no longer show it by default.
+- Regenerate a `cifp.json` built with 0.2.0 to gain the legs `parseCifp` used to drop.
+
+Known limitations:
+
+- **Curved legs are drawn, not flown.** DTK and distance point straight at the next fix, so they do not match the arc on the map.
+- **Legs with no published track** (headings, vectors, climbs to an altitude) have no path of their own. The map joins the fixes on either side with a plain solid line.
+- **Fidelity backlog.** The 82 unresolved and 10 disputed findings of 0.2.0 stand, with the same wrong values listed there. The NXi engine strip is unchanged. The full list is in `verification/findings/RECONCILIATION.md`.
+- **Mutation testing is deferred, not passed.** The last complete measurement is still Round 2: 48.14% overall and 48.52% critical, against objectives of 90% and 95%.
+- **Integrity check:** it runs on the owner's approval comment and on every push to main, but fails to start by itself on a pull request. The cause is not known.
+- **Dev dependency advisories:** Dependabot reports moderate advisories in development tooling only. The package has no runtime dependencies.
+- **Not ported:** see README.
+
+Changes:
 
 - **The displays start already aligned.** `startup` defaults to 0: AHRS ALIGN shows only when a host asks for a power-up (`startup: AHRS_ALIGN_S`). It defaulted to 45 seconds, which put a red X on an aircraft in flight. `AHRS_ALIGN_S` is 20 seconds, not 45. `Cockpit.vue` and `KitDemo.vue` follow. The demo starts in flight and has a Power up from cold button.
 - **OpenFlightNav Schema v2 procedures.** `importOpenFlightNavProcedures` (`webglass/navdata`) turns an OpenFlightNav bundle into `Procedure`s. The maps on both skins draw its RF and AF legs along their published arcs, and its distance-coded holds, on the flight plan and in PROC and WPT previews. They were straight lines. Guidance is unchanged: DTK and distance are straight to the fix. Checked against `parseCifp` on the whole of cycle 2613: 14,262 procedures, every fix, position, path type, altitude, window and role the same.

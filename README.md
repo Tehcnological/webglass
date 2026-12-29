@@ -37,7 +37,7 @@ npm install github:Tehcnological/webglass#<commit>
 
 To update, run the same command with the new commit.
 
-Releases are tagged: `#v0.2.0` installs 0.2.0. See [CHANGELOG.md](CHANGELOG.md) for each release's notes and known limitations.
+Releases are tagged: `#v0.3.0` installs 0.3.0. See [CHANGELOG.md](CHANGELOG.md) for each release's notes and known limitations.
 
 | Import | What it is |
 | --- | --- |

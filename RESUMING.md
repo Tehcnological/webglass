@@ -1,6 +1,6 @@
 # Resuming WebGlass
 
-Development paused on 2026-12-17, after release 0.2.0, and resumed on 2026-12-29 with a reconciliation (below). This page is the starting point for picking work up: what state everything is in, what is waiting on the owner, and what to do first.
+Development paused on 2026-12-17, after release 0.2.0, and resumed on 2026-12-29 with a reconciliation (below) and release 0.3.0. This page is the starting point for picking work up: what state everything is in, what is waiting on the owner, and what to do first.
 
 ## State at the pause
 
@@ -38,10 +38,10 @@ Development paused on 2026-12-17, after release 0.2.0, and resumed on 2026-12-29
 
 1. **Wrong-value findings** (CHANGELOG 0.2.0, "Known limitations"): MAP-F1, SEM-E1, SEM-E11, SEM-AUX-F1, SEM-AUX-F2, SEM-AUX-F24, MAP-F4 to F11 and F14.
 2. **The other unresolved findings** in `RECONCILIATION.md`, mostly formats and presentation.
-3. The three minor items from the 0.2.0 release review are fixed (CHANGELOG, Unreleased).
+3. The three minor items from the 0.2.0 release review are fixed (CHANGELOG 0.3.0).
 4. **Open verification items:** at 85172f3, the waivers of six findings never fired, and the cause is not established: SEM-AUX-F9, FPL-F14, FPL-F16 and MAP-F5 (still open), and SEM-AUX-F25 and F26 (since fixed). Two more have a confirmed cause: their check was never called. See `RECONCILIATION.md`, "Dormant".
 5. **Dev dependency advisories:** six moderate Dependabot alerts, all in development tooling (glob, minimatch, qs, via Stryker and Playwright). `npm audit --omit=dev` finds none.
-6. **CI:** allow `pull_request_target` in the repository's Actions policy so `verification/integrity` can judge pull requests. It fails at startup until then. Owner setting.
+6. **CI:** `verification/integrity` fails at startup on `pull_request_target`, cause unknown (the Actions policy allows all actions). It does run on the owner's `/approve-verification` comment and on pushes to main.
 7. **Tooling:** `qualify.mjs --report` writes `report.findings` before computing it, so the field is always empty. Read `unresolved[].findings` until that is fixed.
 
 ## Mutation campaign (deferred)
