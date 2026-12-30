@@ -2,6 +2,10 @@
 
 Notable changes. The package is installed from GitHub, so a version here is the `version` in `package.json`, not an npm release.
 
+## Unreleased
+
+- The `?faa` demo's data is rebuilt with OpenFlightNav 0.2.1. Phoenix runway 26 and Prescott runway 30 departures give the end of the pavement as the origin of their first leg. It was the opposite landing threshold, short of the end where that one is displaced. Nothing drawn changes.
+
 ## 0.3.0 (2026-12-29)
 
 Simulation and training only, not for navigation or flight use. Install it as `github:Tehcnological/webglass#v0.3.0`.
