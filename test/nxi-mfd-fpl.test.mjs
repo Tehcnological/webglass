@@ -50,8 +50,9 @@ test("waypoint entry previews and inserts the selected occurrence, before the hi
   assert.equal(v.sub.sel, 1);
   assert.equal(v.point.lat, 36);
   // The window's Location reads the selected fix's position, not the database's W001 (33.01).
+  // kit.ts:t() XML-escapes "'" to "&#39;" by default, which renders identically in SVG/HTML DOM.
   const svg = FPL_WINDOWS.WaypointEntry(m, m.current);
-  assert.match(svg, />N 36°00\.00'</);
+  assert.match(svg, />N 36°00\.00&#39;</);
   key("ENT");
   assert.equal(m.state.route[0].lat, 36);
   assert.equal(m.state.route[0].approach, undefined);

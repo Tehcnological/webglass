@@ -4,10 +4,25 @@ export declare const LGRAY = "#b0b0b0", NEAR_WHITE = "#f0f0f0", FRAME_GRAY = "#9
 /** The MFD's own grays: labels, unusable options, window fill, value white, window border, button and rule edge; amber. */
 export declare const TITLE_GRAY = "#b7b7b7", OFF_GRAY = "#464646", MFD_PANEL = "#323232", VAL_WHITE = "#f5f5f5", WIN_GRAY = "#969696", EDGE_GRAY = "#989fae", AMBER = "#ffdc24";
 type N = number | string;
+/** Escape XML/HTML special characters (`&`, `<`, `>`, `"`, `'`) for safe SVG text and attribute interpolation. */
+export declare const esc: (s: N) => string;
+declare const RAW_SVG: unique symbol;
+/** Trusted internal SVG text markup (e.g. `<tspan>` runs produced by `blanks()`). Plain strings are always escaped. */
+export interface RawText {
+    readonly [RAW_SVG]: string;
+    toString(): string;
+}
+export type TextContent = N | RawText;
+/** Explicit opt-in wrapper for trusted internal SVG `<tspan>` markup. Never pass untrusted input. */
+export declare const rawText: (svg: string) => RawText;
+export declare const safeColor: (c: unknown, fallback?: string) => string;
+export declare const safeAnchor: (a: unknown) => string;
+export declare const safeCls: (c: unknown) => string;
+export declare const safeNum: (v: unknown, fallback?: number) => number;
 /** Every gradient, pattern and clip path the skin references, as one <defs>. */
 export declare const DEFS: string;
-/** Text element; cls "dg" picks the semi-bold digit face. */
-export declare const t: (x: N, y: N, s: N, size: N, fill?: string, anchor?: string, cls?: string) => string;
+/** Text element; cls "dg" picks the semi-bold digit face. Escapes `s` by default unless passed trusted `RawText`. */
+export declare const t: (x: N, y: N, s: TextContent, size: N, fill?: string, anchor?: string, cls?: string) => string;
 /** A named group. */
 export declare const g: (id: string, body: string) => string;
 /** 4-unit etched groove divider. */
@@ -28,12 +43,12 @@ export declare const notchL: (x: number, y: number, w: number, h: number) => str
 export declare const notchR: (x: number, cy: number, w: number, h: number, nh: number, depth: number, flat?: number) => string;
 /** Thin vertical divider. */
 export declare const vline: (x: number, y1: number, y2: number, w?: number) => string;
-/** Value with a smaller unit suffix in one <text>, e.g. 700FPM. */
-export declare const valUnit: (x: N, y: N, v: N, vs: N, u: N, us: N, fill?: string, anchor?: string, cls?: string) => string;
+/** Value with a smaller unit suffix in one <text>, e.g. 700FPM. Escapes `v` and `u` by default unless passed trusted `RawText`. */
+export declare const valUnit: (x: N, y: N, v: TextContent, vs: N, u: TextContent, us: N, fill?: string, anchor?: string, cls?: string) => string;
 /** Zero-padded three-digit heading or course with a degree sign (360 for north). */
 export declare const deg3: (a: number) => string;
-/** Blank placeholders: each run of underscores spaced out, so "_____" reads as five blanks, not one line. */
-export declare const blanks: (s: N) => string;
+/** Blank placeholders: escapes `s` first, then spaces out each run of underscores as trusted `RawText`. */
+export declare const blanks: (s: N) => RawText;
 /** Rough text width for Saira Semi Condensed. shortcut: no font metrics; widen boxes by hand where a label clips. */
 export declare const textW: (s: N, size: number) => number;
 /** Measured text width in Saira Semi Condensed (tags and entities stripped), for boxes that fit their text closely. */
@@ -142,11 +157,11 @@ export declare const groupBox: ({ x, y, w, h, title, body, size }: {
     body?: string;
     size?: number;
 }) => string;
-/** A group box's title on its top border, at the box's top left (x, y). */
-export declare const boxTitle: (x: number, y: number, title: string, size?: number) => string;
+/** A group box's title on its top border, at the box's top left (x, y). Escapes `title` by default. */
+export declare const boxTitle: (x: number, y: number, title: TextContent, size?: number) => string;
 export interface Cell {
     x: number;
-    text: N;
+    text: TextContent;
     size?: number;
     fill?: string;
     anchor?: string;
@@ -167,9 +182,9 @@ export declare const listRow: ({ x, y, w, h, cells, cursor, magenta, divider }: 
     divider?: boolean;
 }) => string;
 /** Text under the cursor: a solid cyan box over the text, black text. */
-export declare const hiText: (x: number, y: number, s: N, size: number, anchor?: string, w?: number, fill?: string) => string;
+export declare const hiText: (x: number, y: number, s: TextContent, size: number, anchor?: string, w?: number, fill?: string) => string;
 /** Arrow selector: cyan value with a small triangle each side, green when it can step that way, panel gray when not. */
-export declare const arrowSel: (x: number, y: number, s: N, size: number, { left, right, cursor, anchor, w }?: {
+export declare const arrowSel: (x: number, y: number, s: TextContent, size: number, { left, right, cursor, anchor, w }?: {
     left?: boolean | undefined;
     right?: boolean | undefined;
     cursor?: boolean | undefined;
@@ -198,7 +213,7 @@ export declare const mapVortac: (x: number, y: number, r?: number) => string;
 /** Intersection: a small cyan triangle. */
 export declare const mapFix: (x: number, y: number) => string;
 /** Waypoint label not in the flight plan: white with a thick black halo, centered above. */
-export declare const mapLabel: (x: number, y: number, s: string, size?: number, up?: number) => string;
+export declare const mapLabel: (x: number, y: number, s: TextContent, size?: number, up?: number) => string;
 /** Flight plan waypoint label, box bottom left at (x, y), padding 1: black on white, or magenta on black for the active waypoint. */
 export declare const fplLabel: (x: number, y: number, s: string, active?: boolean, size?: number) => string;
 /**
@@ -207,7 +222,7 @@ export declare const fplLabel: (x: number, y: number, s: string, active?: boolea
  */
 export declare const mapAircraft: (x: number, y: number, rot?: number, nose?: boolean) => string;
 /** Map indicator box (orientation, range), top left at (x, y): black, 1-unit near-white border, corners 5, cyan bold text, unit smaller. */
-export declare const mapBox: (x: number, y: number, s: N, unit?: string, size?: number) => string;
+export declare const mapBox: (x: number, y: number, s: TextContent, unit?: TextContent, size?: number) => string;
 /**
  * North arrow (mini compass) in an s square centered on (x, y): a shaded arrowhead with a notched base, turned to north by
  * rot; the black N stays upright in the middle.

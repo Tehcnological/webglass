@@ -2,7 +2,7 @@
 // map settings, from the G1000 NXi Pilot's Guide (190-03296-00, sections 1, 3 and 5). This package's own art. The pages
 // draw into the area right of the engine strip (x 150 to 1024, y 55 to 733). DOM-free.
 import {
-  W, CYAN, MAG, GREEN, TITLE_GRAY, OFF_GRAY, VAL_WHITE, WIN_GRAY, YELLOW, RED, LGRAY, NEAR_WHITE, FRAME_GRAY, LINE_GRAY, PANEL_GRAY, DIS_GRAY, t, g, pol, ray, sector,
+  W, CYAN, MAG, GREEN, TITLE_GRAY, OFF_GRAY, VAL_WHITE, WIN_GRAY, YELLOW, RED, LGRAY, NEAR_WHITE, FRAME_GRAY, LINE_GRAY, PANEL_GRAY, DIS_GRAY, t, g, esc, safeColor, safeNum, pol, ray, sector,
   groupBox, mfdWindow, fontW, softkeyBar, navBar, comBar, scrollBar, type SoftkeyDraw, type NavBarDraw, type ComBarDraw,
 } from "./kit.js";
 import type { Engine } from "../mfd-controller.js";
@@ -58,10 +58,10 @@ export const DIAL_H = 119, BAR_H = 45, ROW_H = 24;
  */
 export const dial = (x: number, y: number, gg: Gauge, value: number) => {
   const cx = x + 67, cy = y + 67, R = 63, ang = (v: number) => -105 + frac(gg, v) * 210;
-  return gg.bands.map(([f, to, c]) => `<path d="${sector(cx, cy, 56, 61, ang(f), ang(to))}" fill="${c}"/>`).join("") +
+  return gg.bands.map(([f, to, c]) => `<path d="${sector(cx, cy, 56, 61, ang(f), ang(to))}" fill="${safeColor(c)}"/>`).join("") +
     `<path d="M${pol(cx, cy, R, -105)}A${R} ${R} 0 1 1 ${pol(cx, cy, R, 105)}" fill="none" stroke="#ffffff"/>` +
     `<path d="${[gg.min, ...(gg.ticks ?? []), gg.max].map((v) => ray(cx, cy, 53, R, ang(v))).join("")}" stroke="#ffffff"/>` +
-    (gg.limits ?? []).map(([v, c]) => `<path d="${ray(cx, cy, R - 15, R, ang(v))}" stroke="${c}" stroke-width="2"/>`).join("") +
+    (gg.limits ?? []).map(([v, c]) => `<path d="${ray(cx, cy, R - 15, R, ang(v))}" stroke="${safeColor(c)}" stroke-width="2"/>`).join("") +
     `<path d="M${cx - 7} ${cy}A7 7 0 0 1 ${cx + 7} ${cy}Z" fill="#1e1e1e"/>` +
     (ok(value) ? `<path d="M-1 -6V-44L-5 -50L0 -61L5 -50L1 -44V-6Z" transform="translate(${cx} ${cy}) rotate(${ang(value).toFixed(1)})" fill="#ffffff" stroke="#000000" stroke-width=".5"/>` : "") +
     // The title and unit over the needle on a black halo, so a needle pointing up does not cross them out.
@@ -69,15 +69,15 @@ export const dial = (x: number, y: number, gg: Gauge, value: number) => {
     t(x + 6, y + 103, gg.min, 12) + t(x + 112, y + 103, gg.max, 12) + t(x + 70, y + 105, fmt(gg, value), 30, ink(value, gg.bands), "middle");
 };
 const halo = (x: number, y: number, s: string, size: number) =>
-  `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" style="fill:#ffffff;stroke:#000000;stroke-width:3;paint-order:stroke">${s}</text>`;
+  `<text x="${safeNum(x)}" y="${safeNum(y)}" font-size="${safeNum(size)}" text-anchor="middle" style="fill:#ffffff;stroke:#000000;stroke-width:3;paint-order:stroke">${esc(s)}</text>`;
 /** Horizontal bar gauge, 142 wide and 40 tall: title and value above, bands, a house-shaped pointer. */
 export const bar = (x: number, y: number, gg: Gauge, value: number, w = 142) => {
   const L = x + 11, R = x + w - 8, ay = y + 35, px = (v: number) => L + frac(gg, v) * (R - L), p = +px(value).toFixed(1);
   return t(L, y + 15, gg.title ?? "", 15) + t(R, y + 15, fmt(gg, value), 15, ink(value, gg.bands), "end") +
-    gg.bands.map(([f, to, c]) => `<rect x="${px(f) + (f === gg.min ? 1 : 0)}" y="${y + 27}" width="${px(to) - px(f) - (f === gg.min ? 1 : 0) - (to === gg.max ? 1 : 0)}" height="6" fill="${c}"/>`).join("") +
+    gg.bands.map(([f, to, c]) => `<rect x="${px(f) + (f === gg.min ? 1 : 0)}" y="${y + 27}" width="${px(to) - px(f) - (f === gg.min ? 1 : 0) - (to === gg.max ? 1 : 0)}" height="6" fill="${safeColor(c)}"/>`).join("") +
     `<path d="M${L} ${ay - 1.5}H${R}" stroke="${LGRAY}" stroke-width=".5"/><path d="M${L} ${ay}H${R}M${L} ${y + 19}V${ay}M${R} ${y + 19}V${ay}" stroke="#ffffff" stroke-width="1.2"/>` +
     (gg.ticks ?? []).map((v) => `<path d="M${px(v)} ${y + 24}V${ay}" stroke="#ffffff"/>`).join("") +
-    (gg.limits ?? []).map(([v, c]) => `<path d="M${px(v)} ${ay - 15}V${ay}" stroke="${c}" stroke-width="2"/>`).join("") +
+    (gg.limits ?? []).map(([v, c]) => `<path d="M${px(v)} ${ay - 15}V${ay}" stroke="${safeColor(c)}" stroke-width="2"/>`).join("") +
     (ok(value) ? `<path d="M${p - 5} ${y + 21}H${p + 5}V${y + 30}L${p} ${ay}L${p - 5} ${y + 30}Z" fill="#ffffff" stroke="#000000" stroke-width=".5"/>` : "");
 };
 /** Text gauge row, top at y: label left, value right, both 16, 5 in from each side. */
@@ -89,7 +89,7 @@ export const textRow = (x: number, y: number, label: string, value: string, ink 
  */
 export const fuelQty = (x: number, y: number, [l, r]: [number, number], gg = GAUGES_172S.fuel) => {
   const vy = (v: number) => +(85 - frac(gg, v) * 80).toFixed(1);
-  let m = gg.bands.map(([f, to, c]) => `<rect x="40" y="${vy(to)}" width="4" height="${+(vy(f) - vy(to)).toFixed(1)}" fill="${c}"/><rect x="104" y="${vy(to)}" width="4" height="${+(vy(f) - vy(to)).toFixed(1)}" fill="${c}"/>`).join("");
+  let m = gg.bands.map(([f, to, c]) => `<rect x="40" y="${vy(to)}" width="4" height="${+(vy(f) - vy(to)).toFixed(1)}" fill="${safeColor(c)}"/><rect x="104" y="${vy(to)}" width="4" height="${+(vy(f) - vy(to)).toFixed(1)}" fill="${safeColor(c)}"/>`).join("");
   m += `<path d="M39 5V85M109 5V85M35 5H43M35 85H43M105 5H113M105 85H113${[gg.min, ...(gg.ticks ?? []), gg.max].map((v) => `M30 ${vy(v)}H39M109 ${vy(v)}H118`).join("")}" stroke="#ffffff"/>`;
   m += t(74, 9, gg.max, 12, "#ffffff", "middle");
   m += (ok(l) ? `<path d="M12 ${vy(l)}H34L22 ${vy(l) + 10}V86H12Z" fill="url(#nxi-metal-l)"/>` : "") + (ok(r) ? `<path d="M130 ${vy(r)}H108L120 ${vy(r) + 10}V86H130Z" fill="url(#nxi-metal-r)"/>` : "");
@@ -240,8 +240,8 @@ export const dataBar = (fields: [string, string, string?][], title: string, barW
   return g("data-bar",
     `<path d="M${x0} 0V45A10 10 0 0 0 ${x0 + 10} 55H${x1 - 10}A10 10 0 0 0 ${x1} 45V0Z" fill="url(#nxi-bar)"/>` +
     `<path d="M${x0} 0V45A10 10 0 0 0 ${x0 + 10} 55H${x1 - 10}A10 10 0 0 0 ${x1} 45V0" fill="none" stroke="#808080"/>` +
-    fields.map(([label, v, unit], i) => `<text x="${(x0 + 3 + i * fw).toFixed(1)}" y="21"><tspan font-size="15" style="fill:${TITLE_GRAY}">${label}</tspan>` +
-      `<tspan dx="7.5" font-size="20" style="fill:${MAG}">${v}</tspan>${unit ? `<tspan font-size="14" style="fill:${MAG}">${unit}</tspan>` : ""}</text>`).join("") +
+    fields.map(([label, v, unit], i) => `<text x="${(x0 + 3 + i * fw).toFixed(1)}" y="21"><tspan font-size="15" style="fill:${TITLE_GRAY}">${esc(label)}</tspan>` +
+      `<tspan dx="7.5" font-size="20" style="fill:${MAG}">${esc(v)}</tspan>${unit ? `<tspan font-size="14" style="fill:${MAG}">${esc(unit)}</tspan>` : ""}</text>`).join("") +
     t(512, 49, title, 20, CYAN, "middle"));
 };
 

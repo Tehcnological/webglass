@@ -3,10 +3,9 @@
 // them (190-03296-00, section 5). This package's own art. Returns markup in screen coordinates; DOM-free.
 import { AIRSPACE_DECLUTTER, mapPlan, mapUp, orientationLabel, symbolPoints, trackPath, trackVectorEnd } from "../map.js";
 import { behindMap, holdTrack, isHold, legLine, lonLat, sameFix, wrapLon } from "../nav.js";
-import { CYAN, MAG, pol, ray, mapAircraft, mapBox, northArrow, fplLabel, fontW } from "./kit.js";
+import { CYAN, MAG, esc, safeAnchor, safeNum, pol, ray, mapAircraft, mapBox, northArrow, fplLabel, fontW } from "./kit.js";
 const NM_PER_DEG = 60;
 const BLUE_APT = "#70a0f0", NDB_INK = "#d050d0", ORANGE = "#f08020", AIRSPACE_BLUE = "#3080f0", AIRSPACE_MAROON = "#500040";
-const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 /**
  * A map not north up puts the aircraft (the map's center) 67% of the way down and draws the range at 34% of the height,
  * so the scale changes with the orientation.
@@ -14,7 +13,7 @@ const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 export function oriented(m, s) {
     return !s.orientation || s.orientation === "NORTH UP" ? m : { ...m, cy: +(m.y + m.h * 0.67).toFixed(1), px: +(m.h * 0.34).toFixed(1) };
 }
-const haloText = (x, y, s, size, bold = false, anchor = "middle") => `<text x="${x}" y="${y}" font-size="${size}"${bold ? ` font-weight="bold"` : ""} text-anchor="${anchor}" style="fill:#ffffff;stroke:#000000;stroke-width:6;paint-order:stroke">${s}</text>`;
+const haloText = (x, y, s, size, bold = false, anchor = "middle") => `<text x="${safeNum(x)}" y="${safeNum(y)}" font-size="${safeNum(size)}"${bold ? ` font-weight="bold"` : ""} text-anchor="${safeAnchor(anchor)}" style="fill:#ffffff;stroke:#000000;stroke-width:6;paint-order:stroke">${esc(s)}</text>`;
 /**
  * Heading or track up (Pilot's Guide p.157): a compass arc 120 degrees wide over the aircraft at the range, ticks inward
  * every 10 degrees (longer every 30), the end ticks outward, three-digit bearings every 30 inside the arc, a lubber at
@@ -182,7 +181,7 @@ export function drawNxiMap(s, m, declutter = 0) {
             const x0 = anchor === "middle" ? lx - w / 2 : anchor === "end" ? lx - w : lx, b = [x0, by - size * 0.75, x0 + w, by];
             if (inside(b) && !hit(b, p)) {
                 placed.push(b);
-                labels += haloText(lx, by, esc(p.id), size, false, anchor);
+                labels += haloText(lx, by, p.id, size, false, anchor);
                 break;
             }
         }

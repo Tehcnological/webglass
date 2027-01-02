@@ -301,7 +301,7 @@ function paintMap(g, drawing) {
     else
         lastDrawing.delete(g);
 }
-const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 // A label centered above the symbol, black on a white box (FG1000 VOR/NDB/FIX styles: text_offset [0, -12], center-bottom).
 const boxLabel = (id, size) => `<text data-box="" y="-12" text-anchor="middle" font-family="'Liberation Sans',Arial,sans-serif" font-size="${size}" fill="#000">${esc(id)}</text>`;
 // One drawing per map layer, centered on the point, in screen pixels (each symbol's scale_factor applied).

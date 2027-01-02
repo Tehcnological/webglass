@@ -10,6 +10,34 @@ export const TITLE_GRAY = "#b7b7b7", OFF_GRAY = "#464646", MFD_PANEL = "#323232"
 
 type N = number | string;
 
+/** Escape XML/HTML special characters (`&`, `<`, `>`, `"`, `'`) for safe SVG text and attribute interpolation. */
+export const esc = (s: N) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const RAW_SVG = Symbol("nxi-raw-svg");
+/** Trusted internal SVG text markup (e.g. `<tspan>` runs produced by `blanks()`). Plain strings are always escaped. */
+export interface RawText { readonly [RAW_SVG]: string; toString(): string }
+export type TextContent = N | RawText;
+/** Explicit opt-in wrapper for trusted internal SVG `<tspan>` markup. Never pass untrusted input. */
+export const rawText = (svg: string): RawText => ({ [RAW_SVG]: svg, toString: () => svg });
+const isRaw = (s: TextContent): s is RawText => typeof s === "object" && s !== null && RAW_SVG in s;
+const escText = (s: TextContent) => (isRaw(s) ? s[RAW_SVG] : esc(s));
+
+const SAFE_COLOR = /^(?:#[0-9a-fA-F]{3,8}|url\(#[A-Za-z0-9_-]+\)|none|[a-zA-Z]{3,20}|rgb\(\s*\d+(?:\.\d+)?\s*,\s*\d+(?:\.\d+)?\s*,\s*\d+(?:\.\d+)?\s*\))$/;
+export const safeColor = (c: unknown, fallback = "#ffffff") =>
+  typeof c === "string" && SAFE_COLOR.test(c.trim()) ? c.trim() : fallback;
+const ANCHORS = new Set(["start", "middle", "end"]);
+export const safeAnchor = (a: unknown) => (typeof a === "string" && ANCHORS.has(a) ? a : "start");
+const SAFE_CLS = /^[A-Za-z0-9_-]+(?:\s+[A-Za-z0-9_-]+)*$/;
+export const safeCls = (c: unknown) => (typeof c === "string" && SAFE_CLS.test(c.trim()) ? c.trim() : "");
+export const safeNum = (v: unknown, fallback = 0) => {
+  if (typeof v === "number") return Number.isFinite(v) ? v : fallback;
+  if (typeof v === "string" && v.trim() !== "") {
+    const n = Number(v);
+    if (Number.isFinite(n)) return n;
+  }
+  return fallback;
+};
+
 /** Every gradient, pattern and clip path the skin references, as one <defs>. */
 export const DEFS = [
   `<linearGradient id="nxi-sky" x2="0" y2="1"><stop offset="0" stop-color="#0030e0"/><stop offset=".95" stop-color="#0030e0"/><stop offset="1" stop-color="#2050e0"/></linearGradient>`,
@@ -42,11 +70,13 @@ export const DEFS = [
   `<clipPath id="nxi-clip-alt-tape"><rect x="703.5" y="115" width="105" height="339"/></clipPath>`,
 ].join("");
 
-/** Text element; cls "dg" picks the semi-bold digit face. */
-export const t = (x: N, y: N, s: N, size: N, fill = "#ffffff", anchor = "start", cls = "") =>
-  `<text x="${x}" y="${y}" font-size="${size}" style="fill:${fill}" text-anchor="${anchor}"${cls ? ` class="${cls}"` : ""}>${s}</text>`;
+/** Text element; cls "dg" picks the semi-bold digit face. Escapes `s` by default unless passed trusted `RawText`. */
+export const t = (x: N, y: N, s: TextContent, size: N, fill = "#ffffff", anchor = "start", cls = "") => {
+  const safeClass = safeCls(cls);
+  return `<text x="${safeNum(x)}" y="${safeNum(y)}" font-size="${safeNum(size)}" style="fill:${safeColor(fill)}" text-anchor="${safeAnchor(anchor)}"${safeClass ? ` class="${safeClass}"` : ""}>${escText(s)}</text>`;
+};
 /** A named group. */
-export const g = (id: string, body: string) => `<g data-nxi="${id}">${body}</g>`;
+export const g = (id: string, body: string) => `<g data-nxi="${esc(id)}">${body}</g>`;
 /** 4-unit etched groove divider. */
 export const groove = (x1: number, y1: number, x2: number, y2: number) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#080808" stroke-opacity=".7" stroke-width="4"/>`;
 /** Double-headed swap arrow, about 22 x 16, centered on (cx, cy). */
@@ -68,13 +98,15 @@ export const notchR = (x: number, cy: number, w: number, h: number, nh: number, 
   `M${x} ${cy - h / 2}H${x + w}V${cy - nh / 2}L${x + w - depth} ${cy - flat / 2}${flat ? `V${cy + flat / 2}` : ""}L${x + w} ${cy + nh / 2}V${cy + h / 2}H${x}Z`;
 /** Thin vertical divider. */
 export const vline = (x: number, y1: number, y2: number, w = 1) => `<path d="M${x} ${y1}V${y2}" stroke="#808080" stroke-width="${w}"/>`;
-/** Value with a smaller unit suffix in one <text>, e.g. 700FPM. */
-export const valUnit = (x: N, y: N, v: N, vs: N, u: N, us: N, fill = "#ffffff", anchor = "end", cls = "") =>
-  `<text x="${x}" y="${y}" text-anchor="${anchor}"${cls ? ` class="${cls}"` : ""}${fill === "#ffffff" ? "" : ` style="fill:${fill}"`}><tspan font-size="${vs}">${v}</tspan><tspan font-size="${us}">${u}</tspan></text>`;
+/** Value with a smaller unit suffix in one <text>, e.g. 700FPM. Escapes `v` and `u` by default unless passed trusted `RawText`. */
+export const valUnit = (x: N, y: N, v: TextContent, vs: N, u: TextContent, us: N, fill = "#ffffff", anchor = "end", cls = "") => {
+  const safeFill = safeColor(fill), safeClass = safeCls(cls);
+  return `<text x="${safeNum(x)}" y="${safeNum(y)}" text-anchor="${safeAnchor(anchor)}"${safeClass ? ` class="${safeClass}"` : ""}${safeFill === "#ffffff" ? "" : ` style="fill:${safeFill}"`}><tspan font-size="${safeNum(vs)}">${escText(v)}</tspan><tspan font-size="${safeNum(us)}">${escText(u)}</tspan></text>`;
+};
 /** Zero-padded three-digit heading or course with a degree sign (360 for north). */
 export const deg3 = (a: number) => `${String((Math.round(a) % 360 + 360) % 360 || 360).padStart(3, "0")}°`;
-/** Blank placeholders: each run of underscores spaced out, so "_____" reads as five blanks, not one line. */
-export const blanks = (s: N) => String(s).replace(/_+/g, (m) => `<tspan letter-spacing="3">${m}</tspan>`);
+/** Blank placeholders: escapes `s` first, then spaces out each run of underscores as trusted `RawText`. */
+export const blanks = (s: N): RawText => rawText(esc(s).replace(/_+/g, (m) => `<tspan letter-spacing="3">${m}</tspan>`));
 /** Rough text width for Saira Semi Condensed. shortcut: no font metrics; widen boxes by hand where a label clips. */
 export const textW = (s: N, size: number) => [...String(s).replace(/<[^>]*>/g, "")].reduce((w, c) => w + (/[A-Z0-9]/.test(c) ? 0.56 : c === " " ? 0.25 : 0.47), 0) * size;
 // Saira Semi Condensed Medium's advances in thousandths of an em, measured in the browser: ASCII 32 to 126, then a few others.
@@ -98,18 +130,22 @@ export interface SoftkeyDraw {
 export const softkeyBar = (keys: SoftkeyDraw[], pfd = false) => {
   const FILL: Record<string, string> = { lit: "#a0a0a0", adv: "#a0a0a0", pressed: "url(#nxi-key-pressed)", warn: "url(#nxi-key-warn)", caut: "url(#nxi-key-caut)" };
   const INK: Record<string, string> = { lit: "#000000", adv: "#000000", caut: "#000000", disabled: "#404040" };
+  const PILLS = new Set(["off", "on", "dim"]);
   const [x0, w, y, h, lift] = pfd ? [2.5, 85, 738, 30, 3] : [0, W / 12, 733, 35, 0];
   const softkey = (k: SoftkeyDraw, i: number) => {
     // Every label at the same height; the on/off bar 3 below it; a value on the label's line, label left and value right.
-    const x = x0 + i * w, r = 5, base = y + 23 - lift, ink = (k.state && INK[k.state]) ?? "#ffffff";
+    const x = x0 + i * w, r = 5, base = y + 23 - lift;
+    const ink = k.state && Object.hasOwn(INK, k.state) ? INK[k.state] : "#ffffff";
+    const fill = k.state && Object.hasOwn(FILL, k.state) ? FILL[k.state] : "url(#nxi-key)";
+    const pill = k.pill && PILLS.has(k.pill) ? k.pill : null;
     const d = `M${x} ${y + h}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h}`;
     // A value that does not fit beside its label at 17 or 14 goes under it.
     const fits = (n: number) => textW(k.label, n) + textW(k.value ?? "", n) <= w - 12, vSize = fits(17) ? 17 : 14, vInk = k.state === "disabled" ? "#125f5f" : CYAN;
-    return `<path d="${d}" fill="${(k.state && FILL[k.state]) ?? "url(#nxi-key)"}" stroke="url(#nxi-key-edge)"/>` +
+    return `<path d="${d}" fill="${fill}" stroke="url(#nxi-key-edge)"/>` +
       (!k.value ? t(x + w / 2, base, k.label, 17, ink, "middle", k.flash ? FLASH : "")
         : fits(14) ? t(x + 4, base, k.label, vSize, ink) + t(x + w - 4, base, k.value, vSize, vInk, "end")
         : t(x + w / 2, y + 14 - lift, k.label, 14, ink, "middle") + t(x + w / 2, y + 28 - lift, k.value, 14, vInk, "middle")) +
-      (k.pill ? `<rect x="${x + w / 2 - 15}" y="${y + h - 5}" width="30" height="4" rx="2" fill="url(#nxi-pill-${k.pill})"/>` : "");
+      (pill ? `<rect x="${x + w / 2 - 15}" y="${y + h - 5}" width="30" height="4" rx="2" fill="url(#nxi-pill-${pill})"/>` : "");
   };
   return g("softkeys", `<rect y="${y}" width="${W}" height="${h}" fill="#000000"/>` + keys.map(softkey).join(""));
 };
@@ -237,8 +273,10 @@ export const strip = () => {
 };
 // The strip's lower row (Figure 2-1): baseline 733, labels 17.5 (XPDR 18), values 21.5.
 /** OAT box, lower row of the strip. oat: degrees C. */
-export const oatBox = (oat: number) =>
-  g("oat", t(2, 733, "OAT", 17.5) + `<text x="89.5" y="733" text-anchor="end"><tspan font-size="21.5">${oat}°</tspan><tspan font-size="14">C</tspan></text>`);
+export const oatBox = (oat: number) => {
+  const v = safeNum(oat, NaN);
+  return g("oat", t(2, 733, "OAT", 17.5) + `<text x="89.5" y="733" text-anchor="end"><tspan font-size="21.5">${Number.isFinite(v) ? v : "--"}°</tspan><tspan font-size="14">C</tspan></text>`);
+};
 /** Transponder: code and mode in the given color (green replying in the air, white on ground or standby, #303030 off). */
 export const xpdrBox = (code: string, mode: string, fill = GREEN) =>
   g("xpdr", t(723, 733, "XPDR", 18) + t(783, 733, code, 21.5, fill) + t(836, 733, mode, 21.5, fill));
@@ -249,11 +287,14 @@ export const timeBox = (tmr: string, lcl: string) =>
  * Transponder code entry (PDF 145): a block over the code column, typed digits dark from the left, a black cursor cell on
  * the next digit. fms: FMS knob entry, the first pair plain and the pair being set on a block.
  */
-export const xpdrEntry = (typed: string, mode: string, fill = GREEN, fms = false) => fms
-  ? g("xpdr", t(723, 733, "XPDR", 18) + t(785, 733, typed.slice(0, 2), 21.5, fill) + `<rect x="810" y="712" width="24" height="26" fill="${fill}"/>` +
-    t(811, 733, typed.slice(2), 21.5, PANEL_GRAY) + t(836, 733, mode, 21.5, fill))
-  : g("xpdr", t(723, 733, "XPDR", 18) + `<rect x="783" y="712" width="51" height="26" fill="${fill}"/>` + t(785, 733, typed, 21.5, PANEL_GRAY) +
-    (typed.length < 4 ? `<rect x="${785 + typed.length * 12.5}" y="714" width="12" height="22" fill="#000000"/>` : "") + t(836, 733, mode, 21.5, fill));
+export const xpdrEntry = (typed: string, mode: string, fill = GREEN, fms = false) => {
+  const c = safeColor(fill, GREEN);
+  return fms
+    ? g("xpdr", t(723, 733, "XPDR", 18) + t(785, 733, typed.slice(0, 2), 21.5, c) + `<rect x="810" y="712" width="24" height="26" fill="${c}"/>` +
+      t(811, 733, typed.slice(2), 21.5, PANEL_GRAY) + t(836, 733, mode, 21.5, c))
+    : g("xpdr", t(723, 733, "XPDR", 18) + `<rect x="783" y="712" width="51" height="26" fill="${c}"/>` + t(785, 733, typed, 21.5, PANEL_GRAY) +
+      (typed.length < 4 ? `<rect x="${785 + typed.length * 12.5}" y="714" width="12" height="22" fill="#000000"/>` : "") + t(836, 733, mode, 21.5, c));
+};
 
 export interface PopupDraw { title: string; body?: string; w?: number; h?: number; x?: number; y?: number; sub?: boolean }
 /** PFD popup window: 310 x 220 by default, lower right, above the softkeys; 3-unit border, title strip with a rule. sub: the nested dark gray kind. */
@@ -274,11 +315,11 @@ export const groupBox = ({ x, y, w, h, title = "", body = "", size = 14 }: { x: 
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#000000" stroke="${LINE_GRAY}"/>` +
   `<path d="M${x} ${y + 10}A10 10 0 0 1 ${x + 10} ${y}H${x + w - 10}A10 10 0 0 1 ${x + w} ${y + 10}Z" fill="url(#nxi-group-glow)"/>` +
   (title ? boxTitle(x, y, title, size) : "") + body;
-/** A group box's title on its top border, at the box's top left (x, y). */
-export const boxTitle = (x: number, y: number, title: string, size = 14) =>
-  `<text x="${x + 15}" y="${y + 5}" font-size="${size}" style="fill:#ffffff;stroke:${PANEL_GRAY};stroke-width:8;paint-order:stroke">${title}</text>`;
+/** A group box's title on its top border, at the box's top left (x, y). Escapes `title` by default. */
+export const boxTitle = (x: number, y: number, title: TextContent, size = 14) =>
+  `<text x="${safeNum(x) + 15}" y="${safeNum(y) + 5}" font-size="${safeNum(size, 14)}" style="fill:#ffffff;stroke:${PANEL_GRAY};stroke-width:8;paint-order:stroke">${escText(title)}</text>`;
 
-export interface Cell { x: number; text: N; size?: number; fill?: string; anchor?: string; w?: number }
+export interface Cell { x: number; text: TextContent; size?: number; fill?: string; anchor?: string; w?: number }
 /**
  * A list or table row, baseline-centered in a row of height h at top y. cursor: true highlights the whole row, a number
  * highlights that cell (it needs `w`); magenta for the active flight plan leg. Optional divider under the row.
@@ -289,19 +330,19 @@ export const listRow = ({ x, y, w, h = 24, cells, cursor = false, magenta = fals
   let out = "";
   if (cursor === true) out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${hi}"/>`;
   else if (typeof cursor === "number") {
-    const c = cells[cursor], cw = c.w ?? fontW(c.text, c.size ?? 16), left = c.anchor === "end" ? c.x - cw : c.anchor === "middle" ? c.x - cw / 2 : c.x;
+    const c = cells[cursor], cw = c.w ?? fontW(String(c.text), c.size ?? 16), left = c.anchor === "end" ? c.x - cw : c.anchor === "middle" ? c.x - cw / 2 : c.x;
     out += `<rect x="${left - 2}" y="${y + 1}" width="${cw + 4}" height="${h - 2}" fill="${hi}"/>`;
   }
   out += cells.map((c, i) => t(c.x, base, c.text, c.size ?? 16, cursor === true || cursor === i ? "#000000" : c.fill ?? NEAR_WHITE, c.anchor ?? "start")).join("");
   return out + (divider ? `<path d="M${x} ${y + h}h${w}" stroke="${FRAME_GRAY}"/>` : "");
 };
 /** Text under the cursor: a solid cyan box over the text, black text. */
-export const hiText = (x: number, y: number, s: N, size: number, anchor = "start", w = fontW(s, size), fill = CYAN) => {
+export const hiText = (x: number, y: number, s: TextContent, size: number, anchor = "start", w = fontW(String(s), size), fill = CYAN) => {
   const left = anchor === "end" ? x - w : anchor === "middle" ? x - w / 2 : x;
-  return `<rect x="${+(left - 2).toFixed(1)}" y="${+(y - size * 0.85).toFixed(1)}" width="${+(w + 4).toFixed(1)}" height="${+(size * 1.1).toFixed(1)}" fill="${fill}"/>` + t(x, y, s, size, "#000000", anchor);
+  return `<rect x="${+(left - 2).toFixed(1)}" y="${+(y - size * 0.85).toFixed(1)}" width="${+(w + 4).toFixed(1)}" height="${+(size * 1.1).toFixed(1)}" fill="${safeColor(fill, CYAN)}"/>` + t(x, y, s, size, "#000000", anchor);
 };
 /** Arrow selector: cyan value with a small triangle each side, green when it can step that way, panel gray when not. */
-export const arrowSel = (x: number, y: number, s: N, size: number, { left = true, right = true, cursor = false, anchor = "start", w = fontW(s, size) } = {}) => {
+export const arrowSel = (x: number, y: number, s: TextContent, size: number, { left = true, right = true, cursor = false, anchor = "start", w = fontW(String(s), size) } = {}) => {
   const x0 = anchor === "end" ? x - w : anchor === "middle" ? x - w / 2 : x, th = size * 0.64, tw = th / 2, cy = y - size * 0.35;
   const tri = (tx: number, dir: number, on: boolean) => `<path d="M${+(tx + dir * tw).toFixed(1)} ${+cy.toFixed(1)}l${-dir * tw} ${-th / 2}v${th}Z" fill="${on ? GREEN : PANEL_GRAY}"/>`;
   return tri(x0 - 4, -1, left) + (cursor ? hiText(x0, y, s, size, "start", w) : t(x0, y, s, size, CYAN)) + tri(x0 + w + 4, 1, right);
@@ -336,13 +377,13 @@ export const mapVortac = (x: number, y: number, r = 6) => {
 /** Intersection: a small cyan triangle. */
 export const mapFix = (x: number, y: number) => `<path d="M${x} ${y - 6}L${x + 5.5} ${y + 4}H${x - 5.5}Z" fill="${CYAN}" stroke="#000000" stroke-width=".6"/>`;
 /** Waypoint label not in the flight plan: white with a thick black halo, centered above. */
-export const mapLabel = (x: number, y: number, s: string, size = 16, up = 12) =>
-  `<text x="${x}" y="${y - up}" font-size="${size}" text-anchor="middle" style="fill:#ffffff;stroke:#000000;stroke-width:6;paint-order:stroke">${s}</text>`;
+export const mapLabel = (x: number, y: number, s: TextContent, size = 16, up = 12) =>
+  `<text x="${safeNum(x)}" y="${safeNum(y) - safeNum(up, 12)}" font-size="${safeNum(size, 16)}" text-anchor="middle" style="fill:#ffffff;stroke:#000000;stroke-width:6;paint-order:stroke">${escText(s)}</text>`;
 /** Flight plan waypoint label, box bottom left at (x, y), padding 1: black on white, or magenta on black for the active waypoint. */
 export const fplLabel = (x: number, y: number, s: string, active = false, size = 16) => {
   const w = fontW(s, size) + 4, h = Math.round(size * 1.25);
   return `<rect x="${x}" y="${y - h}" width="${+w.toFixed(1)}" height="${h}" fill="${active ? "#000000" : "#ffffff"}" stroke="${active ? MAG : "#000000"}"/>` +
-    t(x + 2, y - Math.round(size * 0.27), s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), size, active ? MAG : "#000000");
+    t(x + 2, y - Math.round(size * 0.27), s, size, active ? MAG : "#000000");
 };
 /**
  * Aircraft symbol: a white top-down light aircraft in a 30 square, turned by rot. nose: the nose is at (x, y) and the
@@ -353,11 +394,11 @@ export const mapAircraft = (x: number, y: number, rot = 0, nose = false) =>
   `<path d="M0 0C1.5 0 1.5 1 1.5 2.5V5.1H13.5Q15 5.1 15 6.6V8.6Q15 9.8 13.6 9.9Q8 10.4 1.5 10.4V17.4H4.3Q5.1 17.4 5.1 18.4V19.6Q5.1 21 3.7 21H-3.7Q-5.1 21 -5.1 19.6V18.4Q-5.1 17.4 -4.3 17.4H-1.5V10.4Q-8 10.4 -13.6 9.9Q-15 9.8 -15 8.6V6.6Q-15 5.1 -13.5 5.1H-1.5V2.5C-1.5 1 -1.5 0 0 0Z" fill="#ffffff" stroke="#000000"/>` +
   `<path d="M-1.2 2Q0 -.6 1.2 2Z" fill="#000000"/></g>`;
 /** Map indicator box (orientation, range), top left at (x, y): black, 1-unit near-white border, corners 5, cyan bold text, unit smaller. */
-export const mapBox = (x: number, y: number, s: N, unit = "", size = 16) => {
+export const mapBox = (x: number, y: number, s: TextContent, unit: TextContent = "", size = 16) => {
   // The text's width, a pixel for the bold, 2 of padding and the border each side.
-  const w = fontW(s, size) + (unit ? fontW(unit, size * 0.7) : 0) + 7, h = Math.round(size * 1.3);
-  return `<rect x="${x}" y="${y}" width="${+w.toFixed(1)}" height="${h}" rx="5" fill="#000000" stroke="${VAL_WHITE}"/>` +
-    `<text x="${x + 3}" y="${y + h - Math.round(size * 0.3)}" font-weight="bold" style="fill:${CYAN}"><tspan font-size="${size}">${s}</tspan>${unit ? `<tspan font-size="${+(size * 0.7).toFixed(1)}">${unit}</tspan>` : ""}</text>`;
+  const w = fontW(String(s), size) + (unit ? fontW(String(unit), size * 0.7) : 0) + 7, h = Math.round(size * 1.3);
+  return `<rect x="${safeNum(x)}" y="${safeNum(y)}" width="${+w.toFixed(1)}" height="${h}" rx="5" fill="#000000" stroke="${VAL_WHITE}"/>` +
+    `<text x="${safeNum(x) + 3}" y="${safeNum(y) + h - Math.round(size * 0.3)}" font-weight="bold" style="fill:${CYAN}"><tspan font-size="${safeNum(size, 16)}">${escText(s)}</tspan>${unit ? `<tspan font-size="${+(size * 0.7).toFixed(1)}">${escText(unit)}</tspan>` : ""}</text>`;
 };
 /**
  * North arrow (mini compass) in an s square centered on (x, y): a shaded arrowhead with a notched base, turned to north by
@@ -375,13 +416,13 @@ export const failX = (x: number, y: number, w: number, h: number, red = true) =>
 };
 /** Small annunciation box (LOW ALT, TRAFFIC, DR and the like), bottom left at (x, y). */
 export const flagBox = (x: number, y: number, s: string, { fill = YELLOW, ink = "#000000", size = 16, pad = 4 } = {}, w = fontW(s, size) + 2 * pad) =>
-  `<rect x="${x}" y="${y - size - 3}" width="${+w.toFixed(1)}" height="${size + 5}" rx="4" fill="${fill}"/>` + t(+(x + w / 2).toFixed(1), y - 1, s, size, ink, "middle");
+  `<rect x="${x}" y="${y - size - 3}" width="${+w.toFixed(1)}" height="${size + 5}" rx="4" fill="${safeColor(fill, YELLOW)}"/>` + t(+(x + w / 2).toFixed(1), y - 1, s, size, ink, "middle");
 /** Traffic symbol, about 21 across. kind: ta (yellow disc), prox (white diamond), other (hollow diamond); rel: relative altitude; trend: +1 climbing, -1 descending. */
 export const trafficSym = (x: number, y: number, { kind = "ta", rel = "", trend = 0 } = {}) => {
   const ink = kind === "ta" ? YELLOW : "#ffffff", d = `M${x} ${y - 10.5}L${x + 10.5} ${y}L${x} ${y + 10.5}L${x - 10.5} ${y}Z`;
   const sym = kind === "ta" ? `<circle cx="${x}" cy="${y}" r="8" fill="${YELLOW}" stroke="#000000" stroke-width="1.5"/>`
     : `<path d="${d}" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>` + (kind === "other" ? `<path d="M${x} ${y - 6.3}L${x + 6.3} ${y}L${x} ${y + 6.3}L${x - 6.3} ${y}Z" fill="#000000"/>` : "");
   const up = rel.startsWith("+");
-  return sym + (rel ? `<text x="${x}" y="${up ? y - 13 : y + 26}" font-size="16" font-weight="bold" text-anchor="middle" style="fill:${ink};stroke:#000000;stroke-width:3;paint-order:stroke">${rel}</text>` : "") +
+  return sym + (rel ? `<text x="${x}" y="${up ? y - 13 : y + 26}" font-size="16" font-weight="bold" text-anchor="middle" style="fill:${ink};stroke:#000000;stroke-width:3;paint-order:stroke">${esc(rel)}</text>` : "") +
     (trend ? `<path d="M${x + 15} ${y - 7}V${y + 7}M${x + 11} ${trend > 0 ? y - 3 : y + 3}L${x + 15} ${trend > 0 ? y - 8 : y + 8}L${x + 19} ${trend > 0 ? y - 3 : y + 3}" fill="none" stroke="${ink}" stroke-width="2"/>` : "");
 };

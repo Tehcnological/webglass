@@ -2,6 +2,7 @@ import type { MfdController } from "../../mfd-controller.js";
 import type { MfdPage } from "../../mfd/page.js";
 import type { Airport } from "../../nav.js";
 import type { MapPoint } from "../../map.js";
+import { esc } from "../kit.js";
 export type PageDraw = (c: MfdController, page: MfdPage) => string;
 /** The page area. */
 export declare const AREA: {
@@ -12,7 +13,7 @@ export declare const AREA: {
 };
 /** Text under the cursor (hiText) with its box fitted to the measured text. */
 export declare const hi: (x: number, y: number, s: string, size: number, anchor?: string, w?: number) => string;
-export declare const esc: (s: string) => string;
+export { esc };
 /** No-data underscores with an en space between each, so they read as dashes, not one underline ("__._" to "_ _._"). */
 export declare const gaps: (s: string) => string;
 /** The right-hand panel's gray, from x to the screen's edge. */

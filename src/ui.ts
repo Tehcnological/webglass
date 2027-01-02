@@ -7,7 +7,7 @@ export { BLANK, IdSpeller, ListCursor, dimKey, firstRow, key, type Key } from ".
 /** The cursor box and selectable text. v13 trainer: full cyan (FG1000 DefaultStyle.HIGHLIGHT_COLOR is a paler #80ffff). */
 export const CYAN = "#00ffff";
 export const NS = "http://www.w3.org/2000/svg";
-export const esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+export const esc = (t: string) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** The FMS cursor: black text on a cyan box, as FG1000's highlightTextElement. */
 export class Highlighter {
