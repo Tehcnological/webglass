@@ -5,7 +5,7 @@ import type { MapData, MapGeometry } from "../../map.js";
 import { TRAFFIC_RANGES, rangeLabel, mapPlan, mapUp } from "../../map.js";
 import { panProject, type Pan, type panInfo } from "../../pan.js";
 import { latLon, sameFix } from "../../nav.js";
-import { CYAN, VAL_WHITE, AMBER, YELLOW, t, mapBox, northArrow, pol, fontW } from "../kit.js";
+import { CYAN, VAL_WHITE, AMBER, YELLOW, t, esc, safeAnchor, safeColor, safeNum, mapBox, northArrow, pol, fontW } from "../kit.js";
 import { drawNxiMap, mapIndicators, oriented } from "../map-draw.js";
 import { AREA, type PageDraw } from "./page.js";
 import type { MfdController } from "../../mfd-controller.js";
@@ -31,7 +31,7 @@ export function rangeParts(r: number): [string, string] {
 /** A box of bold text, top left at (x, y): black, 1-unit near-white border, corners 5 (traffic and pointer readouts). */
 const infoBox = (x: number, y: number, w: number, h: number) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#000000" stroke="${VAL_WHITE}"/>`;
 const bold = (x: number, y: number, s: string | number, size: number, fill: string, anchor = "start") =>
-  `<text x="${x}" y="${y}" font-size="${size}" font-weight="bold" text-anchor="${anchor}" style="fill:${fill}">${s}</text>`;
+  `<text x="${safeNum(x)}" y="${safeNum(y)}" font-size="${safeNum(size)}" font-weight="bold" text-anchor="${safeAnchor(anchor)}" style="fill:${safeColor(fill)}">${esc(s)}</text>`;
 
 /**
  * Pan mode on the NXi map (Pilot's Guide p.161): the pointer, an arrow to the upper left with its tip on the point, white
@@ -51,7 +51,7 @@ export function nxiPanMarkup(p: Pan, info: ReturnType<typeof panInfo>, m: MapGeo
   const bx = m.x + 89, by = m.y + 1, ll = bx + 2 + 90 + 4 + 75 + 6, mid = by + 27;
   // The box ends 2 past the wider of latitude and longitude (bold, so a pixel more), with its border.
   const box = infoBox(bx, by, ll - bx + Math.max(fontW(latLon(info.lat, "N", "S"), 16), fontW(latLon(info.lon, "E", "W"), 16)) + 4, 42) +
-    bold(bx + 3, mid, "DIS", 16, VAL_WHITE) + `<text x="${bx + 92}" y="${mid}" font-weight="bold" text-anchor="end" style="fill:${CYAN}"><tspan font-size="16">${dv}</tspan><tspan font-size="11">${du}</tspan></text>` +
+    bold(bx + 3, mid, "DIS", 16, VAL_WHITE) + `<text x="${bx + 92}" y="${mid}" font-weight="bold" text-anchor="end" style="fill:${CYAN}"><tspan font-size="16">${esc(dv)}</tspan><tspan font-size="11">${esc(du)}</tspan></text>` +
     bold(bx + 96, mid, "BRG", 16, VAL_WHITE) + bold(bx + 171, mid, info.brg, 16, CYAN, "end") +
     bold(ll, by + 18, latLon(info.lat, "N", "S"), 16, CYAN) + bold(ll, by + 37, latLon(info.lon, "E", "W"), 16, CYAN);
   return line + cross + arrow + box;

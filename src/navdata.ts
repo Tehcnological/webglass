@@ -32,6 +32,10 @@ export interface Cifp {
   procedures: CifpProcedure[];
 }
 
+/** Keys that can shadow or mutate Object.prototype if copied into plain objects from untrusted JSON/navdata. */
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const nullRecord = <T>(): Record<string, T> => Object.create(null) as Record<string, T>;
+
 /** Degrees east from lon1 to lon2, the short way, so the Aleutians measure right across 180. */
 const dLon = (lon1: number, lon2: number) => ((((lon2 - lon1) % 360) + 540) % 360) - 180;
 
@@ -81,7 +85,15 @@ export function near(data: Nasr, cifp: Cifp, lat: number, lon: number, range: nu
   const ids = new Set(apts.map((a) => a[1] || a[0]));
   const leg = ([fix, la, lo, type, alt, role, ceiling]: CifpLeg): ProcLeg =>
     ({ fix, lat: la, lon: lo, type, alt, ...(role && { role }), ...(ceiling !== undefined && { ceiling }) });
-  const legsOf = (r: Record<string, CifpLeg[]>) => Object.fromEntries(Object.entries(r).map(([t, l]) => [t, l.map(leg)]));
+  const legsOf = (r: Record<string, CifpLeg[]>) => {
+    const out = nullRecord<ProcLeg[]>();
+    if (!r || typeof r !== "object") return out;
+    for (const [t, l] of Object.entries(r)) {
+      if (UNSAFE_KEYS.has(t) || !Array.isArray(l)) continue;
+      out[t] = l.map(leg);
+    }
+    return out;
+  };
   for (const [airport, name, trans, legs, kind, runways] of cifp.procedures) {
     if (!ids.has(airport)) continue;
     procedures.push({ airport, name, legs: legs.map(leg), transitions: legsOf(trans), ...(kind && { kind, runways: legsOf(runways ?? {}) }) });
@@ -226,8 +238,9 @@ export function parseCifp(text: string): Cifp["procedures"] {
     const trans = l.slice(20, 25).trim();
     const k = `${l[12]} ${airport} ${id}`;
     let p = procs.get(k);
-    if (!p) procs.set(k, (p = Object.assign((kind ? [airport, id, {}, [], kind, {}] : [airport, approachName(id), {}, []]) as CifpProcedure, { missed: false })));
-    const rwy = kind && trans.startsWith("RW") ? (p[5]![trans] ??= []) : null; // named even when its legs have no fix
+    if (!p) procs.set(k, (p = Object.assign((kind ? [airport, id, nullRecord<CifpLeg[]>(), [], kind, nullRecord<CifpLeg[]>()] : [airport, approachName(id), nullRecord<CifpLeg[]>(), []]) as CifpProcedure, { missed: false })));
+    const safeTrans = UNSAFE_KEYS.has(trans) ? "" : trans;
+    const rwy = kind && safeTrans.startsWith("RW") ? (p[5]![safeTrans] ??= []) : null; // named even when its legs have no fix
     const fix = l.slice(29, 34).trim();
     if (!fix) continue;
     const pos = at.get(cifpFixKey(l, airport, fix));
@@ -236,14 +249,20 @@ export function parseCifp(text: string): Cifp["procedures"] {
     const [alt, ceiling] = cifpAlt(l);
     const leg: CifpLeg = [fix, pos[0], pos[1], l.slice(47, 49), alt, role];
     if (ceiling !== undefined) leg.push(ceiling);
-    const list = rwy ?? (kind ? (!trans || trans === "ALL" ? p[3] : (p[2][trans] ??= [])) : l[19] === "A" ? (p[2][trans || "VECTORS"] ??= []) : p[3]);
+    const list = rwy ?? (kind ? (!safeTrans || safeTrans === "ALL" ? p[3] : (p[2][safeTrans] ??= [])) : l[19] === "A" ? (p[2][safeTrans || "VECTORS"] ??= []) : p[3]);
     if (offFix(leg[3], fix, list.at(-1)?.[0], kind === "SID" ? airport : undefined)) continue;
     list.push(leg);
     if (role === "MAP") p.missed = true;
   }
   const some = (r: Record<string, CifpLeg[]>) => Object.values(r).some((x) => x.length);
   return [...procs.values()]
-    .map(([a, n, t, legs, kind, rwys]): CifpProcedure => (kind ? [a, n, t, legs, kind, rwys] : [a, n, { VECTORS: [], ...t }, legs]))
+    .map(([a, n, t, legs, kind, rwys]): CifpProcedure => {
+      if (kind) return [a, n, t, legs, kind, rwys];
+      const merged = nullRecord<CifpLeg[]>();
+      merged.VECTORS = [];
+      for (const [k, v] of Object.entries(t)) if (!UNSAFE_KEYS.has(k)) merged[k] = v;
+      return [a, n, merged, legs];
+    })
     .filter((p) => p[3].length || (p[4] && (some(p[2]) || some(p[5]!))))
     .sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
 }
@@ -522,17 +541,22 @@ export function importOpenFlightNavProcedures(bundle: OpenFlightNavWebGlassBundl
       return converted;
     };
 
-    const transitions: Record<string, ProcLeg[]> = kind ? {} : { VECTORS: [] };
-    for (const [tid, tlegs] of Object.entries(p.transitions)) {
-      transitions[tid] = convertList(tlegs, "transition", tid);
+    const transitions: Record<string, ProcLeg[]> = nullRecord<ProcLeg[]>();
+    if (!kind) transitions.VECTORS = [];
+    if (p.transitions && typeof p.transitions === "object") {
+      for (const [tid, tlegs] of Object.entries(p.transitions)) {
+        if (UNSAFE_KEYS.has(tid) || !Array.isArray(tlegs)) continue;
+        transitions[tid] = convertList(tlegs, "transition", tid);
+      }
     }
-    const common = convertList(p.common, "common");
-    const missed = convertList(p.missed, "missed", undefined, true);
+    const common = Array.isArray(p.common) ? convertList(p.common, "common") : [];
+    const missed = Array.isArray(p.missed) ? convertList(p.missed, "missed", undefined, true) : [];
     const legs = kind ? common : [...common, ...missed];
 
-    const runways: Record<string, ProcLeg[]> | undefined = kind ? {} : undefined;
-    if (runways) {
+    const runways: Record<string, ProcLeg[]> | undefined = kind ? nullRecord<ProcLeg[]>() : undefined;
+    if (runways && p.runways && typeof p.runways === "object") {
       for (const [rid, rlegs] of Object.entries(p.runways)) {
+        if (UNSAFE_KEYS.has(rid) || !Array.isArray(rlegs)) continue;
         runways[rid] = convertList(rlegs, "runway", rid);
       }
     }

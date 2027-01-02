@@ -15,7 +15,7 @@ const blank = gaps;
 function lv(x0, x1, y, label, value, { ink = NEAR_WHITE, unit = "", cur = false, size = 20 } = {}) {
     const v = blank(value), w = fontW(v, size) + (unit ? fontW(unit, Math.round(size * 0.65)) : 0);
     const val = unit
-        ? `<text x="${x1}" y="${y}" text-anchor="end" style="fill:${cur ? "#000000" : ink}"><tspan font-size="${size}">${v}</tspan><tspan font-size="${Math.round(size * 0.65)}">${unit}</tspan></text>`
+        ? `<text x="${x1}" y="${y}" text-anchor="end" style="fill:${cur ? "#000000" : ink}"><tspan font-size="${size}">${esc(v)}</tspan><tspan font-size="${Math.round(size * 0.65)}">${esc(unit)}</tspan></text>`
         : t(x1, y, v, size, cur ? "#000000" : ink, "end");
     const hi = cur ? `<rect x="${+(x1 - w - 3).toFixed(1)}" y="${+(y - size * 0.85).toFixed(1)}" width="${+(w + 5).toFixed(1)}" height="${+(size * 1.1).toFixed(1)}" fill="${CYAN}"/>` : "";
     return (label ? t(x0, y, label, 16, LGRAY) : "") + hi + val;
@@ -50,7 +50,7 @@ export const AUX_PAGES = {
         let input = boxMap(c, "trip-map", { x: 173, y: 95, w: 269, h: 280, cx: 307.5, cy: 235, px: 140 }) + `<rect x="173" y="95" width="269" height="280" fill="none" stroke="${FRAME_GRAY}"/>` +
             t(731, 113, "Page Mode -", 17, LGRAY, "end") + t(741, 113, v.manual ? "Manual" : "Auto", 20, NEAR_WHITE) + rule(458, 1000, 120) +
             t(458, 146, "LEG", 17, LGRAY) + (cur(0) ? hi(500, 146, leg, 20) : t(500, 146, leg, 20, CYAN)) +
-            t(458, 175, esc(v.from ?? blank("____")), 20, NEAR_WHITE) + t(590, 174, "→", 18, NEAR_WHITE, "middle") + t(614, 175, esc(v.to ?? blank("____")), 20, NEAR_WHITE) + rule(458, 713, 190) +
+            t(458, 175, v.from ?? blank("____"), 20, NEAR_WHITE) + t(590, 174, "→", 18, NEAR_WHITE, "middle") + t(614, 175, v.to ?? blank("____"), 20, NEAR_WHITE) + rule(458, 713, 190) +
             lv(458, 713, 229, "Departure Time", dep, { unit: depU });
         // GS, fuel flow and fuel on board in the middle column; the air data at the right. AUTO has no air data.
         const at = [[458, 713, 259], [458, 713, 289], [458, 713, 318], [746, 1000, 146], [746, 1000, 175], [746, 1000, 204], [746, 1000, 233]];
@@ -97,7 +97,7 @@ export const AUX_PAGES = {
             const i = first + k, y0 = 111 + k * 104, at = (f) => v.crsr && !!s && s.i === i && s.f === f;
             // While typing, the text up to the large knob's character, blanks as underscores.
             const typed = at("text") && s.editing ? s.editing.join("").slice(0, Math.max(s.pos + 1, s.editing.join("").trimEnd().length)).replace(/ /g, "_") : "";
-            const text = esc(blank(typed || r.text || "_________________"));
+            const text = blank(typed || r.text || "_________________");
             const time = r.type === "Event"
                 ? (r.at === null ? "__-___-__ __:__" : `${dateText(r.at, u)} ${clock(r.at, u)[0]}`)
                 : hms(r.due === null ? r.timer : Math.max(0, (r.due - v.now) / 1000));
@@ -123,7 +123,7 @@ export const AUX_PAGES = {
         out += box(739, 72, 268, 155, "Active GPS Status", lv(746, 1000, r(96), "Active GPS", `GPS${v.rx}`));
         out += v.sbas
             ? box(739, 251, 268, 155, "SBAS Selection", ["EGNOS", "GAGAN", "MSAS", "WAAS"].map((n, i) => t(760, r(274) + i * 30, n, 20, DIS_GRAY)).join(""))
-            : box(739, 251, 268, 155, "RAIM Prediction", lv(746, 1000, r(274), "Waypoint", esc(v.raimWpt), { ink: DIS_GRAY }) + lv(746, 1000, r(305), "ARV Time", "__:__", { ink: DIS_GRAY }) +
+            : box(739, 251, 268, 155, "RAIM Prediction", lv(746, 1000, r(274), "Waypoint", v.raimWpt, { ink: DIS_GRAY }) + lv(746, 1000, r(305), "ARV Time", "__:__", { ink: DIS_GRAY }) +
                 lv(746, 1000, r(335), "ARV Date", "__-___-__", { ink: DIS_GRAY }) + button(795, 362, 159, 26, "Compute RAIM?", { size: 18, ink: DIS_GRAY }));
         return out + box(167, 431, 840, 253, "GPS Signal Strength", noData(167, 431, 840, 253));
     },
@@ -135,7 +135,7 @@ export const AUX_PAGES = {
         const row = (col, y, label, value, { unit = "", ink = "#ffffff", cur = false } = {}) => {
             const [x, w] = COLS[col], x1 = x + w - 7, val = blank(value), vw = fontW(val, 20) + (unit ? fontW(unit, 14) : 0);
             return t(x + 7, y, label, 15, TITLE_GRAY) + (cur ? `<rect x="${+(x1 - vw - 3).toFixed(1)}" y="${y - 17}" width="${+(vw + 5).toFixed(1)}" height="22" fill="${CYAN}"/>` : "") +
-                `<text x="${x1}" y="${y}" text-anchor="end" style="fill:${cur ? "#000000" : ink}"><tspan font-size="20">${val}</tspan>${unit ? `<tspan font-size="14">${unit}</tspan>` : ""}</text>`;
+                `<text x="${x1}" y="${y}" text-anchor="end" style="fill:${cur ? "#000000" : ink}"><tspan font-size="20">${esc(val)}</tspan>${unit ? `<tspan font-size="14">${esc(unit)}</tspan>` : ""}</text>`;
         };
         const tops = [70, 70, 70];
         const group = (col, title, rows) => {

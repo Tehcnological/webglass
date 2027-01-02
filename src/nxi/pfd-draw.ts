@@ -2,7 +2,7 @@
 // softkeys, as the G1000 NXi Pilot's Guide shows them (190-03296-00, section 2). This package's own art. The draw state is
 // already formatted (strings where the display shows text); nxi/pfd.ts builds it from the PFD's state. DOM-free.
 import {
-  W, CYAN, MAG, GREEN, YELLOW, NEAR_WHITE, RED, t, g, blanks, pol, ray, sector, notchL, notchR, valUnit, deg3,
+  W, CYAN, MAG, GREEN, YELLOW, NEAR_WHITE, RED, t, g, blanks, esc, safeColor, safeNum, pol, ray, sector, notchL, notchR, valUnit, deg3,
   softkeyBar, navBar, comBar, statusBar, dataBox, strip, oatBox, xpdrBox, timeBox, pfdPopup, mapAircraft, mapBox, xpdrEntry,
   failX, flagBox, FLASH, type SoftkeyDraw, type NavBarDraw, type ComBarDraw, type StatusDraw, type PopupDraw,
 } from "./kit.js";
@@ -57,9 +57,14 @@ const gpsInk = (src: string) => (src === "GPS" || src === "FMS" ? MAG : GREEN);
 /** NAV2's course needle is hollow: every part an outline only, green on a wider black line. */
 const isNav2 = (src: string) => /^(VOR|LOC)2$/.test(src);
 /** A course needle part: solid with a black outline, or (NAV2) hollow. */
-const needle = (d: string, ink: string, hollow: boolean, outline = 1) => hollow
-  ? `<path d="${d}" fill="none" stroke="#000000" stroke-width="4.5" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>`
-  : `<path d="${d}" fill="${ink}" stroke="#000000" stroke-width="${outline}" stroke-linejoin="round"/>`;
+const needle = (d: string, ink: string, hollow: boolean, outline = 1) => {
+  const c = safeColor(ink, GREEN);
+  return hollow
+    ? `<path d="${d}" fill="none" stroke="#000000" stroke-width="4.5" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>`
+    : `<path d="${d}" fill="${c}" stroke="#000000" stroke-width="${outline}" stroke-linejoin="round"/>`;
+};
+const MARKER_COLORS: Record<"O" | "M" | "I", string> = { O: CYAN, M: YELLOW, I: "#ffffff" };
+const ALT_ALERTS: Record<string, string[]> = { inverse: [CYAN, "#000000"], yellow: ["#000000", YELLOW] };
 /** Rounded bar x0..x0+w, y0..y0+h as a path (for needle parts). */
 const bar = (x: number, y: number, w: number, h: number) => { const q = w / 2;
   return `M${x} ${y + q}A${q} ${q} 0 0 1 ${x + w} ${y + q}V${y + h - q}A${q} ${q} 0 0 1 ${x} ${y + h - q}Z`; };
@@ -147,7 +152,7 @@ export function pfdLayers(s: PfdDraw): string[] {
   m += g("aircraft-symbol", wing(1) + wing(-1) + refBar(250, 1) + refBar(670, -1));
   if (s.att === "fail") m += g("att-fail", failX(255, 75, 415, 315));
   if (s.att === "align") m += g("att-align",
-    `<text x="${CX}" y="${AY - 40}" font-size="25" text-anchor="middle" style="fill:#ffffff;stroke:#000000;stroke-width:3;paint-order:stroke">${s.attMsg ?? "AHRS ALIGN: Keep Wings Level"}</text>`);
+    `<text x="${CX}" y="${AY - 40}" font-size="25" text-anchor="middle" style="fill:#ffffff;stroke:#000000;stroke-width:3;paint-order:stroke">${esc(s.attMsg ?? "AHRS ALIGN: Keep Wings Level")}</text>`);
 
   cut();
   // Airspeed column (Figure 2-1): tape x 155 to 240, y 115 to 480 (the inset map's top) with its own rounded top; with a
@@ -159,7 +164,7 @@ export function pfdLayers(s: PfdDraw): string[] {
   const iasFrame = `<path d="${tapeFill}" fill="url(#nxi-tape)"/><path d="${tapeEdge}" fill="none" stroke="#646464"/>`;
   let ias = iasFrame;
   // Speed bands x 230 to 239, the half-width (flaps) band its right 5.
-  const band = (k1: number, k2: number, fill: string, half?: boolean) => `<rect x="${half ? 234 : 230}" y="${iasY(k2)}" width="${half ? 5 : 9}" height="${(k2 - k1) * 5.675}" fill="${fill}"/>`;
+  const band = (k1: number, k2: number, fill: string, half?: boolean) => `<rect x="${half ? 234 : 230}" y="${iasY(k2)}" width="${half ? 5 : 9}" height="${(k2 - k1) * 5.675}" fill="${safeColor(fill)}"/>`;
   let tape = s.bands.map(([k1, k2, fill, half]) => band(k1, k2, fill, half)).join("");
   for (let kt = Math.ceil((IAS - 35) / 5) * 5; kt <= IAS + 35; kt += 5) {
     if (kt < 20) continue;
@@ -223,7 +228,7 @@ export function pfdLayers(s: PfdDraw): string[] {
   // The bugs park at the tape's ends, 300 ft away.
   const park = (ft: number) => altY(Math.max(ALT - 300, Math.min(ALT + 300, ft)));
   if (s.mins) { const minY = park(s.mins.alt);
-    atape += `<path d="M708 ${minY}L716 ${minY - 5}V${minY - 19}H719V${minY - 5}L710 ${minY}L719 ${minY + 4}V${minY + 18}H716V${minY + 4}Z" fill="${s.mins.fill ?? CYAN}"/>`; }
+    atape += `<path d="M708 ${minY}L716 ${minY - 5}V${minY - 19}H719V${minY - 5}L710 ${minY}L719 ${minY + 4}V${minY + 18}H716V${minY + 4}Z" fill="${safeColor(s.mins.fill, CYAN)}"/>`; }
   if (s.selAlt != null) atape += `<path d="${notchR(705, park(s.selAlt), 12, 27, 9, 8)}" fill="${CYAN}" stroke="#000000"/>`;
   alt += `<g clip-path="url(#nxi-clip-alt-tape)">${atape}</g>`;
   // Readout: the last two digits roll in 20 ft steps.
@@ -242,7 +247,7 @@ export function pfdLayers(s: PfdDraw): string[] {
   else m += g("alt-tape", alt);
 
   // Altitude alerting (PDF 105): black on cyan within 1000 ft, yellow on a deviation.
-  const [saBg, saInk] = ({ inverse: [CYAN, "#000000"], yellow: ["#000000", YELLOW] } as Record<string, string[]>)[s.selAltAlert ?? ""] ?? ["#000000", CYAN];
+  const [saBg, saInk] = s.selAltAlert && Object.hasOwn(ALT_ALERTS, s.selAltAlert) ? ALT_ALERTS[s.selAltAlert] : ["#000000", CYAN];
   if (!s.ua) m += g("sel-alt",
     `<path d="M703.5 115V83.5H798.5A10 10 0 0 1 808.5 93.5V115" fill="${saBg}" stroke="#606060"/>` +
     `<path d="${notchR(710, 100, 8, 16, 8, 4, 2)}" fill="${saInk}"/>` +
@@ -260,9 +265,11 @@ export function pfdLayers(s: PfdDraw): string[] {
     (s.baro == null ? "" : valUnit(756, 476, s.baro, 21.5, s.baroUnit, 16, CYAN, "middle")));
   if (s.vdev) m += vdevScale(s.vdev);
   // Marker beacon: the letter black on its color, flashing to the color on black (outer 0.8 s, middle 0.35 s, inner 0.25 s).
-  if (s.marker) { const c = ({ O: CYAN, M: YELLOW } as Record<string, string>)[s.marker] ?? "#ffffff";
-    m += g("marker", `<rect x="678" y="124" width="25" height="23" rx="5" fill="${c}" class="nxi-mk${s.marker}b"/>` +
-      `<text x="690.5" y="143" font-size="22" font-weight="bold" text-anchor="middle" fill="#000000" class="nxi-mk${s.marker}t">${s.marker}</text>`); }
+  if (s.marker && Object.hasOwn(MARKER_COLORS, s.marker)) {
+    const mk = s.marker as "O" | "M" | "I", c = MARKER_COLORS[mk];
+    m += g("marker", `<rect x="678" y="124" width="25" height="23" rx="5" fill="${c}" class="nxi-mk${mk}b"/>` +
+      `<text x="690.5" y="143" font-size="22" font-weight="bold" text-anchor="middle" fill="#000000" class="nxi-mk${mk}t">${mk}</text>`);
+  }
 
   cut();
   // VSI (Figure 2-1): x 808.5 to 862.5, y 131.5 to 437; the frame funnels in to the zero mark; the pointer box overhangs
@@ -413,18 +420,18 @@ export function pfdLayers(s: PfdDraw): string[] {
   // Bearing info on the strip (Figure 2-2): distance above (21.5, NM 15.5), bearing and ident (21.5) and source (17.5)
   // below, beside the rose.
   const dist = (x: number, b: BearingDraw, anchor: string) => b.noData ? t(x, 707, "NO DATA", 17.5, "#ffffff", anchor) : b.dis ? valUnit(x, 707, b.dis, 21.5, "NM", 15.5, MAG, anchor) : "";
-  const line = (b: BearingDraw) => `<tspan font-size="21.5" style="fill:${MAG}">${b.brg === null ? blanks("___°") : deg3(b.brg)}</tspan><tspan dx="8" font-size="21.5">${b.ident}</tspan>`;
+  const line = (b: BearingDraw) => `<tspan font-size="21.5" style="fill:${MAG}">${b.brg === null ? blanks("___°") : deg3(b.brg)}</tspan><tspan dx="8" font-size="21.5">${esc(b.ident)}</tspan>`;
   if (s.brg1) m += g("brg1-info",
     dist(346, s.brg1, "end") +
-    `<text x="397" y="733" text-anchor="end">${line(s.brg1)}<tspan dx="7" font-size="17.5" style="fill:${CYAN}">${s.brg1.src}</tspan></text>` +
+    `<text x="397" y="733" text-anchor="end">${line(s.brg1)}<tspan dx="7" font-size="17.5" style="fill:${CYAN}">${esc(s.brg1.src)}</tspan></text>` +
     `<path d="M401 728H419M409 724L405 728L409 732" fill="none" stroke="${CYAN}"/>`);
   if (s.brg2) m += g("brg2-info",
     dist(574.5, s.brg2, "start") +
     `<path d="M500 728H503M513 726H503V730H513M511 724L515 728L511 732M515 728H519" fill="none" stroke="${CYAN}"/>` +
-    `<text x="520" y="733"><tspan font-size="17.5" style="fill:${CYAN}">${s.brg2.src}</tspan><tspan dx="7" font-size="21.5">${s.brg2.ident}</tspan>` +
+    `<text x="520" y="733"><tspan font-size="17.5" style="fill:${CYAN}">${esc(s.brg2.src)}</tspan><tspan dx="7" font-size="21.5">${esc(s.brg2.ident)}</tspan>` +
     `<tspan dx="10" font-size="21.5" style="fill:${MAG}">${s.brg2.brg === null ? blanks("___°") : deg3(s.brg2.brg)}</tspan></text>`);
 
-  if (!s.ua) m += F.oat ? g("oat", t(2, 733, "OAT", 17.5) + failX(36, 713, 56, 24, false)) : s.oatX ? `<g transform="translate(${s.oatX} 0)">${oatBox(s.oat)}</g>` : oatBox(s.oat);
+  if (!s.ua) m += F.oat ? g("oat", t(2, 733, "OAT", 17.5) + failX(36, 713, 56, 24, false)) : s.oatX ? `<g transform="translate(${safeNum(s.oatX)} 0)">${oatBox(s.oat)}</g>` : oatBox(s.oat);
   if (!s.ua) m += F.xpdr ? g("xpdr", t(723, 733, "XPDR FAIL", 20, YELLOW) + failX(720, 713, 112, 24, false))
     : s.xpdr.entry != null ? xpdrEntry(s.xpdr.entry, s.xpdr.mode, s.xpdr.fill, s.xpdr.fms) : xpdrBox(s.xpdr.code, s.xpdr.mode, s.xpdr.fill);
   cut();
@@ -529,22 +536,24 @@ function pitchChevron(cx: number, hz: number, k: number, p: number) {
 function vdevScale(v: VdevDraw) {
   // Figure 2-2: letter box x 680 to 701, y 152 to 176; the scale under it, y 177 to 392; center line at y 284.5; dots 43.5
   // and 87 either side.
-  const X = 680, C = 690.5, Y0 = 284.5, DOT = 43.5, ink = v.warn ? YELLOW : v.ink ?? MAG;
+  const X = 680, C = 690.5, Y0 = 284.5, DOT = 43.5, baseInk = safeColor(v.ink, MAG), ink = v.warn ? YELLOW : baseInk;
   const y = +(Y0 - Math.max(-2.3, Math.min(2.3, v.dev ?? 0)) * DOT).toFixed(1), dia = (yy: number) => `M${C} ${yy - 10}L${C + 8} ${yy}L${C} ${yy + 10}L${C - 8} ${yy}Z`;
   const nogp = v.mark === "nogp";
-  let m = `<rect x="${X}" y="152" width="21" height="24" fill="#000000" fill-opacity=".5"/>` + t(C, 172, v.letter, 22, v.ink ?? MAG, "middle") +
+  let m = `<rect x="${X}" y="152" width="21" height="24" fill="#000000" fill-opacity=".5"/>` + t(C, 172, v.letter, 22, baseInk, "middle") +
     `<rect x="${X}" y="177" width="21" height="215" fill="#000000" fill-opacity=".5"/>`;
   if (!nogp) m += `<path d="M${X} ${Y0}H${X + 21}" stroke="#808080"/>` + [-2, -1, 1, 2].map((d) => `<circle cx="${C}" cy="${Y0 + d * DOT}" r="3" fill="none" stroke="#ffffff"/>`).join("");
   // Deviation limit bars (PDF 76): outside the acceptable window, amber when exceeded.
   if (v.limits != null) m += `<path d="M${X + 2} 179V${Y0 - v.limits * DOT}M${X + 2} ${Y0 + v.limits * DOT}V390" stroke="${v.warn ? YELLOW : "#ffffff"}" stroke-width="3"/>`;
-  m += {
+  const marks: Record<string, string> = {
     // A chevron 19 wide and 20 tall pointing left, arms 4 thick.
     chevron: `<path d="M${C - 9.5} ${y}L${C + 9.5} ${y - 10}V${y - 5.5}L${C - 1} ${y}L${C + 9.5} ${y + 5.5}V${y + 10}Z" fill="${ink}" stroke="#000000"/>`,
     diamond: `<path d="${dia(y)}" fill="${ink}" stroke="#000000" stroke-linejoin="round"/>`,
     preview: `<path d="${dia(y)}" fill="none" stroke="#808080" stroke-width="3"/>`,
     pentagon: `<path d="M${C - 9} ${y}L${C - 2} ${y - 8}H${C + 8}V${y + 8}H${C - 2}Z" fill="${ink}" stroke="#000000"/>`,
-    nogp: t(C, 247.5, "NO", 20, "#b4b4b4", "middle") + t(C, 312.5, (v.ink ?? MAG) === GREEN ? "GS" : "GP", 20, "#b4b4b4", "middle"),
-  }[v.mark ?? "diamond"];
+    nogp: t(C, 247.5, "NO", 20, "#b4b4b4", "middle") + t(C, 312.5, baseInk === GREEN ? "GS" : "GP", 20, "#b4b4b4", "middle"),
+  };
+  const mark = v.mark && Object.hasOwn(marks, v.mark) ? v.mark : "diamond";
+  m += marks[mark];
   if (v.preview != null) { const yp = +(Y0 - Math.max(-2.3, Math.min(2.3, v.preview)) * DOT).toFixed(1);
     m += `<path d="${dia(yp)}" fill="none" stroke="#808080" stroke-width="3"/>`; }
   return g("vdev", m);

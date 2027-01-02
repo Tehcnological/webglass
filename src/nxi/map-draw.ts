@@ -3,12 +3,11 @@
 // them (190-03296-00, section 5). This package's own art. Returns markup in screen coordinates; DOM-free.
 import { AIRSPACE_DECLUTTER, mapPlan, mapUp, orientationLabel, symbolPoints, trackPath, trackVectorEnd, type LatLon, type MapData, type MapGeometry, type MapPoint } from "../map.js";
 import { behindMap, holdTrack, isHold, legLine, lonLat, sameFix, wrapLon } from "../nav.js";
-import { CYAN, MAG, pol, ray, mapAircraft, mapBox, northArrow, fplLabel, fontW } from "./kit.js";
+import { CYAN, MAG, esc, safeAnchor, safeNum, pol, ray, mapAircraft, mapBox, northArrow, fplLabel, fontW } from "./kit.js";
 import type { Airport } from "../nav.js";
 
 const NM_PER_DEG = 60;
 const BLUE_APT = "#70a0f0", NDB_INK = "#d050d0", ORANGE = "#f08020", AIRSPACE_BLUE = "#3080f0", AIRSPACE_MAROON = "#500040";
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /**
  * A map not north up puts the aircraft (the map's center) 67% of the way down and draws the range at 34% of the height,
@@ -19,7 +18,7 @@ export function oriented(m: MapGeometry, s: Pick<MapData, "orientation">): MapGe
 }
 
 const haloText = (x: number, y: number, s: string, size: number, bold = false, anchor = "middle") =>
-  `<text x="${x}" y="${y}" font-size="${size}"${bold ? ` font-weight="bold"` : ""} text-anchor="${anchor}" style="fill:#ffffff;stroke:#000000;stroke-width:6;paint-order:stroke">${s}</text>`;
+  `<text x="${safeNum(x)}" y="${safeNum(y)}" font-size="${safeNum(size)}"${bold ? ` font-weight="bold"` : ""} text-anchor="${safeAnchor(anchor)}" style="fill:#ffffff;stroke:#000000;stroke-width:6;paint-order:stroke">${esc(s)}</text>`;
 
 /**
  * Heading or track up (Pilot's Guide p.157): a compass arc 120 degrees wide over the aircraft at the range, ticks inward
@@ -169,7 +168,7 @@ export function drawNxiMap(s: MapData, m: MapGeometry, declutter = 0): string {
     const size = 16, w = fontW(p.id, size), by = y - LABEL_UP[p.type];
     for (const [lx, anchor] of [[x, "middle"], [x + 6, "end"], [x - 6, "start"]] as [number, string][]) {
       const x0 = anchor === "middle" ? lx - w / 2 : anchor === "end" ? lx - w : lx, b = [x0, by - size * 0.75, x0 + w, by];
-      if (inside(b) && !hit(b, p)) { placed.push(b); labels += haloText(lx, by, esc(p.id), size, false, anchor); break; }
+      if (inside(b) && !hit(b, p)) { placed.push(b); labels += haloText(lx, by, p.id, size, false, anchor); break; }
     }
   }
   out += labels;

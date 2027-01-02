@@ -360,7 +360,7 @@ function paintMap(g: SVGGElement, drawing: Drawing) {
   else lastDrawing.delete(g);
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 // A label centered above the symbol, black on a white box (FG1000 VOR/NDB/FIX styles: text_offset [0, -12], center-bottom).
 const boxLabel = (id: string, size: number) =>
   `<text data-box="" y="-12" text-anchor="middle" font-family="'Liberation Sans',Arial,sans-serif" font-size="${size}" fill="#000">${esc(id)}</text>`;

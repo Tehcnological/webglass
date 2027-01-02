@@ -13,17 +13,17 @@ import { firstRow } from "../../ui-model.js";
 import { CYAN, NEAR_WHITE, LGRAY, LINE_GRAY, t, arrowSel, scrollBar, deg3, valUnit, fontW } from "../kit.js";
 import { symbol } from "../map-draw.js";
 import { MAP_PARTIAL, pageMap } from "./map.js";
-import { PX, PW, R, pbox, curText, fit, nm, freqPill, aptPoint, runwaysBox, freqsBox, wptEntry, esc, panel, type PageDraw } from "./page.js";
+import { PX, PW, R, pbox, curText, fit, nm, freqPill, aptPoint, runwaysBox, freqsBox, wptEntry, panel, type PageDraw } from "./page.js";
 
 const L = PX + 8;
 const magVar = (v: number | undefined) => (v == null ? "" : v < 0 ? `${Math.round(-v)}°W` : `${Math.round(v)}°E`);
 /** Rows of near-white text in a box, first baseline 27 down, 27 apart. */
-const rows = (y: number, lines: string[], size = 20) => lines.map((s, i) => (s ? t(L, y + 27 + i * 27, esc(s), size, NEAR_WHITE) : "")).join("");
+const rows = (y: number, lines: string[], size = 20) => lines.map((s, i) => (s ? t(L, y + 27 + i * 27, s, size, NEAR_WHITE) : "")).join("");
 const latLonRows = (y: number, p: { lat: number; lon: number } | undefined) => p ? t(L + 4, y, latLon(p.lat, "N", "S"), 19, NEAR_WHITE) + t(L + 4, y + 27, latLon(p.lon, "E", "W"), 19, NEAR_WHITE) : "";
 
 /** Nearest Airport box (NDB and VOR pages): the airport and its bearing and distance from the waypoint. */
 function nearestApt(y: number, n: ReturnType<NavInfoPage["view"]>["airport"]) {
-  return pbox(y, 74, "Nearest Airport", n ? t(L, y + 28, esc(n.item.id), 20, CYAN) + symbol(aptPoint(n.item), PX + 124, y + 21) +
+  return pbox(y, 74, "Nearest Airport", n ? t(L, y + 28, n.item.id, 20, CYAN) + symbol(aptPoint(n.item), PX + 124, y + 21) +
     t(PX + 64, y + 58, deg3(n.brg), 20, NEAR_WHITE, "end") + nm(PX + 160, y + 58, n.dist) : "");
 }
 
@@ -36,16 +36,16 @@ const navInfo: PageDraw = (c, page) => {
   if (v.type === "FIX") {
     const r = v.radial;
     out += pbox(77, 47, "Intersection", head) + pbox(148, 101, "Information", rows(148, [p?.region ?? ""]) + latLonRows(148 + 54, p)) +
-      pbox(276, 100, "Nearest VOR", r ? t(L, 304, esc(r.vor.id), 20, NEAR_WHITE) + symbol(r.vor, PX + 84, 297) +
+      pbox(276, 100, "Nearest VOR", r ? t(L, 304, r.vor.id, 20, NEAR_WHITE) + symbol(r.vor, PX + 84, 297) +
         t(L, 335, "RAD", 15, LGRAY) + t(PX + 108, 335, deg3(r.brg), 20, NEAR_WHITE, "end") + t(L, 364, "DIS", 15, LGRAY) + nm(PX + 108, 364, r.dist) : "");
     return out;
   }
   const vor = v.type === "VOR";
-  out += pbox(77, 102, vor ? "VOR" : "NDB", head + (vor && p?.kind ? t(R, 104, esc(p.kind), 20, NEAR_WHITE, "end") : "") +
-    t(L, 136, esc(fit((p?.name ?? "").toUpperCase(), 20, PW - 16)), 20, CYAN) + t(L, 165, esc((p?.city ?? "").toUpperCase()), 20, CYAN));
+  out += pbox(77, 102, vor ? "VOR" : "NDB", head + (vor && p?.kind ? t(R, 104, p.kind, 20, NEAR_WHITE, "end") : "") +
+    t(L, 136, fit((p?.name ?? "").toUpperCase(), 20, PW - 16), 20, CYAN) + t(L, 165, (p?.city ?? "").toUpperCase(), 20, CYAN));
   out += pbox(203, 122, "Information", rows(203, [vor ? titleCase(VOR_CLASS[p?.cls ?? ""] ?? p?.cls ?? "") : p?.kind ?? "", p?.region ?? ""]) + latLonRows(203 + 81, p) +
     (vor ? t(PX + 200, 230, magVar(p?.magVar), 20, NEAR_WHITE, "end") : ""));
-  out += pbox(349, 46, "Frequency", p?.freq ? (vor ? freqPill(PX + 110, 377, p.freq) : t(L + 18, 377, esc(ndbFreq(p.freq)), 20, NEAR_WHITE)) : "");
+  out += pbox(349, 46, "Frequency", p?.freq ? (vor ? freqPill(PX + 110, 377, p.freq) : t(L + 18, 377, ndbFreq(p.freq), 20, NEAR_WHITE)) : "");
   return out + nearestApt(419, v.airport);
 };
 
@@ -63,8 +63,8 @@ function airportInfo(v: Extract<ReturnType<AirportInfoPage["view"]>, { info: "IN
 // transition (an approach's transition and minimums), and the sequence with each leg's DTK and distance.
 function procInfo(c: MfdController, v: Extract<ReturnType<AirportInfoPage["view"]>, { apr: unknown }>) {
   const a = v.apt, p = v.apr;
-  let out = pbox(77, 102, "Airport", curText(L, 106, p.apt, 20, p.aptCur) + (a ? symbol(aptPoint(a), PX + 124, 99) + t(PX + 150, 106, esc(a.use ?? ""), 20, NEAR_WHITE) +
-    t(L, 136, esc(fit(a.name.toUpperCase(), 20, PW - 16)), 20, CYAN) + t(L, 165, esc((a.city ?? "").toUpperCase()), 20, CYAN) : ""));
+  let out = pbox(77, 102, "Airport", curText(L, 106, p.apt, 20, p.aptCur) + (a ? symbol(aptPoint(a), PX + 124, 99) + t(PX + 150, 106, a.use ?? "", 20, NEAR_WHITE) +
+    t(L, 136, fit(a.name.toUpperCase(), 20, PW - 16), 20, CYAN) + t(L, 165, (a.city ?? "").toUpperCase(), 20, CYAN) : ""));
   // The procedures: the view marks only the one under the cursor, so all show, scrolled to it.
   const list = (y: number, n: number, title: string, rs: AprRow[]) => {
     const at = Math.max(0, rs.findIndex((r) => r.cur)), top = firstRow(at, rs.length, n);
@@ -90,7 +90,7 @@ function procInfo(c: MfdController, v: Extract<ReturnType<AirportInfoPage["view"
   let m = seq.slice(top, top + n).map((r, i) => {
     const k = top + i, by = 498 + i * 29, prev = pts[k - 1], here = pts[k];
     const leg = prev && here ? bearingDistance(prev.lat, prev.lon, here.lat, here.lon) : null;
-    return curText(L, by, r.label, 20, r.cur) + (r.role ? t(L + fontW(r.label, 20) + 8, by, esc(r.role.toLowerCase()), 16, NEAR_WHITE) : "") +
+    return curText(L, by, r.label, 20, r.cur) + (r.role ? t(L + fontW(r.label, 20) + 8, by, r.role.toLowerCase(), 16, NEAR_WHITE) : "") +
       (leg ? t(PX + 170, by, deg3(mod(leg.brg - c.state.magVar, 360)), 19, NEAR_WHITE, "end") + nm(R, by, leg.dist, 19) : "");
   }).join("");
   if (seq.length > n) m += scrollBar(PX + PW - 5, 477, 721, top / seq.length, (top + n) / seq.length);
@@ -115,8 +115,8 @@ export const WPT_PAGES: Record<string, PageDraw> = {
     let out = pageMap(c, page, MAP_PARTIAL) + panel(PX - 7);
     const id = v.entry.editing ? v.entry.value : p?.id ?? "______";
     out += pbox(77, 47, "User Waypoint", curText(L, 104, id, 20, on(0)) + (p ? symbol(p, PX + 124, 97) : "") +
-      t(R, 104, v.renaming ? "RENAME" : esc(v.refused), 16, NEAR_WHITE, "end"));
-    out += pbox(148, 48, "Comment", t(L, 177, esc(fit((p?.name ?? "").toUpperCase(), 20, PW - 16)), 20, CYAN));
+      t(R, 104, v.renaming ? "RENAME" : v.refused, 16, NEAR_WHITE, "end"));
+    out += pbox(148, 48, "Comment", t(L, 177, fit((p?.name ?? "").toUpperCase(), 20, PW - 16), 20, CYAN));
     const pos = (y: number, label: string, txt: string | null, at: number) => {
       const [deg, min] = txt ? [txt.slice(0, txt.indexOf("°") + 1), txt.slice(txt.indexOf("°") + 1)] : ["___°", "__.__'"];
       return t(L, y, label, 15, LGRAY) + curText(PX + 150, y, deg, 20, on(at), CYAN, "end") + curText(PX + 156, y, min, 20, on(at + 1));
@@ -124,13 +124,13 @@ export const WPT_PAGES: Record<string, PageDraw> = {
     out += pbox(220, 76, "Location", pos(249, "LAT", p ? latLon(p.lat, "N", "S") : null, 1) + pos(279, "LON", p ? latLon(p.lon, "E", "W") : null, 3));
     const vor = v.radial, apt = v.airport, from = v.fromAirport;
     out += pbox(320, 90, "Reference Waypoints", t(PX + 150, 344, "RAD/BRG", 14, LGRAY, "end") + t(R, 344, "DIS", 14, LGRAY, "end") +
-      (vor ? t(L, 372, esc(vor.vor.id), 20, CYAN) + t(PX + 150, 372, deg3(vor.brg), 20, CYAN, "end") + nm(R, 372, vor.dist) : "") +
-      (apt && from ? t(L, 400, esc(apt.id), 20, CYAN) + t(PX + 150, 400, deg3(mod(from.brg - s.magVar, 360)), 20, CYAN, "end") + nm(R, 400, from.dist) : ""));
+      (vor ? t(L, 372, vor.vor.id, 20, CYAN) + t(PX + 150, 372, deg3(vor.brg), 20, CYAN, "end") + nm(R, 372, vor.dist) : "") +
+      (apt && from ? t(L, 400, apt.id, 20, CYAN) + t(PX + 150, 400, deg3(mod(from.brg - s.magVar, 360)), 20, CYAN, "end") + nm(R, 400, from.dist) : ""));
     const users = v.users, n = 10, sel = v.at >= USER_FIELDS.length ? v.at - USER_FIELDS.length : Math.max(0, users.indexOf(p!)), top = firstRow(sel, users.length, n);
     let list = users.slice(top, top + n).map((u: MapPoint, i) => {
       const by = 463 + i * 26;
       // Identifier and comment (NXi Figure 5-39).
-      return curText(L, by, u.id, 20, on(USER_FIELDS.length + top + i)) + symbol(u, PX + 124, by - 7) + t(R, by, esc(fit((u.name ?? "").toUpperCase(), 20, R - PX - 140)), 20, NEAR_WHITE, "end");
+      return curText(L, by, u.id, 20, on(USER_FIELDS.length + top + i)) + symbol(u, PX + 124, by - 7) + t(R, by, fit((u.name ?? "").toUpperCase(), 20, R - PX - 140), 20, NEAR_WHITE, "end");
     }).join("");
     if (users.length > n) list += scrollBar(PX + PW - 5, 442, 721, top / users.length, (top + n) / users.length);
     return out + pbox(434, 293, "User Waypoint List", list);

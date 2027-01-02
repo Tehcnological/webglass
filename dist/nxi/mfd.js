@@ -17,7 +17,6 @@ import { FPL_PAGES, FPL_WINDOWS, FPL_MAP } from "./mfd-pages/fpl.js";
 import { WINDOWS } from "./mfd-pages/windows.js";
 import { oriented } from "./map-draw.js";
 let units = 0;
-const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 /** Each page's drawing by page name; a page with none shows its title and No Data. */
 const PAGES = { ...MAP_PAGES, ...WPT_PAGES, ...NRST_PAGES, ...AUX_PAGES, ...FPL_PAGES };
 /** The windows over a page by name. */
@@ -105,7 +104,7 @@ export class NxiMfd {
             popups.push(pageGroupWindow(g.groups.map((x) => x.label), grp.label, grp.pages.map((p) => ({ name: NXI_PAGE_NAMES[p] ?? p, dim: NXI_OPTIONAL.has(p) })), g.page));
         }
         return {
-            nav: { stby: [r.nav1.standby.toFixed(2), r.nav2.standby.toFixed(2)], act: [r.nav1.active.toFixed(2), r.nav2.active.toFixed(2)], ident: [esc(r.nav1.id), esc(r.nav2.id)],
+            nav: { stby: [r.nav1.standby.toFixed(2), r.nav2.standby.toFixed(2)], act: [r.nav1.active.toFixed(2), r.nav2.active.toFixed(2)], ident: [r.nav1.id, r.nav2.id],
                 cdi: s.cdiSource === "NAV1" ? 1 : s.cdiSource === "NAV2" ? 2 : 0, tune: u.sel.nav, failed: [!!s.failed.nav1, !!s.failed.nav2] },
             com: { act: [r.com1.active.toFixed(3), r.com2.active.toFixed(3)], stby: [r.com1.standby.toFixed(3), r.com2.standby.toFixed(3)], tune: u.sel.com, failed: [!!s.failed.com1, !!s.failed.com2], mic: s.comMic === undefined ? 1 : s.comMic },
             // The title names the page underneath: a window over it (Direct To, Procedures, a menu) leaves it.
@@ -116,7 +115,7 @@ export class NxiMfd {
             popups,
             softkeys: c.softkeys().map((k) => {
                 const key = k;
-                return { label: esc(key.label), value: key.value, state: key.dim ? "disabled" : key.lit && !key.pill ? "lit" : undefined, pill: key.pill ? (key.lit ? "on" : "off") : undefined };
+                return { label: key.label, value: key.value, state: key.dim ? "disabled" : key.lit && !key.pill ? "lit" : undefined, pill: key.pill ? (key.lit ? "on" : "off") : undefined };
             }),
         };
     }

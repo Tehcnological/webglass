@@ -21,7 +21,8 @@ import {
 
 let units = 0;
 const VSPEED_TAGS: [VSpeed, string][] = [["Vr", "R"], ["Vx", "X"], ["Vglide", "G"], ["Vy", "Y"]];
-const AFCS_INK = { white: NEAR_WHITE, green: GREEN, yellow: YELLOW, red: "#ff0000" };
+const AFCS_INK: Record<string, string> = { white: NEAR_WHITE, green: GREEN, yellow: YELLOW, red: "#ff0000" };
+const afcsInk = (c: string) => (Object.hasOwn(AFCS_INK, c) ? AFCS_INK[c] : NEAR_WHITE);
 /** The guide's 45 s softkey timeout: the level goes back to its parent. */
 export const SOFTKEY_TIMEOUT_S = 45;
 // Popup slot, lower right: x 709 to 1019, title rule at 516.
@@ -30,7 +31,6 @@ const X = 709, L = X + 8, R = X + 302;
 const procLabel = (s: string) => s.toLowerCase().replace(/(^|\s)\w/g, (c) => c.toUpperCase()).replace("-final", "-Final");
 /** "3500FT" as value and unit. */
 const refParts = (s: string): [string, string] => { const m = s.match(/^(.*?)([A-Za-z]+)$/); return m ? [m[1], m[2]] : [s, ""]; };
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const hms = (sec: number, pad = false) => {
   const v = Math.max(0, Math.round(sec)), h = Math.floor(v / 3600), p2 = (n: number) => String(n).padStart(2, "0");
   return `${pad ? p2(h) : h}:${p2(Math.floor(v / 60) % 60)}:${p2(v % 60)}`;
@@ -130,12 +130,12 @@ export class NxiPfd {
       // no active waypoint, shows NO DATA and no needle, a NAV radio its frequency until the station is in range.
       const b = bearingInfo({ ...s, failed }, src);
       if (!b) return null;
-      return { src, ident: esc(b.ident || "----"), brg: b.bearing, dis: b.distance?.toFixed(1), noData: b.bearing === null && src !== "ADF" };
+      return { src, ident: b.ident || "----", brg: b.bearing, dis: b.distance?.toFixed(1), noData: b.bearing === null && src !== "ADF" };
     };
     const radios = s.radios;
     const x = c.xpdrView();
     const leg = s.leg;
-    const field = (f: { text: string } | undefined) => esc(f?.text ?? "");
+    const field = (f: { text: string } | undefined) => f?.text ?? "";
     // The controller's test: a failed attitude is not an unusual one, and cannot declutter the display.
     const ua = c.ua, att = !failed.attitude, hdgOk = !failed.heading;
     const glide = c.glide();
@@ -169,29 +169,29 @@ export class NxiPfd {
       brg1: brg(s.brg1), brg2: brg(s.brg2),
       nav: { failed: [!!failed.nav1, !!failed.nav2],
         stby: [radios.nav1.standby.toFixed(2), radios.nav2.standby.toFixed(2)], act: [radios.nav1.active.toFixed(2), radios.nav2.active.toFixed(2)],
-        ident: [esc(radios.nav1.id), esc(radios.nav2.id)], cdi: s.cdiSource === "NAV1" ? 1 : s.cdiSource === "NAV2" ? 2 : 0, tune: u.sel.nav,
+        ident: [radios.nav1.id, radios.nav2.id], cdi: s.cdiSource === "NAV1" ? 1 : s.cdiSource === "NAV2" ? 2 : 0, tune: u.sel.nav,
       },
       com: { failed: [!!failed.com1, !!failed.com2], act: [radios.com1.active.toFixed(3), radios.com2.active.toFixed(3)], stby: [radios.com1.standby.toFixed(3), radios.com2.standby.toFixed(3)], tune: u.sel.com,
         // The COM MIC transceiver's active is green (PDF 21, 118), COM1 when unset, as on the NXi MFD.
         mic: s.comMic === undefined ? 1 : s.comMic },
       status: {
         // The active leg, and the distance and bearing to its waypoint (Pilot's Guide p.139).
-        from: leg?.from ? esc(leg.from) : null, to: leg ? esc(leg.to) : null, dis: leg ? leg.dis.toFixed(1) : "__._", brg: leg ? deg3(leg.brg) : "___°",
+        from: leg?.from ?? null, to: leg ? leg.to : null, dis: leg ? leg.dis.toFixed(1) : "__._", brg: leg ? deg3(leg.brg) : "___°",
         lat: ua ? "" : field(afcs?.lateralActive), latArm: ua ? "" : field(afcs?.lateralArmed), ap: field(afcs?.status),
         vert: ua ? "" : field(afcs?.verticalActive), vertArm: ua ? "" : field(afcs?.verticalArmed),
         // The AFCS's own reference (ALT's held altitude, FLC's speed); VS mode's comes from the selected-VS bug.
-        ...(afcs?.verticalReference.text && vsRef === null && !ua ? { vertRef: refParts(esc(afcs.verticalReference.text)) } : {}),
+        ...(afcs?.verticalReference.text && vsRef === null && !ua ? { vertRef: refParts(afcs.verticalReference.text) } : {}),
         // The shared AFCS's colors and flashes: a disconnect's AP yellow or red, an armed mode white, a mode change flashing.
         flash: afcs ? { lat: afcs.lateralActive.flash, latArm: afcs.lateralArmed.flash, ap: afcs.status.flash, vert: afcs.verticalActive.flash, vertArm: afcs.verticalArmed.flash } : undefined,
-        inks: afcs ? { lat: AFCS_INK[afcs.lateralActive.color], latArm: AFCS_INK[afcs.lateralArmed.color], ap: AFCS_INK[afcs.status.color],
-          vert: AFCS_INK[afcs.verticalActive.color], vertArm: AFCS_INK[afcs.verticalArmed.color] } : undefined,
+        inks: afcs ? { lat: afcsInk(afcs.lateralActive.color), latArm: afcsInk(afcs.lateralArmed.color), ap: afcsInk(afcs.status.color),
+          vert: afcsInk(afcs.verticalActive.color), vertArm: afcsInk(afcs.verticalArmed.color) } : undefined,
       },
       oat: Math.round(s.oat),
       xpdr: { code: x.code, mode: x.mode, fill: x.white ? "#ffffff" : GREEN, entry: u.xpdrEdit },
       tmr: hms(c.timerValue()), lcl: hms(c.clock() % 86400, true),
       softkeys: c.softkeys().map((k): SoftkeyDraw => {
         const key = k as NxiKey;
-        return { label: esc(key.label), value: key.value, state: key.dim ? "disabled" : key.lit && !key.pill ? "lit" : undefined, pill: key.pill ? (key.lit ? (key.dim ? "dim" : "on") : "off") : undefined,
+        return { label: key.label, value: key.value, state: key.dim ? "disabled" : key.lit && !key.pill ? "lit" : undefined, pill: key.pill ? (key.lit ? (key.dim ? "dim" : "on") : "off") : undefined,
           // A new message: the Alerts key reads Message and flashes until pressed (pp.39, 58, 447).
           flash: key.label === "Message" || undefined };
       }),
@@ -221,7 +221,7 @@ export class NxiPfd {
     const popup = w ? this.windowPopup(w) : f ? this.fplPopup(f) : null;
     if (popup) draw.popups.push(popup);
     if ((s.wind === null || !hdgOk) && u.wind && !ua) draw.extra = (draw.extra ?? "") + t(289, 489, "NO WIND DATA", 14, "#ffffff", "middle");
-    if (afcs?.alert.text) draw.top = `<rect x="155" y="58" width="85" height="20" rx="3" fill="#000000" stroke="#ffffff"/>` + t(197.5, 74, esc(afcs.alert.text), 16, AFCS_INK[afcs.alert.color], "middle", afcs.alert.flash ? FLASH : "");
+    if (afcs?.alert.text) draw.top = `<rect x="155" y="58" width="85" height="20" rx="3" fill="#000000" stroke="#ffffff"/>` + t(197.5, 74, afcs.alert.text, 16, afcsInk(afcs.alert.color), "middle", afcs.alert.flash ? FLASH : "");
     return draw;
   }
 
@@ -237,10 +237,10 @@ export class NxiPfd {
     // The plan's origin and destination with the DTK and DIS headers, a rule, then five rows 29 tall. The cursor (on as the
     // window opens, pp.203, 210) highlights the selected identifier and the list follows it; the arrow marks the active leg.
     const top = firstRow(f.sel ?? f.active, f.rows.length, 5);
-    const body = t(753, 540, esc(f.name), 20, CYAN) + t(881, 540, "DTK", 14) + t(961, 540, "DIS", 14) + popDivider(X + 4, R - 4, 548) +
+    const body = t(753, 540, f.name, 20, CYAN) + t(881, 540, "DTK", 14) + t(961, 540, "DIS", 14) + popDivider(X + 4, R - 4, 548) +
       f.rows.slice(top, top + 5).map((r, i) => {
         const y = 573 + i * 29, act = top + i === f.active, ink = act ? MAG : CYAN, flown = top + i < f.active, val = act ? MAG : flown ? LGRAY : NEAR_WHITE;
-        return (top + i === f.sel ? hiText(736, y, blanks(esc(r.ID)), 20, "start", fontW(r.ID, 20)) : t(736, y, blanks(esc(r.ID)), 20, ink)) + t(931, y, blanks(r.DTK || ""), 20, val, "end") + t(1011, y, blanks((r.DIS || "").toUpperCase()), 20, val, "end") +
+        return (top + i === f.sel ? hiText(736, y, blanks(r.ID), 20, "start", fontW(r.ID, 20)) : t(736, y, blanks(r.ID), 20, ink)) + t(931, y, blanks(r.DTK || ""), 20, val, "end") + t(1011, y, blanks((r.DIS || "").toUpperCase()), 20, val, "end") +
           (act ? `<path d="M733 ${y - 7}l-9 -6v12Z" fill="${MAG}"/>` : "");
       }).join("") + (f.rows.length > 5 ? scrollBar(1014, 552, 704, top / f.rows.length, Math.min(1, (top + 5) / f.rows.length)) : "");
     return { title: "Flight Plan", body };
@@ -256,14 +256,14 @@ export class NxiPfd {
         if (w.sub.open) {
           const top = firstRow(w.sub.sel, w.sub.items.length, 5), title = ["Flight Plan", "Nearest", "Recent", "User", "Airway"][w.sub.type] ?? "";
           return { title: "Waypoint Information", body: (w.sub.onList ? t(864, 542, title, 18, NEAR_WHITE, "middle") : hiText(864, 542, title, 18, "middle")) + popDivider(X + 4, R - 4, 552) +
-            (w.sub.items.length ? w.sub.items.slice(top, top + 5).map((id, i) => w.sub.onList && top + i === w.sub.sel ? hiText(L, 576 + i * 24, esc(id), 18) : t(L, 576 + i * 24, esc(id), 18, CYAN)).join("")
+            (w.sub.items.length ? w.sub.items.slice(top, top + 5).map((id, i) => w.sub.onList && top + i === w.sub.sel ? hiText(L, 576 + i * 24, id, 18) : t(L, 576 + i * 24, id, 18, CYAN)).join("")
               : t(L, 576, "NONE", 18, NEAR_WHITE)) };
         }
         const e = w.entry, p = w.point, ch = e.value[e.cursor] ?? "_", before = e.value.slice(0, e.cursor);
-        const id = e.editing ? t(L, 542, esc(before), 20, CYAN) + hiText(L + fontW(before, 20), 542, esc(ch), 20) + t(L + fontW(before + ch, 20) + 2, 542, blanks(esc(e.value.slice(e.cursor + 1))), 20, CYAN)
-          : hiText(L, 542, blanks(esc(p?.id ?? "_____")), 20, "start", fontW(p?.id ?? "_____", 20));
+        const id = e.editing ? t(L, 542, before, 20, CYAN) + hiText(L + fontW(before, 20), 542, ch, 20) + t(L + fontW(before + ch, 20) + 2, 542, blanks(e.value.slice(e.cursor + 1)), 20, CYAN)
+          : hiText(L, 542, blanks(p?.id ?? "_____"), 20, "start", fontW(p?.id ?? "_____", 20));
         const leg = w.leg;
-        return { title: "Waypoint Information", body: id + t(L, 566, esc(p ? w.airport?.name ?? p.name ?? p.id : ""), 16, CYAN) + t(L, 588, esc(p ? w.airport?.city ?? p.city ?? "" : ""), 16, CYAN) +
+        return { title: "Waypoint Information", body: id + t(L, 566, p ? w.airport?.name ?? p.name ?? p.id : "", 16, CYAN) + t(L, 588, p ? w.airport?.city ?? p.city ?? "" : "", 16, CYAN) +
           popDivider(X + 4, R - 4, 598) + t(L, 622, "BRG", 14, LGRAY) + t(L + 40, 622, leg ? deg3(leg.brg - s.magVar) : blanks("___°"), 18, NEAR_WHITE) +
           t(880, 622, "DIS", 14, LGRAY) + valUnit(1005, 622, leg ? leg.dist.toFixed(1) : blanks("__._"), 18, "NM", 13, NEAR_WHITE) +
           (p ? t(L, 646, latLon(p.lat, "N", "S"), 16, NEAR_WHITE) + t(1005, 646, latLon(p.lon, "E", "W"), 16, NEAR_WHITE, "end") : "") +
@@ -272,8 +272,8 @@ export class NxiPfd {
       case "NRST": {
         const sel = w.list[w.cursor]?.a;
         // ENT on an airport (PDF 59): its details, with Back to return to the list.
-        if (w.info && sel) return { title: "Airport Information", body: t(L, 548, esc(sel.id), 20, CYAN) + mapAirport(800, 542) + t(1005, 548, "Public", 16, NEAR_WHITE, "end") +
-          t(L, 574, esc(sel.name.toUpperCase().slice(0, 34)), 16, NEAR_WHITE) + t(L, 598, esc(sel.city ?? ""), 16, NEAR_WHITE) + popDivider(X + 4, R - 4, 610) +
+        if (w.info && sel) return { title: "Airport Information", body: t(L, 548, sel.id, 20, CYAN) + mapAirport(800, 542) + t(1005, 548, "Public", 16, NEAR_WHITE, "end") +
+          t(L, 574, sel.name.toUpperCase().slice(0, 34), 16, NEAR_WHITE) + t(L, 598, sel.city ?? "", 16, NEAR_WHITE) + popDivider(X + 4, R - 4, 610) +
           t(L, 634, "ELEV", 14, LGRAY) + valUnit(1005, 634, Math.round(sel.elev), 18, "FT", 13, NEAR_WHITE) +
           t(L, 658, latLon(sel.lat, "N", "S"), 16, NEAR_WHITE) + t(1005, 658, latLon(sel.lon, "E", "W"), 16, NEAR_WHITE, "end") + button(L, 672, 70, 26, "Back", { cursor: true }) };
         if (!w.list.length) return { title: "Nearest Airports", body: t(X + 155, 600, "None Within 200NM", 18, NEAR_WHITE, "middle") };
@@ -281,11 +281,11 @@ export class NxiPfd {
         const body = w.list.slice(top, top + 3).map((r, i) => {
           const y = 540 + i * 58, a = r.a, cur = top + i === w.cursor;
           const freq = a.freqs.find((q) => /TWR|TOWER/i.test(q.use)) ?? a.freqs[0];
-          const rwy = Math.max(0, ...a.runways.map((q) => q.length ?? 0));
+          const rwy = Math.max(0, ...a.runways.map((q) => { const n = Number(q.length); return Number.isFinite(n) && n > 0 ? n : 0; }));
           const appr = a.approaches.some((p) => /^ILS/.test(p)) ? "ILS" : a.approaches.some((p) => /RNAV|GPS/.test(p)) ? "RNAV" : a.approaches.length ? "VOR" : "VFR";
-          return (i ? popDivider(X + 4, R - 14, y - 23) : "") + (cur ? hiText(L, y, esc(a.id), 20) : t(L, y, esc(a.id), 20, CYAN)) + mapAirport(788, y - 7) +
+          return (i ? popDivider(X + 4, R - 14, y - 23) : "") + (cur ? hiText(L, y, a.id, 20) : t(L, y, a.id, 20, CYAN)) + mapAirport(788, y - 7) +
             t(856, y, deg3(r.brg), 20, NEAR_WHITE, "end") + valUnit(930, y, r.dist.toFixed(1), 20, "NM", 14, NEAR_WHITE) + t(940, y, appr, 16, NEAR_WHITE) +
-            (freq ? t(L, y + 29, esc(freq.use.toUpperCase().slice(0, 10)), 14, NEAR_WHITE) + t(858, y + 29, esc(freq.freq), 20, CYAN, "end") : "") +
+            (freq ? t(L, y + 29, freq.use.toUpperCase().slice(0, 10), 14, NEAR_WHITE) + t(858, y + 29, freq.freq, 20, CYAN, "end") : "") +
             (rwy ? t(868, y + 29, "RWY", 14, NEAR_WHITE) + valUnit(1000, y + 29, rwy, 20, "FT", 14, NEAR_WHITE) : "");
         }).join("") + scrollBar(1011, 522, 704, top / w.list.length, Math.min(1, (top + 3) / w.list.length));
         return { title: "Nearest Airports", body };
@@ -324,10 +324,10 @@ export class NxiPfd {
           t(L + 14, 680, "MFD Display", 18, CYAN) + t(885, 680, "Auto", 20, CYAN, "middle") };
       case "DTO": {
         const id = w.id ?? "_____";
-        const body = (w.act ? t(L, 540, blanks(esc(id)), 18, CYAN) : hiText(L, 540, blanks(esc(id)), 18)) + t(797, 540, esc(w.city), 18, CYAN) +
-          t(L, 563, esc(w.name), 18, CYAN) + popDivider(X + 4, R - 4, 575) +
+        const body = (w.act ? t(L, 540, blanks(id), 18, CYAN) : hiText(L, 540, blanks(id), 18)) + t(797, 540, w.city, 18, CYAN) +
+          t(L, 563, w.name, 18, CYAN) + popDivider(X + 4, R - 4, 575) +
           // ALT and Offset in columns 185 and 115 wide, each value 4 after its label; MSL after an airport's altitude.
-          t(L, 598, "ALT", 14, LGRAY) + t(L + 28, 598, `${blanks("_____")}FT`, 14, CYAN) + (s.airports.some((a) => a.id === w.id) ? t(L + 28 + fontW("_____FT", 14) + 9, 598, "MSL", 14, CYAN) : "") +
+          t(L, 598, "ALT", 14, LGRAY) + t(L + 28, 598, blanks("_____FT"), 14, CYAN) + (s.airports.some((a) => a.id === w.id) ? t(L + 28 + fontW("_____FT", 14) + 9, 598, "MSL", 14, CYAN) : "") +
           t(L + 185, 598, "Offset", 14, LGRAY) + t(L + 230, 598, "+0NM", 14, CYAN) +
           popDivider(X + 4, R - 4, 610) +
           t(L, 633, "BRG", 13.5, "#b7b7b7") + t(758, 633, w.crs === null ? blanks("___°") : deg3(w.crs), 18, NEAR_WHITE) + t(880, 633, "DIS", 13.5, "#b7b7b7") +
@@ -337,14 +337,14 @@ export class NxiPfd {
         return { title: "Direct To", body };
       }
       case "PROC":
-        if (w.view === "menu") return { title: "Procedures", body: w.items.map((m, i) => { const y = 536 + i * 24, label = esc(procLabel(m.label));
+        if (w.view === "menu") return { title: "Procedures", body: w.items.map((m, i) => { const y = 536 + i * 24, label = procLabel(m.label);
           return i === w.item ? hiText(714, y, label, 18) : t(714, y, label, 18, m.enabled ? CYAN : "#464646"); }).join("") };
         if (w.view === "ask") return { title: "Not Approved For GPS", body: t(L, 548, "GPS guidance is for monitoring only.", 16, NEAR_WHITE) +
-          t(L, 576, esc(w.question), 16, NEAR_WHITE) + button(760, 640, 70, 26, "Yes", { cursor: w.yes }) + button(890, 640, 70, 26, "No", { cursor: !w.yes }) };
+          t(L, 576, w.question, 16, NEAR_WHITE) + button(760, 640, 70, 26, "Yes", { cursor: w.yes }) + button(890, 640, 70, 26, "No", { cursor: !w.yes }) };
         {
           const g = w.grp, row = (y: number, label: string, value: string, on: boolean) =>
-            t(L, y, label, 14, LGRAY) + (on ? hiText(1005, y, esc(value), 16, "end") : t(1005, y, esc(value), 16, CYAN, "end"));
-          let y = 540, body = (g === "APT" ? hiText(L, y, blanks(esc(w.airport ?? "____")), 18) : t(L, y, blanks(esc(w.airport ?? "____")), 18, CYAN)) + t(L + 70, y, esc(w.name ?? ""), 14, NEAR_WHITE);
+            t(L, y, label, 14, LGRAY) + (on ? hiText(1005, y, value, 16, "end") : t(1005, y, value, 16, CYAN, "end"));
+          let y = 540, body = (g === "APT" ? hiText(L, y, blanks(w.airport ?? "____"), 18) : t(L, y, blanks(w.airport ?? "____"), 18, CYAN)) + t(L + 70, y, w.name ?? "", 14, NEAR_WHITE);
           const name = { APR: "Approach", SID: "Departure", STAR: "Arrival" }[w.proc];
           const rows: [string, string, boolean][] = [[name, w.procedure ?? "None", g === "APR" && w.any]];
           const trans: [string, string, boolean] = ["Transition", w.trans, g === "TRANS"], rwy: [string, string, boolean] = ["Runway", w.rwy, g === "RWY"];
@@ -359,7 +359,7 @@ export class NxiPfd {
         // A gray panel over the popup: its own gray title, then an Options group box with three rows of 24.
         const top = firstRow(w.cursor, w.options.length, 3);
         const rows = w.options.length ? w.options.slice(top, top + 3).map((m, i) => { const y = 600 + i * 24;
-          return top + i === w.cursor ? hiText(724, y, esc(m.label), 16) : t(724, y, esc(m.label), 16, m.enabled ? CYAN : "#464646"); }).join("")
+          return top + i === w.cursor ? hiText(724, y, m.label, 16) : t(724, y, m.label, 16, m.enabled ? CYAN : "#464646"); }).join("")
           : t(724, 600, "No Options", 16, NEAR_WHITE);
         const body = `<rect x="714" y="490" width="306" height="194" rx="10" fill="#323232" stroke="#969696" stroke-width="4"/>` +
           t(867, 538, "Page Menu", 16, "#828282", "middle") +
@@ -374,15 +374,15 @@ export class NxiPfd {
           y += 22;
           const ink = r.dim ? DIS_GRAY : NEAR_WHITE;
           // The model's YES and NO answers read OK and Cancel on the NXi (pp.203-206), as the NXi MFD's questions.
-          const label = esc(({ YES: "OK", NO: "Cancel" } as Record<string, string>)[r.label] ?? r.label);
+          const label = r.label === "YES" ? "OK" : r.label === "NO" ? "Cancel" : r.label;
           body += r.value === undefined ? (r.cur ? hiText(L, y, label, 16) : t(L, y, label, 16, ink))
-            : t(L, y, esc(r.label), 16, LGRAY) + (r.cur ? hiText(1005, y, esc(r.value), 16, "end") : t(1005, y, esc(r.value), 16, CYAN, "end"));
+            : t(L, y, r.label, 16, LGRAY) + (r.cur ? hiText(1005, y, r.value, 16, "end") : t(1005, y, r.value, 16, CYAN, "end"));
         }
         return { title: title || "Page Menu", body };
       }
       case "ALERTS":
         // The controller's wrapped lines, eight from the large FMS knob's scroll position.
-        return { title: "Alerts", body: w.alerts.length ? w.alerts.map((a, i) => t(L, 540 + i * 21, esc(a), 16, NEAR_WHITE)).join("")
+        return { title: "Alerts", body: w.alerts.length ? w.alerts.map((a, i) => t(L, 540 + i * 21, a, 16, NEAR_WHITE)).join("")
           : t(X + 155, 600, "No Alerts", 16, NEAR_WHITE, "middle") };
     }
   }

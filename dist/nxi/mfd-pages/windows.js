@@ -2,13 +2,13 @@ import { SETUP_GROUPS } from "../../map-setup.js";
 import { mapUp } from "../../map.js";
 import { CYAN, TITLE_GRAY, OFF_GRAY, VAL_WHITE, t, button, mfdWindow, groupBox, deg3, valUnit, mapBox, northArrow, boxTitle, fontW } from "../kit.js";
 import { pageMenu, mapSettings } from "../mfd-draw.js";
-import { esc, gaps, hi, submenuBox, wptEntry } from "./page.js";
+import { gaps, hi, submenuBox, wptEntry } from "./page.js";
 import { boxMap } from "./fpl.js";
 const title = (s) => s.split(" ").map((w) => (/^(VOR|NDB|GPS|FPL)$/.test(w) ? w : w[0] + w.slice(1).toLowerCase())).join(" ");
 export const WINDOWS = {
     PageMenu(_c, p) {
         const v = p.view();
-        return pageMenu(v.options.length ? v.options.map((o) => ({ text: esc(o.label), dim: !o.enabled })) : [{ text: "No Options", dim: true }], v.options.length ? v.at : -1);
+        return pageMenu(v.options.length ? v.options.map((o) => ({ text: o.label, dim: !o.enabled })) : [{ text: "No Options", dim: true }], v.options.length ? v.at : -1);
     },
     // Map Settings (PDF 162): the group, then its rows; settings this package has no data for are subdued (no value).
     MapSetup(_c, p) {
@@ -21,7 +21,7 @@ export const WINDOWS = {
         const v = p.view(), s = c.state, X = 700, BW = 310, L = X + 7, R = X + BW - 7;
         const id = gaps(v.entry.editing ? v.entry.value : v.id ?? "_____"), pt = v.point ?? undefined;
         // The 60-tall entry centered in its 80-tall box.
-        const idm = v.crsr && !v.onActivate ? hi(L, 142, esc(id), 18, "start", fontW(id, 18)) : t(L, 142, esc(id), 18, CYAN);
+        const idm = v.crsr && !v.onActivate ? hi(L, 142, id, 18, "start", fontW(id, 18)) : t(L, 142, id, 18, CYAN);
         let body = groupBox({ x: X, y: 111, w: BW, h: 80, title: "Ident, Facility, City",
             body: wptEntry(L, 121, R - L, idm, pt, v.airport?.city ?? pt?.city ?? "", v.airport?.name ?? pt?.name ?? "") });
         body += groupBox({ x: X, y: 211, w: BW, h: 43, title: "VNV",
@@ -49,12 +49,12 @@ export const WINDOWS = {
         const v = p.view();
         const X = 700, BW = 310, L = X + 7;
         if (v.view === "ask")
-            return mfdWindow({ title: "Not Approved for GPS", h: 200, body: t(L, 122, "GPS guidance is for monitoring only.", 16, VAL_WHITE) + t(L, 148, esc(v.question), 16, VAL_WHITE) +
+            return mfdWindow({ title: "Not Approved for GPS", h: 200, body: t(L, 122, "GPS guidance is for monitoring only.", 16, VAL_WHITE) + t(L, 148, v.question, 16, VAL_WHITE) +
                     button(X + 40, 170, 80, 28, "Yes", { cursor: v.yes, ink: VAL_WHITE }) + button(X + 190, 170, 80, 28, "No", { cursor: !v.yes, ink: VAL_WHITE }) });
         const items = ["Activate Vector-to-Final", "Activate Approach", "Activate Missed Approach", "Select Approach", "Select Arrival", "Select Departure"];
         // The flight plan's loaded procedures, from the legs PROC put in it.
         const pts = c.state.route.filter((r) => typeof r !== "string");
-        const loaded = (k) => esc(pts.find((q) => q[k])?.[k] ?? gaps("____-"));
+        const loaded = (k) => pts.find((q) => q[k])?.[k] ?? gaps("____-");
         const lines = ["Approach:", loaded("approach"), "Arrival:", loaded("arrival"), "Departure:", loaded("departure")];
         return mfdWindow({ title: "Procedures", body: groupBox({ x: X, y: 111, w: BW, h: 16 + items.length * 25, title: "Options",
                 body: items.map((s1, i) => i === v.item && v.crsr ? hi(L, 136 + i * 25, s1, 18) : t(L, 136 + i * 25, s1, 18, v.enabled[i] ? CYAN : OFF_GRAY)).join("") }) +

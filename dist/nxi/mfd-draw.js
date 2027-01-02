@@ -1,7 +1,7 @@
 // The G1000 NXi MFD frame and its shared pieces: engine strip gauges, navigation data bar, page group window, page menu,
 // map settings, from the G1000 NXi Pilot's Guide (190-03296-00, sections 1, 3 and 5). This package's own art. The pages
 // draw into the area right of the engine strip (x 150 to 1024, y 55 to 733). DOM-free.
-import { W, CYAN, MAG, GREEN, TITLE_GRAY, OFF_GRAY, VAL_WHITE, WIN_GRAY, YELLOW, RED, LGRAY, NEAR_WHITE, LINE_GRAY, PANEL_GRAY, t, g, pol, ray, sector, groupBox, mfdWindow, fontW, softkeyBar, navBar, comBar, scrollBar, } from "./kit.js";
+import { W, CYAN, MAG, GREEN, TITLE_GRAY, OFF_GRAY, VAL_WHITE, WIN_GRAY, YELLOW, RED, LGRAY, NEAR_WHITE, LINE_GRAY, PANEL_GRAY, t, g, esc, safeColor, safeNum, pol, ray, sector, groupBox, mfdWindow, fontW, softkeyBar, navBar, comBar, scrollBar, } from "./kit.js";
 import { firstRow } from "../ui-model.js";
 /** The metal shades of cylinder bars (white across the middle) and the two fuel pointers (white at 30% and at 70%). */
 export const MFD_DEFS = `<linearGradient id="nxi-metal"><stop offset="0" stop-color="#505050"/><stop offset=".3" stop-color="#ffffff"/><stop offset=".7" stop-color="#ffffff"/><stop offset="1" stop-color="#505050"/></linearGradient>` +
@@ -41,25 +41,25 @@ export const DIAL_H = 119, BAR_H = 45, ROW_H = 24;
  */
 export const dial = (x, y, gg, value) => {
     const cx = x + 67, cy = y + 67, R = 63, ang = (v) => -105 + frac(gg, v) * 210;
-    return gg.bands.map(([f, to, c]) => `<path d="${sector(cx, cy, 56, 61, ang(f), ang(to))}" fill="${c}"/>`).join("") +
+    return gg.bands.map(([f, to, c]) => `<path d="${sector(cx, cy, 56, 61, ang(f), ang(to))}" fill="${safeColor(c)}"/>`).join("") +
         `<path d="M${pol(cx, cy, R, -105)}A${R} ${R} 0 1 1 ${pol(cx, cy, R, 105)}" fill="none" stroke="#ffffff"/>` +
         `<path d="${[gg.min, ...(gg.ticks ?? []), gg.max].map((v) => ray(cx, cy, 53, R, ang(v))).join("")}" stroke="#ffffff"/>` +
-        (gg.limits ?? []).map(([v, c]) => `<path d="${ray(cx, cy, R - 15, R, ang(v))}" stroke="${c}" stroke-width="2"/>`).join("") +
+        (gg.limits ?? []).map(([v, c]) => `<path d="${ray(cx, cy, R - 15, R, ang(v))}" stroke="${safeColor(c)}" stroke-width="2"/>`).join("") +
         `<path d="M${cx - 7} ${cy}A7 7 0 0 1 ${cx + 7} ${cy}Z" fill="#1e1e1e"/>` +
         (ok(value) ? `<path d="M-1 -6V-44L-5 -50L0 -61L5 -50L1 -44V-6Z" transform="translate(${cx} ${cy}) rotate(${ang(value).toFixed(1)})" fill="#ffffff" stroke="#000000" stroke-width=".5"/>` : "") +
         // The title and unit over the needle on a black halo, so a needle pointing up does not cross them out.
         halo(x + 71, y + 60, gg.title ?? "", 14) + (gg.unit ? halo(x + 65, y + 79, gg.unit, 12) : "") +
         t(x + 6, y + 103, gg.min, 12) + t(x + 112, y + 103, gg.max, 12) + t(x + 70, y + 105, fmt(gg, value), 30, ink(value, gg.bands), "middle");
 };
-const halo = (x, y, s, size) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" style="fill:#ffffff;stroke:#000000;stroke-width:3;paint-order:stroke">${s}</text>`;
+const halo = (x, y, s, size) => `<text x="${safeNum(x)}" y="${safeNum(y)}" font-size="${safeNum(size)}" text-anchor="middle" style="fill:#ffffff;stroke:#000000;stroke-width:3;paint-order:stroke">${esc(s)}</text>`;
 /** Horizontal bar gauge, 142 wide and 40 tall: title and value above, bands, a house-shaped pointer. */
 export const bar = (x, y, gg, value, w = 142) => {
     const L = x + 11, R = x + w - 8, ay = y + 35, px = (v) => L + frac(gg, v) * (R - L), p = +px(value).toFixed(1);
     return t(L, y + 15, gg.title ?? "", 15) + t(R, y + 15, fmt(gg, value), 15, ink(value, gg.bands), "end") +
-        gg.bands.map(([f, to, c]) => `<rect x="${px(f) + (f === gg.min ? 1 : 0)}" y="${y + 27}" width="${px(to) - px(f) - (f === gg.min ? 1 : 0) - (to === gg.max ? 1 : 0)}" height="6" fill="${c}"/>`).join("") +
+        gg.bands.map(([f, to, c]) => `<rect x="${px(f) + (f === gg.min ? 1 : 0)}" y="${y + 27}" width="${px(to) - px(f) - (f === gg.min ? 1 : 0) - (to === gg.max ? 1 : 0)}" height="6" fill="${safeColor(c)}"/>`).join("") +
         `<path d="M${L} ${ay - 1.5}H${R}" stroke="${LGRAY}" stroke-width=".5"/><path d="M${L} ${ay}H${R}M${L} ${y + 19}V${ay}M${R} ${y + 19}V${ay}" stroke="#ffffff" stroke-width="1.2"/>` +
         (gg.ticks ?? []).map((v) => `<path d="M${px(v)} ${y + 24}V${ay}" stroke="#ffffff"/>`).join("") +
-        (gg.limits ?? []).map(([v, c]) => `<path d="M${px(v)} ${ay - 15}V${ay}" stroke="${c}" stroke-width="2"/>`).join("") +
+        (gg.limits ?? []).map(([v, c]) => `<path d="M${px(v)} ${ay - 15}V${ay}" stroke="${safeColor(c)}" stroke-width="2"/>`).join("") +
         (ok(value) ? `<path d="M${p - 5} ${y + 21}H${p + 5}V${y + 30}L${p} ${ay}L${p - 5} ${y + 30}Z" fill="#ffffff" stroke="#000000" stroke-width=".5"/>` : "");
 };
 /** Text gauge row, top at y: label left, value right, both 16, 5 in from each side. */
@@ -71,7 +71,7 @@ export const textRow = (x, y, label, value, ink = "#ffffff", w = 142) => t(x + 5
  */
 export const fuelQty = (x, y, [l, r], gg = GAUGES_172S.fuel) => {
     const vy = (v) => +(85 - frac(gg, v) * 80).toFixed(1);
-    let m = gg.bands.map(([f, to, c]) => `<rect x="40" y="${vy(to)}" width="4" height="${+(vy(f) - vy(to)).toFixed(1)}" fill="${c}"/><rect x="104" y="${vy(to)}" width="4" height="${+(vy(f) - vy(to)).toFixed(1)}" fill="${c}"/>`).join("");
+    let m = gg.bands.map(([f, to, c]) => `<rect x="40" y="${vy(to)}" width="4" height="${+(vy(f) - vy(to)).toFixed(1)}" fill="${safeColor(c)}"/><rect x="104" y="${vy(to)}" width="4" height="${+(vy(f) - vy(to)).toFixed(1)}" fill="${safeColor(c)}"/>`).join("");
     m += `<path d="M39 5V85M109 5V85M35 5H43M35 85H43M105 5H113M105 85H113${[gg.min, ...(gg.ticks ?? []), gg.max].map((v) => `M30 ${vy(v)}H39M109 ${vy(v)}H118`).join("")}" stroke="#ffffff"/>`;
     m += t(74, 9, gg.max, 12, "#ffffff", "middle");
     m += (ok(l) ? `<path d="M12 ${vy(l)}H34L22 ${vy(l) + 10}V86H12Z" fill="url(#nxi-metal-l)"/>` : "") + (ok(r) ? `<path d="M130 ${vy(r)}H108L120 ${vy(r) + 10}V86H130Z" fill="url(#nxi-metal-r)"/>` : "");
@@ -224,8 +224,8 @@ export const dataBar = (fields, title, barW = 255) => {
     const x0 = barW, x1 = W - barW, fw = (x1 - x0 - 6) / 4;
     return g("data-bar", `<path d="M${x0} 0V45A10 10 0 0 0 ${x0 + 10} 55H${x1 - 10}A10 10 0 0 0 ${x1} 45V0Z" fill="url(#nxi-bar)"/>` +
         `<path d="M${x0} 0V45A10 10 0 0 0 ${x0 + 10} 55H${x1 - 10}A10 10 0 0 0 ${x1} 45V0" fill="none" stroke="#808080"/>` +
-        fields.map(([label, v, unit], i) => `<text x="${(x0 + 3 + i * fw).toFixed(1)}" y="21"><tspan font-size="15" style="fill:${TITLE_GRAY}">${label}</tspan>` +
-            `<tspan dx="7.5" font-size="20" style="fill:${MAG}">${v}</tspan>${unit ? `<tspan font-size="14" style="fill:${MAG}">${unit}</tspan>` : ""}</text>`).join("") +
+        fields.map(([label, v, unit], i) => `<text x="${(x0 + 3 + i * fw).toFixed(1)}" y="21"><tspan font-size="15" style="fill:${TITLE_GRAY}">${esc(label)}</tspan>` +
+            `<tspan dx="7.5" font-size="20" style="fill:${MAG}">${esc(v)}</tspan>${unit ? `<tspan font-size="14" style="fill:${MAG}">${esc(unit)}</tspan>` : ""}</text>`).join("") +
         t(512, 49, title, 20, CYAN, "middle"));
 };
 /** The MFD's screen markup in layers, bottom first, so a frame can replace only the layers that changed. */
